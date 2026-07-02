@@ -4,9 +4,20 @@ export function canBreakthrough(dantianQi: number, dantianCapacity: number): boo
   return dantianQi >= dantianCapacity
 }
 
-export function calculateTreeStage(currentRank: RealmRank, currentCap: number): TreeStage {
-  if (currentRank <= 0 || currentCap <= 0) return 0
-  const pct = currentRank / currentCap
+export function calculateTotalQiToCap(currentCap: number): number {
+  let total = 0
+  let cap = 1000
+  for (let i = 0; i < currentCap; i++) {
+    total += cap
+    cap = Math.floor(cap * 1.1)
+  }
+  return total
+}
+
+export function calculateTreeStage(cycleQi: number, currentCap: number): TreeStage {
+  const totalNeeded = calculateTotalQiToCap(currentCap)
+  if (totalNeeded <= 0) return 0
+  const pct = cycleQi / totalNeeded
   if (pct <= 0) return 0
   if (pct <= 0.1) return 1
   if (pct <= 0.2) return 2

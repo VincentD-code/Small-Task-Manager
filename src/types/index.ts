@@ -42,6 +42,7 @@ export interface CultivationProgress {
   dantianQi: number
   dantianCapacity: number
   currentCap: number
+  cycleQi: number
 }
 
 export interface TreeStats {

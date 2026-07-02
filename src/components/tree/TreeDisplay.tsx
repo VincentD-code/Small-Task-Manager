@@ -3,7 +3,7 @@ import { Application, Container } from 'pixi.js'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { useQiStore } from '../../store/qiStore'
 import { useRebirthStore } from '../../store/rebirthStore'
-import { calculateTreeStage, getTreeStageName } from '../../engine/cultivation'
+import { calculateTreeStage, calculateTotalQiToCap, getTreeStageName } from '../../engine/cultivation'
 import { drawTree } from '../../engine/tree-renderer'
 
 const CANVAS_HEIGHT = 280
@@ -16,7 +16,7 @@ export function TreeDisplay() {
   const appRef = useRef<Application | null>(null)
   const [ready, setReady] = useState(false)
 
-  const stage = calculateTreeStage(progress.realmRank, progress.currentCap)
+  const stage = calculateTreeStage(progress.cycleQi, progress.currentCap)
   const topQi = getTopTypes(3)
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export function TreeDisplay() {
       <div className="px-4 pb-4 text-center">
         <p className="text-lg font-semibold text-stone-200">{getTreeStageName(stage)}</p>
         <p className="text-sm text-stone-500">
-          {Math.round((progress.realmRank / Math.max(1, progress.currentCap)) * 100)}% of max cap
+          {Math.round((progress.cycleQi / Math.max(1, calculateTotalQiToCap(progress.currentCap))) * 100)}% to cap
         </p>
 
         {currentMutations.length > 0 && (

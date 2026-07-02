@@ -14,7 +14,7 @@ export function Dashboard() {
   const { tasks, getCompletedToday } = useTaskStore()
   const { count, spiritEssence } = useRebirthStore()
 
-  const treeStage = calculateTreeStage(progress.realmRank, progress.currentCap)
+  const treeStage = calculateTreeStage(progress.cycleQi, progress.currentCap)
   const realmInfo = getRealmInfo(progress.realmRank)
   const completedToday = getCompletedToday()
   const activeTasks = tasks.filter((t) => !t.isCompleted).length

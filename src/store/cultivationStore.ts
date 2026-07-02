@@ -18,6 +18,7 @@ const DEFAULT_PROGRESS: CultivationProgress = {
   dantianQi: 0,
   dantianCapacity: 1000,
   currentCap: 1,
+  cycleQi: 0,
 }
 
 export const useCultivationStore = create<CultivationStore>()(
@@ -30,6 +31,7 @@ export const useCultivationStore = create<CultivationStore>()(
           progress: {
             ...state.progress,
             dantianQi: Math.min(state.progress.dantianQi + amount, state.progress.dantianCapacity),
+            cycleQi: state.progress.cycleQi + amount,
           },
         }))
       },
@@ -68,7 +70,7 @@ export const useCultivationStore = create<CultivationStore>()(
 
       getTreeStage: () => {
         const { progress } = get()
-        return calculateTreeStage(progress.realmRank, progress.currentCap)
+        return calculateTreeStage(progress.cycleQi, progress.currentCap)
       },
     }),
     {

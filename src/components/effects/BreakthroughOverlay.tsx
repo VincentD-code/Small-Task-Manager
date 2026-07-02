@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { getRealmName } from '../../lib/realms'
 
 interface Props {
@@ -7,16 +7,19 @@ interface Props {
 }
 
 export function BreakthroughOverlay({ realmRank, onDone }: Props) {
+  const onDoneRef = useRef(onDone)
+  onDoneRef.current = onDone
+
   useEffect(() => {
-    const timer = setTimeout(onDone, 2000)
+    const timer = setTimeout(() => onDoneRef.current(), 2000)
     return () => clearTimeout(timer)
-  }, [onDone])
+  }, [])
 
   const realmName = getRealmName(realmRank)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
-      <div className="absolute inset-0 bg-black/40" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="absolute inset-0 bg-black/40" onClick={onDone} />
 
       <div className="relative flex flex-col items-center">
         <svg className="absolute inset-0 w-72 h-72 -top-36 -left-36" viewBox="0 0 100 100">
@@ -58,6 +61,12 @@ export function BreakthroughOverlay({ realmRank, onDone }: Props) {
           <div className="mt-2 text-lg text-amber-200/80 drop-shadow-[0_0_8px_rgba(217,119,6,0.4)] animate-[fade-in_0.8s_ease-out]">
             {realmName}
           </div>
+          <button
+            onClick={onDone}
+            className="mt-4 px-4 py-2 text-sm rounded bg-stone-700/60 hover:bg-stone-600/60 text-stone-300 transition-colors pointer-events-auto"
+          >
+            Dismiss
+          </button>
         </div>
       </div>
     </div>

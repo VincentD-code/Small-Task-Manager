@@ -9,13 +9,23 @@ import { CollectionsPanel } from './components/collections/CollectionsPanel'
 type Tab = 'tasks' | 'dashboard' | 'tree' | 'collections'
 
 function App() {
-  const { addQi } = useCultivationStore()
+  const { progress, addQi } = useCultivationStore()
   const [tab, setTab] = useState<Tab>('tasks')
 
   useEffect(() => {
-    const id = setInterval(() => addQi(10), 1000)
+    const id = setInterval(() => {
+      if (progress.dantianQi < progress.dantianCapacity) {
+        addQi(100)
+      }
+    }, 1000)
     return () => clearInterval(id)
-  }, [addQi])
+  }, [addQi, progress.dantianQi, progress.dantianCapacity])
+
+  const handleReset = () => {
+    if (!confirm('Reset all progress? This cannot be undone.')) return
+    localStorage.clear()
+    location.reload()
+  }
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'tasks', label: 'Tasks' },
@@ -27,8 +37,18 @@ function App() {
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100">
       <header className="border-b border-stone-800 px-6 py-4">
-        <h1 className="text-2xl font-bold text-emerald-400">Spirit Bonsai</h1>
-        <p className="text-sm text-stone-500">Complete tasks. Cultivate your tree.</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-emerald-400">Spirit Bonsai</h1>
+            <p className="text-sm text-stone-500">Complete tasks. Cultivate your tree.</p>
+          </div>
+          <button
+            onClick={handleReset}
+            className="text-xs px-3 py-1.5 rounded bg-red-900/40 hover:bg-red-800/50 text-red-400 border border-red-800/40 transition-colors"
+          >
+            Reset
+          </button>
+        </div>
       </header>
 
       <nav className="flex border-b border-stone-800 px-6">
