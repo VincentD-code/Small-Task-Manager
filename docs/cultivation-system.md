@@ -48,7 +48,29 @@ The more of a specific Qi type you accumulate, the higher the chance that relate
 
 ---
 
-## Cultivation Realms
+## Qi Release
+
+Players can actively **release stored elemental Qi** from their dantian at any time. This provides fine control over which Qi types influence mutations on the next rebirth.
+
+### Release Interface
+
+- Select a Qi type from the player's stored inventory
+- Choose the amount to release (slider: 0% to 100% of that type)
+- Confirm the release — the Qi dissipates and is removed from the player's accumulated totals
+
+### Strategic Use
+
+Releasing Qi allows players to:
+- **Prune unwanted types** — reduce the weight of undesired mutations by releasing Qi types accumulated from unrelated tasks
+- **Concentrate affinity** — release all but a target type to heavily weight mutation rolls toward a specific theme
+- **Reset for rebirth** — fully release everything before a rebirth to start with a neutral mutation pool
+- **Balance elements** — release partial amounts across multiple types to achieve a desired elemental ratio
+
+### Restrictions
+
+- Released Qi is lost permanently — it cannot be recovered
+- A minimum of 10% of a Qi type must be retained if it has any stored amount (cannot completely purge a type to zero unless zero)
+- Release does not affect cultivation realm progress or general Qi — only stored elemental Qi used for mutation weighting
 
 | Rank | Realm Name | Sub-Levels | Description |
 |---|---|---|---|
