@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist, createJSONStorage } from 'zustand/middleware'
 import type { CultivationProgress, RealmRank } from '../types'
 import { canBreakthrough, calculateTreeStage } from '../engine/cultivation'
 
@@ -18,46 +19,54 @@ const DEFAULT_PROGRESS: CultivationProgress = {
   currentCap: 1,
 }
 
-export const useCultivationStore = create<CultivationStore>((set, get) => ({
-  progress: DEFAULT_PROGRESS,
+export const useCultivationStore = create<CultivationStore>()(
+  persist(
+    (set, get) => ({
+      progress: DEFAULT_PROGRESS,
 
-  addQi: (amount) => {
-    set((state) => ({
-      progress: {
-        ...state.progress,
-        dantianQi: Math.min(state.progress.dantianQi + amount, state.progress.dantianCapacity),
+      addQi: (amount) => {
+        set((state) => ({
+          progress: {
+            ...state.progress,
+            dantianQi: Math.min(state.progress.dantianQi + amount, state.progress.dantianCapacity),
+          },
+        }))
       },
-    }))
-  },
 
-  breakthrough: () => {
-    const { progress } = get()
-    if (!canBreakthrough(progress.dantianQi, progress.dantianCapacity)) return false
-    if (progress.realmRank >= progress.currentCap) return false
+      breakthrough: () => {
+        const { progress } = get()
+        if (!canBreakthrough(progress.dantianQi, progress.dantianCapacity)) return false
+        if (progress.realmRank >= progress.currentCap) return false
 
-    const newRank = (progress.realmRank + 1) as RealmRank
-    const newSub = (progress.subLevel + 1) % 10
+        const newRank = (progress.realmRank + 1) as RealmRank
+        const newSub = (progress.subLevel + 1) % 10
 
-    set({
-      progress: {
-        ...progress,
-        realmRank: newRank > progress.currentCap ? progress.currentCap : newRank,
-        subLevel: newSub,
-        dantianQi: 0,
-        dantianCapacity: Math.floor(progress.dantianCapacity * 1.1),
+        set({
+          progress: {
+            ...progress,
+            realmRank: newRank > progress.currentCap ? progress.currentCap : newRank,
+            subLevel: newSub,
+            dantianQi: 0,
+            dantianCapacity: Math.floor(progress.dantianCapacity * 1.1),
+          },
+        })
+        return true
       },
-    })
-    return true
-  },
 
-  setCap: (newCap) => {
-    set((state) => ({
-      progress: { ...state.progress, currentCap: newCap },
-    }))
-  },
+      setCap: (newCap) => {
+        set((state) => ({
+          progress: { ...state.progress, currentCap: newCap },
+        }))
+      },
 
-  getTreeStage: () => {
-    const { progress } = get()
-    return calculateTreeStage(progress.realmRank, progress.currentCap)
-  },
-}))
+      getTreeStage: () => {
+        const { progress } = get()
+        return calculateTreeStage(progress.realmRank, progress.currentCap)
+      },
+    }),
+    {
+      name: 'cultivation-store',
+      storage: createJSONStorage(() => localStorage),
+    },
+  ),
+)

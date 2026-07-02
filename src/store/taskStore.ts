@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist, createJSONStorage } from 'zustand/middleware'
 import type { Task } from '../types'
 
 interface TaskStore {
@@ -11,63 +12,71 @@ interface TaskStore {
   getCompletedToday: () => number
 }
 
-export const useTaskStore = create<TaskStore>((set, get) => ({
-  tasks: [],
+export const useTaskStore = create<TaskStore>()(
+  persist(
+    (set, get) => ({
+      tasks: [],
 
-  addTask: (task) => {
-    const newTask: Task = {
-      ...task,
-      id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-      completedAt: null,
-      isCompleted: false,
-      streakCount: 0,
-    }
-    set((state) => ({ tasks: [...state.tasks, newTask] }))
-  },
-
-  toggleTask: (id) => {
-    set((state) => ({
-      tasks: state.tasks.map((t) => {
-        if (t.id !== id) return t
-        const now = new Date().toISOString()
-        if (t.isCompleted) {
-          return { ...t, isCompleted: false, completedAt: null }
+      addTask: (task) => {
+        const newTask: Task = {
+          ...task,
+          id: crypto.randomUUID(),
+          createdAt: new Date().toISOString(),
+          completedAt: null,
+          isCompleted: false,
+          streakCount: 0,
         }
-        return { ...t, isCompleted: true, completedAt: now, streakCount: t.streakCount + 1 }
-      }),
-    }))
-  },
+        set((state) => ({ tasks: [...state.tasks, newTask] }))
+      },
 
-  removeTask: (id) => {
-    set((state) => ({ tasks: state.tasks.filter((t) => t.id !== id) }))
-  },
+      toggleTask: (id) => {
+        set((state) => ({
+          tasks: state.tasks.map((t) => {
+            if (t.id !== id) return t
+            const now = new Date().toISOString()
+            if (t.isCompleted) {
+              return { ...t, isCompleted: false, completedAt: null }
+            }
+            return { ...t, isCompleted: true, completedAt: now, streakCount: t.streakCount + 1 }
+          }),
+        }))
+      },
 
-  updateTask: (id, updates) => {
-    set((state) => ({
-      tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...updates } : t)),
-    }))
-  },
+      removeTask: (id) => {
+        set((state) => ({ tasks: state.tasks.filter((t) => t.id !== id) }))
+      },
 
-  toggleSubtask: (taskId, subtaskId) => {
-    set((state) => ({
-      tasks: state.tasks.map((t) => {
-        if (t.id !== taskId) return t
-        return {
-          ...t,
-          subtasks: t.subtasks.map((s) =>
-            s.id === subtaskId ? { ...s, isCompleted: !s.isCompleted } : s,
-          ),
-        }
-      }),
-    }))
-  },
+      updateTask: (id, updates) => {
+        set((state) => ({
+          tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...updates } : t)),
+        }))
+      },
 
-  getCompletedToday: () => {
-    const today = new Date().toDateString()
-    return get().tasks.filter((t) => {
-      if (!t.completedAt) return false
-      return new Date(t.completedAt).toDateString() === today
-    }).length
-  },
-}))
+      toggleSubtask: (taskId, subtaskId) => {
+        set((state) => ({
+          tasks: state.tasks.map((t) => {
+            if (t.id !== taskId) return t
+            return {
+              ...t,
+              subtasks: t.subtasks.map((s) =>
+                s.id === subtaskId ? { ...s, isCompleted: !s.isCompleted } : s,
+              ),
+            }
+          }),
+        }))
+      },
+
+      getCompletedToday: () => {
+        const today = new Date().toDateString()
+        return get().tasks.filter((t) => {
+          if (!t.completedAt) return false
+          return new Date(t.completedAt).toDateString() === today
+        }).length
+      },
+    }),
+    {
+      name: 'task-store',
+      storage: createJSONStorage(() => localStorage),
+    },
+  ),
+)

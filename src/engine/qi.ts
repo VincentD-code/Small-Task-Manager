@@ -39,7 +39,16 @@ export function calculateQiReward(
   return Math.floor(baseRoll * difficulty * streakMultiplier * realmBonus * capRatio * qiAbsorption)
 }
 
+export function calculateDropChance(difficulty: Difficulty, streak: number): number {
+  const base = 0.35
+  const difficultyBonus = difficulty * 0.04
+  const streakBonus = streak >= 30 ? 0.15 : streak >= 15 ? 0.1 : streak >= 5 ? 0.05 : 0
+  return Math.min(base + difficultyBonus + streakBonus, 0.95)
+}
+
 export function rollQiType(difficulty: Difficulty, streak: number): QiTypeInfo | null {
+  if (Math.random() > calculateDropChance(difficulty, streak)) return null
+
   const rarityBonus = difficulty >= 8 ? 5 : difficulty >= 5 ? 2 : 0
   const streakBonus = streak >= 30 ? 3 : streak >= 15 ? 1 : 0
 

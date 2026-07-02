@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist, createJSONStorage } from 'zustand/middleware'
 import type { TreeStats } from '../types'
 
 interface RebirthStore {
@@ -24,54 +25,62 @@ const MAX_LEVELS: Record<keyof TreeStats, number> = {
   difficultyBonus: 15,
 }
 
-export const useRebirthStore = create<RebirthStore>((set, get) => ({
-  count: 0,
-  spiritEssence: 0,
-  statUpgrades: {
-    realmCap: 0,
-    qiAbsorption: 0,
-    streakGrace: 0,
-    subRealmGain: 0,
-    mutationWeight: 0,
-    insightRate: 0,
-    luck: 0,
-    rebirthEssence: 0,
-    difficultyBonus: 0,
-  },
+export const useRebirthStore = create<RebirthStore>()(
+  persist(
+    (set, get) => ({
+      count: 0,
+      spiritEssence: 0,
+      statUpgrades: {
+        realmCap: 0,
+        qiAbsorption: 0,
+        streakGrace: 0,
+        subRealmGain: 0,
+        mutationWeight: 0,
+        insightRate: 0,
+        luck: 0,
+        rebirthEssence: 0,
+        difficultyBonus: 0,
+      },
 
-  addSpiritEssence: (amount) => {
-    set((state) => ({ spiritEssence: state.spiritEssence + amount }))
-  },
+      addSpiritEssence: (amount) => {
+        set((state) => ({ spiritEssence: state.spiritEssence + amount }))
+      },
 
-  spendSpiritEssence: (amount) => {
-    const { spiritEssence } = get()
-    if (spiritEssence < amount) return false
-    set({ spiritEssence: spiritEssence - amount })
-    return true
-  },
+      spendSpiritEssence: (amount) => {
+        const { spiritEssence } = get()
+        if (spiritEssence < amount) return false
+        set({ spiritEssence: spiritEssence - amount })
+        return true
+      },
 
-  upgradeStat: (stat, cost) => {
-    const { statUpgrades, spendSpiritEssence } = get()
-    if (statUpgrades[stat] >= MAX_LEVELS[stat]) return false
-    if (!spendSpiritEssence(cost)) return false
-    set((state) => ({
-      statUpgrades: { ...state.statUpgrades, [stat]: state.statUpgrades[stat] + 1 },
-    }))
-    return true
-  },
+      upgradeStat: (stat, cost) => {
+        const { statUpgrades, spendSpiritEssence } = get()
+        if (statUpgrades[stat] >= MAX_LEVELS[stat]) return false
+        if (!spendSpiritEssence(cost)) return false
+        set((state) => ({
+          statUpgrades: { ...state.statUpgrades, [stat]: state.statUpgrades[stat] + 1 },
+        }))
+        return true
+      },
 
-  performRebirth: (highestRealm, rebirthEssenceBonus) => {
-    const base = 10
-    const realmFactor = highestRealm / 70
-    const countFactor = Math.max(1, get().count + 1)
-    const essence = Math.floor(base * realmFactor * countFactor * (1 + rebirthEssenceBonus))
-    set((state) => ({
-      count: state.count + 1,
-      spiritEssence: state.spiritEssence + essence,
-    }))
-  },
+      performRebirth: (highestRealm, rebirthEssenceBonus) => {
+        const base = 10
+        const realmFactor = highestRealm / 70
+        const countFactor = Math.max(1, get().count + 1)
+        const essence = Math.floor(base * realmFactor * countFactor * (1 + rebirthEssenceBonus))
+        set((state) => ({
+          count: state.count + 1,
+          spiritEssence: state.spiritEssence + essence,
+        }))
+      },
 
-  getStatLevel: (stat) => {
-    return get().statUpgrades[stat]
-  },
-}))
+      getStatLevel: (stat) => {
+        return get().statUpgrades[stat]
+      },
+    }),
+    {
+      name: 'rebirth-store',
+      storage: createJSONStorage(() => localStorage),
+    },
+  ),
+)
