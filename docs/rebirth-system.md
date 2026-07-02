@@ -1,44 +1,60 @@
 # Rebirth System
 
-Once a tree reaches maximum growth, the player may choose to **Rebirth**.
+Once a tree reaches its current maximum cap, the player may choose to **Rebirth**.
 
 The tree dies. A seed remains.
 
-Permanent bonuses are retained.
+All tree stats and ownership of mutations are retained. The cultivation realm resets to rank 0 (Mortal).
 
 ---
 
 ## Spirit Essence
 
-On rebirth, the player gains **Spirit Essence** — a currency that persists across rebirths.
+On rebirth, the player gains **Spirit Essence** — a persistent currency that never resets.
 
-### Can be spent on:
-- Faster growth
-- Larger Qi pool
-- Better mutation chance
-- Better luck
-- Rare species
+### Base Gain
+
+Spirit Essence earned = `BaseAmount × (HighestRealmReached / 70) × RebirthCount`
+
+Higher climbs and repeated rebirths yield more Essence.
 
 ---
 
-## Permanent Stats
+## Spending Spirit Essence
 
-These stats carry over through rebirths:
+Spirit Essence is spent to **upgrade tree stats** permanently (see [Tree Stats](plant-anatomy.md#tree-stats) for descriptions).
 
-| Stat | Effect |
-|---|---|
-| Qi Absorption | More Qi per task |
-| Qi Capacity | Larger Dantian |
-| Growth Speed | Tree grows faster |
-| Mutation Chance | Higher chance of rare mutations |
-| Rare Species Chance | Unlock rare starting species |
-| Lucky Energy | Better random rolls |
-| Streak Protection | Protect streak from missed days |
-| Auto Harvest | Automatically collect some rewards |
-| Spirit Insight | See hidden information |
+| Stat | Cost Scaling | Max Level | Effect per Level |
+|---|---|---|---|
+| Realm Cap | 10 × level | 20 | +1 rank to max cultivation cap |
+| Qi Absorption | 15 × level | 20 | +5% Qi per task |
+| Streak Grace | 50 × level | 10 | +1 grace day before streak resets |
+| Sub-realm Gain | 20 × level | 15 | +1 extra sub-realm per rebirth |
+| Mutation Weight | 30 × level | 15 | +2% toward higher mutation tiers |
+| Insight Rate | 15 × level | 20 | +5% Enlightenment gain rate |
+| Luck | 25 × level | 15 | +2% to all random rolls |
+| Rebirth Essence | 40 × level | 10 | +10% Spirit Essence earned per rebirth |
+| Difficulty Bonus | 20 × level | 15 | +3% multiplier for difficulty 8+ tasks |
+
+Stat upgrades are permanent across all future rebirths and apply even if the player switches to a new tree species.
+
+---
+
+## Cap Increase
+
+On rebirth, the tree's maximum cultivation rank increases by **1–4 sub-realms** (base). This gain is boosted by the **Sub-realm Gain** stat. For example:
+
+- Base rebirth: +3 sub-realms (from rank 10, layer 4 → rank 10, layer 7)
+- With Sub-realm Gain +5: +8 sub-realms per rebirth
+
+---
+
+## Mutation Roll
+
+Each rebirth triggers a mutation roll against the tree's collected Qi history. The **Mutation Weight** stat increases the probability of rolling Rare, Legendary, or Mythic tier mutations. Collected Qi types weight the mutation pool toward related visuals and effects.
 
 ---
 
 ## Lore Unlocks
 
-Each breakthrough unlocks short pieces of xianxia-inspired lore, cultivation techniques, or botanical wisdom, providing a sense of discovery alongside task completion.
+Each rebirth beyond the first unlocks a short piece of xianxia-inspired lore, cultivation technique, or botanical wisdom, providing a sense of discovery alongside repeated rebirths.

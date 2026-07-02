@@ -14,18 +14,37 @@ When full, a breakthrough becomes available.
 
 ## Energy Quality
 
-Instead of only gaining Qi, tasks can occasionally grant elemental Qi (hidden mecanique):
-- Wood
-- Water
-- Fire
-- Earth
-- Metal
-- Ice
-- Wind
-- Lightning
-- Rare Chaos Qi
+Instead of only gaining Qi, tasks can occasionally grant elemental Qi — a hidden resource randomly assigned per task that influences mutations on rebirth. Rarity determines how often a type appears.
 
-Elemental Qi subtly influences future mutations.
+### Common Qi (15 types)
+Wood, Fire, Earth, Metal, Water, Ice, Lightning, Wind, Stone, Sand, Mud, Steam, Frost, Mist, Smoke
+
+### Uncommon Qi (15 types)
+Poison, Acid, Ash, Lava, Magma, Crystal, Glass, Salt, Spore, Thorn, Vine, Ember, Geyser, Quake, Gale
+
+### Rare Qi (12 types)
+Light, Shadow, Sound, Time, Space, Gravity, Magnetic, Plasma, Void, Arcane, Echo, Rime
+
+### Very Rare Qi (6 types)
+Life, Death, Creation, Destruction, Balance, Aether
+
+### Transcendent Qi (4 types)
+Fate, Dream, Soul, Miracle
+
+### Absolute Qi (2 types)
+Chaos, Primordial
+
+**Total: 54 Qi types**
+
+Rarity determines frequency:
+- **Common** — appears frequently from any task
+- **Uncommon** — appears occasionally, higher from longer tasks
+- **Rare** — appears rarely, boosted by streaks
+- **Very Rare** — very rarely, typically from milestones or breakthroughs
+- **Transcendent** — extremely rare, from major achievements
+- **Absolute** — special circumstances only (e.g., first rebirth, unique events)
+
+The more of a specific Qi type you accumulate, the higher the chance that related mutations appear on rebirth.
 
 ---
 
@@ -152,10 +171,12 @@ This means a tree capped at rank 10 (Qi Gathering) will eventually reach the Wor
 Trees with a lower maximum cultivation rank earn proportionally less Qi per task, creating a natural incentive to pursue rebirths and raise the cap.
 
 ```
-QiPerTask = BaseValue × Difficulty × Streak × RealmBonus × (CurrentCap / 70)
+QiPerTask = BaseValue × Difficulty × Streak × RealmBonus × (CurrentCap / 70) × QiAbsorption
 ```
 
-A tree capped at rank 10 earns only 14% of what a rank-70 tree earns per task on average. This ensures that reaching the same tree stage (e.g., World Tree at 91%+) is always a meaningful journey regardless of cap, but higher-cap trees are rewarded for their longer progression path.
+Where **QiAbsorption** is the tree's upgraded stat multiplier (default 1.0, up to 2.0 at max level).
+
+A tree capped at rank 10 earns only 14% of what a rank-70 tree earns per task on average, before Qi Absorption bonuses. This ensures that reaching the same tree stage (e.g., World Tree at 91%+) is always a meaningful journey regardless of cap, but higher-cap trees are rewarded for their longer progression path.
 
 ---
 

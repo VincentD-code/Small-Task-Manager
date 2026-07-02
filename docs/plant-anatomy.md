@@ -43,56 +43,71 @@ Each species has different:
 
 ---
 
+## Tree Stats
+
+Each tree species has base stat values that determine its playstyle. Stats can be upgraded across rebirths by spending Spirit Essence.
+
+| Stat | Description |
+|---|---|
+| **Realm Cap** | Maximum cultivation rank the tree can reach before needing a cap increase |
+| **Qi Absorption** | Multiplier on Qi earned per task |
+| **Streak Grace** | Number of missed days before the streak resets (base: 1) |
+| **Sub-realm Gain** | Extra sub-realms gained per rebirth beyond the base (base: 1-4) |
+| **Mutation Weight** | Probability bonus toward rolling rarer mutation tiers |
+| **Insight Rate** | How fast Enlightenment points accumulate |
+| **Luck** | Affects all random rolls — rewards, events, mutation rolls |
+| **Rebirth Essence** | Bonus Spirit Essence earned on each rebirth |
+| **Difficulty Bonus** | Extra multiplier for tasks at difficulty 8+ |
+
+---
+
 ## Mutation System
 
-After rebirth, mutations become available. Each species has a mutation path.
+Mutations are **non-linear**. There are no fixed paths — each rebirth, the tree has a chance to gain a mutation modifier drawn from a global pool. Mutations can go forward, backward, or sideways.
 
-### Oak Path
-```
-Normal Oak
-    ↓
-Iron Oak
-    ↓
-Spirit Oak
-    ↓
-Thunder Oak
-    ↓
-Blood Oak
-    ↓
-Void Oak
-    ↓
-Chaos Oak
-    ↓
-World Oak
-```
+### Mutation Tiers
 
-### Lotus Path
-```
-Lotus
-    ↓
-Water Lotus
-    ↓
-Ice Lotus
-    ↓
-Fire Lotus
-    ↓
-Moon Lotus
-    ↓
-Sun Lotus
-    ↓
-Five Element Lotus
-    ↓
-Chaos Lotus
-```
+| Tier | Rarity | Visual Impact |
+|---|---|---|
+| Common | High | Minor color shift, slightly different leaves |
+| Uncommon | Moderate | New leaf shape, subtle glow, different flowers |
+| Rare | Low | Major color change, particle effects, bark texture |
+| Legendary | Very Low | Full visual overhaul, unique particles, aura |
+| Mythic | Extremely Low | Completely unique form, animated effects, custom sounds |
 
-Mutations change:
-- Colors
-- Particles
-- Growth pattern
-- Gameplay bonuses
+### Mutation Examples (Not a Path)
+
+- Thorned Bark — adds defensive-looking spines to branches
+- Frost Bloom — leaves take on an icy blue hue
+- Ember Core — leaves glow with ember-like particles
+- Void Canopy — dark, star-speckled leaf canopy
+- Crystal Bark — bark appears as translucent crystal
+- Ironwood — dark metallic appearance to branches
+- Moon Blossom — flowers that glow softly at night
+- Lightning Crown — branches crackle with electricity
+- Shadow Root — roots extend into shadow energy
+- Solar Flare — golden radiant leaves with warm particles
+
+These are individual modifiers — a tree could have any combination, or none at all. A tree could mutate to Thorned Bark one rebirth, lose it the next, and gain Frost Bloom instead.
+
+### Qi Influence
+
+The type of elemental Qi you accumulate during a lifetime influences which mutations roll. For example:
+
+- High **Fire, Lava, Ember, Magma** Qi → higher chance of fire-aspect mutations
+- High **Water, Ice, Frost, Mist** Qi → higher chance of water-aspect mutations
+- High **Light, Solar, Lightning** Qi → higher chance of radiant mutations
+- High **Shadow, Void, Space** Qi → higher chance of dark/void mutations
+- High **Chaos, Primordial** Qi → chance at Mythic-tier mutations
+
+Each rebirth rolls mutations against a weighted pool based on your collected Qi history.
+
+### Going Backward
+
+A mutation can be lost on a future rebirth — the tree may revert to a previous appearance or gain something entirely different. Nothing is permanent except the tree species itself (until you choose to switch).
 
 ---
 
 ## Spirit Garden
 
-Trees from previous rebirths remain in a tranquil garden as monuments to past progress, giving users a visual history of their productivity journey.
+Trees from previous rebirths remain in a tranquil garden as monuments to past progress, giving users a visual history of their productivity journey regardless of which mutations came and went.
