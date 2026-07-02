@@ -1,0 +1,98 @@
+import type { DailyEvent } from '../types'
+
+export interface EventTemplate {
+  id: string
+  name: string
+  description: string
+  effectType: 'qi_grant' | 'double_drop' | 'bonus_essence' | 'streak_protect' | 'free_qi_types'
+  effectValue: number
+}
+
+export const EVENT_POOL: EventTemplate[] = [
+  {
+    id: 'qi_rich',
+    name: 'Qi-Rich Atmosphere',
+    description: 'The ambient Qi is unusually dense today. You absorb bonus energy.',
+    effectType: 'qi_grant',
+    effectValue: 500,
+  },
+  {
+    id: 'flowing_river',
+    name: 'Flowing River',
+    description: 'Qi flows like a river through your dantian. Reap the rewards.',
+    effectType: 'qi_grant',
+    effectValue: 300,
+  },
+  {
+    id: 'elemental_surge',
+    name: 'Elemental Surge',
+    description: 'Elemental energies are particularly responsive today.',
+    effectType: 'double_drop',
+    effectValue: 2,
+  },
+  {
+    id: 'lucky_breeze',
+    name: 'Lucky Breeze',
+    description: 'A gentle breeze carries fortune your way. Elemental Qi feels closer.',
+    effectType: 'double_drop',
+    effectValue: 2,
+  },
+  {
+    id: 'spirit_blessing',
+    name: 'Spirit Blessing',
+    description: 'The spirits of past cultivators smile upon your journey.',
+    effectType: 'bonus_essence',
+    effectValue: 50,
+  },
+  {
+    id: 'ancient_whisper',
+    name: 'Ancient Whisper',
+    description: 'Ancient wisdom echoes through your mind, strengthening your spirit.',
+    effectType: 'bonus_essence',
+    effectValue: 30,
+  },
+  {
+    id: 'rooted_strength',
+    name: 'Rooted Strength',
+    description: 'Your roots grow deeper. The passage of time feels less harsh.',
+    effectType: 'streak_protect',
+    effectValue: 3,
+  },
+  {
+    id: 'steady_hands',
+    name: 'Steady Hands',
+    description: 'A day of calm focus. Your streak feels unshakable.',
+    effectType: 'streak_protect',
+    effectValue: 2,
+  },
+  {
+    id: 'gift_of_elements',
+    name: 'Gift of the Elements',
+    description: 'The elements offer you their essence directly.',
+    effectType: 'free_qi_types',
+    effectValue: 3,
+  },
+  {
+    id: 'nature_bounty',
+    name: "Nature's Bounty",
+    description: 'Nature shares its boundless energy with you.',
+    effectType: 'free_qi_types',
+    effectValue: 2,
+  },
+]
+
+export function rollDailyEvent(excludeIds: string[] = []): EventTemplate {
+  const pool = EVENT_POOL.filter((e) => !excludeIds.includes(e.id))
+  return pool[Math.floor(Math.random() * pool.length)]
+}
+
+export function createDailyEvent(template: EventTemplate): DailyEvent {
+  return {
+    id: template.id,
+    name: template.name,
+    description: template.description,
+    effect: `${template.effectType}:${template.effectValue}`,
+    triggeredAt: new Date().toISOString(),
+    resolved: false,
+  }
+}

@@ -8,6 +8,7 @@ interface CultivationStore {
   addQi: (amount: number) => void
   breakthrough: () => boolean
   setCap: (newCap: number) => void
+  resetCultivation: (newCap: number) => void
   getTreeStage: () => number
 }
 
@@ -53,11 +54,17 @@ export const useCultivationStore = create<CultivationStore>()(
         return true
       },
 
-      setCap: (newCap) => {
-        set((state) => ({
-          progress: { ...state.progress, currentCap: newCap },
-        }))
-      },
+  setCap: (newCap) => {
+    set((state) => ({
+      progress: { ...state.progress, currentCap: newCap },
+    }))
+  },
+
+  resetCultivation: (newCap) => {
+    set({
+      progress: { ...DEFAULT_PROGRESS, currentCap: newCap },
+    })
+  },
 
       getTreeStage: () => {
         const { progress } = get()

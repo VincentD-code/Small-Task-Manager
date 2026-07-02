@@ -1,17 +1,27 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useCultivationStore } from './store/cultivationStore'
 import { TaskList } from './components/tasks/TaskList'
 import { Dashboard } from './components/dashboard/Dashboard'
 import { TreeDisplay } from './components/tree/TreeDisplay'
+import { QiReleasePanel } from './components/qi/QiReleasePanel'
+import { CollectionsPanel } from './components/collections/CollectionsPanel'
 
-type Tab = 'tasks' | 'dashboard' | 'tree'
+type Tab = 'tasks' | 'dashboard' | 'tree' | 'collections'
 
 function App() {
+  const { addQi } = useCultivationStore()
   const [tab, setTab] = useState<Tab>('tasks')
+
+  useEffect(() => {
+    const id = setInterval(() => addQi(10), 1000)
+    return () => clearInterval(id)
+  }, [addQi])
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'tasks', label: 'Tasks' },
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'tree', label: 'Tree' },
+    { id: 'collections', label: 'Collections' },
   ]
 
   return (
@@ -40,7 +50,13 @@ function App() {
       <main className="max-w-3xl mx-auto px-6 py-8">
         {tab === 'tasks' && <TaskList />}
         {tab === 'dashboard' && <Dashboard />}
-        {tab === 'tree' && <TreeDisplay />}
+        {tab === 'tree' && (
+          <div className="space-y-6">
+            <TreeDisplay />
+            <QiReleasePanel />
+          </div>
+        )}
+        {tab === 'collections' && <CollectionsPanel />}
       </main>
     </div>
   )

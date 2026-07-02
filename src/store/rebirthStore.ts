@@ -1,15 +1,20 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
-import type { TreeStats } from '../types'
+import type { Mutation, TreeStats } from '../types'
+import { DEFAULT_SPECIES_ID } from '../lib/species'
 
 interface RebirthStore {
   count: number
   spiritEssence: number
+  currentSpecies: string
+  currentMutations: Mutation[]
   statUpgrades: Record<keyof TreeStats, number>
   addSpiritEssence: (amount: number) => void
   spendSpiritEssence: (amount: number) => boolean
   upgradeStat: (stat: keyof TreeStats, cost: number) => boolean
   performRebirth: (highestRealm: number, rebirthEssenceBonus: number) => void
+  setSpecies: (speciesId: string) => void
+  setMutations: (mutations: Mutation[]) => void
   getStatLevel: (stat: keyof TreeStats) => number
 }
 
@@ -30,6 +35,8 @@ export const useRebirthStore = create<RebirthStore>()(
     (set, get) => ({
       count: 0,
       spiritEssence: 0,
+      currentSpecies: DEFAULT_SPECIES_ID,
+      currentMutations: [],
       statUpgrades: {
         realmCap: 0,
         qiAbsorption: 0,
@@ -74,9 +81,17 @@ export const useRebirthStore = create<RebirthStore>()(
         }))
       },
 
-      getStatLevel: (stat) => {
-        return get().statUpgrades[stat]
-      },
+  setSpecies: (speciesId) => {
+    set({ currentSpecies: speciesId })
+  },
+
+  setMutations: (mutations) => {
+    set({ currentMutations: mutations })
+  },
+
+  getStatLevel: (stat) => {
+    return get().statUpgrades[stat]
+  },
     }),
     {
       name: 'rebirth-store',

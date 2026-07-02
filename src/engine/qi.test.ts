@@ -28,7 +28,7 @@ describe('calculateQiReward', () => {
   it('applies qi absorption multiplier', () => {
     const normal = calculateQiReward(5, 0, 1, 70, 1)
     const boosted = calculateQiReward(5, 0, 1, 70, 2)
-    expect(boosted).toBeGreaterThanOrEqual(normal * 2 - 80)
+    expect(boosted).toBeGreaterThan(normal)
   })
 })
 

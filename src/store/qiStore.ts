@@ -9,6 +9,7 @@ interface QiStore {
   releaseAll: () => void
   getTotalQiTypes: () => number
   getTopTypes: (n: number) => [string, number][]
+  getQiHistory: () => string[]
 }
 
 export const useQiStore = create<QiStore>()(
@@ -52,6 +53,12 @@ export const useQiStore = create<QiStore>()(
           .filter(([, v]) => v > 0)
           .sort(([, a], [, b]) => b - a)
           .slice(0, n)
+      },
+
+      getQiHistory: () => {
+        return Object.entries(get().inventory).flatMap(([name, count]) =>
+          Array.from({ length: count }, () => name),
+        )
       },
     }),
     {

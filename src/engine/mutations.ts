@@ -1,6 +1,6 @@
 import type { Mutation } from '../types'
 
-const MUTATION_POOL: Omit<Mutation, 'tier'>[] = [
+export const MUTATION_POOL: Omit<Mutation, 'tier'>[] = [
   { id: 'thorned_bark', name: 'Thorned Bark', description: 'Bark grows defensive-looking spines' },
   { id: 'frost_bloom', name: 'Frost Bloom', description: 'Leaves take on an icy blue hue' },
   { id: 'ember_core', name: 'Ember Core', description: 'Leaves glow with ember-like particles' },

@@ -1,76 +1,107 @@
+import { useRef, useEffect, useState } from 'react'
+import { Application, Container } from 'pixi.js'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { useQiStore } from '../../store/qiStore'
+import { useRebirthStore } from '../../store/rebirthStore'
 import { calculateTreeStage, getTreeStageName } from '../../engine/cultivation'
+import { drawTree } from '../../engine/tree-renderer'
 
-const STAGE_COLORS: Record<number, string> = {
-  0: 'bg-stone-700',
-  1: 'bg-stone-600',
-  2: 'bg-stone-500',
-  3: 'bg-amber-800',
-  4: 'bg-amber-700',
-  5: 'bg-emerald-800',
-  6: 'bg-emerald-700',
-  7: 'bg-emerald-600',
-  8: 'bg-cyan-700',
-  9: 'bg-purple-700',
-  10: 'bg-amber-500',
-}
-
-const STAGE_GLOW: Record<number, string> = {
-  0: '',
-  1: '',
-  2: '',
-  3: '',
-  4: '',
-  5: 'shadow-emerald-500/20',
-  6: 'shadow-emerald-400/30',
-  7: 'shadow-emerald-300/40',
-  8: 'shadow-cyan-400/40',
-  9: 'shadow-purple-400/50',
-  10: 'shadow-amber-400/60',
-}
+const CANVAS_HEIGHT = 280
 
 export function TreeDisplay() {
   const { progress } = useCultivationStore()
   const { getTopTypes } = useQiStore()
+  const { currentSpecies, currentMutations } = useRebirthStore()
+  const canvasRef = useRef<HTMLDivElement>(null)
+  const appRef = useRef<Application | null>(null)
+  const [ready, setReady] = useState(false)
+
   const stage = calculateTreeStage(progress.realmRank, progress.currentCap)
   const topQi = getTopTypes(3)
-  const color = STAGE_COLORS[stage] ?? 'bg-stone-700'
-  const glow = STAGE_GLOW[stage] ?? ''
+
+  useEffect(() => {
+    if (!canvasRef.current || appRef.current) return
+
+    const el = canvasRef.current
+    el.innerHTML = ''
+
+    let destroyed = false
+
+    const app = new Application()
+
+    app.init({
+      width: el.clientWidth || 400,
+      height: CANVAS_HEIGHT,
+      backgroundAlpha: 0,
+      antialias: true,
+      resolution: 1,
+    }).then(() => {
+      if (destroyed) { app.destroy(true); return }
+      el.appendChild(app.canvas)
+      appRef.current = app
+      setReady(true)
+    })
+
+    return () => {
+      destroyed = true
+      appRef.current = null
+      setReady(false)
+      try { app.destroy(true) } catch { /* ignore */ }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!appRef.current || !ready) return
+    const width = appRef.current.canvas.width
+    const height = appRef.current.canvas.height
+    const treeContainer = new Container()
+    appRef.current.stage.addChild(treeContainer)
+    drawTree(treeContainer, width, height, stage, currentSpecies)
+    return () => {
+      appRef.current?.stage.removeChild(treeContainer)
+      treeContainer.destroy({ children: true })
+    }
+  }, [ready, stage, currentSpecies])
 
   return (
-    <div className={`flex flex-col items-center justify-center p-8 rounded-lg border border-stone-700 bg-stone-900/50 ${glow} shadow-lg`}>
-      <div className="text-6xl mb-2">
-        {stage === 0 && '🌰'}
-        {stage === 1 && '🌱'}
-        {stage === 2 && '🌿'}
-        {stage === 3 && '🌲'}
-        {stage >= 4 && stage <= 7 && '🌳'}
-        {stage === 8 && '🌳'}
-        {stage === 9 && '🌳'}
-        {stage === 10 && '🌳'}
+    <div className="flex flex-col items-center rounded-lg border border-stone-700 bg-stone-900/50 shadow-lg overflow-hidden">
+      <div ref={canvasRef} className="w-full" style={{ height: CANVAS_HEIGHT }} />
+      <div className="px-4 pb-4 text-center">
+        <p className="text-lg font-semibold text-stone-200">{getTreeStageName(stage)}</p>
+        <p className="text-sm text-stone-500">
+          {Math.round((progress.realmRank / Math.max(1, progress.currentCap)) * 100)}% of max cap
+        </p>
+
+        {currentMutations.length > 0 && (
+          <div className="mt-3 space-y-1">
+            {currentMutations.map((m) => (
+              <div key={m.id} className="flex items-center justify-center gap-2 text-xs">
+                <span className={`px-1.5 py-0.5 rounded font-medium ${
+                  m.tier === 'mythic' ? 'bg-red-900/60 text-red-300' :
+                  m.tier === 'legendary' ? 'bg-amber-900/60 text-amber-300' :
+                  m.tier === 'rare' ? 'bg-sky-900/60 text-sky-300' :
+                  m.tier === 'uncommon' ? 'bg-green-900/60 text-green-300' :
+                  'bg-stone-700 text-stone-300'
+                }`}>
+                  {m.tier}
+                </span>
+                <span className="text-stone-300 font-medium">{m.name}</span>
+                <span className="text-stone-500">{m.description}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {topQi.length > 0 && (
+          <div className="mt-2 flex gap-2 justify-center">
+            {topQi.map(([type]) => (
+              <span key={type} className="text-xs px-2 py-0.5 rounded-full bg-stone-700 text-stone-300">
+                {type}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
-
-      <div className={`w-32 h-32 rounded-full ${color} opacity-60 flex items-center justify-center`}>
-        <div className={`w-24 h-24 rounded-full ${color} opacity-80`}>
-          <div className={`w-16 h-16 rounded-full ${color} mx-auto mt-4`} />
-        </div>
-      </div>
-
-      <p className="mt-3 text-lg font-semibold text-stone-200">{getTreeStageName(stage)}</p>
-      <p className="text-sm text-stone-500">
-        {Math.round((progress.realmRank / Math.max(1, progress.currentCap)) * 100)}% of max cap
-      </p>
-
-      {topQi.length > 0 && (
-        <div className="mt-3 flex gap-2">
-          {topQi.map(([type]) => (
-            <span key={type} className="text-xs px-2 py-0.5 rounded-full bg-stone-700 text-stone-300">
-              {type}
-            </span>
-          ))}
-        </div>
-      )}
     </div>
   )
 }

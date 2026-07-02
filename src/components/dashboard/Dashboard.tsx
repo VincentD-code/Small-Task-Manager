@@ -4,12 +4,15 @@ import { useTaskStore } from '../../store/taskStore'
 import { useRebirthStore } from '../../store/rebirthStore'
 import { getRealmInfo } from '../../lib/realms'
 import { getTreeStageName, calculateTreeStage } from '../../engine/cultivation'
+import { RebirthPanel } from '../rebirth/RebirthPanel'
+import { DailyEventPanel } from '../events/DailyEventPanel'
+import { EnlightenmentPanel } from '../enlightenment/EnlightenmentPanel'
 
 export function Dashboard() {
   const { progress } = useCultivationStore()
   const { getTotalQiTypes, getTopTypes } = useQiStore()
   const { tasks, getCompletedToday } = useTaskStore()
-  const { count, spiritEssence, statUpgrades } = useRebirthStore()
+  const { count, spiritEssence } = useRebirthStore()
 
   const treeStage = calculateTreeStage(progress.realmRank, progress.currentCap)
   const realmInfo = getRealmInfo(progress.realmRank)
@@ -21,6 +24,8 @@ export function Dashboard() {
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-semibold text-stone-100">Dashboard</h2>
+
+      <DailyEventPanel />
 
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-stone-800/40 border border-stone-700 rounded-lg p-3">
@@ -72,16 +77,8 @@ export function Dashboard() {
         </div>
       )}
 
-      <div className="bg-stone-800/40 border border-stone-700 rounded-lg p-3">
-        <h3 className="text-sm font-medium text-stone-300 mb-2">Stat Upgrades</h3>
-        <div className="grid grid-cols-3 gap-2 text-xs">
-          {(Object.entries(statUpgrades) as [string, number][]).map(([stat, level]) => (
-            <div key={stat} className="text-stone-400">
-              <span className="text-stone-500">{stat}:</span> {level}
-            </div>
-          ))}
-        </div>
-      </div>
+      <RebirthPanel />
+      <EnlightenmentPanel />
     </div>
   )
 }

@@ -2,16 +2,24 @@ import { useState } from 'react'
 import { useTaskStore } from '../../store/taskStore'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { useQiStore } from '../../store/qiStore'
+import { useCollectionStore } from '../../store/collectionStore'
+import { useEnlightenmentStore, calculateEnlightenment } from '../../store/enlightenmentStore'
+import { useRebirthStore } from '../../store/rebirthStore'
 import { calculateQiReward, rollQiType } from '../../engine/qi'
 import { getRealmName } from '../../lib/realms'
 import { TaskForm } from './TaskForm'
+import { BreakthroughOverlay } from '../effects/BreakthroughOverlay'
 
 export function TaskList() {
   const { tasks, addTask, toggleTask, removeTask, toggleSubtask } = useTaskStore()
   const { progress, addQi, breakthrough } = useCultivationStore()
   const { addQiType } = useQiStore()
+  const { unlock } = useCollectionStore()
+  const { addPoints } = useEnlightenmentStore()
+  const { getStatLevel } = useRebirthStore()
   const [showForm, setShowForm] = useState(false)
   const [lastReward, setLastReward] = useState<{ qi: number; qiType?: string } | null>(null)
+  const [breakthroughRealm, setBreakthroughRealm] = useState<number | null>(null)
 
   const handleComplete = (id: string) => {
     const task = tasks.find((t) => t.id === id)
@@ -24,16 +32,22 @@ export function TaskList() {
     addQi(qiGain)
 
     const qiType = rollQiType(task.difficulty, task.streakCount)
-    if (qiType) addQiType(qiType.name)
+    if (qiType) {
+      addQiType(qiType.name)
+      unlock('qi_types', qiType.name)
+    }
+
+    const insightGain = calculateEnlightenment(task.difficulty, task.streakCount, getStatLevel('insightRate'))
+    if (insightGain > 0) addPoints(insightGain)
 
     setLastReward({ qi: qiGain, qiType: qiType?.name })
     setTimeout(() => setLastReward(null), 3000)
   }
 
   const handleBreakthrough = () => {
+    const prevRank = progress.realmRank
     if (breakthrough()) {
-      setLastReward({ qi: 0 })
-      setTimeout(() => setLastReward(null), 3000)
+      setBreakthroughRealm(prevRank + 1)
     }
   }
 
@@ -46,6 +60,10 @@ export function TaskList() {
 
   return (
     <div className="space-y-6">
+      {breakthroughRealm !== null && (
+        <BreakthroughOverlay realmRank={breakthroughRealm} onDone={() => setBreakthroughRealm(null)} />
+      )}
+
       {lastReward && (
         <div className="fixed top-4 right-4 bg-emerald-800 text-emerald-100 px-4 py-3 rounded-lg shadow-lg z-50 animate-pulse">
           +{lastReward.qi} Qi
