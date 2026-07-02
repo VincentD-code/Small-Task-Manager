@@ -1,31 +1,32 @@
-# Spirit Bonsai
+# React + TypeScript + Vite
 
-> *A task manager where completing real-life tasks cultivates spiritual energy and grows a mystical tree.*
+This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
-Combine productivity with a long-term RPG progression system (cultivation) and a living virtual bonsai that visually represents your progress.
+Currently, two official plugins are available:
 
-**Todoist + Habitica + Xianxia + Bonsai Simulator**
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
----
+## React Compiler
 
-## Core Vision
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-Create a cross-platform task manager where completing real-life tasks cultivates spiritual energy. Instead of leveling a character, the player nurtures a mystical plant. The tree, cultivation realm, mutations, meridians, dantian, and spiritual roots all grow through consistent productivity.
+## Expanding the Oxlint configuration
 
-The app should feel **peaceful rather than addictive.**
+If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
 
-## Quick Overview
+```json
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  }
+}
+```
 
-| System | Description |
-|---|---|
-| Tasks | Create, complete, and track real-life tasks |
-| Qi | Earn spiritual energy from completed tasks |
-| Dantian | Energy storage — fills up, then breakthrough |
-| Cultivation | Realms from Mortal → True Immortal |
-| Tree | Procedurally grown mystical plant tied to progress |
-| Mutations | Rare tree variants unlocked through rebirth |
-| Rebirth | Reset with permanent bonuses for long-term progression |
-
-## Current Status
-
-Phase 1 — Foundation (in development)
+See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.

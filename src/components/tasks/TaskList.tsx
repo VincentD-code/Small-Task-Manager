@@ -1,0 +1,182 @@
+import { useState } from 'react'
+import { useTaskStore } from '../../store/taskStore'
+import { useCultivationStore } from '../../store/cultivationStore'
+import { useQiStore } from '../../store/qiStore'
+import { calculateQiReward, rollQiType } from '../../engine/qi'
+import { getRealmName } from '../../lib/realms'
+import { TaskForm } from './TaskForm'
+
+export function TaskList() {
+  const { tasks, addTask, toggleTask, removeTask, toggleSubtask } = useTaskStore()
+  const { progress, addQi, breakthrough } = useCultivationStore()
+  const { addQiType } = useQiStore()
+  const [showForm, setShowForm] = useState(false)
+  const [lastReward, setLastReward] = useState<{ qi: number; qiType?: string } | null>(null)
+
+  const handleComplete = (id: string) => {
+    const task = tasks.find((t) => t.id === id)
+    if (!task || task.isCompleted) return
+
+    const realmBonus = 1 + progress.realmRank * 0.02
+    const qiGain = calculateQiReward(task.difficulty, task.streakCount, realmBonus, progress.currentCap, 1)
+
+    toggleTask(id)
+    addQi(qiGain)
+
+    const qiType = rollQiType(task.difficulty, task.streakCount)
+    if (qiType) addQiType(qiType.name)
+
+    setLastReward({ qi: qiGain, qiType: qiType?.name })
+    setTimeout(() => setLastReward(null), 3000)
+  }
+
+  const handleBreakthrough = () => {
+    if (breakthrough()) {
+      setLastReward({ qi: 0 })
+      setTimeout(() => setLastReward(null), 3000)
+    }
+  }
+
+  const activeTasks = tasks.filter((t) => !t.isCompleted)
+  const completedTasks = tasks.filter((t) => t.isCompleted)
+
+  const progressPct = progress.dantianCapacity > 0
+    ? Math.round((progress.dantianQi / progress.dantianCapacity) * 100)
+    : 0
+
+  return (
+    <div className="space-y-6">
+      {lastReward && (
+        <div className="fixed top-4 right-4 bg-emerald-800 text-emerald-100 px-4 py-3 rounded-lg shadow-lg z-50 animate-pulse">
+          +{lastReward.qi} Qi
+          {lastReward.qiType && <div className="text-xs text-emerald-300">Elemental Qi: {lastReward.qiType}</div>}
+        </div>
+      )}
+
+      <div className="bg-stone-800/50 border border-stone-700 rounded-lg p-4 space-y-2">
+        <div className="flex justify-between items-center">
+          <h2 className="text-lg font-semibold text-stone-100">
+            Realm: {getRealmName(progress.realmRank)}
+          </h2>
+          <span className="text-sm text-stone-400">Rank {progress.realmRank} · Sub-level {progress.subLevel}</span>
+        </div>
+
+        <div className="w-full bg-stone-700 rounded-full h-4 overflow-hidden">
+          <div
+            className="bg-emerald-600 h-full rounded-full transition-all duration-500"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+        <div className="flex justify-between text-sm text-stone-400">
+          <span>Qi: {progress.dantianQi} / {progress.dantianCapacity}</span>
+          <span>{progressPct}%</span>
+        </div>
+
+        <button
+          onClick={handleBreakthrough}
+          disabled={progressPct < 100 || progress.realmRank >= progress.currentCap}
+          className="w-full mt-2 px-4 py-2 rounded font-medium disabled:opacity-30 disabled:cursor-not-allowed
+            enabled:bg-amber-700 enabled:hover:bg-amber-600 text-white transition-colors"
+        >
+          {progress.realmRank >= progress.currentCap
+            ? 'At Max Cap — Rebirth to continue'
+            : 'Breakthrough'}
+        </button>
+      </div>
+
+      <div className="flex justify-between items-center">
+        <h2 className="text-xl font-semibold text-stone-100">Tasks</h2>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="px-4 py-2 bg-emerald-700 rounded hover:bg-emerald-600 text-white"
+        >
+          {showForm ? 'Cancel' : '+ New Task'}
+        </button>
+      </div>
+
+      {showForm && (
+        <TaskForm
+          onSubmit={(task) => {
+            addTask(task)
+            setShowForm(false)
+          }}
+          onCancel={() => setShowForm(false)}
+        />
+      )}
+
+      <div className="space-y-2">
+        {activeTasks.map((task) => (
+          <div
+            key={task.id}
+            className="flex items-start gap-3 p-3 bg-stone-800/30 border border-stone-700 rounded-lg group"
+          >
+            <button
+              onClick={() => handleComplete(task.id)}
+              className="mt-0.5 w-5 h-5 border-2 border-stone-500 rounded flex-shrink-0 hover:border-emerald-500 transition-colors"
+            />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-stone-200">{task.name}</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-stone-700 text-stone-400">
+                  D{task.difficulty}
+                </span>
+                {task.category && (
+                  <span className="text-xs text-stone-500">{task.category}</span>
+                )}
+              </div>
+              {task.description && (
+                <p className="text-sm text-stone-400 mt-1">{task.description}</p>
+              )}
+              {task.subtasks.length > 0 && (
+                <div className="mt-2 space-y-1">
+                  {task.subtasks.map((s) => (
+                    <label key={s.id} className="flex items-center gap-2 text-sm text-stone-400 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={s.isCompleted}
+                        onChange={() => toggleSubtask(task.id, s.id)}
+                        className="accent-emerald-600"
+                      />
+                      {s.name}
+                    </label>
+                  ))}
+                </div>
+              )}
+              {task.repeatType !== 'none' && (
+                <span className="text-xs text-stone-500 mt-1 block">
+                  Repeats: {task.repeatType}
+                </span>
+              )}
+            </div>
+            <button
+              onClick={() => removeTask(task.id)}
+              className="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-400 transition-all text-sm"
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+
+        {activeTasks.length === 0 && (
+          <p className="text-center text-stone-500 py-8">No tasks yet. Create one to begin cultivating.</p>
+        )}
+      </div>
+
+      {completedTasks.length > 0 && (
+        <details className="text-stone-500">
+          <summary className="cursor-pointer text-sm hover:text-stone-300">
+            Completed ({completedTasks.length})
+          </summary>
+          <div className="mt-2 space-y-1">
+            {completedTasks.map((task) => (
+              <div key={task.id} className="flex items-center gap-2 p-2 text-sm text-stone-500">
+                <span className="text-emerald-600">✓</span>
+                <span className="line-through">{task.name}</span>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </div>
+  )
+}
