@@ -15,7 +15,7 @@ function App() {
   useEffect(() => {
     const id = setInterval(() => {
       if (progress.dantianQi < progress.dantianCapacity) {
-        addQi(100)
+        addQi(20)
       }
     }, 1000)
     return () => clearInterval(id)
@@ -68,14 +68,15 @@ function App() {
       </nav>
 
       <main className="max-w-3xl mx-auto px-6 py-8">
-        {tab === 'tasks' && <TaskList />}
-        {tab === 'dashboard' && <Dashboard />}
-        {tab === 'tree' && (
+        <div className={tab === 'tree' ? '' : 'hidden'}>
           <div className="space-y-6">
             <TreeDisplay />
             <QiReleasePanel />
           </div>
-        )}
+        </div>
+
+        {tab === 'tasks' && <TaskList />}
+        {tab === 'dashboard' && <Dashboard />}
         {tab === 'collections' && <CollectionsPanel />}
       </main>
     </div>

@@ -6,7 +6,7 @@ import { useRebirthStore } from '../../store/rebirthStore'
 import { calculateTreeStage, calculateTotalQiToCap, getTreeStageName } from '../../engine/cultivation'
 import { startTreeAnimation } from '../../engine/tree-renderer'
 
-const CANVAS_HEIGHT = 280
+const CANVAS_HEIGHT = 540
 
 export function TreeDisplay() {
   const { progress } = useCultivationStore()

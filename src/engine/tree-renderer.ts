@@ -220,7 +220,7 @@ function buildTreeSegments(
   const trunkLength = 20 + stage * 8 + 5
   const trunkThickness = 3 + stage * 1.5
   const baseX = width / 2
-  const baseY = height - 10
+  const baseY = Math.floor(height * 0.88)
 
   const trunk = createTree(
     baseX, baseY,
@@ -270,9 +270,10 @@ export function drawTree(
 
   if (stage === 0) {
     const s = 8 + Math.random() * 4
-    g.ellipse(width / 2, height - 30, s, s * 0.7)
+    const sy = Math.floor(height * 0.88)
+    g.ellipse(width / 2, sy, s, s * 0.7)
       .fill({ color: trunkColor, alpha: 0.9 })
-    g.ellipse(width / 2, height - 30, s * 0.3, s * 0.2)
+    g.ellipse(width / 2, sy, s * 0.3, s * 0.2)
       .fill({ color: leafColor, alpha: 0.4 })
     container.addChild(g)
     return
@@ -304,9 +305,10 @@ export function startTreeAnimation(
 
   if (stage === 0) {
     const s = 8 + Math.random() * 4
-    g.ellipse(width / 2, height - 30, s, s * 0.7)
+    const sy = Math.floor(height * 0.88)
+    g.ellipse(width / 2, sy, s, s * 0.7)
       .fill({ color: trunkColor, alpha: 0.9 })
-    g.ellipse(width / 2, height - 30, s * 0.3, s * 0.2)
+    g.ellipse(width / 2, sy, s * 0.3, s * 0.2)
       .fill({ color: leafColor, alpha: 0.4 })
     return () => {}
   }
