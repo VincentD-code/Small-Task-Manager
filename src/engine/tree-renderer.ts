@@ -67,7 +67,7 @@ function drawBranch(g: Graphics, trunkColor: number, leafColor: number, glowColo
   const { x, y, length, angle, thickness, depth, maxDepth, species } = params
 
   const endX = x + Math.cos(angle) * length
-  const endY = y - Math.sin(angle) * length
+  const endY = y + Math.sin(angle) * length
 
   if (thickness >= 1) {
     g.moveTo(x, y)
@@ -155,7 +155,7 @@ export function drawTree(
   if (stage >= 3) {
     const rootCount = Math.min(stage - 2, 3)
     for (let i = 0; i < rootCount; i++) {
-      const rootAngle = -Math.PI / 2 + (i / (rootCount - 1) - 0.5) * 1.2
+      const rootAngle = Math.PI / 2 + (i / (rootCount - 1) - 0.5) * 0.8
       const rootLen = trunkLength * 0.25
       drawBranch(g, trunkColor, leafColor, glowColor, {
         x: baseX + (i - rootCount / 2 + 0.5) * 8,
