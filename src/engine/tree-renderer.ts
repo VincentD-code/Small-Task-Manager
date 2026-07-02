@@ -1,5 +1,5 @@
 import { Graphics } from 'pixi.js'
-import type { Container } from 'pixi.js'
+import type { Container, Application } from 'pixi.js'
 
 const TRUNK_COLORS: Record<string, number> = {
   oak: 0x5C3A1E,
@@ -52,63 +52,207 @@ const GLOW_COLORS: Record<string, number> = {
   sakura: 0xFFD0DA,
 }
 
-interface BranchParams {
-  x: number
-  y: number
-  length: number
-  angle: number
+type BranchStyle = 'symmetric' | 'leftHeavy' | 'rightHeavy' | 'triple' | 'alternating'
+
+interface BranchSeg {
+  x1: number; y1: number
+  x2: number; y2: number
   thickness: number
+  color: number
+  alpha: number
   depth: number
-  maxDepth: number
-  species: string
+  progress: number
+  speed: number
+  started: boolean
+  done: boolean
+  children: BranchSeg[]
+  leafX: number | null
+  leafY: number | null
+  leafRadius: number
+  leafColor: number
+  glowColor: number | null
+  showGlow: boolean
 }
 
-function drawBranch(g: Graphics, trunkColor: number, leafColor: number, glowColor: number, params: BranchParams, stage: number): void {
-  const { x, y, length, angle, thickness, depth, maxDepth, species } = params
+function pickStyle(depth: number, seed: number): BranchStyle {
+  const rng = ((seed * 9301 + depth * 49297) % 233280) / 233280
+  if (depth >= 2 && rng < 0.12) return 'triple'
+  if (rng < 0.30) return 'leftHeavy'
+  if (rng < 0.50) return 'rightHeavy'
+  if (rng < 0.70) return 'alternating'
+  return 'symmetric'
+}
 
+function createTree(
+  x: number, y: number,
+  length: number, angle: number,
+  thickness: number,
+  depth: number, maxDepth: number,
+  stage: number,
+  trunkColor: number, leafColor: number, glowColor: number,
+  seed: number,
+): BranchSeg {
   const endX = x + Math.cos(angle) * length
   const endY = y + Math.sin(angle) * length
 
-  if (thickness >= 1) {
-    g.moveTo(x, y)
-      .lineTo(endX, endY)
-      .stroke({ width: Math.max(thickness, 0.5), color: trunkColor, alpha: 1 - depth * 0.08 })
+  const seg: BranchSeg = {
+    x1: x, y1: y,
+    x2: endX, y2: endY,
+    thickness: Math.max(thickness, 0.5),
+    color: trunkColor,
+    alpha: 1 - depth * 0.08,
+    depth,
+    progress: 0,
+    speed: 0.6 + depth * 0.1 + ((seed * 7919 + depth * 37181) % 233280) / 233280 * 0.4,
+    started: false,
+    done: false,
+    children: [],
+    leafX: null,
+    leafY: null,
+    leafRadius: 0,
+    leafColor,
+    glowColor: stage >= 6 ? glowColor : null,
+    showGlow: stage >= 6,
   }
 
   if (depth >= maxDepth) {
-    const leafRadius = Math.max(2, 6 - depth * 0.8 + stage * 0.3)
-    g.circle(endX, endY, leafRadius)
-      .fill({ color: leafColor, alpha: 0.7 + Math.random() * 0.3 })
-    if (stage >= 6) {
-      g.circle(endX, endY, leafRadius * 2)
-        .fill({ color: glowColor, alpha: 0.1 + Math.random() * 0.1 })
-    }
-    return
+    seg.leafRadius = Math.max(2, 6 - depth * 0.8 + stage * 0.3)
+    seg.leafX = endX
+    seg.leafY = endY
+    return seg
   }
 
   const spread = 0.3 + stage * 0.04
   const shrink = 0.65 + (stage >= 8 ? 0.05 : 0)
-  const childLength = length * shrink
-  const childThickness = Math.max(thickness * 0.6, 0.5)
 
-  const branchCount = depth === 0 ? 2 : species === 'yggdrasil' ? 3 : 2
+  const style = pickStyle(depth, seed)
+  let branchCount: number
+  let offsets: number[]
+
+  switch (style) {
+    case 'symmetric':
+      branchCount = 2
+      offsets = [-spread, spread]
+      break
+    case 'leftHeavy':
+      branchCount = 2
+      offsets = [-spread * 1.5, spread * 0.5]
+      break
+    case 'rightHeavy':
+      branchCount = 2
+      offsets = [-spread * 0.5, spread * 1.5]
+      break
+    case 'alternating':
+      branchCount = 2
+      offsets = depth % 2 === 0
+        ? [-spread * 0.7, spread * 1.3]
+        : [-spread * 1.3, spread * 0.7]
+      break
+    case 'triple':
+      branchCount = 3
+      offsets = [-spread * 1.1, 0, spread * 1.1]
+      break
+  }
 
   for (let i = 0; i < branchCount; i++) {
-    const offset = (i / (branchCount - 1) - 0.5) * 2
-    const childAngle = angle + offset * spread + (Math.random() - 0.5) * 0.2
-    const childLen = childLength * (0.85 + Math.random() * 0.15)
+    const rng = ((seed * 12979 + depth * 37181 + i * 6299) % 233280) / 233280
+    const childAngle = angle + offsets[i] + (rng - 0.5) * 0.2
+    const lengthVar = 0.7 + ((seed * 2297 + depth * 7919 + i * 37181) % 233280) / 233280 * 0.6
+    const childLength = length * shrink * lengthVar
+    const childThickness = Math.max(thickness * 0.6, 0.5)
 
-    drawBranch(g, trunkColor, leafColor, glowColor, {
-      x: endX,
-      y: endY,
-      length: childLen,
-      angle: childAngle,
-      thickness: childThickness,
-      depth: depth + 1,
-      maxDepth,
-      species,
-    }, stage)
+    const child = createTree(
+      endX, endY,
+      childLength, childAngle,
+      childThickness,
+      depth + 1, maxDepth,
+      stage,
+      trunkColor, leafColor, glowColor,
+      seed + depth + i + 1,
+    )
+    seg.children.push(child)
   }
+
+  return seg
+}
+
+function drawSeg(g: Graphics, seg: BranchSeg): void {
+  if (seg.progress <= 0 || seg.thickness < 0.5) return
+
+  const p = Math.min(seg.progress, 1)
+  const cx = seg.x1 + (seg.x2 - seg.x1) * p
+  const cy = seg.y1 + (seg.y2 - seg.y1) * p
+
+  g.moveTo(seg.x1, seg.y1)
+    .lineTo(cx, cy)
+    .stroke({ width: seg.thickness, color: seg.color, alpha: seg.alpha })
+
+  if (seg.done && seg.leafX !== null && seg.leafY !== null) {
+    g.circle(seg.leafX, seg.leafY, seg.leafRadius)
+      .fill({ color: seg.leafColor, alpha: 0.7 + Math.random() * 0.3 })
+    if (seg.showGlow && seg.glowColor !== null) {
+      g.circle(seg.leafX, seg.leafY, seg.leafRadius * 2)
+        .fill({ color: seg.glowColor, alpha: 0.1 + Math.random() * 0.1 })
+    }
+  }
+}
+
+function walkDraw(g: Graphics, seg: BranchSeg): void {
+  drawSeg(g, seg)
+  for (const child of seg.children) {
+    walkDraw(g, child)
+  }
+}
+
+function markDone(seg: BranchSeg): void {
+  seg.started = true
+  seg.progress = 1
+  seg.done = true
+  for (const c of seg.children) markDone(c)
+}
+
+function buildTreeSegments(
+  width: number, height: number, stage: number,
+  trunkColor: number, leafColor: number, glowColor: number,
+  seed: number,
+): BranchSeg[] {
+  const maxDepth = Math.min(stage + 2, 8)
+  const trunkLength = 20 + stage * 8 + 5
+  const trunkThickness = 3 + stage * 1.5
+  const baseX = width / 2
+  const baseY = height - 10
+
+  const trunk = createTree(
+    baseX, baseY,
+    trunkLength, -Math.PI / 2,
+    trunkThickness,
+    0, maxDepth,
+    stage,
+    trunkColor, leafColor, glowColor,
+    seed,
+  )
+
+  const roots: BranchSeg[] = []
+  if (stage >= 3) {
+    const rootCount = Math.min(stage - 2, 3)
+    for (let i = 0; i < rootCount; i++) {
+      const rootAngle = Math.PI / 2 + (i / (rootCount - 1) - 0.5) * 0.8
+      const rootLen = trunkLength * 0.25
+      const rootSeg = createTree(
+        baseX + (i - rootCount / 2 + 0.5) * 8,
+        baseY,
+        rootLen, rootAngle,
+        trunkThickness * 0.3,
+        0, 2,
+        stage,
+        trunkColor, leafColor, glowColor,
+        seed + 100 + i,
+      )
+      roots.push(rootSeg)
+    }
+  }
+
+  return [trunk, ...roots]
 }
 
 export function drawTree(
@@ -125,50 +269,98 @@ export function drawTree(
   const g = new Graphics()
 
   if (stage === 0) {
-    const seedSize = 8 + Math.random() * 4
-    g.ellipse(width / 2, height - 30, seedSize, seedSize * 0.7)
+    const s = 8 + Math.random() * 4
+    g.ellipse(width / 2, height - 30, s, s * 0.7)
       .fill({ color: trunkColor, alpha: 0.9 })
-    g.ellipse(width / 2, height - 30, seedSize * 0.3, seedSize * 0.2)
+    g.ellipse(width / 2, height - 30, s * 0.3, s * 0.2)
       .fill({ color: leafColor, alpha: 0.4 })
     container.addChild(g)
     return
   }
 
-  const maxDepth = Math.min(stage + 2, 8)
-  const trunkLength = 20 + stage * 8 + Math.random() * 5
-  const trunkThickness = 3 + stage * 1.5
+  const seed = Math.floor(Math.random() * 100000)
+  const segs = buildTreeSegments(width, height, stage, trunkColor, leafColor, glowColor, seed)
 
-  const baseX = width / 2
-  const baseY = height - 10
+  for (const s of segs) markDone(s)
+  for (const s of segs) walkDraw(g, s)
 
-  drawBranch(g, trunkColor, leafColor, glowColor, {
-    x: baseX,
-    y: baseY,
-    length: trunkLength,
-    angle: -Math.PI / 2,
-    thickness: trunkThickness,
-    depth: 0,
-    maxDepth,
-    species,
-  }, stage)
+  container.addChild(g)
+}
 
-  if (stage >= 3) {
-    const rootCount = Math.min(stage - 2, 3)
-    for (let i = 0; i < rootCount; i++) {
-      const rootAngle = Math.PI / 2 + (i / (rootCount - 1) - 0.5) * 0.8
-      const rootLen = trunkLength * 0.25
-      drawBranch(g, trunkColor, leafColor, glowColor, {
-        x: baseX + (i - rootCount / 2 + 0.5) * 8,
-        y: baseY,
-        length: rootLen,
-        angle: rootAngle,
-        thickness: trunkThickness * 0.3,
-        depth: 1,
-        maxDepth: 2,
-        species,
-      }, stage)
+export function startTreeAnimation(
+  app: Application,
+  container: Container,
+  width: number,
+  height: number,
+  stage: number,
+  species: string,
+): () => void {
+  const trunkColor = TRUNK_COLORS[species] ?? TRUNK_COLORS.oak
+  const leafColor = LEAF_COLORS[species] ?? LEAF_COLORS.oak
+  const glowColor = GLOW_COLORS[species] ?? GLOW_COLORS.oak
+
+  const g = new Graphics()
+  container.addChild(g)
+
+  if (stage === 0) {
+    const s = 8 + Math.random() * 4
+    g.ellipse(width / 2, height - 30, s, s * 0.7)
+      .fill({ color: trunkColor, alpha: 0.9 })
+    g.ellipse(width / 2, height - 30, s * 0.3, s * 0.2)
+      .fill({ color: leafColor, alpha: 0.4 })
+    return () => {}
+  }
+
+  const seed = Math.floor(Math.random() * 100000)
+  const segs = buildTreeSegments(width, height, stage, trunkColor, leafColor, glowColor, seed)
+
+  segs[0].started = true
+  if (segs.length > 1) {
+    for (let i = 1; i < segs.length; i++) {
+      segs[i].started = true
     }
   }
 
-  container.addChild(g)
+  let animating = true
+
+  const tick = () => {
+    if (!animating) return
+    let anyActive = false
+
+    function update(seg: BranchSeg) {
+      if (!seg.started || seg.done) return
+      anyActive = true
+      seg.progress += 0.025 * seg.speed
+      if (seg.progress >= 1) {
+        seg.progress = 1
+        seg.done = true
+        for (const child of seg.children) {
+          child.started = true
+        }
+      }
+    }
+
+    function walk(seg: BranchSeg) {
+      update(seg)
+      for (const c of seg.children) walk(c)
+    }
+
+    for (const s of segs) walk(s)
+
+    g.clear()
+    for (const s of segs) walkDraw(g, s)
+
+    if (!anyActive) {
+      app.ticker.remove(tick)
+    }
+  }
+
+  app.ticker.add(tick)
+
+  return () => {
+    animating = false
+    app.ticker.remove(tick)
+    container.removeChild(g)
+    g.destroy()
+  }
 }

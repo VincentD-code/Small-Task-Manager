@@ -4,7 +4,7 @@ import { useCultivationStore } from '../../store/cultivationStore'
 import { useQiStore } from '../../store/qiStore'
 import { useRebirthStore } from '../../store/rebirthStore'
 import { calculateTreeStage, calculateTotalQiToCap, getTreeStageName } from '../../engine/cultivation'
-import { drawTree } from '../../engine/tree-renderer'
+import { startTreeAnimation } from '../../engine/tree-renderer'
 
 const CANVAS_HEIGHT = 280
 
@@ -56,8 +56,9 @@ export function TreeDisplay() {
     const height = appRef.current.canvas.height
     const treeContainer = new Container()
     appRef.current.stage.addChild(treeContainer)
-    drawTree(treeContainer, width, height, stage, currentSpecies)
+    const cleanup = startTreeAnimation(appRef.current, treeContainer, width, height, stage, currentSpecies)
     return () => {
+      cleanup()
       appRef.current?.stage.removeChild(treeContainer)
       treeContainer.destroy({ children: true })
     }
