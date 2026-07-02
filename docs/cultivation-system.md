@@ -150,19 +150,19 @@ Releasing Qi allows players to:
 
 ## Rebirth & Cap Unlocks
 
-Each rebirth grants a chance to earn permanent stat upgrades that persist across all future cycles.
+Each rebirth grants a chance to earn permanent stat upgrades that persist across all future cycles (see [Spending Spirit Essence](rebirth-system.md#spending-spirit-essence)).
 
 ### Cap Increase
 
-Some upgrades raise the **maximum cultivation level** your tree can reach. For example, if your tree is normally capped at rank 23 (Tribulation Transcendence), a cap increase could push the limit to rank 26 (Human Immortal) or beyond. Each rebirth can stack these increases.
+Each rebirth raises the tree's maximum cultivation rank by **1–4 sub-realms** (the exact amount is boosted by the tree's **Sub-realm Gain** stat). For example, a tree capped at rank 10, layer 4 might increase to rank 10, layer 7. Over multiple rebirths, these stack to push the cap higher and higher.
 
-### Mutated Tree Lineage
+### Mutation Roll
 
-Other upgrades unlock a **mutated tree species** that begins with a higher base cap. Instead of starting from rank 0 (Mortal), a lineage unlocked through rebirth might begin at rank 9 (Qi Gathering) or higher.  You can choose to mutate, replace or keep your tree.
+Each rebirth triggers a **non-linear mutation roll** against the tree's accumulated elemental Qi history (see [Mutation System](plant-anatomy.md#mutation-system)). Mutations are individual modifiers drawn from a global pool — not fixed paths — and can be gained, lost, or replaced on future rebirths.
 
-### Mutation Paths
+### Species Switching
 
-After multiple rebirths, a tree species may evolve into its mutated form. Each mutation variant has unique visual traits and can reach higher maximum ranks than the base species.  You can choose to mutate, replace or keep your tree.
+Separately from mutations, the player may choose to **switch to a different tree species** before the next cycle. Different species have different base stat spreads, and switching replaces the current species entirely.
 
 ---
 

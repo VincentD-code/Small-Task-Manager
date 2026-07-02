@@ -56,9 +56,8 @@ The player chooses a difficulty from 1-10.
 | 10 | Major Personal Goal |
 
 Difficulty affects:
-- Qi gained
-- Experience
-- Mutation chance
+- Base Qi range (higher difficulty = higher range)
+- Elemental Qi rarity weight (harder tasks can roll rarer types)
 - Bonus rewards
 
 ---
@@ -90,8 +89,14 @@ Instead of fixed rewards, Qi is randomized within a range per difficulty for a m
 ### Modifiers
 
 ```
-Qi = BaseRoll × Difficulty × Streak × RealmBonus × MutationBonus × SpecialEvents
+QiPerTask = BaseValue × Difficulty × Streak × RealmBonus × (CurrentCap / 70) × QiAbsorption
 ```
+
+Where **RealmBonus** scales with the player's current cultivation rank, **(CurrentCap / 70)** reduces rewards for low-cap trees, and **QiAbsorption** is the tree's upgraded stat multiplier.
+
+### Elemental Qi
+
+Each completed task also has a chance to grant one of 54 elemental Qi types (listed in [Energy Quality](cultivation-system.md#energy-quality)). The type is random, and the rarity tier depends on task difficulty and streaks — harder tasks can roll rarer types. Accumulated elemental Qi influences mutations on rebirth.
 
 ---
 

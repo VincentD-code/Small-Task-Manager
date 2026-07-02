@@ -5,7 +5,7 @@ Create Tasks
     ↓
 Complete Tasks
     ↓
-Gain Spiritual Qi
+Gain Spiritual Qi + elemental Qi
     ↓
 Qi fills Dantian
     ↓
@@ -15,6 +15,8 @@ Cultivation realm advances
     ↓
 Tree grows toward max cap
     ↓
+Manage elemental Qi (release or keep)
+    ↓
 Hit current cap
     ↓
 Rebirth
@@ -23,9 +25,9 @@ Permanent stat upgrades
     ↓
 Cap increased by 1–4 sub-realms
     ↓
-Continue climbing
+Mutation roll against Qi history
     ↓
-Choose mutation or stay with starting tree
+Continue climbing
     ↓
 Repeat
 ```
@@ -36,6 +38,12 @@ The player creates real-life tasks, completes them to earn Qi (spiritual energy)
 
 When the tree hits its current maximum cap, the player may Rebirth — resetting progress while retaining permanent stat upgrades and increasing the realm cap by 1–4 sub-realms (e.g., from rank 10 to rank 10 + 3 sub-layers).
 
-## Mutation vs. Staying True
+## Mutation System
 
-After each rebirth, the player may choose to **mutate** their tree into a new species with higher base caps and unique visuals, or **continue with their original tree**. There is no requirement to ever mutate — a starting tree can reach the highest realms given enough rebirths. However, mutations grant larger cap increases, so sticking with the original tree means accepting smaller gains per rebirth (1–2 sub-realms instead of 3–4) and a significantly longer journey to the peak.
+Each rebirth triggers a **mutation roll** against the tree's collected elemental Qi history (see [Plant Anatomy](plant-anatomy.md#mutation-system)). Mutations are non-linear modifiers that change the tree's appearance and can be gained, lost, or replaced on future rebirths — there is no fixed path.
+
+The amount of cap increase per rebirth is determined by the base rate (1–4 sub-realms) plus the tree's **Sub-realm Gain** stat, not by whether a mutation occurs. Mutations are cosmetic and flavor modifiers, not the source of stat progression.
+
+## Choosing a New Species
+
+Separately from the mutation roll, the player may choose to **switch to a new tree species** before starting a new cycle. This replaces the current species entirely. Different species have different base stat spreads, and switching is a permanent strategic decision for the next cycle.

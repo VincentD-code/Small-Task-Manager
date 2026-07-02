@@ -13,19 +13,23 @@
 - [ ] Cultivation realms
 - [ ] Breakthroughs
 - [ ] Tree growth stages
+- [ ] Energy Quality (54 qi types with rarity)
+- [ ] Qi Release
 - [ ] Animated Qi effects
 
 ## Phase 3 — Procedural Trees
 - [ ] Species system
 - [ ] Branch growth algorithm
 - [ ] Leaves and blossoms
-- [ ] Mutations
-- [ ] Rebirth system
+- [ ] Non-linear mutation system
+- [ ] Tree stats
+- [ ] Rebirth system with Spirit Essence upgrades
 
 ## Phase 4 — Depth
 - [ ] Achievements
-- [ ] Collections
-- [ ] Daily events
+- [ ] Collections (incl. Qi Types)
+- [ ] Daily events (with elemental Qi rewards)
+- [ ] Insight System / Enlightenment points
 - [ ] Statistics
 - [ ] Audio and polish
 
