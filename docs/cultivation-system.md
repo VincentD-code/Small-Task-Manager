@@ -33,6 +33,7 @@ Elemental Qi subtly influences future mutations.
 
 | Rank | Realm Name | Sub-Levels | Description |
 |---|---|---|---|
+| 0 | Mortal | — | The starting state before any cultivation begins. A mundane person with no spiritual power, living a natural lifespan with no access to qi or supernatural abilities. |
 | 1 | Body Tempering / Body Refining | 9 levels | The cultivator tempers their physical body through exercise, medicines, and energy baths, building the foundational vessel needed to withstand qi cultivation. |
 | 2 | Meridian Opening | 8 gates | The cultivator opens and clears their energy meridians, removing blockages and establishing the circulatory pathways for qi to flow freely. |
 | 3 | Revolving Reflection | 3 stages | An early meditative stage where the cultivator turns perception inward, training the mind to focus and reflect before engaging with external qi. |
@@ -116,29 +117,45 @@ Some upgrades raise the **maximum cultivation level** your tree can reach. For e
 
 ### Mutated Tree Lineage
 
-Other upgrades unlock a **mutated tree species** that begins with a higher base cap. Instead of starting from rank 1, a lineage unlocked through rebirth might begin at rank 9 (Qi Gathering) or higher.
+Other upgrades unlock a **mutated tree species** that begins with a higher base cap. Instead of starting from rank 0 (Mortal), a lineage unlocked through rebirth might begin at rank 9 (Qi Gathering) or higher.  You can choose to mutate, replace or keep your tree.
 
 ### Mutation Paths
 
-After multiple rebirths, a tree species may evolve into its mutated form. Each mutation variant has unique visual traits and can reach higher maximum ranks than the base species.
+After multiple rebirths, a tree species may evolve into its mutated form. Each mutation variant has unique visual traits and can reach higher maximum ranks than the base species.  You can choose to mutate, replace or keep your tree.
 
 ---
 
 ## Tree Growth Stages
 
-The tree is the character. Instead of HP, you nurture a mystical plant.
+The tree is the character. Instead of HP, you nurture a mystical plant. The tree's visual stage is determined by what **percent of its maximum cultivation rank** the player has achieved, not by the absolute rank number.
 
-| Stage |
-|---|
-| Seed |
-| Sprout |
-| Sapling |
-| Young Tree |
-| Mature Tree |
-| Ancient Tree |
-| World Tree |
+This means a tree capped at rank 10 (Qi Gathering) will eventually reach the World Tree stage just like one capped at rank 70 — it just takes a smaller absolute journey.
 
-Every cultivation realm advances the tree's growth stage.
+| Stage | Name | % of Max Cap |
+|---|---|---|
+| 0 | Mortal Seed | 0% |
+| 1 | Germinated Seed | 1–10% |
+| 2 | Sprout | 11–20% |
+| 3 | Sapling | 21–30% |
+| 4 | Young Tree | 31–40% |
+| 5 | Maturing Tree | 41–50% |
+| 6 | Mature Tree | 51–60% |
+| 7 | Ancient Tree | 61–70% |
+| 8 | Glowing Tree | 71–80% |
+| 9 | Transcendent Tree | 81–90% |
+| 10 | World Tree | 91–100% |
+
+---
+
+## Qi Scaling by Cap
+
+Trees with a lower maximum cultivation rank earn proportionally less Qi per task, creating a natural incentive to pursue rebirths and raise the cap.
+
+```
+QiPerTask = BaseValue × Difficulty × Streak × RealmBonus × (CurrentCap / 70)
+```
+
+A tree capped at rank 10 earns only 14% of what a rank-70 tree earns per task on average. This ensures that reaching the same tree stage (e.g., World Tree at 91%+) is always a meaningful journey regardless of cap, but higher-cap trees are rewarded for their longer progression path.
 
 ---
 

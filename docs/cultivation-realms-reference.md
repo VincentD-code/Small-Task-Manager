@@ -4,6 +4,7 @@ Complete reference table for all 70 cultivation realms with sub-level names for 
 
 | Rank | Realm Name | Sub-Levels | Sub-Level Names | Description |
 |---|---|---|---|---|
+| 0 | Mortal | — | None | The starting state before any cultivation begins. A mundane person with no spiritual power, living a natural lifespan with no access to qi or supernatural abilities. |
 | 1 | Body Tempering / Body Refining | 9 levels | 1st Layer, 2nd Layer, 3rd Layer, 4th Layer, 5th Layer, 6th Layer, 7th Layer, 8th Layer, 9th Layer | The cultivator tempers their physical body through exercise, medicines, and energy baths, building the foundational vessel needed to withstand qi cultivation. |
 | 2 | Meridian Opening | 8 gates | 1st Gate, 2nd Gate, 3rd Gate, 4th Gate, 5th Gate, 6th Gate, 7th Gate, 8th Gate | The cultivator opens and clears their energy meridians, removing blockages and establishing the circulatory pathways for qi to flow freely. |
 | 3 | Revolving Reflection | 3 stages | Early, Middle, Late | An early meditative stage where the cultivator turns perception inward, training the mind to focus and reflect before engaging with external qi. |
