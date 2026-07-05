@@ -353,7 +353,7 @@ export function startTreeAnimation(
     for (const s of segs) walkDraw(g, s)
 
     if (!anyActive) {
-      app.ticker.remove(tick)
+    app.ticker?.remove(tick)
     }
   }
 
@@ -361,7 +361,7 @@ export function startTreeAnimation(
 
   return () => {
     animating = false
-    app.ticker.remove(tick)
+    app.ticker?.remove(tick)
     container.removeChild(g)
     g.destroy()
   }
