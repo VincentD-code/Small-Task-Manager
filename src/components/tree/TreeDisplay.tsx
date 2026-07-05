@@ -46,7 +46,7 @@ export function TreeDisplay() {
 
     const ro = new ResizeObserver(() => {
       const a = appRef.current
-      if (!a) return
+      if (!a || destroyed) return
       const w = container?.clientWidth ?? 400
       const h = container?.clientHeight ?? 400
       if (w > 0 && h > 0) {
@@ -57,10 +57,7 @@ export function TreeDisplay() {
 
     return () => {
       destroyed = true
-      appRef.current = null
-      setReady(false)
       ro.disconnect()
-      try { app.destroy(true) } catch { /* ignore */ }
     }
   }, [])
 
@@ -77,6 +74,16 @@ export function TreeDisplay() {
       treeContainer.destroy({ children: true })
     }
   }, [ready, stage, currentSpecies])
+
+  useEffect(() => {
+    return () => {
+      if (appRef.current) {
+        appRef.current.destroy(true)
+        appRef.current = null
+        setReady(false)
+      }
+    }
+  }, [])
 
   return (
     <div ref={containerRef} className="w-full h-full flex flex-col">
