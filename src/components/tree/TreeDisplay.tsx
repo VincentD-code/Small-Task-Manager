@@ -6,13 +6,12 @@ import { useRebirthStore } from '../../store/rebirthStore'
 import { calculateTreeStage, calculateTotalQiToCap, getTreeStageName } from '../../engine/cultivation'
 import { startTreeAnimation } from '../../engine/tree-renderer'
 
-const CANVAS_HEIGHT = 540
-
 export function TreeDisplay() {
   const { progress } = useCultivationStore()
   const { getTopTypes } = useQiStore()
   const { currentSpecies, currentMutations } = useRebirthStore()
   const canvasRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
   const [ready, setReady] = useState(false)
 
@@ -26,12 +25,15 @@ export function TreeDisplay() {
     el.innerHTML = ''
 
     let destroyed = false
+    const container = containerRef.current
+    const width = container?.clientWidth ?? 400
+    const height = container?.clientHeight ?? 400
 
     const app = new Application()
 
     app.init({
-      width: el.clientWidth || 400,
-      height: CANVAS_HEIGHT,
+      width: Math.max(width, 100),
+      height: Math.max(height, 100),
       backgroundAlpha: 0,
       antialias: true,
       resolution: 1,
@@ -42,10 +44,22 @@ export function TreeDisplay() {
       setReady(true)
     })
 
+    const ro = new ResizeObserver(() => {
+      const a = appRef.current
+      if (!a) return
+      const w = container?.clientWidth ?? 400
+      const h = container?.clientHeight ?? 400
+      if (w > 0 && h > 0) {
+        a.renderer.resize(w, h)
+      }
+    })
+    if (container) ro.observe(container)
+
     return () => {
       destroyed = true
       appRef.current = null
       setReady(false)
+      ro.disconnect()
       try { app.destroy(true) } catch { /* ignore */ }
     }
   }, [])
@@ -65,16 +79,16 @@ export function TreeDisplay() {
   }, [ready, stage, currentSpecies])
 
   return (
-    <div className="flex flex-col items-center rounded-lg border border-stone-700 bg-stone-900/50 shadow-lg overflow-hidden">
-      <div ref={canvasRef} className="w-full" style={{ height: CANVAS_HEIGHT }} />
-      <div className="px-4 pb-4 text-center">
+    <div ref={containerRef} className="w-full h-full flex flex-col">
+      <div ref={canvasRef} className="flex-1 w-full min-h-0" />
+      <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
         <p className="text-lg font-semibold text-stone-200">{getTreeStageName(stage)}</p>
         <p className="text-sm text-stone-500">
           {Math.round((progress.cycleQi / Math.max(1, calculateTotalQiToCap(progress.currentCap))) * 100)}% to cap
         </p>
 
         {currentMutations.length > 0 && (
-          <div className="mt-3 space-y-1">
+          <div className="mt-1 space-y-1">
             {currentMutations.map((m) => (
               <div key={m.id} className="flex items-center justify-center gap-2 text-xs">
                 <span className={`px-1.5 py-0.5 rounded font-medium ${
@@ -94,7 +108,7 @@ export function TreeDisplay() {
         )}
 
         {topQi.length > 0 && (
-          <div className="mt-2 flex gap-2 justify-center">
+          <div className="mt-1 flex gap-2 justify-center">
             {topQi.map(([type]) => (
               <span key={type} className="text-xs px-2 py-0.5 rounded-full bg-stone-700 text-stone-300">
                 {type}

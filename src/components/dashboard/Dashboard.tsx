@@ -7,10 +7,11 @@ import { getTreeStageName, calculateTreeStage } from '../../engine/cultivation'
 import { RebirthPanel } from '../rebirth/RebirthPanel'
 import { DailyEventPanel } from '../events/DailyEventPanel'
 import { EnlightenmentPanel } from '../enlightenment/EnlightenmentPanel'
+import { QiReleasePanel } from '../qi/QiReleasePanel'
 
 export function Dashboard() {
   const { progress } = useCultivationStore()
-  const { getTotalQiTypes, getTopTypes } = useQiStore()
+  const { getTotalQiTypes } = useQiStore()
   const { tasks, getCompletedToday } = useTaskStore()
   const { count, spiritEssence } = useRebirthStore()
 
@@ -18,7 +19,6 @@ export function Dashboard() {
   const realmInfo = getRealmInfo(progress.realmRank)
   const completedToday = getCompletedToday()
   const activeTasks = tasks.filter((t) => !t.isCompleted).length
-  const topQiTypes = getTopTypes(3)
   const totalQiTypes = getTotalQiTypes()
 
   return (
@@ -63,19 +63,7 @@ export function Dashboard() {
         </div>
       </div>
 
-      {topQiTypes.length > 0 && (
-        <div className="bg-stone-800/40 border border-stone-700 rounded-lg p-3">
-          <h3 className="text-sm font-medium text-stone-300 mb-2">Top Elemental Qi</h3>
-          <div className="space-y-1">
-            {topQiTypes.map(([type, amount]) => (
-              <div key={type} className="flex justify-between text-sm">
-                <span className="text-stone-400">{type}</span>
-                <span className="text-stone-300">{amount}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <QiReleasePanel />
 
       <RebirthPanel />
       <EnlightenmentPanel />

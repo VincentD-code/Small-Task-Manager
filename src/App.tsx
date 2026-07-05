@@ -3,7 +3,6 @@ import { useCultivationStore } from './store/cultivationStore'
 import { TaskList } from './components/tasks/TaskList'
 import { Dashboard } from './components/dashboard/Dashboard'
 import { TreeDisplay } from './components/tree/TreeDisplay'
-import { QiReleasePanel } from './components/qi/QiReleasePanel'
 import { CollectionsPanel } from './components/collections/CollectionsPanel'
 
 type Tab = 'tasks' | 'dashboard' | 'tree' | 'collections'
@@ -35,7 +34,7 @@ function App() {
   ]
 
   return (
-    <div className="min-h-screen bg-stone-950 text-stone-100">
+    <div className="h-dvh bg-stone-950 text-stone-100 flex flex-col">
       <header className="border-b border-stone-800 px-6 py-4">
         <div className="flex items-center justify-between">
           <div>
@@ -67,18 +66,17 @@ function App() {
         ))}
       </nav>
 
-      <main className="max-w-3xl mx-auto px-6 py-8">
-        <div className={tab === 'tree' ? '' : 'hidden'}>
-          <div className="space-y-6">
-            <TreeDisplay />
-            <QiReleasePanel />
-          </div>
-        </div>
-
-        {tab === 'tasks' && <TaskList />}
-        {tab === 'dashboard' && <Dashboard />}
-        {tab === 'collections' && <CollectionsPanel />}
-      </main>
+      {tab === 'tree' ? (
+        <main className="flex-1 px-6 overflow-hidden">
+          <TreeDisplay />
+        </main>
+      ) : (
+        <main className="flex-1 overflow-y-auto max-w-3xl mx-auto px-6 py-8">
+          {tab === 'tasks' && <TaskList />}
+          {tab === 'dashboard' && <Dashboard />}
+          {tab === 'collections' && <CollectionsPanel />}
+        </main>
+      )}
     </div>
   )
 }
