@@ -74,6 +74,16 @@ export function getSpeciesCanopy(species: string): SpeciesCanopy {
 }
 
 export function makeSeed(): number {
+  try {
+    const cryptoObj = (globalThis as unknown as { crypto?: { getRandomValues?: (a: Uint32Array) => void; randomUUID?: () => string } }).crypto
+    if (cryptoObj?.getRandomValues) {
+      const arr = new Uint32Array(1)
+      cryptoObj.getRandomValues(arr)
+      return arr[0] >>> 0
+    }
+  } catch {
+    // fall through to Math.random fallback
+  }
   return (Date.now() ^ Math.floor(Math.random() * 4294967295)) >>> 0
 }
 
@@ -135,6 +145,7 @@ function generateAttractionPoints(rng: SeededRandom, canopy: SpeciesCanopy): Att
 export function createNewTree(species: string, seed = makeSeed()): TreeGrowthState {
   const rng = new SeededRandom(seed)
   const canopy = getSpeciesCanopy(species)
+  const points = generateAttractionPoints(rng, canopy)
   return {
     version: 1,
     species,
@@ -144,7 +155,7 @@ export function createNewTree(species: string, seed = makeSeed()): TreeGrowthSta
     maxGrowthStage: MAX_GROWTH_STAGE,
     isFullyGrown: false,
     nodes: [{ id: 0, parentId: null, x: TRUNK_X, y: GROUND_Y, area: 1, thickness: Math.min(canopy.maxThickness, Math.sqrt(1) * canopy.thicknessScale + 1), isTip: true }],
-    points: generateAttractionPoints(rng, canopy),
+    points,
   }
 }
 
@@ -171,7 +182,7 @@ function scaIteration(nodes: GrowthNode[], points: AttractionPoint[], rng: Seede
   const activePoints = points.filter((p) => p.alive)
   if (activePoints.length === 0) return false
 
-  const pulls: { x: number; y: number }[] = new Array(nodes.length).fill(null)
+  const pulls: ({ x: number; y: number } | null)[] = new Array(nodes.length).fill(null)
 
   for (const p of activePoints) {
     let closestIdx = -1
@@ -194,8 +205,11 @@ function scaIteration(nodes: GrowthNode[], points: AttractionPoint[], rng: Seede
         const dx = (p.x - nodes[closestIdx].x) / minDist
         let dy = (p.y - nodes[closestIdx].y) / minDist
         if (p.type === 'crown') dy -= canopy.sunlightBias
-        pulls[closestIdx].x += dx
-        pulls[closestIdx].y += dy
+        const pull = pulls[closestIdx]
+        if (pull) {
+          pull.x += dx
+          pull.y += dy
+        }
       }
     }
   }
@@ -232,26 +246,34 @@ function scaIteration(nodes: GrowthNode[], points: AttractionPoint[], rng: Seede
   return madeProgress
 }
 
+function deepClone<T>(value: T): T {
+  if (typeof structuredClone === 'function') return structuredClone(value)
+  return JSON.parse(JSON.stringify(value)) as T
+}
+
 export function growTree(state: TreeGrowthState, stepsPerStage = SCA_STEPS_PER_GROWTH): { state: TreeGrowthState; newNodes: GrowthNode[] } {
   if (state.isFullyGrown || state.growthStage >= state.maxGrowthStage) {
     return { state, newNodes: [] }
   }
 
   const rng = new SeededRandom(state.rngCursor)
-  const nodes: GrowthNode[] = JSON.parse(JSON.stringify(state.nodes))
-  const points: AttractionPoint[] = JSON.parse(JSON.stringify(state.points))
+  const nodes: GrowthNode[] = deepClone(state.nodes)
+  const points: AttractionPoint[] = deepClone(state.points)
   const canopy = getSpeciesCanopy(state.species)
   const newNodes: GrowthNode[] = []
 
   let step = 0
   let madeProgress = true
+  let everProgress = false
   while (step < stepsPerStage && madeProgress) {
     madeProgress = scaIteration(nodes, points, rng, canopy, newNodes)
+    if (madeProgress) everProgress = true
     step++
   }
 
-  const growthStage = state.growthStage + 1
-  const isFullyGrown = growthStage >= state.maxGrowthStage || points.filter((p) => p.alive).length === 0
+  const growthStage = everProgress ? state.growthStage + 1 : state.growthStage
+  const aliveCount = points.filter((p) => p.alive).length
+  const isFullyGrown = growthStage >= state.maxGrowthStage || (aliveCount === 0 && everProgress) || (aliveCount === 0 && state.nodes.length > 1)
 
   return {
     state: {

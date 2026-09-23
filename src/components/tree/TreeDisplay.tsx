@@ -23,10 +23,12 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
 
     const species = SPECIES.find((sp) => sp.id === entry.species)
     const trunkColor = species?.id === 'cherry_blossom' || species?.id === 'sakura' ? '#4A2C1A' : '#5C3A1E'
+    const byId = new Map(entry.nodes.map((node) => [node.id ?? entry.nodes.indexOf(node), node]))
 
     for (const n of entry.nodes) {
       if (n.parentId === null) continue
-      const p = entry.nodes[n.parentId]
+      const p = byId.get(n.parentId)
+      if (!p) continue
       ctx.strokeStyle = trunkColor
       ctx.lineWidth = Math.max(1, n.thickness * s * 0.35)
       ctx.beginPath()

@@ -2,12 +2,29 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { Task } from '../types'
 
+function makeTaskId(): string {
+  try {
+    const c = (globalThis as unknown as { crypto?: { randomUUID?: () => string } }).crypto
+    if (c?.randomUUID) return c.randomUUID()
+  } catch {
+    // fall through
+  }
+  return `${Date.now().toString(36)}-${Math.floor(Math.random() * 0xffffffff).toString(36)}`
+}
+
+function toDayKey(iso: string | null): string | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toISOString().slice(0, 10)
+}
+
 interface TaskStore {
   tasks: Task[]
   addTask: (task: Omit<Task, 'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount'>) => void
   toggleTask: (id: string) => void
   removeTask: (id: string) => void
-  updateTask: (id: string, updates: Partial<Task>) => void
+  updateTask: (id: string, updates: Partial<Omit<Task, 'id' | 'createdAt'>>) => void
   toggleSubtask: (taskId: string, subtaskId: string) => void
   getCompletedToday: () => number
 }
@@ -20,11 +37,12 @@ export const useTaskStore = create<TaskStore>()(
       addTask: (task) => {
         const newTask: Task = {
           ...task,
-          id: crypto.randomUUID(),
+          id: makeTaskId(),
           createdAt: new Date().toISOString(),
           completedAt: null,
           isCompleted: false,
           streakCount: 0,
+          subtasks: task.subtasks ?? [],
         }
         set((state) => ({ tasks: [...state.tasks, newTask] }))
       },
@@ -37,7 +55,10 @@ export const useTaskStore = create<TaskStore>()(
             if (t.isCompleted) {
               return { ...t, isCompleted: false, completedAt: null }
             }
-            return { ...t, isCompleted: true, completedAt: now, streakCount: t.streakCount + 1 }
+            const todayKey = new Date().toISOString().slice(0, 10)
+            const lastKey = toDayKey(t.completedAt)
+            const streakCount = lastKey === todayKey ? t.streakCount : t.streakCount + 1
+            return { ...t, isCompleted: true, completedAt: now, streakCount }
           }),
         }))
       },
@@ -58,7 +79,7 @@ export const useTaskStore = create<TaskStore>()(
             if (t.id !== taskId) return t
             return {
               ...t,
-              subtasks: t.subtasks.map((s) =>
+              subtasks: (t.subtasks ?? []).map((s) =>
                 s.id === subtaskId ? { ...s, isCompleted: !s.isCompleted } : s,
               ),
             }
@@ -67,11 +88,8 @@ export const useTaskStore = create<TaskStore>()(
       },
 
       getCompletedToday: () => {
-        const today = new Date().toDateString()
-        return get().tasks.filter((t) => {
-          if (!t.completedAt) return false
-          return new Date(t.completedAt).toDateString() === today
-        }).length
+        const today = new Date().toISOString().slice(0, 10)
+        return get().tasks.filter((t) => toDayKey(t.completedAt) === today).length
       },
     }),
     {

@@ -7,13 +7,20 @@ import {
   type TreeGrowthState,
 } from '../engine/tree-growth'
 import { useRebirthStore } from './rebirthStore'
+import { SPECIES } from '../lib/species'
+
+const VALID_SPECIES_IDS = new Set(SPECIES.map(s => s.id))
+
+function sanitizeSpecies(id: string): string {
+  return VALID_SPECIES_IDS.has(id) ? id : 'oak'
+}
 
 export interface ArchivedTree {
   seed: number
   generation: number
   species: string
   mutations: string[]
-  nodes: { parentId: number | null; x: number; y: number; thickness: number }[]
+  nodes: { id: number; parentId: number | null; x: number; y: number; thickness: number }[]
   finalGrowthStage: number
   archivedAt: number
 }
@@ -37,13 +44,16 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       generation: 0,
 
       advance: (species, targetStage, stepsPerStage = SCA_STEPS_PER_GROWTH) => {
+        const safeSpecies = sanitizeSpecies(species)
+        const safeTarget = Math.max(0, Math.min(10, Math.floor(targetStage)))
         const { tree } = get()
-        const base = tree && tree.species === species ? tree : createNewTree(species)
-        const grown = advanceTreeToStage(base, targetStage, stepsPerStage)
+        const base = tree && tree.species === safeSpecies ? tree : createNewTree(safeSpecies)
+        const grown = advanceTreeToStage(base, safeTarget, stepsPerStage)
         set({ tree: grown.state })
       },
 
       archiveAndReset: (newSpecies) => {
+        const safeSpecies = sanitizeSpecies(newSpecies)
         const { tree, archive, generation } = get()
         const nextArchive = [...archive]
 
@@ -52,9 +62,10 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
           nextArchive.unshift({
             seed: tree.seed,
             generation,
-            species: tree.species,
-            mutations: mutations.map((m) => m.id),
+            species: sanitizeSpecies(tree.species),
+            mutations: mutations.map((m) => `${m.id}:${m.tier}`),
             nodes: tree.nodes.map((n) => ({
+              id: n.id,
               parentId: n.parentId,
               x: n.x,
               y: n.y,
@@ -66,7 +77,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
           if (nextArchive.length > MAX_ARCHIVE) nextArchive.length = MAX_ARCHIVE
         }
 
-        set({ tree: createNewTree(newSpecies), archive: nextArchive, generation: generation + 1 })
+        set({ tree: createNewTree(safeSpecies), archive: nextArchive, generation: generation + 1 })
       },
 
       clear: () => set({ tree: null, archive: [], generation: 0 }),

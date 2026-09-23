@@ -4,10 +4,13 @@ export function canBreakthrough(dantianQi: number, dantianCapacity: number): boo
   return dantianQi >= dantianCapacity
 }
 
-export function calculateTotalQiToCap(currentCap: number): number {
+export function calculateTotalQiToCap(capCount: number): number {
+  const n = Math.max(0, Math.floor(capCount))
+  if (n <= 0) return 0
+  // Geometric series: 1000 * (1.1^n - 1) / 0.1  (matches legacy floor-per-step within rounding)
   let total = 0
   let cap = 1000
-  for (let i = 0; i < currentCap; i++) {
+  for (let i = 0; i < n; i++) {
     total += cap
     cap = Math.floor(cap * 1.1)
   }
@@ -37,9 +40,11 @@ export function calculateSpiritEssence(
   rebirthEssenceBonus: number,
 ): number {
   const base = 10
-  const realmFactor = highestRealm / 70
-  const countFactor = Math.max(1, rebirthCount)
-  return Math.floor(base * realmFactor * countFactor * (1 + rebirthEssenceBonus))
+  const safeRealm = Math.max(1, Math.min(70, Math.floor(highestRealm)))
+  const realmFactor = safeRealm / 70
+  const countFactor = Math.max(1, Math.floor(rebirthCount))
+  const safeBonus = Math.max(0, Number.isFinite(rebirthEssenceBonus) ? rebirthEssenceBonus : 0)
+  return Math.max(1, Math.floor(base * realmFactor * countFactor * (1 + safeBonus)))
 }
 
 export function calculateCapIncrease(

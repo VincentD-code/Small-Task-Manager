@@ -1,7 +1,10 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { Mutation, TreeStats } from '../types'
-import { DEFAULT_SPECIES_ID } from '../lib/species'
+import { DEFAULT_SPECIES_ID, SPECIES } from '../lib/species'
+import { calculateSpiritEssence } from '../engine/cultivation'
+
+const VALID_SPECIES = new Set(SPECIES.map(s => s.id))
 
 interface RebirthStore {
   count: number
@@ -61,20 +64,25 @@ export const useRebirthStore = create<RebirthStore>()(
       },
 
       upgradeStat: (stat, cost) => {
-        const { statUpgrades, spendSpiritEssence } = get()
-        if (statUpgrades[stat] >= MAX_LEVELS[stat]) return false
-        if (!spendSpiritEssence(cost)) return false
-        set((state) => ({
-          statUpgrades: { ...state.statUpgrades, [stat]: state.statUpgrades[stat] + 1 },
-        }))
-        return true
+        let success = false
+        set((state) => {
+          if (state.statUpgrades[stat] >= MAX_LEVELS[stat]) return state
+          if (state.spiritEssence < cost) return state
+          success = true
+          return {
+            spiritEssence: state.spiritEssence - cost,
+            statUpgrades: { ...state.statUpgrades, [stat]: state.statUpgrades[stat] + 1 },
+          }
+        })
+        return success
       },
 
       performRebirth: (highestRealm, rebirthEssenceBonus) => {
-        const base = 10
-        const realmFactor = highestRealm / 70
-        const countFactor = Math.max(1, get().count + 1)
-        const essence = Math.floor(base * realmFactor * countFactor * (1 + rebirthEssenceBonus))
+        const essence = calculateSpiritEssence(
+          Math.max(0, Math.floor(highestRealm)),
+          get().count + 1,
+          rebirthEssenceBonus,
+        )
         set((state) => ({
           count: state.count + 1,
           spiritEssence: state.spiritEssence + essence,
@@ -82,6 +90,7 @@ export const useRebirthStore = create<RebirthStore>()(
       },
 
   setSpecies: (speciesId) => {
+    if (!VALID_SPECIES.has(speciesId)) return
     set({ currentSpecies: speciesId })
   },
 
@@ -96,6 +105,7 @@ export const useRebirthStore = create<RebirthStore>()(
     {
       name: 'rebirth-store',
       storage: createJSONStorage(() => localStorage),
+      version: 1,
     },
   ),
 )

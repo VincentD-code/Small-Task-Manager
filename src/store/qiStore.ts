@@ -12,12 +12,19 @@ interface QiStore {
   getQiHistory: () => string[]
 }
 
+const KNOWN_QI_TYPES = new Set(QI_TYPE_NAMES)
+
+function zeroedInventory(): Record<string, number> {
+  return Object.fromEntries(QI_TYPE_NAMES.map((name) => [name, 0]))
+}
+
 export const useQiStore = create<QiStore>()(
   persist(
     (set, get) => ({
-      inventory: Object.fromEntries(QI_TYPE_NAMES.map((name) => [name, 0])),
+      inventory: zeroedInventory(),
 
       addQiType: (type) => {
+        if (!KNOWN_QI_TYPES.has(type)) return
         set((state) => ({
           inventory: {
             ...state.inventory,
@@ -37,9 +44,10 @@ export const useQiStore = create<QiStore>()(
 
       releaseAll: () => {
         set((state) => {
-          const cleared = Object.fromEntries(
-            Object.entries(state.inventory).map(([k]) => [k, 0]),
-          )
+          const cleared = zeroedInventory()
+          for (const k of Object.keys(state.inventory)) {
+            if (!(k in cleared)) cleared[k] = 0
+          }
           return { inventory: cleared }
         })
       },

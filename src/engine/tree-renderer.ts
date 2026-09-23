@@ -102,9 +102,9 @@ function paintRoots(
   const baseY = GROUND_Y * sy
   const color = trunkColor(overrides, state.species)
 
-  let h = (state.seed * 9301 + 49297) % 233280
+  let h = (((state.seed * 9301 + 49297) % 233280) + 233280) % 233280
   const rng = () => {
-    h = (h * 9301 + 49297) % 233280
+    h = (((h * 9301 + 49297) % 233280) + 233280) % 233280
     return h / 233280
   }
 
@@ -129,11 +129,25 @@ function paintLeaf(
   alpha: number,
 ): void {
   const color = leafColor(overrides, state.species)
-  const r = Math.max(1.5, (1.6 + (nodeX * 31 + nodeY * 17) % 100 / 100 * 1.4) * sx)
+  const hash = ((nodeX * 31 + nodeY * 17) % 100 + 100) % 100
+  const r = Math.max(1.5, (1.6 + (hash / 100) * 1.4) * sx)
   g.circle(nodeX, nodeY, r).fill({ color, alpha: alpha * 0.8 })
   if (shouldGlow(overrides, state)) {
     g.circle(nodeX, nodeY, r * 2.2).fill({ color: glowColor(overrides, state.species), alpha: alpha * 0.12 })
   }
+}
+
+function paintSeed(
+  g: Graphics,
+  sx: number,
+  sy: number,
+  color: number,
+  leaf: number,
+): void {
+  const s = 8 * sx
+  const baseY = GROUND_Y * sy
+  g.ellipse(TRUNK_X * sx, baseY, s, s * 0.7).fill({ color, alpha: 0.9 })
+  g.ellipse(TRUNK_X * sx, baseY, s * 0.3, s * 0.2).fill({ color: leaf, alpha: 0.4 })
 }
 
 function branchAlpha(thickness: number, maxThickness: number): number {
@@ -156,19 +170,17 @@ function paintAll(
   paintGround(g, width, height)
 
   if (state.growthStage === 0 && state.nodes.length === 1) {
-    const s = 8 * sx
-    const baseY = GROUND_Y * sy
-    g.ellipse(TRUNK_X * sx, baseY, s, s * 0.7).fill({ color, alpha: 0.9 })
-    g.ellipse(TRUNK_X * sx, baseY, s * 0.3, s * 0.2)
-      .fill({ color: leafColor(overrides, state.species), alpha: 0.4 })
+    paintSeed(g, sx, sy, color, leafColor(overrides, state.species))
     return
   }
 
   paintRoots(g, state, width, height, overrides)
 
+  const byId = new Map(state.nodes.map(n => [n.id, n]))
   for (const node of state.nodes) {
     if (node.parentId === null) continue
-    const parent = state.nodes[node.parentId]
+    const parent = byId.get(node.parentId)
+    if (!parent) continue
     const w = Math.max(1, node.thickness * (overrides.thicknessMult ?? 1) * (width / WORLD_WIDTH) * 0.9)
     g.moveTo(parent.x * sx, parent.y * sy)
       .lineTo(node.x * sx, node.y * sy)
@@ -193,7 +205,10 @@ export function drawTree(
   const g = new Graphics()
   container.addChild(g)
   paintAll(g, state, mutations, width, height)
-  return () => container.removeChild(g)
+  return () => {
+    container.removeChild(g)
+    g.destroy({ children: true })
+  }
 }
 
 interface SegEntry {
@@ -232,16 +247,13 @@ export function startTreeAnimation(
     })
   }
 
+  const byId = new Map(state.nodes.map(n => [n.id, n]))
   const paint = () => {
     g.clear()
     paintGround(g, width, height)
 
     if (state.growthStage === 0 && state.nodes.length === 1) {
-      const s = 8 * sx
-      const baseY = GROUND_Y * sy
-      g.ellipse(TRUNK_X * sx, baseY, s, s * 0.7).fill({ color, alpha: 0.9 })
-      g.ellipse(TRUNK_X * sx, baseY, s * 0.3, s * 0.2)
-        .fill({ color: leafColor(overrides, state.species), alpha: 0.4 })
+      paintSeed(g, sx, sy, color, leafColor(overrides, state.species))
       return
     }
 
@@ -249,8 +261,9 @@ export function startTreeAnimation(
 
     for (const seg of segments) {
       if (seg.progress <= 0) continue
-      const parent = state.nodes[seg.parentId]
-      const child = state.nodes[seg.childId]
+      const parent = byId.get(seg.parentId)
+      const child = byId.get(seg.childId)
+      if (!parent || !child) continue
       const p = Math.min(seg.progress, 1)
       const px = parent.x + (child.x - parent.x) * p
       const py = parent.y + (child.y - parent.y) * p
@@ -271,13 +284,14 @@ export function startTreeAnimation(
 
   let animating = true
 
-  const tick = () => {
+  const tick = (ticker: { deltaTime?: number }) => {
     if (!animating) return
+    const dt = Math.min(4, Math.max(0.1, ticker?.deltaTime ?? 1))
     let anyActive = false
     for (const seg of segments) {
       if (seg.progress >= 1) continue
       anyActive = true
-      seg.progress += 0.025 * seg.speed
+      seg.progress += 0.025 * seg.speed * dt
       if (seg.progress >= 1) seg.progress = 1
     }
     paint()
@@ -290,5 +304,6 @@ export function startTreeAnimation(
     animating = false
     app.ticker?.remove(tick)
     container.removeChild(g)
+    g.destroy({ children: true })
   }
 }

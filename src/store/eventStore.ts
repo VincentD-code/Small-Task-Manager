@@ -20,14 +20,16 @@ export const useEventStore = create<EventStore>()(
       resolvedEvents: [],
 
       checkDailyEvent: () => {
-        const today = new Date().toDateString()
+        const today = new Date().toISOString().slice(0, 10)
         const lastDate = get().lastEventDate
+        const lastDay = lastDate ? new Date(lastDate).toISOString().slice(0, 10) : null
 
-        if (lastDate === today) return
+        if (lastDay === today) return
 
         const template = rollDailyEvent(get().resolvedEvents)
+        if (!template) return
         const event = createDailyEvent(template)
-        set({ currentEvent: event, lastEventDate: today })
+        set({ currentEvent: event, lastEventDate: new Date().toISOString() })
       },
 
       resolveEvent: () => {
@@ -46,7 +48,9 @@ export const useEventStore = create<EventStore>()(
         const { currentEvent } = get()
         if (!currentEvent || currentEvent.resolved) return null
         const [type, valueStr] = currentEvent.effect.split(':')
-        return { type, value: Number(valueStr) }
+        const value = Number(valueStr)
+        if (!type || !Number.isFinite(value)) return null
+        return { type, value }
       },
     }),
     {

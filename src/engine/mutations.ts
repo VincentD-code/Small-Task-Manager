@@ -18,19 +18,51 @@ export const MUTATION_POOL: Omit<Mutation, 'tier'>[] = [
   { id: 'timber_giant', name: 'Timber Giant', description: 'Trunk grows thicker and more majestic' },
 ]
 
-const QI_AFFINITY: Record<string, string[]> = {
+export type QiAffinity =
+  | 'fire'
+  | 'water'
+  | 'earth'
+  | 'air'
+  | 'lightning'
+  | 'cold'
+  | 'dark'
+  | 'light'
+  | 'chaos'
+
+const QI_AFFINITY: Record<QiAffinity, string[]> = {
   fire: ['Fire', 'Lava', 'Magma', 'Ember', 'Smoke', 'Ash', 'Plasma'],
-  water: ['Water', 'Ice', 'Frost', 'Mist', 'Steam', 'Rime', 'Geyser'],
-  earth: ['Earth', 'Stone', 'Sand', 'Mud', 'Crystal', 'Salt', 'Quake'],
-  air: ['Wind', 'Gale', 'Sound', 'Echo', 'Spore', 'Mist'],
+  water: ['Water', 'Ice', 'Frost', 'Mist', 'Steam', 'Rime', 'Geyser', 'Salt', 'Mud', 'Acid'],
+  earth: ['Earth', 'Stone', 'Sand', 'Mud', 'Crystal', 'Salt', 'Quake', 'Wood', 'Metal', 'Glass', 'Thorn', 'Vine', 'Spore', 'Poison'],
+  air: ['Wind', 'Gale', 'Sound', 'Echo', 'Spore', 'Mist', 'Steam', 'Smoke'],
   lightning: ['Lightning', 'Plasma', 'Magnetic'],
   cold: ['Ice', 'Frost', 'Rime'],
-  dark: ['Shadow', 'Void', 'Space', 'Night', 'Death', 'Destruction'],
-  light: ['Light', 'Lightning', 'Solar', 'Life', 'Creation', 'Miracle'],
-  chaos: ['Chaos', 'Primordial', 'Fate', 'Dream', 'Soul'],
+  dark: ['Shadow', 'Void', 'Space', 'Night', 'Death', 'Destruction', 'Gravity'],
+  light: ['Light', 'Lightning', 'Solar', 'Life', 'Creation', 'Miracle', 'Balance', 'Aether', 'Soul'],
+  chaos: ['Chaos', 'Primordial', 'Fate', 'Dream', 'Soul', 'Time', 'Space', 'Gravity', 'Arcane', 'Balance', 'Aether', 'Poison', 'Acid', 'Destruction'],
 }
 
-function getWeightedRarity(mutationWeight: number): Mutation['tier'] {
+const MUTATION_AFFINITY: Record<string, QiAffinity[]> = {
+  thorned_bark: ['earth'],
+  frost_bloom: ['water', 'cold'],
+  ember_core: ['fire'],
+  void_canopy: ['dark', 'chaos'],
+  crystal_bark: ['earth'],
+  ironwood: ['earth'],
+  moon_blossom: ['light', 'dark'],
+  lightning_crown: ['lightning', 'air'],
+  shadow_root: ['dark', 'earth'],
+  solar_flare: ['light', 'fire'],
+  silver_leaf: ['light', 'air'],
+  bloodwood: ['dark', 'fire'],
+  starfall: ['light', 'chaos'],
+  whisperwind: ['air'],
+  timber_giant: ['earth'],
+}
+
+export function getWeightedRarity(
+  mutationWeight: number,
+  rng: () => number = Math.random,
+): Mutation['tier'] {
   const baseChances = [
     { tier: 'common' as const, weight: 50 },
     { tier: 'uncommon' as const, weight: 30 },
@@ -45,7 +77,7 @@ function getWeightedRarity(mutationWeight: number): Mutation['tier'] {
   }))
 
   const total = adjusted.reduce((a, b) => a + b.weight, 0)
-  let roll = Math.random() * total
+  let roll = rng() * total
   for (const { tier, weight } of adjusted) {
     roll -= weight
     if (roll <= 0) return tier
@@ -56,10 +88,11 @@ function getWeightedRarity(mutationWeight: number): Mutation['tier'] {
 export function rollMutations(
   qiHistory: string[],
   mutationWeight: number,
+  rng: () => number = Math.random,
 ): Mutation[] {
   if (qiHistory.length === 0) return []
 
-  const tier = getWeightedRarity(mutationWeight)
+  const tier = getWeightedRarity(mutationWeight, rng)
 
   const affinityScores: Record<string, number> = {}
   for (const qi of qiHistory) {
@@ -70,19 +103,24 @@ export function rollMutations(
     }
   }
 
-  const topAffinity = Object.entries(affinityScores)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 2)
-    .map(e => e[0])
+  const topAffinity = new Set(
+    Object.entries(affinityScores)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2)
+      .map(e => e[0]),
+  )
 
-  const candidates = MUTATION_POOL.filter(m => {
-    if (topAffinity.length === 0) return true
-    const name = m.name.toLowerCase()
-    return topAffinity.some(a => name.includes(a) || m.description.toLowerCase().includes(a))
-  })
+  let candidates: typeof MUTATION_POOL = []
+  if (topAffinity.size === 0) {
+    candidates = MUTATION_POOL
+  } else {
+    candidates = MUTATION_POOL.filter(m =>
+      (MUTATION_AFFINITY[m.id] ?? []).some(a => topAffinity.has(a)),
+    )
+  }
 
   const pool = candidates.length > 0 ? candidates : MUTATION_POOL
-  const selected = pool[Math.floor(Math.random() * pool.length)]
+  const selected = pool[Math.floor(rng() * pool.length)]
 
   return [{ ...selected, tier }]
 }

@@ -81,9 +81,10 @@ export const EVENT_POOL: EventTemplate[] = [
   },
 ]
 
-export function rollDailyEvent(excludeIds: string[] = []): EventTemplate {
+export function rollDailyEvent(excludeIds: string[] = [], rng: () => number = Math.random): EventTemplate {
   const pool = EVENT_POOL.filter((e) => !excludeIds.includes(e.id))
-  return pool[Math.floor(Math.random() * pool.length)]
+  const source = pool.length > 0 ? pool : EVENT_POOL
+  return source[Math.floor(rng() * source.length)]
 }
 
 export function createDailyEvent(template: EventTemplate): DailyEvent {
