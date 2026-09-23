@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { asRecord, localStorageJSON, toFiniteNumber } from './persist'
+import { asRecord, clampInt, isValidAmount, localStorageJSON, toFiniteNumber } from './persist'
+
+const MAX_POINTS = 1_000_000_000
 
 export interface EnlightenmentPerk {
   id: string
@@ -67,7 +69,8 @@ export const useEnlightenmentStore = create<EnlightenmentStore>()(
       perkLevels: {},
 
       addPoints: (amount) => {
-        set((state) => ({ points: state.points + amount }))
+        if (!isValidAmount(amount)) return
+        set((state) => ({ points: Math.min(MAX_POINTS, Math.floor(state.points + amount)) }))
       },
 
       getPerkLevel: (id) => {
@@ -77,15 +80,19 @@ export const useEnlightenmentStore = create<EnlightenmentStore>()(
       purchasePerk: (id) => {
         const perk = ENLIGHTENMENT_PERKS.find((p) => p.id === id)
         if (!perk) return false
-        const currentLevel = get().perkLevels[id] ?? 0
-        if (currentLevel >= perk.maxLevel) return false
-        const cost = perk.costPerLevel * (currentLevel + 1)
-        if (get().points < cost) return false
-        set((state) => ({
-          points: state.points - cost,
-          perkLevels: { ...state.perkLevels, [id]: currentLevel + 1 },
-        }))
-        return true
+        let success = false
+        set((state) => {
+          const currentLevel = state.perkLevels[id] ?? 0
+          if (currentLevel >= perk.maxLevel) return state
+          const cost = perk.costPerLevel * (currentLevel + 1)
+          if (state.points < cost) return state
+          success = true
+          return {
+            points: state.points - cost,
+            perkLevels: { ...state.perkLevels, [id]: currentLevel + 1 },
+          }
+        })
+        return success
       },
     }),
     {
@@ -96,7 +103,7 @@ export const useEnlightenmentStore = create<EnlightenmentStore>()(
       migrate: (persisted) => {
         const r = asRecord(persisted)
         return {
-          points: Math.max(0, Math.floor(toFiniteNumber(r.points, 0))),
+          points: clampInt(r.points, 0, MAX_POINTS, 0),
           perkLevels: sanitizePerkLevels(r.perkLevels),
         } as EnlightenmentStore
       },
@@ -104,10 +111,29 @@ export const useEnlightenmentStore = create<EnlightenmentStore>()(
   ),
 )
 
+/**
+ * Enlightenment gain: base from difficulty/streak, multiplied by insight.
+ * insightLevels is the effective level (upgrades + species bonus, floored
+ * at 0): +5% gain per level, per docs/rebirth-system.md.
+ */
 export function calculateEnlightenment(
   difficulty: number,
   streak: number,
-  insightRate: number,
+  insightLevels: number,
 ): number {
-  return Math.floor(1 + streak * 0.1 + difficulty * 0.2 + insightRate * 0.5)
+  const safeDifficulty = Math.min(10, Math.max(1, Math.floor(toFiniteNumber(difficulty, 1))))
+  const safeStreak = Math.max(0, Math.floor(toFiniteNumber(streak, 0)))
+  const safeInsight = Math.max(0, Math.floor(toFiniteNumber(insightLevels, 0)))
+  const base = 1 + safeStreak * 0.1 + safeDifficulty * 0.2
+  return Math.floor(base * (1 + 0.05 * safeInsight))
+}
+
+/** +5% Qi from all sources per Efficient Flow level. */
+export function getQiGainMultiplier(): number {
+  try {
+    const levels = useEnlightenmentStore.getState().perkLevels['efficient_flow'] ?? 0
+    return 1 + 0.05 * Math.max(0, Math.floor(levels))
+  } catch {
+    return 1
+  }
 }

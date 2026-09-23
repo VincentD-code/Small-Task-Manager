@@ -23,7 +23,14 @@ export interface Task {
   subtasks: Subtask[]
   isCompleted: boolean
   completedAt: string | null
+  /**
+   * Consecutive-day completion streak (UTC calendar days). Incremented only
+   * when completing on a new day after the previous streak day; reset to 1
+   * after a gap longer than 1 + grace days. Un-completing never changes it.
+   */
   streakCount: number
+  /** UTC day key (YYYY-MM-DD) of the last completion that counted toward the streak. */
+  lastStreakDay: string | null
   createdAt: string
 }
 
@@ -135,6 +142,14 @@ export type EventEffectType =
   | 'bonus_essence'
   | 'streak_protect'
   | 'free_qi_types'
+
+export const EVENT_EFFECT_TYPES: ReadonlySet<string> = new Set([
+  'qi_grant',
+  'double_drop',
+  'bonus_essence',
+  'streak_protect',
+  'free_qi_types',
+])
 
 export interface EventEffect {
   type: EventEffectType | (string & {})

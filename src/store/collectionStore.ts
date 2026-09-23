@@ -13,7 +13,8 @@ function sanitizeEntries(raw: unknown): CollectionEntry[] {
   const out: CollectionEntry[] = []
   for (const e of raw) {
     const r = asRecord(e)
-    if (!VALID_CATEGORIES.has(r.category as CollectionCategory) || typeof r.itemId !== 'string') continue
+    if (!VALID_CATEGORIES.has(r.category as CollectionCategory)) continue
+    if (typeof r.itemId !== 'string' || !r.itemId) continue
     const key = `${r.category}:${r.itemId}`
     if (seen.has(key)) continue
     seen.add(key)
@@ -40,6 +41,7 @@ export const useCollectionStore = create<CollectionStore>()(
       entries: [],
 
       unlock: (category, itemId) => {
+        if (!VALID_CATEGORIES.has(category) || !itemId) return
         const { entries } = get()
         const already = entries.some((e) => e.category === category && e.itemId === itemId)
         if (already) return

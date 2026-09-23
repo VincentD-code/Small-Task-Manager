@@ -154,7 +154,7 @@ export function createNewTree(species: string, seed = makeSeed()): TreeGrowthSta
     growthStage: 0,
     maxGrowthStage: MAX_GROWTH_STAGE,
     isFullyGrown: false,
-    nodes: [{ id: 0, parentId: null, x: TRUNK_X, y: GROUND_Y, area: 1, thickness: Math.min(canopy.maxThickness, Math.sqrt(1) * canopy.thicknessScale + 1), isTip: true }],
+    nodes: [{ id: 0, parentId: null, x: TRUNK_X, y: GROUND_Y, area: 1, thickness: Math.max(1, Math.min(canopy.maxThickness, Math.sqrt(1) * canopy.thicknessScale)), isTip: true }],
     points,
   }
 }
@@ -203,7 +203,7 @@ function scaIteration(nodes: GrowthNode[], points: AttractionPoint[], rng: Seede
     if (closestIdx !== -1) {
       if (minDist <= canopy.killRadius) {
         p.alive = false
-      } else {
+      } else if (minDist > 1e-9) {
         if (!pulls[closestIdx]) pulls[closestIdx] = { x: 0, y: 0 }
         const dx = (p.x - nodes[closestIdx].x) / minDist
         let dy = (p.y - nodes[closestIdx].y) / minDist
@@ -222,10 +222,10 @@ function scaIteration(nodes: GrowthNode[], points: AttractionPoint[], rng: Seede
   for (let i = 0; i < pulls.length; i++) {
     const pull = pulls[i]
     if (!pull) continue
-    madeProgress = true
     const parent = nodes[i]
     const len = Math.hypot(pull.x, pull.y)
-    if (len === 0) continue
+    if (!(len > 0)) continue
+    madeProgress = true
     const dirX = pull.x / len
     const dirY = pull.y / len
     const angle = Math.atan2(dirY, dirX) + rng.range(-canopy.jitter, canopy.jitter)
@@ -259,8 +259,9 @@ export function growTree(state: TreeGrowthState, stepsPerStage = SCA_STEPS_PER_G
   if (state.isFullyGrown || state.growthStage >= state.maxGrowthStage) {
     return { state, newNodes: [] }
   }
+  const safeSteps = Number.isFinite(stepsPerStage) ? Math.max(0, Math.floor(stepsPerStage)) : SCA_STEPS_PER_GROWTH
 
-  const rng = new SeededRandom(state.rngCursor)
+  const rng = new SeededRandom(Number.isFinite(state.rngCursor) ? state.rngCursor : 0)
   const nodes: GrowthNode[] = deepClone(state.nodes)
   const points: AttractionPoint[] = deepClone(state.points)
   const canopy = getSpeciesCanopy(state.species)
@@ -269,7 +270,7 @@ export function growTree(state: TreeGrowthState, stepsPerStage = SCA_STEPS_PER_G
   let step = 0
   let madeProgress = true
   let everProgress = false
-  while (step < stepsPerStage && madeProgress) {
+  while (step < safeSteps && madeProgress) {
     madeProgress = scaIteration(nodes, points, rng, canopy, newNodes)
     if (madeProgress) everProgress = true
     step++
@@ -295,10 +296,16 @@ export function growTree(state: TreeGrowthState, stepsPerStage = SCA_STEPS_PER_G
 export function advanceTreeToStage(state: TreeGrowthState, targetStage: number, stepsPerStage = SCA_STEPS_PER_GROWTH): { state: TreeGrowthState; newNodes: GrowthNode[] } {
   let current = state
   const newNodes: GrowthNode[] = []
-  while (current.growthStage < targetStage && !current.isFullyGrown) {
+  const safeTarget = Number.isFinite(targetStage) ? Math.floor(targetStage) : current.growthStage
+  // Iteration cap: a stalled tree (no progress, still not "grown", e.g. from
+  // corrupt points outside every influence radius) must terminate.
+  let guard = 0
+  const maxIterations = Math.max(0, safeTarget - current.growthStage) + MAX_GROWTH_STAGE + 1
+  while (current.growthStage < safeTarget && !current.isFullyGrown && guard < maxIterations) {
     const grown = growTree(current, stepsPerStage)
     current = grown.state
     newNodes.push(...grown.newNodes)
+    guard++
   }
   return { state: current, newNodes }
 }

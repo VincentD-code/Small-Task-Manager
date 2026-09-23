@@ -1,40 +1,54 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Task, TaskUpdate } from '../types'
-import { asRecord, localStorageJSON, toFiniteNumber } from './persist'
+import { getSpeciesBonus } from '../lib/species'
+import { asRecord, clampInt, localStorageJSON, toFiniteNumber } from './persist'
+import { useEventStore } from './eventStore'
+import { useRebirthStore } from './rebirthStore'
 
 function clampDifficulty(n: unknown): Task['difficulty'] {
   const d = Math.floor(toFiniteNumber(n, 1))
   return (Math.min(10, Math.max(1, d)) || 1) as Task['difficulty']
 }
 
-function sanitizeTask(raw: unknown): Task | null {
+function sanitizeDayKey(raw: unknown): string | null {
+  if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null
+  return raw
+}
+
+export function sanitizeTask(raw: unknown): Task {
   const r = asRecord(raw)
-  if (typeof r.id !== 'string' || !r.id) return null
+  // Repair instead of dropping: an id-less task keeps its content with a fresh id.
+  const id = typeof r.id === 'string' && r.id ? r.id : makeTaskId()
   const dueDate = typeof r.dueDate === 'string' ? r.dueDate : null
   const legacyDeadline = typeof r.deadline === 'string' ? r.deadline : null
   const subtasksRaw = Array.isArray(r.subtasks) ? r.subtasks : []
+  const name = typeof r.name === 'string' && r.name.trim() ? r.name : 'Untitled'
   return {
-    id: r.id,
-    name: typeof r.name === 'string' ? r.name : 'Untitled',
+    id,
+    name,
     description: typeof r.description === 'string' ? r.description : '',
     category: typeof r.category === 'string' ? r.category : 'general',
     difficulty: clampDifficulty(r.difficulty),
-    estimatedTime: Math.max(0, toFiniteNumber(r.estimatedTime, 30)),
+    estimatedTime: clampInt(r.estimatedTime, 0, 10080, 30),
     dueDate: dueDate ?? legacyDeadline,
     reminder: typeof r.reminder === 'string' ? r.reminder : null,
     repeatType: r.repeatType === 'daily' || r.repeatType === 'weekly' || r.repeatType === 'monthly' || r.repeatType === 'every_x_days' ? r.repeatType : 'none',
-    repeatInterval: Math.max(0, Math.floor(toFiniteNumber(r.repeatInterval, 0))),
+    repeatInterval: clampInt(r.repeatInterval, 0, 3650, 0),
     subtasks: subtasksRaw
       .map((s) => {
         const sr = asRecord(s)
-        if (typeof sr.id !== 'string' || !sr.id) return null
-        return { id: sr.id, name: typeof sr.name === 'string' ? sr.name : '', isCompleted: sr.isCompleted === true }
+        return {
+          id: typeof sr.id === 'string' && sr.id ? sr.id : makeTaskId(),
+          name: typeof sr.name === 'string' ? sr.name : '',
+          isCompleted: sr.isCompleted === true,
+        }
       })
-      .filter((s): s is Task['subtasks'][number] => s !== null),
+      .filter((s) => s.name.trim() !== '' || s.isCompleted),
     isCompleted: r.isCompleted === true,
     completedAt: typeof r.completedAt === 'string' ? r.completedAt : null,
-    streakCount: Math.max(0, Math.floor(toFiniteNumber(r.streakCount, 0))),
+    streakCount: clampInt(r.streakCount, 0, 100000, 0),
+    lastStreakDay: sanitizeDayKey(r.lastStreakDay),
     createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
   }
 }
@@ -56,9 +70,29 @@ function toDayKey(iso: string | null): string | null {
   return d.toISOString().slice(0, 10)
 }
 
+function utcDayDiff(fromKey: string, toKey: string): number {
+  const msPerDay = 86400000
+  return Math.round(Date.parse(`${toKey}T00:00:00Z`) / msPerDay - Date.parse(`${fromKey}T00:00:00Z`) / msPerDay)
+}
+
+/** Effective grace days: upgrades + species bonus + stored event days, floored at 0. */
+function effectiveGraceDays(): number {
+  try {
+    const rebirth = useRebirthStore.getState()
+    const events = useEventStore.getState()
+    const total =
+      rebirth.getStatLevel('streakGrace') +
+      getSpeciesBonus(rebirth.currentSpecies, 'streakGrace') +
+      (events.bonusGraceDays ?? 0)
+    return Math.max(0, Math.floor(total))
+  } catch {
+    return 0
+  }
+}
+
 interface TaskStore {
   tasks: Task[]
-  addTask: (task: Omit<Task, 'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount'>) => void
+  addTask: (task: Omit<Task, 'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay'>) => void
   toggleTask: (id: string) => void
   removeTask: (id: string) => void
   updateTask: (id: string, updates: TaskUpdate) => void
@@ -66,36 +100,71 @@ interface TaskStore {
   getCompletedToday: () => number
 }
 
+// Completion state is owned by toggleTask; updates through updateTask must
+// not be able to forge streaks or completion timestamps.
+const COMPLETION_FIELDS = ['isCompleted', 'completedAt', 'streakCount', 'lastStreakDay'] as const
+
 export const useTaskStore = create<TaskStore>()(
   persist(
     (set, get) => ({
       tasks: [],
 
       addTask: (task) => {
+        const cleanSubtasks = (task.subtasks ?? [])
+          .map((s) => ({
+            id: typeof s.id === 'string' && s.id ? s.id : makeTaskId(),
+            name: typeof s.name === 'string' ? s.name : '',
+            isCompleted: false,
+          }))
+          .filter((s) => s.name.trim() !== '')
+        const name = typeof task.name === 'string' && task.name.trim() ? task.name : 'Untitled'
         const newTask: Task = {
           ...task,
+          name,
+          difficulty: clampDifficulty(task.difficulty),
+          estimatedTime: clampInt(task.estimatedTime, 0, 10080, 30),
+          repeatInterval: clampInt(task.repeatInterval, 0, 3650, 0),
           id: makeTaskId(),
           createdAt: new Date().toISOString(),
           completedAt: null,
           isCompleted: false,
           streakCount: 0,
-          subtasks: task.subtasks ?? [],
+          lastStreakDay: null,
+          subtasks: cleanSubtasks,
         }
         set((state) => ({ tasks: [...state.tasks, newTask] }))
       },
 
       toggleTask: (id) => {
+        const grace = effectiveGraceDays()
         set((state) => ({
           tasks: state.tasks.map((t) => {
             if (t.id !== id) return t
             const now = new Date().toISOString()
             if (t.isCompleted) {
+              // Un-completing preserves the streak; lastStreakDay stays so a
+              // same-day re-complete cannot inflate it again.
               return { ...t, isCompleted: false, completedAt: null }
             }
             const todayKey = new Date().toISOString().slice(0, 10)
-            const lastKey = toDayKey(t.completedAt)
-            const streakCount = lastKey === todayKey ? t.streakCount : t.streakCount + 1
-            return { ...t, isCompleted: true, completedAt: now, streakCount }
+            const lastKey = t.lastStreakDay ?? toDayKey(t.completedAt)
+            let streakCount = t.streakCount
+            if (lastKey === todayKey) {
+              streakCount = t.streakCount
+            } else if (lastKey !== null && utcDayDiff(lastKey, todayKey) <= 1 + grace) {
+              streakCount = t.streakCount + 1
+              if (utcDayDiff(lastKey, todayKey) > 1) {
+                // A late completion burns one stored event grace day, if any.
+                try {
+                  useEventStore.getState().consumeBonusGrace()
+                } catch {
+                  // never break completion on event-store issues
+                }
+              }
+            } else {
+              streakCount = 1
+            }
+            return { ...t, isCompleted: true, completedAt: now, streakCount, lastStreakDay: todayKey }
           }),
         }))
       },
@@ -105,8 +174,19 @@ export const useTaskStore = create<TaskStore>()(
       },
 
       updateTask: (id, updates) => {
+        const { ...safeUpdates } = updates as Record<string, unknown>
+        for (const field of COMPLETION_FIELDS) delete safeUpdates[field]
+        if (safeUpdates.difficulty !== undefined) {
+          safeUpdates.difficulty = clampDifficulty(safeUpdates.difficulty)
+        }
+        if (safeUpdates.estimatedTime !== undefined) {
+          safeUpdates.estimatedTime = clampInt(safeUpdates.estimatedTime, 0, 10080, 30)
+        }
+        if (safeUpdates.repeatInterval !== undefined) {
+          safeUpdates.repeatInterval = clampInt(safeUpdates.repeatInterval, 0, 3650, 0)
+        }
         set((state) => ({
-          tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...updates } : t)),
+          tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...(safeUpdates as Partial<Task>) } : t)),
         }))
       },
 
@@ -137,7 +217,7 @@ export const useTaskStore = create<TaskStore>()(
       migrate: (persisted) => {
         const r = asRecord(persisted)
         const raw = Array.isArray(r.tasks) ? r.tasks : []
-        return { tasks: raw.map(sanitizeTask).filter((t): t is Task => t !== null) } as TaskStore
+        return { tasks: raw.map(sanitizeTask) } as TaskStore
       },
     },
   ),

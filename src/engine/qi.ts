@@ -1,5 +1,24 @@
-import type { Difficulty, QiTypeInfo } from '../types'
+import { MAX_REALM_RANK, type Difficulty, type QiTypeInfo } from '../types'
 import { QI_TYPES } from '../lib/qi-types'
+
+// Ceiling for a single reward: legit late-game peaks are in the hundreds of
+// thousands; this only stops overflow from absurd inputs.
+const MAX_QI_REWARD = 10_000_000
+
+/** Non-negative int, 0 on non-finite input (Math.max(0, NaN) is NaN). */
+function safeCount(n: number): number {
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0
+}
+
+/**
+ * Unit roll in [0, 1). Real RNGs never leave that range; custom/test RNGs
+ * that return 1/NaN/Infinity are clamped so selections can't go out of bounds.
+ */
+function rollUnit(rng: () => number): number {
+  const v = rng()
+  if (!Number.isFinite(v)) return 0.5
+  return Math.min(0.999999999999, Math.max(0, v))
+}
 
 const RARITY_WEIGHTS: Record<string, number> = {
   common: 50,
@@ -68,35 +87,37 @@ export function calculateQiReward(
 ): number {
   const safeDifficulty = clampDifficulty(difficulty)
   const [min, max] = BASE_QI_RANGES[safeDifficulty] ?? BASE_QI_RANGES[1]
-  const baseRoll = Math.floor(rng() * (max - min + 1)) + min
+  const baseRoll = Math.floor(rollUnit(rng) * (max - min + 1)) + min
 
-  const safeStreak = Math.max(0, Math.floor(streak))
+  const safeStreak = safeCount(streak)
   const mult = streakMultiplier(safeStreak)
-  const capRatio = currentCap > 0 ? currentCap / 70 : 0.01
+  const capRatio = Number.isFinite(currentCap) && currentCap > 0 ? currentCap / MAX_REALM_RANK : 0.01
   const safeAbsorption = Math.max(0.1, Number.isFinite(qiAbsorption) ? qiAbsorption : 1)
   const safeRealmBonus = Math.max(0, Number.isFinite(realmBonus) ? realmBonus : 1)
 
-  return Math.floor(baseRoll * safeDifficulty * mult * safeRealmBonus * capRatio * safeAbsorption)
+  return Math.min(MAX_QI_REWARD, Math.floor(baseRoll * safeDifficulty * mult * safeRealmBonus * capRatio * safeAbsorption))
 }
 
-export function calculateDropChance(difficulty: Difficulty, streak: number): number {
+export function calculateDropChance(difficulty: Difficulty, streak: number, luckBonus = 0): number {
   const safeDifficulty = clampDifficulty(difficulty)
-  const safeStreak = Math.max(0, Math.floor(streak))
+  const safeStreak = safeCount(streak)
+  const safeLuck = Math.max(0, Number.isFinite(luckBonus) ? luckBonus : 0)
   const difficultyBonus = safeDifficulty * DROP_DIFFICULTY_STEP
-  return Math.min(DROP_BASE_CHANCE + difficultyBonus + dropStreakBonus(safeStreak), DROP_MAX_CHANCE)
+  return Math.min(DROP_BASE_CHANCE + difficultyBonus + dropStreakBonus(safeStreak) + safeLuck, DROP_MAX_CHANCE)
 }
 
 export function rollQiType(
   difficulty: Difficulty,
   streak: number,
   rng: () => number = Math.random,
+  luckBonus = 0,
 ): QiTypeInfo | null {
-  if (rng() > calculateDropChance(difficulty, streak)) return null
+  if (rollUnit(rng) > calculateDropChance(difficulty, streak, luckBonus)) return null
 
   const safeDifficulty = clampDifficulty(difficulty)
-  const safeStreak = Math.max(0, Math.floor(streak))
+  const safeStreak = safeCount(streak)
   const rarityBonus = safeDifficulty >= 8 ? 5 : safeDifficulty >= 5 ? 2 : 0
-  const streakBonus = safeStreak >= 30 ? 3 : safeStreak >= 15 ? 1 : 0
+  const streakBonus = safeStreak >= 100 ? 5 : safeStreak >= 30 ? 3 : safeStreak >= 15 ? 1 : 0
 
   const weights: Record<string, number> = {}
   for (const [rarity, base] of Object.entries(RARITY_WEIGHTS)) {
@@ -104,11 +125,11 @@ export function rollQiType(
       base +
       (rarity === 'rare' || rarity === 'very_rare' ? rarityBonus : 0) +
       (rarity === 'transcendent' ? streakBonus + Math.floor(rarityBonus / 2) : 0) +
-      (rarity === 'absolute' ? Math.floor(rarityBonus / 2) + (safeStreak >= 30 ? 1 : 0) : 0)
+      (rarity === 'absolute' ? Math.floor(rarityBonus / 2) + (safeStreak >= 100 ? 2 : safeStreak >= 30 ? 1 : 0) : 0)
   }
 
   const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0)
-  let roll = rng() * totalWeight
+  let roll = rollUnit(rng) * totalWeight
 
   let selectedRarity = 'common'
   for (const [rarity, weight] of Object.entries(weights)) {
@@ -122,7 +143,7 @@ export function rollQiType(
   const candidates = QI_TYPES.filter(q => q.rarity === selectedRarity)
   if (candidates.length === 0) return null
 
-  return candidates[Math.floor(rng() * candidates.length)]
+  return candidates[Math.floor(rollUnit(rng) * candidates.length)]
 }
 
 function utcDayNumber(d: Date): number {
@@ -135,13 +156,12 @@ export function calculateStreakOrStreakBreak(
   streakDays: number,
   graceDays: number,
 ): { streakDays: number; broke: boolean } {
-  const safeStreak = Math.max(0, Math.floor(streakDays))
+  const safeStreak = safeCount(streakDays)
   if (lastCompletedDate === null) return { streakDays: safeStreak, broke: false }
 
-  const safeGrace = Math.max(0, Math.floor(graceDays))
+  const safeGrace = safeCount(graceDays)
   const diffDays = utcDayNumber(now) - utcDayNumber(lastCompletedDate)
 
-  if (diffDays <= 0) return { streakDays: safeStreak, broke: false }
   if (diffDays <= 1) return { streakDays: safeStreak, broke: false }
   if (diffDays <= 1 + safeGrace) return { streakDays: safeStreak, broke: false }
   return { streakDays: 0, broke: true }

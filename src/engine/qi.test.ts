@@ -82,20 +82,27 @@ describe('calculateDropChance', () => {
 })
 
 describe('rollQiType', () => {
+  // Deterministic sweep RNG: covers the full [0, 1) range so both branches
+  // are hit without any probabilistic flakiness.
+  const sweep = () => {
+    let i = 0
+    return () => (i++ % 100) / 100
+  }
+
   it('sometimes returns null (drop chance miss)', () => {
     let nulls = 0
-    const tries = 100
-    for (let i = 0; i < tries; i++) {
-      if (rollQiType(1, 0) === null) nulls++
+    const rng = sweep()
+    for (let i = 0; i < 100; i++) {
+      if (rollQiType(1, 0, rng) === null) nulls++
     }
     expect(nulls).toBeGreaterThan(0)
   })
 
   it('sometimes returns a QiTypeInfo (drop chance hit)', () => {
     let hits = 0
-    const tries = 100
-    for (let i = 0; i < tries; i++) {
-      if (rollQiType(10, 30) !== null) hits++
+    const rng = sweep()
+    for (let i = 0; i < 100; i++) {
+      if (rollQiType(10, 30, rng) !== null) hits++
     }
     expect(hits).toBeGreaterThan(0)
   })

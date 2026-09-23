@@ -59,10 +59,23 @@ const MUTATION_AFFINITY: Record<string, QiAffinity[]> = {
   timber_giant: ['earth'],
 }
 
+/** Unit roll in [0, 1); invalid custom-RNG output degrades to neutral 0.5. */
+function rollUnit(rng: () => number): number {
+  const v = rng()
+  if (!Number.isFinite(v)) return 0.5
+  return Math.min(0.999999999999, Math.max(0, v))
+}
+
+/** Mutation weight clamped to sane play range (max upgrade level is 15). */
+function clampWeight(mutationWeight: number): number {
+  return Number.isFinite(mutationWeight) ? Math.min(99, Math.max(0, mutationWeight)) : 0
+}
+
 export function getWeightedRarity(
   mutationWeight: number,
   rng: () => number = Math.random,
 ): Mutation['tier'] {
+  const w = clampWeight(mutationWeight)
   const baseChances = [
     { tier: 'common' as const, weight: 50 },
     { tier: 'uncommon' as const, weight: 30 },
@@ -73,11 +86,12 @@ export function getWeightedRarity(
 
   const adjusted = baseChances.map(c => ({
     ...c,
-    weight: c.weight + (c.tier === 'rare' ? mutationWeight * 2 : c.tier === 'legendary' ? mutationWeight * 3 : c.tier === 'mythic' ? mutationWeight * 4 : 0),
+    weight: Math.max(0, c.weight + (c.tier === 'rare' ? w * 2 : c.tier === 'legendary' ? w * 3 : c.tier === 'mythic' ? w * 4 : 0)),
   }))
 
   const total = adjusted.reduce((a, b) => a + b.weight, 0)
-  let roll = rng() * total
+  if (!(total > 0)) return 'common'
+  let roll = rollUnit(rng) * total
   for (const { tier, weight } of adjusted) {
     roll -= weight
     if (roll <= 0) return tier
@@ -85,30 +99,35 @@ export function getWeightedRarity(
   return 'common'
 }
 
+/** Top-2 elemental affinities in a Qi history, for Mutation Foresight previews. */
+export function predictTopAffinities(qiHistory: string[]): string[] {
+  const affinityScores: Record<string, number> = {}
+  for (const qi of qiHistory) {
+    if (typeof qi !== 'string') continue
+    const name = qi.trim()
+    if (!name) continue
+    for (const [affinity, types] of Object.entries(QI_AFFINITY)) {
+      if (types.includes(name)) {
+        affinityScores[affinity] = (affinityScores[affinity] ?? 0) + 1
+      }
+    }
+  }
+  return Object.entries(affinityScores)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map((e) => e[0])
+}
+
 export function rollMutations(
   qiHistory: string[],
   mutationWeight: number,
   rng: () => number = Math.random,
 ): Mutation[] {
-  if (qiHistory.length === 0) return []
+  if (!Array.isArray(qiHistory) || qiHistory.length === 0) return []
 
   const tier = getWeightedRarity(mutationWeight, rng)
 
-  const affinityScores: Record<string, number> = {}
-  for (const qi of qiHistory) {
-    for (const [affinity, types] of Object.entries(QI_AFFINITY)) {
-      if (types.includes(qi)) {
-        affinityScores[affinity] = (affinityScores[affinity] ?? 0) + 1
-      }
-    }
-  }
-
-  const topAffinity = new Set(
-    Object.entries(affinityScores)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 2)
-      .map(e => e[0]),
-  )
+  const topAffinity = new Set(predictTopAffinities(qiHistory))
 
   let candidates: typeof MUTATION_POOL = []
   if (topAffinity.size === 0) {
@@ -120,7 +139,7 @@ export function rollMutations(
   }
 
   const pool = candidates.length > 0 ? candidates : MUTATION_POOL
-  const selected = pool[Math.floor(rng() * pool.length)]
+  const selected = pool[Math.floor(rollUnit(rng) * pool.length)]
 
   return [{ ...selected, tier }]
 }

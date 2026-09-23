@@ -20,8 +20,13 @@ export function previewRebirth(): RebirthPreview {
   const { count, getStatLevel } = useRebirthStore.getState()
   const atCap = progress.realmRank >= progress.currentCap
   const rebirthEssenceBonus = getStatLevel('rebirthEssence') * 0.1
-  const essenceGain = atCap ? calculateSpiritEssence(progress.realmRank, count, rebirthEssenceBonus) : 0
-  const capIncrease = calculateCapIncreaseForRebirth(progress.realmRank, getStatLevel('subRealmGain'))
+  // count + 1: must match what performRebirth credits (it counts this rebirth).
+  const essenceGain = atCap ? calculateSpiritEssence(progress.realmRank, count + 1, rebirthEssenceBonus) : 0
+  const capIncrease = calculateCapIncreaseForRebirth(
+    progress.realmRank,
+    getStatLevel('subRealmGain'),
+    getStatLevel('realmCap'),
+  )
   return { atCap, essenceGain, capIncrease, newCap: progress.currentCap + capIncrease }
 }
 

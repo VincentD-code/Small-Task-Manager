@@ -1,7 +1,11 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { QI_TYPE_NAMES } from '../lib/qi-types'
-import { asRecord, localStorageJSON, toFiniteNumber } from './persist'
+import { asRecord, clampInt, localStorageJSON } from './persist'
+
+// Per-type ceiling: legit play accumulates hundreds at most; the cap only
+// stops tampered saves from freezing getQiHistory (which expands counts).
+const MAX_QI_COUNT = 100_000
 
 interface QiStore {
   inventory: Record<string, number>
@@ -19,11 +23,11 @@ function zeroedInventory(): Record<string, number> {
   return Object.fromEntries(QI_TYPE_NAMES.map((name) => [name, 0]))
 }
 
-function sanitizeInventory(raw: unknown): Record<string, number> {
+export function sanitizeInventory(raw: unknown): Record<string, number> {
   const base = zeroedInventory()
   const r = asRecord(raw)
   for (const name of QI_TYPE_NAMES) {
-    if (name in r) base[name] = Math.max(0, Math.floor(toFiniteNumber(r[name], 0)))
+    if (name in r) base[name] = clampInt(r[name], 0, MAX_QI_COUNT, 0)
   }
   return base
 }
@@ -38,12 +42,14 @@ export const useQiStore = create<QiStore>()(
         set((state) => ({
           inventory: {
             ...state.inventory,
-            [type]: (state.inventory[type] ?? 0) + 1,
+            [type]: Math.min(MAX_QI_COUNT, (state.inventory[type] ?? 0) + 1),
           },
         }))
       },
 
       releaseQi: (type, amount) => {
+        if (!KNOWN_QI_TYPES.has(type)) return
+        if (!Number.isInteger(amount) || amount <= 0) return
         set((state) => ({
           inventory: {
             ...state.inventory,
@@ -53,13 +59,7 @@ export const useQiStore = create<QiStore>()(
       },
 
       releaseAll: () => {
-        set((state) => {
-          const cleared = zeroedInventory()
-          for (const k of Object.keys(state.inventory)) {
-            if (!(k in cleared)) cleared[k] = 0
-          }
-          return { inventory: cleared }
-        })
+        set({ inventory: zeroedInventory() })
       },
 
       getTotalQiTypes: () => {

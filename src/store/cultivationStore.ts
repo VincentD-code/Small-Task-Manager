@@ -2,18 +2,26 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { MAX_REALM_RANK, toRealmRank, type CultivationProgress, type TreeStage } from '../types'
 import { SUB_LEVELS_PER_REALM, canBreakthrough, calculateTreeStage } from '../engine/cultivation'
-import { asRecord, localStorageJSON, toFiniteNumber } from './persist'
+import { asRecord, clampInt, isValidAmount, localStorageJSON } from './persist'
 
-function sanitizeProgress(raw: unknown): CultivationProgress {
+// Hard ceilings: legit endgame values are far below these (cap 70 needs
+// ~7.9M total Qi; capacity at rank 70 is ~789k). They exist only to stop
+// corrupt/tampered saves from freezing the UI in expensive math.
+const MAX_CAP = MAX_REALM_RANK
+const MAX_CAPACITY = 100_000_000
+const MAX_QI = 1_000_000_000
+
+export function sanitizeProgress(raw: unknown): CultivationProgress {
   const d = makeDefaultProgress()
   const r = asRecord(raw)
+  const capacity = clampInt(r.dantianCapacity, 1, MAX_CAPACITY, d.dantianCapacity)
   return {
-    realmRank: toRealmRank(toFiniteNumber(r.realmRank, d.realmRank)),
-    subLevel: Math.max(0, Math.floor(toFiniteNumber(r.subLevel, 0))),
-    dantianQi: Math.max(0, toFiniteNumber(r.dantianQi, 0)),
-    dantianCapacity: Math.max(1, Math.floor(toFiniteNumber(r.dantianCapacity, d.dantianCapacity))),
-    currentCap: Math.max(1, Math.floor(toFiniteNumber(r.currentCap, d.currentCap))),
-    cycleQi: Math.max(0, toFiniteNumber(r.cycleQi, 0)),
+    realmRank: toRealmRank(clampInt(r.realmRank, 0, MAX_REALM_RANK, d.realmRank)),
+    subLevel: clampInt(r.subLevel, 0, SUB_LEVELS_PER_REALM - 1, 0),
+    dantianQi: Math.min(clampInt(r.dantianQi, 0, MAX_QI, 0), capacity),
+    dantianCapacity: capacity,
+    currentCap: clampInt(r.currentCap, 1, MAX_CAP, d.currentCap),
+    cycleQi: clampInt(r.cycleQi, 0, MAX_QI, 0),
   }
 }
 
@@ -43,11 +51,15 @@ export const useCultivationStore = create<CultivationStore>()(
       progress: makeDefaultProgress(),
 
       addQi: (amount) => {
+        if (!isValidAmount(amount)) return
+        // 2-decimal precision: keeps fractional gains (0.1/s passive × flow
+        // multipliers) exact without float dust in the UI.
+        const round2 = (n: number) => Math.round(n * 100) / 100
         set((state) => ({
           progress: {
             ...state.progress,
-            dantianQi: Math.min(Math.round((state.progress.dantianQi + amount) * 10) / 10, state.progress.dantianCapacity),
-            cycleQi: Math.round((state.progress.cycleQi + amount) * 10) / 10,
+            dantianQi: Math.min(round2(state.progress.dantianQi + amount), state.progress.dantianCapacity),
+            cycleQi: Math.min(round2(state.progress.cycleQi + amount), MAX_QI),
           },
         }))
       },
@@ -74,14 +86,17 @@ export const useCultivationStore = create<CultivationStore>()(
       },
 
   setCap: (newCap) => {
+    if (!Number.isFinite(newCap)) return
+    const safe = clampInt(newCap, 1, MAX_CAP, 1)
     set((state) => ({
-      progress: { ...state.progress, currentCap: newCap },
+      progress: { ...state.progress, currentCap: safe },
     }))
   },
 
   resetCultivation: (newCap) => {
+    if (!Number.isFinite(newCap)) return
     set({
-      progress: { ...makeDefaultProgress(), currentCap: Math.max(1, Math.floor(newCap)) },
+      progress: { ...makeDefaultProgress(), currentCap: clampInt(newCap, 1, MAX_CAP, 1) },
     })
   },
 

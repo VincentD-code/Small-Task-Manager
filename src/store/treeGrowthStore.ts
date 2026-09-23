@@ -15,7 +15,10 @@ function sanitizeSpecies(id: unknown): string {
   return typeof id === 'string' && isValidSpeciesId(id) ? id : 'oak'
 }
 
-function sanitizeTree(raw: unknown): TreeGrowthState | null {
+// Well above the largest legit canopy (yggdrasil: 380 crown + trunk guides).
+const MAX_POINTS = 2000
+
+export function sanitizeTree(raw: unknown): TreeGrowthState | null {
   const r = asRecord(raw)
   if (!Array.isArray(r.nodes) || !Array.isArray(r.points)) return null
   const species = sanitizeSpecies(r.species)
@@ -39,7 +42,10 @@ function sanitizeTree(raw: unknown): TreeGrowthState | null {
     })
     .filter((n): n is TreeGrowthState['nodes'][number] => n !== null)
   if (nodes.length === 0) return null
+  // Cap: legit trees hold a few hundred points; oversized arrays (tampered
+  // saves) would freeze the O(nodes × points) growth loop.
   const points = (r.points as unknown[])
+    .slice(0, MAX_POINTS)
     .map((p) => {
       const pr = asRecord(p)
       return {
@@ -50,14 +56,19 @@ function sanitizeTree(raw: unknown): TreeGrowthState | null {
       }
     })
     .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+  const growthStage = Math.min(MAX_GROWTH_STAGE, Math.max(0, Math.floor(toFiniteNumber(r.growthStage, 0))))
+  // Recompute instead of trusting the flag: a stuck "grown" tree with stage 0
+  // would softlock growth forever via growTree's early return.
+  const aliveCount = points.filter((p) => p.alive).length
+  const isFullyGrown = growthStage >= MAX_GROWTH_STAGE || (aliveCount === 0 && nodes.length > 1)
   return {
     version: 1,
     species,
     seed: Math.floor(toFiniteNumber(r.seed, 0)) >>> 0,
     rngCursor: Math.floor(toFiniteNumber(r.rngCursor, 0)) >>> 0,
-    growthStage: Math.min(MAX_GROWTH_STAGE, Math.max(0, Math.floor(toFiniteNumber(r.growthStage, 0)))),
+    growthStage,
     maxGrowthStage: MAX_GROWTH_STAGE,
-    isFullyGrown: r.isFullyGrown === true,
+    isFullyGrown,
     nodes,
     points,
   }

@@ -13,7 +13,8 @@ export function canBreakthrough(dantianQi: number, dantianCapacity: number): boo
 }
 
 export function calculateTotalQiToCap(capCount: number): number {
-  const n = Math.max(0, Math.floor(capCount))
+  if (!Number.isFinite(capCount)) return 0
+  const n = Math.min(MAX_REALM_RANK, Math.max(0, Math.floor(capCount)))
   if (n <= 0) return 0
   let total = 0
   let cap = DANTIAN_BASE_CAPACITY
@@ -41,16 +42,24 @@ export function calculateSpiritEssence(
   rebirthEssenceBonus: number,
 ): number {
   const base = 10
-  const safeRealm = Math.max(1, Math.min(MAX_REALM_RANK, Math.floor(highestRealm)))
+  const safeRealm = Number.isFinite(highestRealm)
+    ? Math.max(1, Math.min(MAX_REALM_RANK, Math.floor(highestRealm)))
+    : 1
   const realmFactor = safeRealm / MAX_REALM_RANK
-  const countFactor = Math.max(1, Math.floor(rebirthCount))
+  const countFactor = Number.isFinite(rebirthCount) ? Math.max(1, Math.floor(rebirthCount)) : 1
   const safeBonus = Math.max(0, Number.isFinite(rebirthEssenceBonus) ? rebirthEssenceBonus : 0)
   return Math.max(1, Math.floor(base * realmFactor * countFactor * (1 + safeBonus)))
 }
 
-/** Cap increase granted per rebirth: base rank scaling + subRealmGain stat. */
-export function calculateCapIncreaseForRebirth(realmRank: number, subRealmGainLevel: number): number {
-  return Math.max(1, Math.floor(Math.max(0, realmRank) / 5)) + Math.max(0, Math.floor(subRealmGainLevel))
+/**
+ * Cap increase granted per rebirth: base rank scaling + subRealmGain levels
+ * + realmCap levels (+1 max rank per level, per docs/rebirth-system.md).
+ */
+export function calculateCapIncreaseForRebirth(realmRank: number, subRealmGainLevel: number, realmCapLevel = 0): number {
+  const safeRank = Number.isFinite(realmRank) ? Math.max(0, realmRank) : 0
+  const safeGain = Number.isFinite(subRealmGainLevel) ? Math.max(0, Math.floor(subRealmGainLevel)) : 0
+  const safeCap = Number.isFinite(realmCapLevel) ? Math.max(0, Math.floor(realmCapLevel)) : 0
+  return Math.max(1, Math.floor(safeRank / 5)) + safeGain + safeCap
 }
 
 export { toRealmRank }
@@ -70,5 +79,5 @@ const STAGE_NAMES: Record<TreeStage, string> = {
 }
 
 export function getTreeStageName(stage: TreeStage): string {
-  return STAGE_NAMES[stage]
+  return STAGE_NAMES[stage] ?? 'Unknown Stage'
 }
