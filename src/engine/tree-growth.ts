@@ -1,0 +1,282 @@
+export interface GrowthNode {
+  id: number
+  parentId: number | null
+  x: number
+  y: number
+  area: number
+  thickness: number
+  isTip: boolean
+}
+
+export type AttractionPointType = 'trunk' | 'crown'
+
+export interface AttractionPoint {
+  x: number
+  y: number
+  alive: boolean
+  type: AttractionPointType
+}
+
+export interface TreeGrowthState {
+  version: number
+  species: string
+  seed: number
+  rngCursor: number
+  growthStage: number
+  maxGrowthStage: number
+  isFullyGrown: boolean
+  nodes: GrowthNode[]
+  points: AttractionPoint[]
+}
+
+export interface SpeciesCanopy {
+  crown: { cx: number; cy: number; rx: number; ry: number }
+  influenceRadius: number
+  killRadius: number
+  segmentLength: number
+  sunlightBias: number
+  jitter: number
+  maxThickness: number
+  thicknessScale: number
+  crownPoints: number
+  trunkGuideTop: number
+  rootCount: number
+  rootDepth: number
+  rootSpread: number
+}
+
+export const WORLD_WIDTH = 100
+export const WORLD_HEIGHT = 100
+export const GROUND_Y = 88
+export const TRUNK_X = 50
+export const MAX_GROWTH_STAGE = 10
+export const SCA_STEPS_PER_GROWTH = 5
+
+const SPECIES_CANOPY: Record<string, SpeciesCanopy> = {
+  oak: { crown: { cx: 50, cy: 30, rx: 30, ry: 22 }, influenceRadius: 30, killRadius: 4, segmentLength: 3.5, sunlightBias: 0.35, jitter: 0.15, maxThickness: 6, thicknessScale: 0.8, crownPoints: 320, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 14 },
+  willow: { crown: { cx: 50, cy: 33, rx: 37, ry: 26 }, influenceRadius: 32, killRadius: 4, segmentLength: 3.2, sunlightBias: -0.2, jitter: 0.18, maxThickness: 5, thicknessScale: 0.8, crownPoints: 340, trunkGuideTop: 42, rootCount: 4, rootDepth: 7, rootSpread: 18 },
+  cherry_blossom: { crown: { cx: 50, cy: 29, rx: 30, ry: 21 }, influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.32, jitter: 0.16, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12 },
+  pine: { crown: { cx: 50, cy: 22, rx: 13, ry: 26 }, influenceRadius: 26, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.5, jitter: 0.12, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, trunkGuideTop: 28, rootCount: 3, rootDepth: 6, rootSpread: 10 },
+  bamboo: { crown: { cx: 50, cy: 25, rx: 5, ry: 30 }, influenceRadius: 24, killRadius: 3, segmentLength: 4, sunlightBias: 0.85, jitter: 0.05, maxThickness: 3, thicknessScale: 0.6, crownPoints: 120, trunkGuideTop: 18, rootCount: 2, rootDepth: 4, rootSpread: 6 },
+  maple: { crown: { cx: 50, cy: 31, rx: 34, ry: 24 }, influenceRadius: 32, killRadius: 4, segmentLength: 3.6, sunlightBias: 0.3, jitter: 0.2, maxThickness: 6, thicknessScale: 0.8, crownPoints: 330, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 15 },
+  juniper: { crown: { cx: 50, cy: 35, rx: 24, ry: 16 }, influenceRadius: 26, killRadius: 4, segmentLength: 3, sunlightBias: 0.22, jitter: 0.28, maxThickness: 5, thicknessScale: 0.7, crownPoints: 260, trunkGuideTop: 44, rootCount: 3, rootDepth: 7, rootSpread: 12 },
+  redwood: { crown: { cx: 50, cy: 17, rx: 15, ry: 30 }, influenceRadius: 28, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.45, jitter: 0.1, maxThickness: 7, thicknessScale: 0.85, crownPoints: 300, trunkGuideTop: 24, rootCount: 3, rootDepth: 6, rootSpread: 11 },
+  bonsai: { crown: { cx: 50, cy: 36, rx: 18, ry: 12 }, influenceRadius: 22, killRadius: 4, segmentLength: 2.6, sunlightBias: 0.3, jitter: 0.18, maxThickness: 4, thicknessScale: 0.7, crownPoints: 220, trunkGuideTop: 48, rootCount: 3, rootDepth: 5, rootSpread: 10 },
+  ginseng: { crown: { cx: 50, cy: 34, rx: 20, ry: 13 }, influenceRadius: 24, killRadius: 4, segmentLength: 2.8, sunlightBias: 0.3, jitter: 0.2, maxThickness: 5, thicknessScale: 0.75, crownPoints: 240, trunkGuideTop: 46, rootCount: 5, rootDepth: 9, rootSpread: 14 },
+  lotus: { crown: { cx: 50, cy: 27, rx: 24, ry: 19 }, influenceRadius: 28, killRadius: 4, segmentLength: 3.2, sunlightBias: 0.5, jitter: 0.14, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, trunkGuideTop: 34, rootCount: 3, rootDepth: 6, rootSpread: 12 },
+  yggdrasil: { crown: { cx: 50, cy: 23, rx: 40, ry: 30 }, influenceRadius: 38, killRadius: 4.5, segmentLength: 3.8, sunlightBias: 0.4, jitter: 0.16, maxThickness: 7, thicknessScale: 0.9, crownPoints: 380, trunkGuideTop: 30, rootCount: 5, rootDepth: 10, rootSpread: 18 },
+  baobab: { crown: { cx: 50, cy: 37, rx: 38, ry: 12 }, influenceRadius: 30, killRadius: 4.5, segmentLength: 3, sunlightBias: 0.25, jitter: 0.16, maxThickness: 7, thicknessScale: 0.9, crownPoints: 320, trunkGuideTop: 46, rootCount: 5, rootDepth: 8, rootSpread: 20 },
+  sakura: { crown: { cx: 50, cy: 29, rx: 32, ry: 21 }, influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.3, jitter: 0.18, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12 },
+}
+
+export function getSpeciesCanopy(species: string): SpeciesCanopy {
+  return SPECIES_CANOPY[species] ?? SPECIES_CANOPY.oak
+}
+
+export function makeSeed(): number {
+  return (Date.now() ^ Math.floor(Math.random() * 4294967295)) >>> 0
+}
+
+export class SeededRandom {
+  private state: number
+
+  constructor(cursor: number) {
+    this.state = cursor >>> 0
+  }
+
+  next(): number {
+    this.state |= 0
+    this.state = this.state + 1831565813 | 0
+    let t = Math.imul(this.state ^ this.state >>> 15, 1 | this.state)
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t
+    return ((t ^ t >>> 14) >>> 0) / 4294967296
+  }
+
+  range(min: number, max: number): number {
+    return min + this.next() * (max - min)
+  }
+
+  chance(p: number): boolean {
+    return this.next() < p
+  }
+
+  getCursor(): number {
+    return this.state
+  }
+}
+
+function generateAttractionPoints(rng: SeededRandom, canopy: SpeciesCanopy): AttractionPoint[] {
+  const points: AttractionPoint[] = []
+
+  for (let y = GROUND_Y - 5; y > canopy.trunkGuideTop; y -= 5) {
+    points.push({ x: TRUNK_X + rng.range(-1, 1), y, alive: true, type: 'trunk' })
+  }
+
+  const { cx, cy, rx, ry } = canopy.crown
+  let generated = 0
+  while (generated < canopy.crownPoints) {
+    const u = rng.next()
+    const v = rng.next()
+    const r = Math.sqrt(u)
+    const theta = v * 2 * Math.PI
+
+    const px = cx + r * Math.cos(theta) * rx
+    const py = cy + r * Math.sin(theta) * ry
+
+    if (py < cy + ry * 0.7) {
+      points.push({ x: px, y: py, alive: true, type: 'crown' })
+      generated++
+    }
+  }
+
+  return points
+}
+
+export function createNewTree(species: string, seed = makeSeed()): TreeGrowthState {
+  const rng = new SeededRandom(seed)
+  const canopy = getSpeciesCanopy(species)
+  return {
+    version: 1,
+    species,
+    seed,
+    rngCursor: rng.getCursor(),
+    growthStage: 0,
+    maxGrowthStage: MAX_GROWTH_STAGE,
+    isFullyGrown: false,
+    nodes: [{ id: 0, parentId: null, x: TRUNK_X, y: GROUND_Y, area: 1, thickness: Math.min(canopy.maxThickness, Math.sqrt(1) * canopy.thicknessScale + 1), isTip: true }],
+    points: generateAttractionPoints(rng, canopy),
+  }
+}
+
+function updateThickness(nodes: GrowthNode[], canopy: SpeciesCanopy): void {
+  for (let i = 0; i < nodes.length; i++) {
+    nodes[i].area = 0
+    nodes[i].isTip = true
+  }
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i]
+    if (n.area === 0) n.area = 1
+    if (n.parentId !== null) {
+      nodes[n.parentId].area += n.area
+      nodes[n.parentId].isTip = false
+    }
+  }
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i]
+    n.thickness = Math.max(1, Math.min(canopy.maxThickness, Math.sqrt(n.area) * canopy.thicknessScale))
+  }
+}
+
+function scaIteration(nodes: GrowthNode[], points: AttractionPoint[], rng: SeededRandom, canopy: SpeciesCanopy, newNodes: GrowthNode[]): boolean {
+  const activePoints = points.filter((p) => p.alive)
+  if (activePoints.length === 0) return false
+
+  const pulls: { x: number; y: number }[] = new Array(nodes.length).fill(null)
+
+  for (const p of activePoints) {
+    let closestIdx = -1
+    let minDist = canopy.influenceRadius
+
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i]
+      const dist = Math.hypot(n.x - p.x, n.y - p.y)
+      if (dist < minDist) {
+        minDist = dist
+        closestIdx = i
+      }
+    }
+
+    if (closestIdx !== -1) {
+      if (minDist <= canopy.killRadius) {
+        p.alive = false
+      } else {
+        if (!pulls[closestIdx]) pulls[closestIdx] = { x: 0, y: 0 }
+        const dx = (p.x - nodes[closestIdx].x) / minDist
+        let dy = (p.y - nodes[closestIdx].y) / minDist
+        if (p.type === 'crown') dy -= canopy.sunlightBias
+        pulls[closestIdx].x += dx
+        pulls[closestIdx].y += dy
+      }
+    }
+  }
+
+  let madeProgress = false
+  for (let i = 0; i < pulls.length; i++) {
+    const pull = pulls[i]
+    if (!pull) continue
+    madeProgress = true
+    const parent = nodes[i]
+    const len = Math.hypot(pull.x, pull.y)
+    if (len === 0) continue
+    const dirX = pull.x / len
+    const dirY = pull.y / len
+    const angle = Math.atan2(dirY, dirX) + rng.range(-canopy.jitter, canopy.jitter)
+
+    const nx = parent.x + Math.cos(angle) * canopy.segmentLength
+    const ny = parent.y + Math.sin(angle) * canopy.segmentLength
+
+    const node: GrowthNode = {
+      id: nodes.length,
+      parentId: i,
+      x: nx,
+      y: ny,
+      area: 0,
+      thickness: 1,
+      isTip: true,
+    }
+    nodes.push(node)
+    newNodes.push(node)
+  }
+
+  if (madeProgress) updateThickness(nodes, canopy)
+  return madeProgress
+}
+
+export function growTree(state: TreeGrowthState, stepsPerStage = SCA_STEPS_PER_GROWTH): { state: TreeGrowthState; newNodes: GrowthNode[] } {
+  if (state.isFullyGrown || state.growthStage >= state.maxGrowthStage) {
+    return { state, newNodes: [] }
+  }
+
+  const rng = new SeededRandom(state.rngCursor)
+  const nodes: GrowthNode[] = JSON.parse(JSON.stringify(state.nodes))
+  const points: AttractionPoint[] = JSON.parse(JSON.stringify(state.points))
+  const canopy = getSpeciesCanopy(state.species)
+  const newNodes: GrowthNode[] = []
+
+  let step = 0
+  let madeProgress = true
+  while (step < stepsPerStage && madeProgress) {
+    madeProgress = scaIteration(nodes, points, rng, canopy, newNodes)
+    step++
+  }
+
+  const growthStage = state.growthStage + 1
+  const isFullyGrown = growthStage >= state.maxGrowthStage || points.filter((p) => p.alive).length === 0
+
+  return {
+    state: {
+      ...state,
+      rngCursor: rng.getCursor(),
+      nodes,
+      points,
+      growthStage,
+      isFullyGrown,
+    },
+    newNodes,
+  }
+}
+
+export function advanceTreeToStage(state: TreeGrowthState, targetStage: number, stepsPerStage = SCA_STEPS_PER_GROWTH): { state: TreeGrowthState; newNodes: GrowthNode[] } {
+  let current = state
+  const newNodes: GrowthNode[] = []
+  while (current.growthStage < targetStage && !current.isFullyGrown) {
+    const grown = growTree(current, stepsPerStage)
+    current = grown.state
+    newNodes.push(...grown.newNodes)
+  }
+  return { state: current, newNodes }
+}
+
+export function countAlivePoints(state: TreeGrowthState): number {
+  return state.points.filter((p) => p.alive).length
+}

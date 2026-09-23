@@ -1,5 +1,9 @@
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
+import type { TreeGrowthState } from './tree-growth'
+import { getSpeciesCanopy, GROUND_Y, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
+import { getVisualOverrides, type VisualOverrides } from '../lib/mutation-visuals'
+import type { Mutation } from '../types'
 
 const TRUNK_COLORS: Record<string, number> = {
   oak: 0x5C3A1E,
@@ -52,240 +56,151 @@ const GLOW_COLORS: Record<string, number> = {
   sakura: 0xFFD0DA,
 }
 
-type BranchStyle = 'symmetric' | 'leftHeavy' | 'rightHeavy' | 'triple' | 'alternating'
-
-interface BranchSeg {
-  x1: number; y1: number
-  x2: number; y2: number
-  thickness: number
-  color: number
-  alpha: number
-  depth: number
-  progress: number
-  speed: number
-  started: boolean
-  done: boolean
-  children: BranchSeg[]
-  leafX: number | null
-  leafY: number | null
-  leafRadius: number
-  leafColor: number
-  glowColor: number | null
-  showGlow: boolean
+function trunkColor(overrides: VisualOverrides, species: string): number {
+  return overrides.trunkColor ?? TRUNK_COLORS[species] ?? TRUNK_COLORS.oak
 }
 
-function pickStyle(depth: number, seed: number): BranchStyle {
-  const rng = ((seed * 9301 + depth * 49297) % 233280) / 233280
-  if (depth >= 2 && rng < 0.12) return 'triple'
-  if (rng < 0.30) return 'leftHeavy'
-  if (rng < 0.50) return 'rightHeavy'
-  if (rng < 0.70) return 'alternating'
-  return 'symmetric'
+function leafColor(overrides: VisualOverrides, species: string): number {
+  return overrides.leafColor ?? LEAF_COLORS[species] ?? LEAF_COLORS.oak
 }
 
-function createTree(
-  x: number, y: number,
-  length: number, angle: number,
-  thickness: number,
-  depth: number, maxDepth: number,
-  stage: number,
-  trunkColor: number, leafColor: number, glowColor: number,
-  seed: number,
-): BranchSeg {
-  const endX = x + Math.cos(angle) * length
-  const endY = y + Math.sin(angle) * length
-
-  const seg: BranchSeg = {
-    x1: x, y1: y,
-    x2: endX, y2: endY,
-    thickness: Math.max(thickness, 0.5),
-    color: trunkColor,
-    alpha: 1 - depth * 0.08,
-    depth,
-    progress: 0,
-    speed: 0.6 + depth * 0.1 + ((seed * 7919 + depth * 37181) % 233280) / 233280 * 0.4,
-    started: false,
-    done: false,
-    children: [],
-    leafX: null,
-    leafY: null,
-    leafRadius: 0,
-    leafColor,
-    glowColor: stage >= 6 ? glowColor : null,
-    showGlow: stage >= 6,
-  }
-
-  if (depth >= maxDepth) {
-    seg.leafRadius = Math.max(2, 6 - depth * 0.8 + stage * 0.3)
-    seg.leafX = endX
-    seg.leafY = endY
-    return seg
-  }
-
-  const spread = 0.3 + stage * 0.04
-  const shrink = 0.65 + (stage >= 8 ? 0.05 : 0)
-
-  const style = pickStyle(depth, seed)
-  let branchCount: number
-  let offsets: number[]
-
-  switch (style) {
-    case 'symmetric':
-      branchCount = 2
-      offsets = [-spread, spread]
-      break
-    case 'leftHeavy':
-      branchCount = 2
-      offsets = [-spread * 1.5, spread * 0.5]
-      break
-    case 'rightHeavy':
-      branchCount = 2
-      offsets = [-spread * 0.5, spread * 1.5]
-      break
-    case 'alternating':
-      branchCount = 2
-      offsets = depth % 2 === 0
-        ? [-spread * 0.7, spread * 1.3]
-        : [-spread * 1.3, spread * 0.7]
-      break
-    case 'triple':
-      branchCount = 3
-      offsets = [-spread * 1.1, 0, spread * 1.1]
-      break
-  }
-
-  for (let i = 0; i < branchCount; i++) {
-    const rng = ((seed * 12979 + depth * 37181 + i * 6299) % 233280) / 233280
-    const childAngle = angle + offsets[i] + (rng - 0.5) * 0.2
-    const lengthVar = 0.7 + ((seed * 2297 + depth * 7919 + i * 37181) % 233280) / 233280 * 0.6
-    const childLength = length * shrink * lengthVar
-    const childThickness = Math.max(thickness * 0.6, 0.5)
-
-    const child = createTree(
-      endX, endY,
-      childLength, childAngle,
-      childThickness,
-      depth + 1, maxDepth,
-      stage,
-      trunkColor, leafColor, glowColor,
-      seed + depth + i + 1,
-    )
-    seg.children.push(child)
-  }
-
-  return seg
+function glowColor(overrides: VisualOverrides, species: string): number {
+  return overrides.glowColor ?? GLOW_COLORS[species] ?? GLOW_COLORS.oak
 }
 
-function drawSeg(g: Graphics, seg: BranchSeg): void {
-  if (seg.progress <= 0 || seg.thickness < 0.5) return
+function shouldGlow(overrides: VisualOverrides, state: TreeGrowthState): boolean {
+  return overrides.showGlow ?? state.growthStage >= 6
+}
 
-  const p = Math.min(seg.progress, 1)
-  const cx = seg.x1 + (seg.x2 - seg.x1) * p
-  const cy = seg.y1 + (seg.y2 - seg.y1) * p
+function paintGround(g: Graphics, width: number, height: number): void {
+  const gy = GROUND_Y * (height / WORLD_HEIGHT)
+  g.rect(0, gy, width, Math.max(2, 2 * (height / WORLD_HEIGHT)))
+    .fill({ color: 0x2a201a, alpha: 0.6 })
+}
 
-  g.moveTo(seg.x1, seg.y1)
-    .lineTo(cx, cy)
-    .stroke({ width: seg.thickness, color: seg.color, alpha: seg.alpha })
-
-  if (seg.done && seg.leafX !== null && seg.leafY !== null) {
-    g.circle(seg.leafX, seg.leafY, seg.leafRadius)
-      .fill({ color: seg.leafColor, alpha: 0.7 + Math.random() * 0.3 })
-    if (seg.showGlow && seg.glowColor !== null) {
-      g.circle(seg.leafX, seg.leafY, seg.leafRadius * 2)
-        .fill({ color: seg.glowColor, alpha: 0.1 + Math.random() * 0.1 })
-    }
+function paintPoints(g: Graphics, state: TreeGrowthState, sx: number, sy: number): void {
+  for (const p of state.points) {
+    if (!p.alive || p.type !== 'crown') continue
+    g.circle(p.x * sx, p.y * sy, Math.max(0.5, 0.6 * sx))
+      .fill({ color: 0xffffff, alpha: 0.05 })
   }
 }
 
-function walkDraw(g: Graphics, seg: BranchSeg): void {
-  drawSeg(g, seg)
-  for (const child of seg.children) {
-    walkDraw(g, child)
+function paintRoots(
+  g: Graphics,
+  state: TreeGrowthState,
+  width: number,
+  height: number,
+  overrides: VisualOverrides,
+): void {
+  const canopy = getSpeciesCanopy(state.species)
+  if (state.growthStage < 3 || canopy.rootCount <= 0) return
+
+  const sx = width / WORLD_WIDTH
+  const sy = height / WORLD_HEIGHT
+  const baseX = TRUNK_X * sx
+  const baseY = GROUND_Y * sy
+  const color = trunkColor(overrides, state.species)
+
+  let h = (state.seed * 9301 + 49297) % 233280
+  const rng = () => {
+    h = (h * 9301 + 49297) % 233280
+    return h / 233280
+  }
+
+  for (let i = 0; i < canopy.rootCount; i++) {
+    const spread = (i - (canopy.rootCount - 1) / 2) * (canopy.rootSpread / Math.max(1, canopy.rootCount)) * sx
+    const len = (canopy.rootDepth + rng() * 4) * sx
+    const endX = baseX + spread + (rng() - 0.5) * len * 0.4
+    const endY = baseY + (0.25 + rng() * 0.3) * len
+    g.moveTo(baseX, baseY)
+      .quadraticCurveTo(baseX + (endX - baseX) * 0.5, baseY + (endY - baseY) * 0.35, endX, endY)
+      .stroke({ width: Math.max(1, canopy.maxThickness * 0.35 * (width / WORLD_WIDTH) * 0.12), color, alpha: 0.7 })
   }
 }
 
-function markDone(seg: BranchSeg): void {
-  seg.started = true
-  seg.progress = 1
-  seg.done = true
-  for (const c of seg.children) markDone(c)
+function paintLeaf(
+  g: Graphics,
+  state: TreeGrowthState,
+  nodeX: number,
+  nodeY: number,
+  sx: number,
+  overrides: VisualOverrides,
+  alpha: number,
+): void {
+  const color = leafColor(overrides, state.species)
+  const r = Math.max(1.5, (1.6 + (nodeX * 31 + nodeY * 17) % 100 / 100 * 1.4) * sx)
+  g.circle(nodeX, nodeY, r).fill({ color, alpha: alpha * 0.8 })
+  if (shouldGlow(overrides, state)) {
+    g.circle(nodeX, nodeY, r * 2.2).fill({ color: glowColor(overrides, state.species), alpha: alpha * 0.12 })
+  }
 }
 
-function buildTreeSegments(
-  width: number, height: number, stage: number,
-  trunkColor: number, leafColor: number, glowColor: number,
-  seed: number,
-): BranchSeg[] {
-  const maxDepth = Math.min(stage + 2, 8)
-  const trunkLength = 20 + stage * 8 + 5
-  const trunkThickness = 3 + stage * 1.5
-  const baseX = width / 2
-  const baseY = Math.floor(height * 0.88)
+function branchAlpha(thickness: number, maxThickness: number): number {
+  return Math.min(1, 0.45 + 0.55 * (thickness / Math.max(1, maxThickness)))
+}
 
-  const trunk = createTree(
-    baseX, baseY,
-    trunkLength, -Math.PI / 2,
-    trunkThickness,
-    0, maxDepth,
-    stage,
-    trunkColor, leafColor, glowColor,
-    seed,
-  )
+function paintAll(
+  g: Graphics,
+  state: TreeGrowthState,
+  mutations: Mutation[],
+  width: number,
+  height: number,
+): void {
+  const overrides = getVisualOverrides(mutations)
+  const canopy = getSpeciesCanopy(state.species)
+  const sx = width / WORLD_WIDTH
+  const sy = height / WORLD_HEIGHT
+  const color = trunkColor(overrides, state.species)
 
-  const roots: BranchSeg[] = []
-  if (stage >= 3) {
-    const rootCount = Math.min(stage - 2, 3)
-    for (let i = 0; i < rootCount; i++) {
-      const rootAngle = Math.PI / 2 + (i / (rootCount - 1) - 0.5) * 0.8
-      const rootLen = trunkLength * 0.25
-      const rootSeg = createTree(
-        baseX + (i - rootCount / 2 + 0.5) * 8,
-        baseY,
-        rootLen, rootAngle,
-        trunkThickness * 0.3,
-        0, 2,
-        stage,
-        trunkColor, leafColor, glowColor,
-        seed + 100 + i,
-      )
-      roots.push(rootSeg)
-    }
+  paintGround(g, width, height)
+
+  if (state.growthStage === 0 && state.nodes.length === 1) {
+    const s = 8 * sx
+    const baseY = GROUND_Y * sy
+    g.ellipse(TRUNK_X * sx, baseY, s, s * 0.7).fill({ color, alpha: 0.9 })
+    g.ellipse(TRUNK_X * sx, baseY, s * 0.3, s * 0.2)
+      .fill({ color: leafColor(overrides, state.species), alpha: 0.4 })
+    return
   }
 
-  return [trunk, ...roots]
+  paintRoots(g, state, width, height, overrides)
+
+  for (const node of state.nodes) {
+    if (node.parentId === null) continue
+    const parent = state.nodes[node.parentId]
+    const w = Math.max(1, node.thickness * (overrides.thicknessMult ?? 1) * (width / WORLD_WIDTH) * 0.9)
+    g.moveTo(parent.x * sx, parent.y * sy)
+      .lineTo(node.x * sx, node.y * sy)
+      .stroke({ width: w, color, alpha: branchAlpha(node.thickness, canopy.maxThickness) })
+  }
+
+  for (const node of state.nodes) {
+    if (!node.isTip || node.y >= GROUND_Y - 10) continue
+    paintLeaf(g, state, node.x * sx, node.y * sy, sx, overrides, 1)
+  }
+
+  paintPoints(g, state, sx, sy)
 }
 
 export function drawTree(
   container: Container,
   width: number,
   height: number,
-  stage: number,
-  species: string,
-): void {
-  const trunkColor = TRUNK_COLORS[species] ?? TRUNK_COLORS.oak
-  const leafColor = LEAF_COLORS[species] ?? LEAF_COLORS.oak
-  const glowColor = GLOW_COLORS[species] ?? GLOW_COLORS.oak
-
+  state: TreeGrowthState,
+  mutations: Mutation[],
+): () => void {
   const g = new Graphics()
-
-  if (stage === 0) {
-    const s = 8 + Math.random() * 4
-    const sy = Math.floor(height * 0.88)
-    g.ellipse(width / 2, sy, s, s * 0.7)
-      .fill({ color: trunkColor, alpha: 0.9 })
-    g.ellipse(width / 2, sy, s * 0.3, s * 0.2)
-      .fill({ color: leafColor, alpha: 0.4 })
-    container.addChild(g)
-    return
-  }
-
-  const seed = Math.floor(Math.random() * 100000)
-  const segs = buildTreeSegments(width, height, stage, trunkColor, leafColor, glowColor, seed)
-
-  for (const s of segs) markDone(s)
-  for (const s of segs) walkDraw(g, s)
-
   container.addChild(g)
+  paintAll(g, state, mutations, width, height)
+  return () => container.removeChild(g)
+}
+
+interface SegEntry {
+  parentId: number
+  childId: number
+  progress: number
+  speed: number
 }
 
 export function startTreeAnimation(
@@ -293,68 +208,80 @@ export function startTreeAnimation(
   container: Container,
   width: number,
   height: number,
-  stage: number,
-  species: string,
+  state: TreeGrowthState,
+  mutations: Mutation[],
+  revealFromId: number,
 ): () => void {
-  const trunkColor = TRUNK_COLORS[species] ?? TRUNK_COLORS.oak
-  const leafColor = LEAF_COLORS[species] ?? LEAF_COLORS.oak
-  const glowColor = GLOW_COLORS[species] ?? GLOW_COLORS.oak
-
+  const overrides = getVisualOverrides(mutations)
+  const canopy = getSpeciesCanopy(state.species)
+  const sx = width / WORLD_WIDTH
+  const sy = height / WORLD_HEIGHT
+  const color = trunkColor(overrides, state.species)
+  const mult = overrides.thicknessMult ?? 1
   const g = new Graphics()
   container.addChild(g)
 
-  if (stage === 0) {
-    const s = 8 + Math.random() * 4
-    const sy = Math.floor(height * 0.88)
-    g.ellipse(width / 2, sy, s, s * 0.7)
-      .fill({ color: trunkColor, alpha: 0.9 })
-    g.ellipse(width / 2, sy, s * 0.3, s * 0.2)
-      .fill({ color: leafColor, alpha: 0.4 })
-    return () => {}
+  const segments: SegEntry[] = []
+  for (const node of state.nodes) {
+    if (node.parentId === null) continue
+    segments.push({
+      parentId: node.parentId,
+      childId: node.id,
+      progress: node.id >= revealFromId ? 0 : 1,
+      speed: 0.6 + ((node.id * 7919) % 233280) / 233280 * 0.4,
+    })
   }
 
-  const seed = Math.floor(Math.random() * 100000)
-  const segs = buildTreeSegments(width, height, stage, trunkColor, leafColor, glowColor, seed)
+  const paint = () => {
+    g.clear()
+    paintGround(g, width, height)
 
-  segs[0].started = true
-  if (segs.length > 1) {
-    for (let i = 1; i < segs.length; i++) {
-      segs[i].started = true
+    if (state.growthStage === 0 && state.nodes.length === 1) {
+      const s = 8 * sx
+      const baseY = GROUND_Y * sy
+      g.ellipse(TRUNK_X * sx, baseY, s, s * 0.7).fill({ color, alpha: 0.9 })
+      g.ellipse(TRUNK_X * sx, baseY, s * 0.3, s * 0.2)
+        .fill({ color: leafColor(overrides, state.species), alpha: 0.4 })
+      return
     }
+
+    paintRoots(g, state, width, height, overrides)
+
+    for (const seg of segments) {
+      if (seg.progress <= 0) continue
+      const parent = state.nodes[seg.parentId]
+      const child = state.nodes[seg.childId]
+      const p = Math.min(seg.progress, 1)
+      const px = parent.x + (child.x - parent.x) * p
+      const py = parent.y + (child.y - parent.y) * p
+      const w = Math.max(1, child.thickness * mult * (width / WORLD_WIDTH) * 0.9)
+      g.moveTo(parent.x * sx, parent.y * sy)
+        .lineTo(px * sx, py * sy)
+        .stroke({ width: w, color, alpha: branchAlpha(child.thickness, canopy.maxThickness) })
+
+      if (child.isTip && p >= 1 && child.y < GROUND_Y - 10) {
+        paintLeaf(g, state, child.x * sx, child.y * sy, sx, overrides, 1)
+      }
+    }
+
+    paintPoints(g, state, sx, sy)
   }
+
+  paint()
 
   let animating = true
 
   const tick = () => {
     if (!animating) return
     let anyActive = false
-
-    function update(seg: BranchSeg) {
-      if (!seg.started || seg.done) return
+    for (const seg of segments) {
+      if (seg.progress >= 1) continue
       anyActive = true
       seg.progress += 0.025 * seg.speed
-      if (seg.progress >= 1) {
-        seg.progress = 1
-        seg.done = true
-        for (const child of seg.children) {
-          child.started = true
-        }
-      }
+      if (seg.progress >= 1) seg.progress = 1
     }
-
-    function walk(seg: BranchSeg) {
-      update(seg)
-      for (const c of seg.children) walk(c)
-    }
-
-    for (const s of segs) walk(s)
-
-    g.clear()
-    for (const s of segs) walkDraw(g, s)
-
-    if (!anyActive) {
-    app.ticker?.remove(tick)
-    }
+    paint()
+    if (!anyActive) app.ticker?.remove(tick)
   }
 
   app.ticker.add(tick)
@@ -363,6 +290,5 @@ export function startTreeAnimation(
     animating = false
     app.ticker?.remove(tick)
     container.removeChild(g)
-    g.destroy()
   }
 }

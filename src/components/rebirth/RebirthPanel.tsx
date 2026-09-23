@@ -3,6 +3,7 @@ import { useRebirthStore } from '../../store/rebirthStore'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { useQiStore } from '../../store/qiStore'
 import { useCollectionStore } from '../../store/collectionStore'
+import { useTreeGrowthStore } from '../../store/treeGrowthStore'
 import { calculateSpiritEssence } from '../../engine/cultivation'
 import { rollMutations } from '../../engine/mutations'
 import { SPECIES } from '../../lib/species'
@@ -40,6 +41,7 @@ export function RebirthPanel() {
   const { progress, resetCultivation } = useCultivationStore()
   const { getQiHistory } = useQiStore()
   const { unlock } = useCollectionStore()
+  const { archiveAndReset } = useTreeGrowthStore()
   const [rebirthMsg, setRebirthMsg] = useState<string | null>(null)
   const [showSpeciesPicker, setShowSpeciesPicker] = useState(false)
   const [selectedSpecies, setSelectedSpecies] = useState<string | null>(null)
@@ -69,6 +71,7 @@ export function RebirthPanel() {
 
     setSpecies(species)
     unlock('species', species)
+    archiveAndReset(species)
     setMutations(rolled)
     rolled.forEach((m) => unlock('mutations', m.id))
     performRebirth(progress.realmRank, rebirthEssenceBonus)

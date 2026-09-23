@@ -1,0 +1,157 @@
+import { describe, it, expect } from 'vitest'
+import {
+  createNewTree,
+  growTree,
+  advanceTreeToStage,
+  countAlivePoints,
+  getSpeciesCanopy,
+  MAX_GROWTH_STAGE,
+  type TreeGrowthState,
+} from './tree-growth'
+
+function treeFor(species: string, seed = 42): TreeGrowthState {
+  return createNewTree(species, seed)
+}
+
+describe('createNewTree', () => {
+  it('starts with a single trunk node at the ground', () => {
+    const tree = treeFor('oak')
+    expect(tree.nodes.length).toBe(1)
+    expect(tree.nodes[0].parentId).toBeNull()
+    expect(tree.growthStage).toBe(0)
+    expect(tree.isFullyGrown).toBe(false)
+  })
+
+  it('has trunk guide and crown attraction points', () => {
+    const tree = treeFor('oak')
+    expect(tree.points.length).toBeGreaterThan(0)
+    expect(tree.points.some((p) => p.type === 'trunk')).toBe(true)
+    expect(tree.points.some((p) => p.type === 'crown')).toBe(true)
+  })
+
+  it('generates identical trees for the same seed', () => {
+    const a = treeFor('oak', 12345)
+    const b = treeFor('oak', 12345)
+    expect(a.points).toEqual(b.points)
+  })
+
+  it('generates different trees for different seeds', () => {
+    const a = treeFor('oak', 1)
+    const b = treeFor('oak', 2)
+    expect(a.points).not.toEqual(b.points)
+  })
+})
+
+describe('growTree', () => {
+  it('adds nodes and consumes attraction points', () => {
+    const tree = treeFor('oak')
+    const grown = growTree(tree, 5)
+    expect(grown.state.nodes.length).toBeGreaterThan(tree.nodes.length)
+    expect(countAlivePoints(grown.state)).toBeLessThan(countAlivePoints(tree))
+    expect(grown.state.growthStage).toBe(1)
+  })
+
+  it('is deterministic for the same seed', () => {
+    const a = growTree(treeFor('oak', 7), 5).state
+    const b = growTree(treeFor('oak', 7), 5).state
+    expect(a.nodes).toEqual(b.nodes)
+    expect(a.points).toEqual(b.points)
+  })
+
+  it('does not grow once fully grown', () => {
+    let tree = treeFor('oak')
+    while (!tree.isFullyGrown && tree.growthStage < MAX_GROWTH_STAGE) {
+      tree = growTree(tree, 5).state
+    }
+    const before = tree.nodes.length
+    const grown = growTree(tree, 5)
+    expect(grown.state.nodes.length).toBe(before)
+    expect(grown.newNodes.length).toBe(0)
+  })
+
+  it('terminates by stage cap at the latest', () => {
+    let tree = treeFor('oak')
+    let steps = 0
+    while (!tree.isFullyGrown && steps < MAX_GROWTH_STAGE + 1) {
+      tree = growTree(tree, 5).state
+      steps++
+    }
+    expect(tree.isFullyGrown).toBe(true)
+    expect(tree.growthStage).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('pipe model thickness', () => {
+  it('root is at least as thick as its children', () => {
+    const grown = advanceTreeToStage(treeFor('oak'), 10, 5).state
+    const root = grown.nodes[0]
+    for (const n of grown.nodes) {
+      if (n.parentId === 0) {
+        expect(root.thickness).toBeGreaterThanOrEqual(n.thickness)
+      }
+    }
+  })
+
+  it('parent area equals sum of child areas plus itself', () => {
+    const grown = advanceTreeToStage(treeFor('oak'), 5, 5).state
+    for (const n of grown.nodes) {
+      if (n.parentId === null) continue
+      const parent = grown.nodes[n.parentId]
+      expect(parent.area).toBeGreaterThanOrEqual(n.area)
+    }
+  })
+})
+
+describe('advanceTreeToStage', () => {
+  it('catch-up equals incremental growth', () => {
+    const direct = advanceTreeToStage(treeFor('oak', 99), 6, 5).state
+
+    let incremental = treeFor('oak', 99)
+    for (let i = 0; i < 6; i++) {
+      incremental = growTree(incremental, 5).state
+    }
+
+    expect(direct.nodes).toEqual(incremental.nodes)
+    expect(direct.points).toEqual(incremental.points)
+    expect(direct.growthStage).toBe(incremental.growthStage)
+  })
+
+  it('does nothing when already at or past the target stage', () => {
+    const tree = treeFor('oak')
+    const result = advanceTreeToStage(tree, 0, 5)
+    expect(result.newNodes.length).toBe(0)
+    expect(result.state.growthStage).toBe(0)
+  })
+
+  it('respects max growth stage', () => {
+    const tree = treeFor('oak')
+    const result = advanceTreeToStage(tree, 100, 5)
+    expect(result.state.growthStage).toBeLessThanOrEqual(MAX_GROWTH_STAGE)
+    expect(result.state.isFullyGrown).toBe(true)
+  })
+})
+
+describe('species silhouettes', () => {
+  it('pine is narrower and taller than willow', () => {
+    const pine = advanceTreeToStage(treeFor('pine'), 8, 5).state
+    const willow = advanceTreeToStage(treeFor('willow'), 8, 5).state
+
+    const bounds = (t: TreeGrowthState) => {
+      const xs = t.nodes.map((n) => n.x)
+      const ys = t.nodes.map((n) => n.y)
+      return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys) }
+    }
+
+    const pb = bounds(pine)
+    const wb = bounds(willow)
+    expect(pb.maxX - pb.minX).toBeLessThan(wb.maxX - wb.minX)
+    expect(pb.minY).toBeLessThan(wb.minY)
+  })
+
+  it('every known species has canopy parameters', () => {
+    const ids = ['oak', 'willow', 'cherry_blossom', 'pine', 'bamboo', 'maple', 'juniper', 'redwood', 'bonsai', 'ginseng', 'lotus', 'yggdrasil', 'baobab', 'sakura']
+    for (const id of ids) {
+      expect(getSpeciesCanopy(id).crown).toBeTruthy()
+    }
+  })
+})

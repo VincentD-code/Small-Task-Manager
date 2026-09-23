@@ -3,16 +3,59 @@ import { Application, Container } from 'pixi.js'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { useQiStore } from '../../store/qiStore'
 import { useRebirthStore } from '../../store/rebirthStore'
+import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthStore'
 import { calculateTreeStage, calculateTotalQiToCap, getTreeStageName } from '../../engine/cultivation'
-import { startTreeAnimation } from '../../engine/tree-renderer'
+import { drawTree, startTreeAnimation } from '../../engine/tree-renderer'
+import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
+import { SPECIES } from '../../lib/species'
+
+function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    const s = canvas.width / 100
+
+    const species = SPECIES.find((sp) => sp.id === entry.species)
+    const trunkColor = species?.id === 'cherry_blossom' || species?.id === 'sakura' ? '#4A2C1A' : '#5C3A1E'
+
+    for (const n of entry.nodes) {
+      if (n.parentId === null) continue
+      const p = entry.nodes[n.parentId]
+      ctx.strokeStyle = trunkColor
+      ctx.lineWidth = Math.max(1, n.thickness * s * 0.35)
+      ctx.beginPath()
+      ctx.moveTo(p.x * s, p.y * s)
+      ctx.lineTo(n.x * s, n.y * s)
+      ctx.stroke()
+    }
+  }, [entry])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={96}
+      height={96}
+      className="rounded border border-stone-700 bg-stone-900"
+    />
+  )
+}
 
 export function TreeDisplay() {
   const { progress } = useCultivationStore()
   const { getTopTypes } = useQiStore()
   const { currentSpecies, currentMutations } = useRebirthStore()
+  const archive = useTreeGrowthStore((s) => s.archive)
   const canvasRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
+  const initializedRef = useRef(false)
+  const lastSpeciesRef = useRef(currentSpecies)
   const [ready, setReady] = useState(false)
 
   const stage = calculateTreeStage(progress.cycleQi, progress.currentCap)
@@ -63,17 +106,37 @@ export function TreeDisplay() {
 
   useEffect(() => {
     if (!appRef.current || !ready) return
-    const width = appRef.current.canvas.width
-    const height = appRef.current.canvas.height
+    const app = appRef.current
+    const width = app.canvas.width
+    const height = app.canvas.height
+
+    const store = useTreeGrowthStore.getState()
+    const prevCount = store.tree?.nodes.length ?? 0
+    const speciesChanged = lastSpeciesRef.current !== currentSpecies
+    lastSpeciesRef.current = currentSpecies
+
+    store.advance(currentSpecies, stage, SCA_STEPS_PER_GROWTH)
+    const tree = useTreeGrowthStore.getState().tree!
+
+    const revealFromId = !initializedRef.current || speciesChanged ? 0 : prevCount
+    initializedRef.current = true
+
     const treeContainer = new Container()
-    appRef.current.stage.addChild(treeContainer)
-    const cleanup = startTreeAnimation(appRef.current, treeContainer, width, height, stage, currentSpecies)
+    app.stage.addChild(treeContainer)
+
+    let cleanup: () => void
+    if (revealFromId > 0) {
+      cleanup = startTreeAnimation(app, treeContainer, width, height, tree, currentMutations, revealFromId)
+    } else {
+      cleanup = drawTree(treeContainer, width, height, tree, currentMutations)
+    }
+
     return () => {
       cleanup()
-      appRef.current?.stage.removeChild(treeContainer)
+      app.stage.removeChild(treeContainer)
       treeContainer.destroy({ children: true })
     }
-  }, [ready, stage, currentSpecies])
+  }, [ready, stage, currentSpecies, currentMutations])
 
   useEffect(() => {
     return () => {
@@ -81,6 +144,7 @@ export function TreeDisplay() {
         appRef.current.destroy(true)
         appRef.current = null
         setReady(false)
+        initializedRef.current = false
       }
     }
   }, [])
@@ -124,6 +188,24 @@ export function TreeDisplay() {
           </div>
         )}
       </div>
+
+      {archive.length > 0 && (
+        <div className="px-4 py-3 border-t border-stone-800 bg-stone-950/60">
+          <p className="text-xs font-semibold text-stone-400 mb-2">Spirit Garden</p>
+          <div className="flex gap-3 overflow-x-auto pb-1">
+            {archive.map((entry) => (
+              <div key={`${entry.seed}-${entry.archivedAt}`} className="flex-shrink-0 w-24">
+                <ArchiveThumb entry={entry} />
+                <div className="mt-1 text-[10px] text-stone-500 text-center leading-tight">
+                  <div>Gen {entry.generation}</div>
+                  <div>Stage {entry.finalGrowthStage}</div>
+                  <div className="truncate">#{entry.seed.toString(16).slice(0, 6)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
