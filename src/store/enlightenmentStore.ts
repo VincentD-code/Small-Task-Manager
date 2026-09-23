@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
+import { persist } from 'zustand/middleware'
+import { asRecord, localStorageJSON, toFiniteNumber } from './persist'
 
 export interface EnlightenmentPerk {
   id: string
@@ -48,6 +49,17 @@ interface EnlightenmentStore {
   purchasePerk: (id: string) => boolean
 }
 
+function sanitizePerkLevels(raw: unknown): Record<string, number> {
+  const r = asRecord(raw)
+  const out: Record<string, number> = {}
+  for (const perk of ENLIGHTENMENT_PERKS) {
+    if (perk.id in r) {
+      out[perk.id] = Math.min(perk.maxLevel, Math.max(0, Math.floor(toFiniteNumber(r[perk.id], 0))))
+    }
+  }
+  return out
+}
+
 export const useEnlightenmentStore = create<EnlightenmentStore>()(
   persist(
     (set, get) => ({
@@ -78,7 +90,16 @@ export const useEnlightenmentStore = create<EnlightenmentStore>()(
     }),
     {
       name: 'enlightenment-store',
-      storage: createJSONStorage(() => localStorage),
+      storage: localStorageJSON(),
+      version: 2,
+      partialize: (s) => ({ points: s.points, perkLevels: s.perkLevels }),
+      migrate: (persisted) => {
+        const r = asRecord(persisted)
+        return {
+          points: Math.max(0, Math.floor(toFiniteNumber(r.points, 0))),
+          perkLevels: sanitizePerkLevels(r.perkLevels),
+        } as EnlightenmentStore
+      },
     },
   ),
 )

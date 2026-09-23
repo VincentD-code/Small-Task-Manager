@@ -1,6 +1,7 @@
 import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
+import { persist } from 'zustand/middleware'
 import { QI_TYPE_NAMES } from '../lib/qi-types'
+import { asRecord, localStorageJSON, toFiniteNumber } from './persist'
 
 interface QiStore {
   inventory: Record<string, number>
@@ -16,6 +17,15 @@ const KNOWN_QI_TYPES = new Set(QI_TYPE_NAMES)
 
 function zeroedInventory(): Record<string, number> {
   return Object.fromEntries(QI_TYPE_NAMES.map((name) => [name, 0]))
+}
+
+function sanitizeInventory(raw: unknown): Record<string, number> {
+  const base = zeroedInventory()
+  const r = asRecord(raw)
+  for (const name of QI_TYPE_NAMES) {
+    if (name in r) base[name] = Math.max(0, Math.floor(toFiniteNumber(r[name], 0)))
+  }
+  return base
 }
 
 export const useQiStore = create<QiStore>()(
@@ -71,7 +81,13 @@ export const useQiStore = create<QiStore>()(
     }),
     {
       name: 'qi-store',
-      storage: createJSONStorage(() => localStorage),
+      storage: localStorageJSON(),
+      version: 2,
+      partialize: (s) => ({ inventory: s.inventory }),
+      migrate: (persisted) => {
+        const r = asRecord(persisted)
+        return { inventory: sanitizeInventory(r.inventory) } as QiStore
+      },
     },
   ),
 )

@@ -1,18 +1,101 @@
 import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
+import { persist } from 'zustand/middleware'
 import {
   advanceTreeToStage,
   createNewTree,
+  MAX_GROWTH_STAGE,
   SCA_STEPS_PER_GROWTH,
   type TreeGrowthState,
 } from '../engine/tree-growth'
 import { useRebirthStore } from './rebirthStore'
-import { SPECIES } from '../lib/species'
+import { isValidSpeciesId } from '../lib/species'
+import { asRecord, localStorageJSON, toFiniteNumber } from './persist'
 
-const VALID_SPECIES_IDS = new Set(SPECIES.map(s => s.id))
+function sanitizeSpecies(id: unknown): string {
+  return typeof id === 'string' && isValidSpeciesId(id) ? id : 'oak'
+}
 
-function sanitizeSpecies(id: string): string {
-  return VALID_SPECIES_IDS.has(id) ? id : 'oak'
+function sanitizeTree(raw: unknown): TreeGrowthState | null {
+  const r = asRecord(raw)
+  if (!Array.isArray(r.nodes) || !Array.isArray(r.points)) return null
+  const species = sanitizeSpecies(r.species)
+  const nodes = (r.nodes as unknown[])
+    .map((n) => {
+      const nr = asRecord(n)
+      const id = Math.floor(toFiniteNumber(nr.id, NaN))
+      if (!Number.isInteger(id) || id < 0) return null
+      const parentRaw = nr.parentId
+      const parentId = parentRaw === null ? null : Math.floor(toFiniteNumber(parentRaw, NaN))
+      if (parentId !== null && (!Number.isInteger(parentId) || parentId < 0)) return null
+      return {
+        id,
+        parentId,
+        x: toFiniteNumber(nr.x, 50),
+        y: toFiniteNumber(nr.y, 88),
+        area: Math.max(0, toFiniteNumber(nr.area, 1)),
+        thickness: Math.max(0.1, toFiniteNumber(nr.thickness, 1)),
+        isTip: nr.isTip === true,
+      }
+    })
+    .filter((n): n is TreeGrowthState['nodes'][number] => n !== null)
+  if (nodes.length === 0) return null
+  const points = (r.points as unknown[])
+    .map((p) => {
+      const pr = asRecord(p)
+      return {
+        x: toFiniteNumber(pr.x, 50),
+        y: toFiniteNumber(pr.y, 30),
+        alive: pr.alive !== false,
+        type: pr.type === 'trunk' ? 'trunk' as const : 'crown' as const,
+      }
+    })
+    .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+  return {
+    version: 1,
+    species,
+    seed: Math.floor(toFiniteNumber(r.seed, 0)) >>> 0,
+    rngCursor: Math.floor(toFiniteNumber(r.rngCursor, 0)) >>> 0,
+    growthStage: Math.min(MAX_GROWTH_STAGE, Math.max(0, Math.floor(toFiniteNumber(r.growthStage, 0)))),
+    maxGrowthStage: MAX_GROWTH_STAGE,
+    isFullyGrown: r.isFullyGrown === true,
+    nodes,
+    points,
+  }
+}
+
+function sanitizeArchive(raw: unknown): ArchivedTree[] {
+  if (!Array.isArray(raw)) return []
+  const out: ArchivedTree[] = []
+  for (const e of raw.slice(0, MAX_ARCHIVE)) {
+    const r = asRecord(e)
+    if (!Array.isArray(r.nodes)) continue
+    const nodes = (r.nodes as unknown[])
+      .map((n, idx) => {
+        const nr = asRecord(n)
+        const id = Number.isInteger(nr.id) ? (nr.id as number) : idx
+        const parentRaw = nr.parentId
+        const parentId = parentRaw === null ? null : Number.isInteger(parentRaw) ? (parentRaw as number) : idx > 0 ? idx - 1 : null
+        return {
+          id: Math.max(0, Math.floor(id)),
+          parentId: parentId === null ? null : Math.max(0, Math.floor(parentId)),
+          x: toFiniteNumber(nr.x, 50),
+          y: toFiniteNumber(nr.y, 88),
+          thickness: Math.max(0.1, toFiniteNumber(nr.thickness, 1)),
+        }
+      })
+      .filter((n) => Number.isFinite(n.x) && Number.isFinite(n.y))
+    if (nodes.length === 0) continue
+    out.push({
+      seed: Math.floor(toFiniteNumber(r.seed, 0)) >>> 0,
+      generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
+      species: sanitizeSpecies(r.species),
+      mutations: Array.isArray(r.mutations) ? r.mutations.filter((m): m is string => typeof m === 'string') : [],
+      nodes,
+      finalGrowthStage: Math.min(MAX_GROWTH_STAGE, Math.max(0, Math.floor(toFiniteNumber(r.finalGrowthStage, 0)))),
+      archivedAt: toFiniteNumber(r.archivedAt, Date.now()),
+    })
+  }
+  return out
 }
 
 export interface ArchivedTree {
@@ -84,8 +167,20 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
     }),
     {
       name: 'tree-growth-store',
-      storage: createJSONStorage(() => localStorage),
-      version: 1,
+      storage: localStorageJSON(),
+      version: 2,
+      // Full tree (nodes + attraction points with alive flags) is required to
+      // continue SCA growth deterministically; archive entries are already slim
+      // (nodes only, no points) and capped at MAX_ARCHIVE.
+      partialize: (s) => ({ tree: s.tree, archive: s.archive, generation: s.generation }),
+      migrate: (persisted) => {
+        const r = asRecord(persisted)
+        return {
+          tree: r.tree ? sanitizeTree(r.tree) : null,
+          archive: sanitizeArchive(r.archive),
+          generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
+        } as TreeGrowthStore
+      },
     },
   ),
 )

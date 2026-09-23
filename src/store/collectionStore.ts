@@ -1,6 +1,30 @@
 import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
+import { persist } from 'zustand/middleware'
 import type { CollectionCategory, CollectionEntry } from '../types'
+import { asRecord, localStorageJSON } from './persist'
+
+const VALID_CATEGORIES = new Set<CollectionCategory>([
+  'species', 'mutations', 'flowers', 'leaves', 'fruits', 'relics', 'titles', 'achievements', 'qi_types',
+])
+
+function sanitizeEntries(raw: unknown): CollectionEntry[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const out: CollectionEntry[] = []
+  for (const e of raw) {
+    const r = asRecord(e)
+    if (!VALID_CATEGORIES.has(r.category as CollectionCategory) || typeof r.itemId !== 'string') continue
+    const key = `${r.category}:${r.itemId}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({
+      category: r.category as CollectionCategory,
+      itemId: r.itemId,
+      unlockedAt: typeof r.unlockedAt === 'string' ? r.unlockedAt : new Date().toISOString(),
+    })
+  }
+  return out
+}
 
 interface CollectionStore {
   entries: CollectionEntry[]
@@ -41,7 +65,13 @@ export const useCollectionStore = create<CollectionStore>()(
     }),
     {
       name: 'collection-store',
-      storage: createJSONStorage(() => localStorage),
+      storage: localStorageJSON(),
+      version: 2,
+      partialize: (s) => ({ entries: s.entries }),
+      migrate: (persisted) => {
+        const r = asRecord(persisted)
+        return { entries: sanitizeEntries(r.entries) } as CollectionStore
+      },
     },
   ),
 )

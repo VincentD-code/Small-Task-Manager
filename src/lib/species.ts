@@ -95,3 +95,44 @@ export const SPECIES: Species[] = [
 ]
 
 export const DEFAULT_SPECIES_ID = 'oak'
+
+const SPECIES_BY_ID = new Map(SPECIES.map(s => [s.id, s]))
+
+export function getSpecies(id: string): Species {
+  return SPECIES_BY_ID.get(id) ?? SPECIES_BY_ID.get(DEFAULT_SPECIES_ID)!
+}
+
+export function isValidSpeciesId(id: string): boolean {
+  return SPECIES_BY_ID.has(id)
+}
+
+/** Raw species bonus for a stat (may be negative by design — tradeoff). */
+export function getSpeciesBonus(speciesId: string, stat: keyof TreeStats): number {
+  return getSpecies(speciesId).bonuses[stat] ?? 0
+}
+
+/**
+ * Per-stat floors applied after summing base + species + upgrades.
+ * Negative species tradeoffs are preserved down to these floors instead of
+ * going unbounded-negative (which previously produced negative Qi rewards).
+ */
+export const STAT_FLOORS: Record<keyof TreeStats, number> = {
+  realmCap: 1,
+  qiAbsorption: 0.1,
+  streakGrace: 0,
+  subRealmGain: 0,
+  mutationWeight: 0,
+  insightRate: 0,
+  luck: 0,
+  rebirthEssence: 0,
+  difficultyBonus: 0,
+}
+
+export function getEffectiveStat(
+  stat: keyof TreeStats,
+  opts: { base?: number; speciesId?: string; upgradeLevels?: number; perLevel?: number } = {},
+): number {
+  const { base = 0, speciesId, upgradeLevels = 0, perLevel = 1 } = opts
+  const total = base + (speciesId ? getSpeciesBonus(speciesId, stat) : 0) + upgradeLevels * perLevel
+  return Math.max(STAT_FLOORS[stat], total)
+}

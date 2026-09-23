@@ -1,6 +1,43 @@
 import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
-import type { Task } from '../types'
+import { persist } from 'zustand/middleware'
+import type { Task, TaskUpdate } from '../types'
+import { asRecord, localStorageJSON, toFiniteNumber } from './persist'
+
+function clampDifficulty(n: unknown): Task['difficulty'] {
+  const d = Math.floor(toFiniteNumber(n, 1))
+  return (Math.min(10, Math.max(1, d)) || 1) as Task['difficulty']
+}
+
+function sanitizeTask(raw: unknown): Task | null {
+  const r = asRecord(raw)
+  if (typeof r.id !== 'string' || !r.id) return null
+  const dueDate = typeof r.dueDate === 'string' ? r.dueDate : null
+  const legacyDeadline = typeof r.deadline === 'string' ? r.deadline : null
+  const subtasksRaw = Array.isArray(r.subtasks) ? r.subtasks : []
+  return {
+    id: r.id,
+    name: typeof r.name === 'string' ? r.name : 'Untitled',
+    description: typeof r.description === 'string' ? r.description : '',
+    category: typeof r.category === 'string' ? r.category : 'general',
+    difficulty: clampDifficulty(r.difficulty),
+    estimatedTime: Math.max(0, toFiniteNumber(r.estimatedTime, 30)),
+    dueDate: dueDate ?? legacyDeadline,
+    reminder: typeof r.reminder === 'string' ? r.reminder : null,
+    repeatType: r.repeatType === 'daily' || r.repeatType === 'weekly' || r.repeatType === 'monthly' || r.repeatType === 'every_x_days' ? r.repeatType : 'none',
+    repeatInterval: Math.max(0, Math.floor(toFiniteNumber(r.repeatInterval, 0))),
+    subtasks: subtasksRaw
+      .map((s) => {
+        const sr = asRecord(s)
+        if (typeof sr.id !== 'string' || !sr.id) return null
+        return { id: sr.id, name: typeof sr.name === 'string' ? sr.name : '', isCompleted: sr.isCompleted === true }
+      })
+      .filter((s): s is Task['subtasks'][number] => s !== null),
+    isCompleted: r.isCompleted === true,
+    completedAt: typeof r.completedAt === 'string' ? r.completedAt : null,
+    streakCount: Math.max(0, Math.floor(toFiniteNumber(r.streakCount, 0))),
+    createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
+  }
+}
 
 function makeTaskId(): string {
   try {
@@ -24,7 +61,7 @@ interface TaskStore {
   addTask: (task: Omit<Task, 'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount'>) => void
   toggleTask: (id: string) => void
   removeTask: (id: string) => void
-  updateTask: (id: string, updates: Partial<Omit<Task, 'id' | 'createdAt'>>) => void
+  updateTask: (id: string, updates: TaskUpdate) => void
   toggleSubtask: (taskId: string, subtaskId: string) => void
   getCompletedToday: () => number
 }
@@ -94,7 +131,14 @@ export const useTaskStore = create<TaskStore>()(
     }),
     {
       name: 'task-store',
-      storage: createJSONStorage(() => localStorage),
+      storage: localStorageJSON(),
+      version: 2,
+      partialize: (s) => ({ tasks: s.tasks }),
+      migrate: (persisted) => {
+        const r = asRecord(persisted)
+        const raw = Array.isArray(r.tasks) ? r.tasks : []
+        return { tasks: raw.map(sanitizeTask).filter((t): t is Task => t !== null) } as TaskStore
+      },
     },
   ),
 )

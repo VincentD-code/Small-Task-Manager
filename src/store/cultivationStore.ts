@@ -1,7 +1,21 @@
 import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
-import type { CultivationProgress, RealmRank, TreeStage } from '../types'
-import { canBreakthrough, calculateTreeStage } from '../engine/cultivation'
+import { persist } from 'zustand/middleware'
+import { MAX_REALM_RANK, toRealmRank, type CultivationProgress, type TreeStage } from '../types'
+import { SUB_LEVELS_PER_REALM, canBreakthrough, calculateTreeStage } from '../engine/cultivation'
+import { asRecord, localStorageJSON, toFiniteNumber } from './persist'
+
+function sanitizeProgress(raw: unknown): CultivationProgress {
+  const d = makeDefaultProgress()
+  const r = asRecord(raw)
+  return {
+    realmRank: toRealmRank(toFiniteNumber(r.realmRank, d.realmRank)),
+    subLevel: Math.max(0, Math.floor(toFiniteNumber(r.subLevel, 0))),
+    dantianQi: Math.max(0, toFiniteNumber(r.dantianQi, 0)),
+    dantianCapacity: Math.max(1, Math.floor(toFiniteNumber(r.dantianCapacity, d.dantianCapacity))),
+    currentCap: Math.max(1, Math.floor(toFiniteNumber(r.currentCap, d.currentCap))),
+    cycleQi: Math.max(0, toFiniteNumber(r.cycleQi, 0)),
+  }
+}
 
 interface CultivationStore {
   progress: CultivationProgress
@@ -14,7 +28,7 @@ interface CultivationStore {
 
 function makeDefaultProgress(): CultivationProgress {
   return {
-    realmRank: 0,
+    realmRank: toRealmRank(0),
     subLevel: 0,
     dantianQi: 0,
     dantianCapacity: 1000,
@@ -43,9 +57,9 @@ export const useCultivationStore = create<CultivationStore>()(
         if (!canBreakthrough(progress.dantianQi, progress.dantianCapacity)) return false
         if (progress.realmRank >= progress.currentCap) return false
 
-        const cappedRank = Math.min(progress.realmRank + 1, progress.currentCap, 70)
-        const newRank = cappedRank as RealmRank
-        const newSub = (progress.subLevel + 1) % 10
+        const cappedRank = Math.min(progress.realmRank + 1, progress.currentCap, MAX_REALM_RANK)
+        const newRank = toRealmRank(cappedRank)
+        const newSub = (progress.subLevel + 1) % SUB_LEVELS_PER_REALM
 
         set({
           progress: {
@@ -78,8 +92,13 @@ export const useCultivationStore = create<CultivationStore>()(
     }),
     {
       name: 'cultivation-store',
-      storage: createJSONStorage(() => localStorage),
-      version: 1,
+      storage: localStorageJSON(),
+      version: 2,
+      partialize: (s) => ({ progress: s.progress }),
+      migrate: (persisted) => {
+        const r = asRecord(persisted)
+        return { progress: sanitizeProgress(r.progress) } as CultivationStore
+      },
     },
   ),
 )

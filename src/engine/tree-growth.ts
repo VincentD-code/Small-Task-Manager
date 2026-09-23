@@ -160,20 +160,23 @@ export function createNewTree(species: string, seed = makeSeed()): TreeGrowthSta
 }
 
 function updateThickness(nodes: GrowthNode[], canopy: SpeciesCanopy): void {
-  for (let i = 0; i < nodes.length; i++) {
-    nodes[i].area = 0
-    nodes[i].isTip = true
+  const byId = new Map<number, GrowthNode>()
+  for (const n of nodes) {
+    n.area = 0
+    n.isTip = true
+    byId.set(n.id, n)
   }
   for (let i = nodes.length - 1; i >= 0; i--) {
     const n = nodes[i]
     if (n.area === 0) n.area = 1
     if (n.parentId !== null) {
-      nodes[n.parentId].area += n.area
-      nodes[n.parentId].isTip = false
+      const parent = byId.get(n.parentId)
+      if (!parent) continue
+      parent.area += n.area
+      parent.isTip = false
     }
   }
-  for (let i = 0; i < nodes.length; i++) {
-    const n = nodes[i]
+  for (const n of nodes) {
     n.thickness = Math.max(1, Math.min(canopy.maxThickness, Math.sqrt(n.area) * canopy.thicknessScale))
   }
 }
@@ -215,6 +218,7 @@ function scaIteration(nodes: GrowthNode[], points: AttractionPoint[], rng: Seede
   }
 
   let madeProgress = false
+  let nextId = nodes.reduce((m, n) => Math.max(m, n.id), -1) + 1
   for (let i = 0; i < pulls.length; i++) {
     const pull = pulls[i]
     if (!pull) continue
@@ -230,8 +234,8 @@ function scaIteration(nodes: GrowthNode[], points: AttractionPoint[], rng: Seede
     const ny = parent.y + Math.sin(angle) * canopy.segmentLength
 
     const node: GrowthNode = {
-      id: nodes.length,
-      parentId: i,
+      id: nextId++,
+      parentId: parent.id,
       x: nx,
       y: ny,
       area: 0,

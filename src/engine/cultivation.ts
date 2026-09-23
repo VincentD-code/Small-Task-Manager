@@ -1,4 +1,12 @@
-import type { TreeStage, RealmRank } from '../types'
+import { MAX_REALM_RANK, toRealmRank, type RealmRank, type TreeStage } from '../types'
+
+export const SUB_LEVELS_PER_REALM = 10
+export const DANTIAN_BASE_CAPACITY = 1000
+export const DANTIAN_GROWTH_FACTOR = 1.1
+export const MAX_TREE_STAGE = 10 as const
+
+/** Upper-bound pct for stages 1..9; >= last threshold => stage 10. */
+const TREE_STAGE_THRESHOLDS: readonly number[] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 
 export function canBreakthrough(dantianQi: number, dantianCapacity: number): boolean {
   return dantianQi >= dantianCapacity
@@ -7,12 +15,11 @@ export function canBreakthrough(dantianQi: number, dantianCapacity: number): boo
 export function calculateTotalQiToCap(capCount: number): number {
   const n = Math.max(0, Math.floor(capCount))
   if (n <= 0) return 0
-  // Geometric series: 1000 * (1.1^n - 1) / 0.1  (matches legacy floor-per-step within rounding)
   let total = 0
-  let cap = 1000
+  let cap = DANTIAN_BASE_CAPACITY
   for (let i = 0; i < n; i++) {
     total += cap
-    cap = Math.floor(cap * 1.1)
+    cap = Math.floor(cap * DANTIAN_GROWTH_FACTOR)
   }
   return total
 }
@@ -21,38 +28,32 @@ export function calculateTreeStage(cycleQi: number, currentCap: number): TreeSta
   const totalNeeded = calculateTotalQiToCap(currentCap)
   if (totalNeeded <= 0) return 0
   const pct = cycleQi / totalNeeded
-  if (pct <= 0) return 0
-  if (pct <= 0.1) return 1
-  if (pct <= 0.2) return 2
-  if (pct <= 0.3) return 3
-  if (pct <= 0.4) return 4
-  if (pct <= 0.5) return 5
-  if (pct <= 0.6) return 6
-  if (pct <= 0.7) return 7
-  if (pct <= 0.8) return 8
-  if (pct <= 0.9) return 9
-  return 10
+  if (!(pct > 0)) return 0
+  for (let i = 0; i < TREE_STAGE_THRESHOLDS.length; i++) {
+    if (pct <= TREE_STAGE_THRESHOLDS[i]) return (i + 1) as TreeStage
+  }
+  return MAX_TREE_STAGE
 }
 
 export function calculateSpiritEssence(
-  highestRealm: RealmRank,
+  highestRealm: RealmRank | number,
   rebirthCount: number,
   rebirthEssenceBonus: number,
 ): number {
   const base = 10
-  const safeRealm = Math.max(1, Math.min(70, Math.floor(highestRealm)))
-  const realmFactor = safeRealm / 70
+  const safeRealm = Math.max(1, Math.min(MAX_REALM_RANK, Math.floor(highestRealm)))
+  const realmFactor = safeRealm / MAX_REALM_RANK
   const countFactor = Math.max(1, Math.floor(rebirthCount))
   const safeBonus = Math.max(0, Number.isFinite(rebirthEssenceBonus) ? rebirthEssenceBonus : 0)
   return Math.max(1, Math.floor(base * realmFactor * countFactor * (1 + safeBonus)))
 }
 
-export function calculateCapIncrease(
-  baseGain: number,
-  subRealmGainStat: number,
-): number {
-  return baseGain + subRealmGainStat
+/** Cap increase granted per rebirth: base rank scaling + subRealmGain stat. */
+export function calculateCapIncreaseForRebirth(realmRank: number, subRealmGainLevel: number): number {
+  return Math.max(1, Math.floor(Math.max(0, realmRank) / 5)) + Math.max(0, Math.floor(subRealmGainLevel))
 }
+
+export { toRealmRank }
 
 const STAGE_NAMES: Record<TreeStage, string> = {
   0: 'Mortal Seed',

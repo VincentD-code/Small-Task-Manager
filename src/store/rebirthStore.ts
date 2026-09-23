@@ -1,10 +1,36 @@
 import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
-import type { Mutation, TreeStats } from '../types'
-import { DEFAULT_SPECIES_ID, SPECIES } from '../lib/species'
+import { persist } from 'zustand/middleware'
+import type { Mutation, MutationTier, RealmRank, TreeStats } from '../types'
+import { DEFAULT_SPECIES_ID, isValidSpeciesId } from '../lib/species'
 import { calculateSpiritEssence } from '../engine/cultivation'
+import { asRecord, localStorageJSON, toFiniteNumber } from './persist'
 
-const VALID_SPECIES = new Set(SPECIES.map(s => s.id))
+const VALID_TIERS = new Set<MutationTier>(['common', 'uncommon', 'rare', 'legendary', 'mythic'])
+
+function sanitizeMutations(raw: unknown): Mutation[] {
+  if (!Array.isArray(raw)) return []
+  const out: Mutation[] = []
+  for (const m of raw) {
+    const r = asRecord(m)
+    if (typeof r.id !== 'string' || !r.id || typeof r.name !== 'string') continue
+    out.push({
+      id: r.id,
+      name: r.name,
+      tier: VALID_TIERS.has(r.tier as MutationTier) ? (r.tier as MutationTier) : 'common',
+      description: typeof r.description === 'string' ? r.description : '',
+    })
+  }
+  return out
+}
+
+function sanitizeUpgrades(raw: unknown): Record<keyof TreeStats, number> {
+  const base = zeroedUpgrades()
+  const r = asRecord(raw)
+  for (const k of Object.keys(base) as (keyof TreeStats)[]) {
+    if (k in r) base[k] = Math.min(MAX_LEVELS[k], Math.max(0, Math.floor(toFiniteNumber(r[k], 0))))
+  }
+  return base
+}
 
 interface RebirthStore {
   count: number
@@ -21,7 +47,7 @@ interface RebirthStore {
   getStatLevel: (stat: keyof TreeStats) => number
 }
 
-const MAX_LEVELS: Record<keyof TreeStats, number> = {
+export const MAX_LEVELS: Record<keyof TreeStats, number> = {
   realmCap: 20,
   qiAbsorption: 20,
   streakGrace: 10,
@@ -33,6 +59,24 @@ const MAX_LEVELS: Record<keyof TreeStats, number> = {
   difficultyBonus: 15,
 }
 
+export function getMaxLevel(stat: keyof TreeStats): number {
+  return MAX_LEVELS[stat]
+}
+
+function zeroedUpgrades(): Record<keyof TreeStats, number> {
+  return {
+    realmCap: 0,
+    qiAbsorption: 0,
+    streakGrace: 0,
+    subRealmGain: 0,
+    mutationWeight: 0,
+    insightRate: 0,
+    luck: 0,
+    rebirthEssence: 0,
+    difficultyBonus: 0,
+  }
+}
+
 export const useRebirthStore = create<RebirthStore>()(
   persist(
     (set, get) => ({
@@ -40,17 +84,7 @@ export const useRebirthStore = create<RebirthStore>()(
       spiritEssence: 0,
       currentSpecies: DEFAULT_SPECIES_ID,
       currentMutations: [],
-      statUpgrades: {
-        realmCap: 0,
-        qiAbsorption: 0,
-        streakGrace: 0,
-        subRealmGain: 0,
-        mutationWeight: 0,
-        insightRate: 0,
-        luck: 0,
-        rebirthEssence: 0,
-        difficultyBonus: 0,
-      },
+      statUpgrades: zeroedUpgrades(),
 
       addSpiritEssence: (amount) => {
         set((state) => ({ spiritEssence: state.spiritEssence + amount }))
@@ -79,7 +113,7 @@ export const useRebirthStore = create<RebirthStore>()(
 
       performRebirth: (highestRealm, rebirthEssenceBonus) => {
         const essence = calculateSpiritEssence(
-          Math.max(0, Math.floor(highestRealm)),
+          highestRealm as RealmRank,
           get().count + 1,
           rebirthEssenceBonus,
         )
@@ -90,7 +124,7 @@ export const useRebirthStore = create<RebirthStore>()(
       },
 
   setSpecies: (speciesId) => {
-    if (!VALID_SPECIES.has(speciesId)) return
+    if (!isValidSpeciesId(speciesId)) return
     set({ currentSpecies: speciesId })
   },
 
@@ -104,8 +138,28 @@ export const useRebirthStore = create<RebirthStore>()(
     }),
     {
       name: 'rebirth-store',
-      storage: createJSONStorage(() => localStorage),
-      version: 1,
+      storage: localStorageJSON(),
+      version: 2,
+      partialize: (s) => ({
+        count: s.count,
+        spiritEssence: s.spiritEssence,
+        currentSpecies: s.currentSpecies,
+        currentMutations: s.currentMutations,
+        statUpgrades: s.statUpgrades,
+      }),
+      migrate: (persisted) => {
+        const r = asRecord(persisted)
+        const species = typeof r.currentSpecies === 'string' && isValidSpeciesId(r.currentSpecies)
+          ? r.currentSpecies
+          : DEFAULT_SPECIES_ID
+        return {
+          count: Math.max(0, Math.floor(toFiniteNumber(r.count, 0))),
+          spiritEssence: Math.max(0, Math.floor(toFiniteNumber(r.spiritEssence, 0))),
+          currentSpecies: species,
+          currentMutations: sanitizeMutations(r.currentMutations),
+          statUpgrades: sanitizeUpgrades(r.statUpgrades),
+        } as RebirthStore
+      },
     },
   ),
 )

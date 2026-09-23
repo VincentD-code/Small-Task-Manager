@@ -1,11 +1,7 @@
 import { useState } from 'react'
-import { useRebirthStore } from '../../store/rebirthStore'
+import { getMaxLevel, useRebirthStore } from '../../store/rebirthStore'
 import { useCultivationStore } from '../../store/cultivationStore'
-import { useQiStore } from '../../store/qiStore'
-import { useCollectionStore } from '../../store/collectionStore'
-import { useTreeGrowthStore } from '../../store/treeGrowthStore'
-import { calculateSpiritEssence } from '../../engine/cultivation'
-import { rollMutations } from '../../engine/mutations'
+import { performRebirthTransaction, previewRebirth } from '../../store/rebirthTransaction'
 import { SPECIES } from '../../lib/species'
 import type { TreeStats, Mutation } from '../../types'
 
@@ -35,26 +31,16 @@ const STAT_DESCRIPTIONS: Record<keyof TreeStats, string> = {
 
 export function RebirthPanel() {
   const {
-    count, spiritEssence, currentSpecies, statUpgrades,
-    performRebirth, setSpecies, setMutations, upgradeStat, getStatLevel,
+    spiritEssence, currentSpecies, statUpgrades,
+    upgradeStat,
   } = useRebirthStore()
-  const { progress, resetCultivation } = useCultivationStore()
-  const { getQiHistory } = useQiStore()
-  const { unlock } = useCollectionStore()
-  const { archiveAndReset } = useTreeGrowthStore()
+  const { progress } = useCultivationStore()
   const [rebirthMsg, setRebirthMsg] = useState<string | null>(null)
   const [showSpeciesPicker, setShowSpeciesPicker] = useState(false)
   const [selectedSpecies, setSelectedSpecies] = useState<string | null>(null)
   const [newMutations, setNewMutations] = useState<Mutation[] | null>(null)
 
-  const atCap = progress.realmRank >= progress.currentCap
-  const rebirthEssenceBonus = getStatLevel('rebirthEssence') * 0.1
-  const essenceGain = atCap
-    ? calculateSpiritEssence(progress.realmRank, count, rebirthEssenceBonus)
-    : 0
-
-  const capIncrease = Math.max(1, Math.floor(progress.realmRank / 5)) + getStatLevel('subRealmGain')
-  const newCap = progress.currentCap + capIncrease
+  const { atCap, essenceGain, capIncrease, newCap } = previewRebirth()
 
   const currentSpeciesData = SPECIES.find((s) => s.id === currentSpecies) ?? SPECIES[0]
 
@@ -65,28 +51,23 @@ export function RebirthPanel() {
 
   const confirmRebirth = () => {
     const species = selectedSpecies ?? currentSpecies
-    const qiHistory = getQiHistory()
-    const mutationWeight = getStatLevel('mutationWeight')
-    const rolled = rollMutations(qiHistory, mutationWeight)
+    try {
+      const result = performRebirthTransaction(species)
+      setShowSpeciesPicker(false)
+      setNewMutations(result.mutations)
 
-    setSpecies(species)
-    unlock('species', species)
-    archiveAndReset(species)
-    setMutations(rolled)
-    rolled.forEach((m) => unlock('mutations', m.id))
-    performRebirth(progress.realmRank, rebirthEssenceBonus)
-    resetCultivation(newCap)
-    setShowSpeciesPicker(false)
-    setNewMutations(rolled)
-
-    const speciesName = SPECIES.find((s) => s.id === species)?.name ?? species
-    setRebirthMsg(
-      `Rebirth successful! +${essenceGain} Spirit Essence. Cap increased to ${newCap}. Species: ${speciesName}.`,
-    )
-    setTimeout(() => {
-      setRebirthMsg(null)
-      setNewMutations(null)
-    }, 6000)
+      const speciesName = SPECIES.find((s) => s.id === result.species)?.name ?? result.species
+      setRebirthMsg(
+        `Rebirth successful! +${result.essenceGain} Spirit Essence. Cap increased to ${result.newCap}. Species: ${speciesName}.`,
+      )
+      setTimeout(() => {
+        setRebirthMsg(null)
+        setNewMutations(null)
+      }, 6000)
+    } catch (err) {
+      setRebirthMsg(err instanceof Error ? err.message : 'Rebirth failed')
+      setTimeout(() => setRebirthMsg(null), 4000)
+    }
   }
 
   const getUpgradeCost = (stat: keyof TreeStats): number => {
@@ -240,7 +221,7 @@ export function RebirthPanel() {
         <div className="space-y-1.5">
           {(Object.entries(STAT_LABELS) as [keyof TreeStats, string][]).map(([stat, label]) => {
             const level = statUpgrades[stat]
-            const maxLevel = stat === 'streakGrace' ? 10 : stat === 'rebirthEssence' ? 10 : stat === 'subRealmGain' ? 15 : stat === 'mutationWeight' ? 15 : stat === 'luck' ? 15 : stat === 'difficultyBonus' ? 15 : 20
+            const maxLevel = getMaxLevel(stat)
             const cost = getUpgradeCost(stat)
             const affordable = spiritEssence >= cost
             const maxed = level >= maxLevel

@@ -1,7 +1,22 @@
 import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
-import type { DailyEvent } from '../types'
+import { persist } from 'zustand/middleware'
+import { parseEventEffect, type DailyEvent, type EventEffect } from '../types'
 import { rollDailyEvent, createDailyEvent } from '../lib/events'
+import { asRecord, localStorageJSON } from './persist'
+
+function sanitizeEvent(raw: unknown): DailyEvent | null {
+  const r = asRecord(raw)
+  if (typeof r.id !== 'string' || typeof r.effect !== 'string') return null
+  if (!parseEventEffect(r.effect)) return null
+  return {
+    id: r.id,
+    name: typeof r.name === 'string' ? r.name : r.id,
+    description: typeof r.description === 'string' ? r.description : '',
+    effect: r.effect,
+    triggeredAt: typeof r.triggeredAt === 'string' ? r.triggeredAt : new Date().toISOString(),
+    resolved: r.resolved === true,
+  }
+}
 
 interface EventStore {
   currentEvent: DailyEvent | null
@@ -9,7 +24,7 @@ interface EventStore {
   resolvedEvents: string[]
   checkDailyEvent: () => void
   resolveEvent: () => void
-  getActiveBoost: () => { type: string; value: number } | null
+  getActiveBoost: () => EventEffect | null
 }
 
 export const useEventStore = create<EventStore>()(
@@ -47,15 +62,28 @@ export const useEventStore = create<EventStore>()(
       getActiveBoost: () => {
         const { currentEvent } = get()
         if (!currentEvent || currentEvent.resolved) return null
-        const [type, valueStr] = currentEvent.effect.split(':')
-        const value = Number(valueStr)
-        if (!type || !Number.isFinite(value)) return null
-        return { type, value }
+        return parseEventEffect(currentEvent.effect)
       },
     }),
     {
       name: 'event-store',
-      storage: createJSONStorage(() => localStorage),
+      storage: localStorageJSON(),
+      version: 2,
+      partialize: (s) => ({
+        currentEvent: s.currentEvent,
+        lastEventDate: s.lastEventDate,
+        resolvedEvents: s.resolvedEvents,
+      }),
+      migrate: (persisted) => {
+        const r = asRecord(persisted)
+        return {
+          currentEvent: r.currentEvent ? sanitizeEvent(r.currentEvent) : null,
+          lastEventDate: typeof r.lastEventDate === 'string' ? r.lastEventDate : null,
+          resolvedEvents: Array.isArray(r.resolvedEvents)
+            ? r.resolvedEvents.filter((id): id is string => typeof id === 'string')
+            : [],
+        } as EventStore
+      },
     },
   ),
 )

@@ -23,6 +23,33 @@ const BASE_QI_RANGES: Record<number, [number, number]> = {
   10: [200, 400],
 }
 
+/** Streak cutoffs (days) for reward multiplier tiers. */
+export const STREAK_TIERS = [
+  { min: 100, mult: 1.5 },
+  { min: 30, mult: 0.5 },
+  { min: 15, mult: 0.3 },
+  { min: 5, mult: 0.1 },
+] as const
+
+export const DROP_BASE_CHANCE = 0.35
+export const DROP_DIFFICULTY_STEP = 0.04
+export const DROP_MAX_CHANCE = 0.95
+export const DROP_STREAK_BONUS = [
+  { min: 30, bonus: 0.15 },
+  { min: 15, bonus: 0.1 },
+  { min: 5, bonus: 0.05 },
+] as const
+
+function streakMultiplier(streak: number): number {
+  for (const t of STREAK_TIERS) if (streak >= t.min) return 1 + t.mult
+  return 1
+}
+
+function dropStreakBonus(streak: number): number {
+  for (const t of DROP_STREAK_BONUS) if (streak >= t.min) return t.bonus
+  return 0
+}
+
 function clampDifficulty(difficulty: number): Difficulty {
   if (!Number.isFinite(difficulty)) return 1
   const d = Math.floor(difficulty)
@@ -44,21 +71,19 @@ export function calculateQiReward(
   const baseRoll = Math.floor(rng() * (max - min + 1)) + min
 
   const safeStreak = Math.max(0, Math.floor(streak))
-  const streakMultiplier = 1 + (safeStreak >= 100 ? 1.5 : safeStreak >= 30 ? 0.5 : safeStreak >= 15 ? 0.3 : safeStreak >= 5 ? 0.1 : 0)
+  const mult = streakMultiplier(safeStreak)
   const capRatio = currentCap > 0 ? currentCap / 70 : 0.01
   const safeAbsorption = Math.max(0.1, Number.isFinite(qiAbsorption) ? qiAbsorption : 1)
   const safeRealmBonus = Math.max(0, Number.isFinite(realmBonus) ? realmBonus : 1)
 
-  return Math.floor(baseRoll * safeDifficulty * streakMultiplier * safeRealmBonus * capRatio * safeAbsorption)
+  return Math.floor(baseRoll * safeDifficulty * mult * safeRealmBonus * capRatio * safeAbsorption)
 }
 
 export function calculateDropChance(difficulty: Difficulty, streak: number): number {
   const safeDifficulty = clampDifficulty(difficulty)
   const safeStreak = Math.max(0, Math.floor(streak))
-  const base = 0.35
-  const difficultyBonus = safeDifficulty * 0.04
-  const streakBonus = safeStreak >= 30 ? 0.15 : safeStreak >= 15 ? 0.1 : safeStreak >= 5 ? 0.05 : 0
-  return Math.min(base + difficultyBonus + streakBonus, 0.95)
+  const difficultyBonus = safeDifficulty * DROP_DIFFICULTY_STEP
+  return Math.min(DROP_BASE_CHANCE + difficultyBonus + dropStreakBonus(safeStreak), DROP_MAX_CHANCE)
 }
 
 export function rollQiType(
