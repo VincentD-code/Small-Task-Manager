@@ -3,6 +3,14 @@ import { useCultivationStore } from './store/cultivationStore'
 import { TaskList } from './components/tasks/TaskList'
 import { Dashboard } from './components/dashboard/Dashboard'
 import { CollectionsPanel } from './components/collections/CollectionsPanel'
+import {
+  checkForAppUpdate,
+  installAppUpdate,
+  isAutostartEnabled,
+  isDesktop,
+  notifyDesktop,
+  setAutostartEnabled,
+} from './lib/desktop'
 
 const STORE_KEYS = [
   'task-store',
@@ -71,9 +79,16 @@ const PASSIVE_QI_PER_TICK = 0.1
 function App() {
   const [tab, setTab] = useState<Tab>('tasks')
   const [showReset, setShowReset] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
+  const [autostartOn, setAutostartOn] = useState<boolean | null>(null)
+  const [updateVersion, setUpdateVersion] = useState<string | null>(null)
+  const [updateError, setUpdateError] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const resetConfirmRef = useRef<HTMLButtonElement>(null)
+  const wasFullRef = useRef<boolean | null>(null)
+  const dantianQi = useCultivationStore((s) => s.progress.dantianQi)
+  const dantianCapacity = useCultivationStore((s) => s.progress.dantianCapacity)
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -84,6 +99,46 @@ function App() {
     }, 1000)
     return () => clearInterval(id)
   }, [])
+
+  // Native breakthrough-ready notification on the transition to full.
+  useEffect(() => {
+    const full = dantianCapacity > 0 && dantianQi >= dantianCapacity
+    if (wasFullRef.current === null) {
+      wasFullRef.current = full
+      return
+    }
+    if (full && !wasFullRef.current) {
+      void notifyDesktop('Breakthrough ready', 'Your dantian is full. Break through to the next realm.')
+    }
+    wasFullRef.current = full
+  }, [dantianQi, dantianCapacity])
+
+  // One update check per launch (desktop only).
+  useEffect(() => {
+    if (!isDesktop()) return
+    let cancelled = false
+    void checkForAppUpdate().then((status) => {
+      if (!cancelled && status.available && status.version) {
+        setUpdateVersion(status.version)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Load the startup toggle when the settings dialog opens.
+  useEffect(() => {
+    if (!showSettings || !isDesktop()) return
+    let cancelled = false
+    setAutostartOn(null)
+    void isAutostartEnabled().then((on) => {
+      if (!cancelled) setAutostartOn(on)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [showSettings])
 
   useEffect(() => {
     if (!showReset) return
@@ -107,6 +162,18 @@ function App() {
       .catch((err) => setImportError(err instanceof Error ? err.message : 'Import failed'))
   }
 
+  const handleAutostartToggle = (on: boolean) => {
+    setAutostartOn(on)
+    void setAutostartEnabled(on).catch(() => setAutostartOn(!on))
+  }
+
+  const handleInstallUpdate = () => {
+    setUpdateError(null)
+    void installAppUpdate().catch((err) =>
+      setUpdateError(err instanceof Error ? err.message : 'Update failed'),
+    )
+  }
+
   const tabs: { id: Tab; label: string }[] = [
     { id: 'tasks', label: 'Tasks' },
     { id: 'dashboard', label: 'Dashboard' },
@@ -123,6 +190,13 @@ function App() {
             <p className="text-sm text-stone-500">Complete tasks. Cultivate your tree.</p>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowSettings(true)}
+              aria-label="Open settings"
+              className="text-xs px-3 py-1.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors"
+            >
+              Settings
+            </button>
             <button
               onClick={exportBackup}
               aria-label="Export progress backup as JSON"
@@ -160,7 +234,87 @@ function App() {
         {importError && (
           <p role="alert" className="mt-2 text-xs text-red-400">{importError}</p>
         )}
+        {updateVersion && (
+          <div className="mt-2 flex items-center gap-3 rounded border border-emerald-700/50 bg-emerald-900/30 px-3 py-2 text-xs text-emerald-200">
+            <span>Update v{updateVersion} available.</span>
+            <button
+              onClick={handleInstallUpdate}
+              className="rounded bg-emerald-700 px-2.5 py-1 font-medium text-white hover:bg-emerald-600 transition-colors"
+            >
+              Install & relaunch
+            </button>
+            <button
+              onClick={() => setUpdateVersion(null)}
+              aria-label="Dismiss update"
+              className="text-emerald-400 hover:text-emerald-200"
+            >
+              Later
+            </button>
+          </div>
+        )}
+        {updateError && (
+          <p role="alert" className="mt-2 text-xs text-red-400">{updateError}</p>
+        )}
       </header>
+
+      {showSettings && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Settings"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setShowSettings(false)
+          }}
+        >
+          <div className="bg-stone-900 border border-stone-700 rounded-xl max-w-md w-full p-6 space-y-4">
+            <h2 className="text-lg font-semibold text-stone-100">Settings</h2>
+
+            <div className="flex items-center justify-between gap-4 rounded border border-stone-700 bg-stone-800/40 px-3 py-2.5">
+              <div>
+                <p className="text-sm text-stone-200">Launch on startup</p>
+                <p className="text-xs text-stone-500">
+                  {isDesktop()
+                    ? 'Start Spirit Bonsai when Windows starts.'
+                    : 'Available in the installed desktop app.'}
+                </p>
+              </div>
+              <button
+                role="switch"
+                aria-checked={autostartOn === true}
+                aria-label="Launch on startup"
+                disabled={!isDesktop() || autostartOn === null}
+                onClick={() => handleAutostartToggle(!(autostartOn === true))}
+                className={`relative h-6 w-11 flex-shrink-0 rounded-full transition-colors disabled:opacity-40 ${
+                  autostartOn ? 'bg-emerald-600' : 'bg-stone-600'
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
+                    autostartOn ? 'left-[22px]' : 'left-0.5'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {isDesktop() && (
+              <p className="text-xs text-stone-500">
+                Closing the window minimizes to the system tray so reminders and
+                passive Qi keep running. Quit from the tray menu.
+              </p>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                onClick={() => setShowSettings(false)}
+                className="px-4 py-2.5 rounded font-medium bg-stone-700 hover:bg-stone-600 text-stone-300 transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showReset && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4" role="dialog" aria-modal="true" aria-label="Reset all progress">
