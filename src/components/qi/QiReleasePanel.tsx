@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useQiStore } from '../../store/qiStore'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { QI_TYPES } from '../../lib/qi-types'
 import type { QiTypeRarity } from '../../types'
+
+const QI_BY_NAME = new Map(QI_TYPES.map((q) => [q.name, q]))
 
 const RELEASE_VALUES: Record<QiTypeRarity, number> = {
   common: 50,
@@ -32,34 +34,47 @@ const RARITY_BG: Record<QiTypeRarity, string> = {
 }
 
 export function QiReleasePanel() {
-  const { inventory, releaseQi, releaseAll } = useQiStore()
-  const { addQi } = useCultivationStore()
+  const inventory = useQiStore((s) => s.inventory)
+  const releaseQi = useQiStore((s) => s.releaseQi)
+  const releaseAll = useQiStore((s) => s.releaseAll)
+  const addQi = useCultivationStore((s) => s.addQi)
   const [lastReleased, setLastReleased] = useState<string | null>(null)
+  const timerRef = useRef<number | null>(null)
 
-  const collected = Object.entries(inventory).filter(([, count]) => count > 0)
+  const collected = useMemo(
+    () =>
+      Object.entries(inventory)
+        .filter(([, count]) => count > 0)
+        .sort(([, a], [, b]) => b - a),
+    [inventory],
+  )
+
+  const flash = (msg: string) => {
+    setLastReleased(msg)
+    if (timerRef.current) window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => setLastReleased(null), 2000)
+  }
 
   const handleRelease = (name: string) => {
-    const type = QI_TYPES.find((q) => q.name === name)
+    const type = QI_BY_NAME.get(name)
     if (!type) return
 
     const value = RELEASE_VALUES[type.rarity]
     releaseQi(name, 1)
     addQi(value)
-    setLastReleased(name)
-    setTimeout(() => setLastReleased(null), 2000)
+    flash(name)
   }
 
   const handleReleaseAll = () => {
     let totalQi = 0
     for (const [name, count] of collected) {
-      const type = QI_TYPES.find((q) => q.name === name)
+      const type = QI_BY_NAME.get(name)
       if (!type) continue
       totalQi += count * RELEASE_VALUES[type.rarity]
     }
     releaseAll()
     addQi(totalQi)
-    setLastReleased('all')
-    setTimeout(() => setLastReleased(null), 2000)
+    flash('all')
   }
 
   if (collected.length === 0) {
@@ -76,6 +91,7 @@ export function QiReleasePanel() {
         <h3 className="text-sm font-semibold text-stone-300">Elemental Qi Inventory</h3>
         <button
           onClick={handleReleaseAll}
+          aria-label={`Release all ${collected.length} Qi types`}
           className="text-xs px-3 py-1.5 bg-stone-700 rounded hover:bg-stone-600 text-stone-300 transition-colors"
         >
           Release All
@@ -83,7 +99,7 @@ export function QiReleasePanel() {
       </div>
 
       {lastReleased && (
-        <div className="text-xs text-emerald-400 animate-pulse">
+        <div role="status" className="text-xs text-emerald-400 animate-pulse">
           {lastReleased === 'all'
             ? 'All elemental Qi released into your dantian!'
             : `${lastReleased} released into your dantian!`}
@@ -92,9 +108,8 @@ export function QiReleasePanel() {
 
       <div className="space-y-1.5">
         {collected
-          .sort(([, a], [, b]) => b - a)
           .map(([name, count]) => {
-            const type = QI_TYPES.find((q) => q.name === name)
+            const type = QI_BY_NAME.get(name)
             if (!type) return null
             const color = RARITY_COLORS[type.rarity]
             const bg = RARITY_BG[type.rarity]
@@ -113,6 +128,7 @@ export function QiReleasePanel() {
                   <span className="text-xs text-stone-500">+{releaseValue} Qi each</span>
                   <button
                     onClick={() => handleRelease(name)}
+                    aria-label={`Release one ${name} Qi for ${releaseValue} energy`}
                     className="text-xs px-2 py-1 bg-emerald-800/60 rounded hover:bg-emerald-700 text-emerald-200 transition-colors"
                   >
                     Release

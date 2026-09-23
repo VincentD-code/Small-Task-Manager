@@ -1,7 +1,9 @@
 import { useEnlightenmentStore, ENLIGHTENMENT_PERKS } from '../../store/enlightenmentStore'
 
 export function EnlightenmentPanel() {
-  const { points, perkLevels, purchasePerk } = useEnlightenmentStore()
+  const points = useEnlightenmentStore((s) => s.points)
+  const perkLevels = useEnlightenmentStore((s) => s.perkLevels)
+  const purchasePerk = useEnlightenmentStore((s) => s.purchasePerk)
 
   return (
     <div className="bg-stone-800/40 border border-stone-700 rounded-lg p-4 space-y-3">
@@ -34,7 +36,7 @@ export function EnlightenmentPanel() {
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-stone-200">{perk.name}</span>
                   <span className="text-xs text-stone-500">
-                    {perk.maxLevel > 1 ? `Lv.{level}/${perk.maxLevel}` : ''}
+                    {perk.maxLevel > 1 ? `Lv.${level}/${perk.maxLevel}` : ''}
                     {level > 0 ? ' ✓' : ''}
                   </span>
                 </div>
@@ -43,6 +45,7 @@ export function EnlightenmentPanel() {
               <button
                 onClick={() => purchasePerk(perk.id)}
                 disabled={!affordable || maxed}
+                aria-label={maxed ? `${perk.name} learned` : `Learn ${perk.name} for ${cost} enlightenment`}
                 className="ml-3 flex-shrink-0 text-xs px-2.5 py-1.5 rounded font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed enabled:bg-indigo-700 enabled:hover:bg-indigo-600 text-indigo-200"
               >
                 {maxed ? 'Learned' : `${cost} ◎`}

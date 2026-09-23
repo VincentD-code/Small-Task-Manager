@@ -1,6 +1,16 @@
 import { useState } from 'react'
 import type { Difficulty, RepeatType } from '../../types'
 
+function newSubtaskId(): string {
+  try {
+    const c = (globalThis as unknown as { crypto?: { randomUUID?: () => string } }).crypto
+    if (c?.randomUUID) return c.randomUUID()
+  } catch {
+    // fall through
+  }
+  return `${Date.now().toString(36)}-${Math.floor(Math.random() * 0xffffffff).toString(36)}`
+}
+
 interface TaskFormProps {
   onSubmit: (task: {
     name: string
@@ -9,7 +19,6 @@ interface TaskFormProps {
     difficulty: Difficulty
     estimatedTime: number
     dueDate: string | null
-    deadline: string | null
     reminder: string | null
     repeatType: RepeatType
     repeatInterval: number
@@ -39,7 +48,6 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
       difficulty,
       estimatedTime,
       dueDate: null,
-      deadline: null,
       reminder: null,
       repeatType,
       repeatInterval,
@@ -49,15 +57,16 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
 
   const addSubtask = () => {
     if (!subtaskInput.trim()) return
-    setSubtasks([...subtasks, { name: subtaskInput.trim(), isCompleted: false, id: crypto.randomUUID() }])
+    setSubtasks([...subtasks, { name: subtaskInput.trim(), isCompleted: false, id: newSubtaskId() }])
     setSubtaskInput('')
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 p-4 border rounded-lg bg-stone-800/50 border-stone-700">
       <div>
-        <label className="block text-sm font-medium text-stone-300">Task Name</label>
+        <label htmlFor="task-name" className="block text-sm font-medium text-stone-300">Task Name</label>
         <input
+          id="task-name"
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -69,8 +78,9 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-stone-300">Difficulty (1-10)</label>
+          <label htmlFor="task-difficulty" className="block text-sm font-medium text-stone-300">Difficulty (1-10)</label>
           <select
+            id="task-difficulty"
             value={difficulty}
             onChange={(e) => setDifficulty(Number(e.target.value) as Difficulty)}
             className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
@@ -82,8 +92,9 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-stone-300">Category</label>
+          <label htmlFor="task-category" className="block text-sm font-medium text-stone-300">Category</label>
           <input
+            id="task-category"
             type="text"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -94,8 +105,9 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-stone-300">Description</label>
+        <label htmlFor="task-description" className="block text-sm font-medium text-stone-300">Description</label>
         <textarea
+          id="task-description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
@@ -105,8 +117,9 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-stone-300">Repeat</label>
+          <label htmlFor="task-repeat" className="block text-sm font-medium text-stone-300">Repeat</label>
           <select
+            id="task-repeat"
             value={repeatType}
             onChange={(e) => setRepeatType(e.target.value as RepeatType)}
             className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
@@ -121,8 +134,9 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
 
         {repeatType === 'every_x_days' && (
           <div>
-            <label className="block text-sm font-medium text-stone-300">Interval (days)</label>
+            <label htmlFor="task-interval" className="block text-sm font-medium text-stone-300">Interval (days)</label>
             <input
+              id="task-interval"
               type="number"
               min={1}
               value={repeatInterval}
@@ -134,9 +148,10 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-stone-300">Subtasks</label>
+        <label htmlFor="task-subtask" className="block text-sm font-medium text-stone-300">Subtasks</label>
         <div className="flex gap-2 mt-1">
           <input
+            id="task-subtask"
             type="text"
             value={subtaskInput}
             onChange={(e) => setSubtaskInput(e.target.value)}
@@ -144,7 +159,7 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
             placeholder="Add a subtask"
             onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addSubtask())}
           />
-          <button type="button" onClick={addSubtask} className="px-3 py-2 bg-emerald-700 rounded hover:bg-emerald-600 text-white">
+          <button type="button" onClick={addSubtask} aria-label="Add subtask" className="px-3 py-2 bg-emerald-700 rounded hover:bg-emerald-600 text-white">
             +
           </button>
         </div>

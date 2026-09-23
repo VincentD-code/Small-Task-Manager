@@ -46,7 +46,7 @@ export function CollectionsPanel() {
           <span className="text-sm text-stone-400">Total Progress</span>
           <span className="text-sm text-stone-300">{totalCount} / {maxCount}</span>
         </div>
-        <div className="mt-2 w-full bg-stone-700 rounded-full h-2 overflow-hidden">
+        <div className="mt-2 w-full bg-stone-700 rounded-full h-2 overflow-hidden" role="progressbar" aria-valuenow={totalCount} aria-valuemin={0} aria-valuemax={maxCount} aria-label="Total collection progress">
           <div
             className="bg-emerald-600 h-full rounded-full transition-all duration-500"
             style={{ width: `${maxCount > 0 ? (totalCount / maxCount) * 100 : 0}%` }}
@@ -63,7 +63,7 @@ export function CollectionsPanel() {
               <h3 className="text-sm font-semibold text-stone-300">{CATEGORY_LABELS[category]}</h3>
               <span className="text-xs text-stone-500">{count} / {total}</span>
             </div>
-            <div className="w-full bg-stone-700 rounded-full h-1.5 overflow-hidden">
+            <div className="w-full bg-stone-700 rounded-full h-1.5 overflow-hidden" role="progressbar" aria-valuenow={count} aria-valuemin={0} aria-valuemax={total} aria-label={`${CATEGORY_LABELS[category]} collection progress`}>
               <div
                 className="bg-sky-600 h-full rounded-full transition-all"
                 style={{ width: `${total > 0 ? (count / total) * 100 : 0}%` }}

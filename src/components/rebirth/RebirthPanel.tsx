@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getMaxLevel, useRebirthStore } from '../../store/rebirthStore'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { performRebirthTransaction, previewRebirth } from '../../store/rebirthTransaction'
@@ -39,6 +39,17 @@ export function RebirthPanel() {
   const [showSpeciesPicker, setShowSpeciesPicker] = useState(false)
   const [selectedSpecies, setSelectedSpecies] = useState<string | null>(null)
   const [newMutations, setNewMutations] = useState<Mutation[] | null>(null)
+  const confirmRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!showSpeciesPicker) return
+    confirmRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowSpeciesPicker(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [showSpeciesPicker])
 
   const { atCap, essenceGain, capIncrease, newCap } = previewRebirth()
 
@@ -85,7 +96,7 @@ export function RebirthPanel() {
       <h2 className="text-lg font-semibold text-stone-100">Rebirth</h2>
 
       {rebirthMsg && (
-        <div className="bg-amber-900/50 border border-amber-700/50 rounded-lg px-4 py-3 text-sm text-amber-200 animate-pulse">
+        <div role="status" className="bg-amber-900/50 border border-amber-700/50 rounded-lg px-4 py-3 text-sm text-amber-200 animate-pulse">
           {rebirthMsg}
         </div>
       )}
@@ -153,7 +164,7 @@ export function RebirthPanel() {
       </div>
 
       {showSpeciesPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4" role="dialog" aria-modal="true" aria-label="Choose your species">
           <div className="bg-stone-900 border border-stone-700 rounded-xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4">
             <h3 className="text-lg font-semibold text-stone-100">Choose Your Species</h3>
             <p className="text-sm text-stone-400">
@@ -171,6 +182,8 @@ export function RebirthPanel() {
                   <button
                     key={species.id}
                     onClick={() => setSelectedSpecies(species.id)}
+                    aria-pressed={isSelected}
+                    aria-label={`Select species ${species.name}`}
                     className={`text-left p-3 rounded-lg border transition-all ${
                       isSelected
                         ? 'bg-amber-900/30 border-amber-600'
@@ -201,8 +214,10 @@ export function RebirthPanel() {
                 Cancel
               </button>
               <button
+                ref={confirmRef}
                 onClick={confirmRebirth}
                 disabled={!selectedSpecies}
+                aria-label={selectedSpecies ? `Confirm rebirth as ${selectedSpecies}` : 'Confirm rebirth'}
                 className="flex-1 px-4 py-2.5 rounded font-semibold bg-amber-700 hover:bg-amber-600 disabled:opacity-30 disabled:cursor-not-allowed text-white transition-colors"
               >
                 Confirm & Rebirth
@@ -245,6 +260,7 @@ export function RebirthPanel() {
                 <button
                   onClick={() => handleUpgrade(stat)}
                   disabled={!affordable || maxed}
+                  aria-label={maxed ? `${label} maxed` : `Upgrade ${label} to level ${level + 1} for ${cost} essence`}
                   className="ml-3 flex-shrink-0 text-xs px-2.5 py-1.5 rounded font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed enabled:bg-emerald-800 enabled:hover:bg-emerald-700 text-emerald-200"
                 >
                   {maxed ? 'Max' : `${cost} ✦`}

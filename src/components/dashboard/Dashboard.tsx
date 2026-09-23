@@ -10,16 +10,22 @@ import { EnlightenmentPanel } from '../enlightenment/EnlightenmentPanel'
 import { QiReleasePanel } from '../qi/QiReleasePanel'
 
 export function Dashboard() {
-  const { progress } = useCultivationStore()
-  const { getTotalQiTypes } = useQiStore()
-  const { tasks, getCompletedToday } = useTaskStore()
-  const { count, spiritEssence } = useRebirthStore()
+  const cycleQi = useCultivationStore((s) => s.progress.cycleQi)
+  const currentCap = useCultivationStore((s) => s.progress.currentCap)
+  const realmRank = useCultivationStore((s) => s.progress.realmRank)
+  const inventory = useQiStore((s) => s.inventory)
+  const tasks = useTaskStore((s) => s.tasks)
+  const count = useRebirthStore((s) => s.count)
+  const spiritEssence = useRebirthStore((s) => s.spiritEssence)
 
-  const treeStage = calculateTreeStage(progress.cycleQi, progress.currentCap)
-  const realmInfo = getRealmInfo(progress.realmRank)
-  const completedToday = getCompletedToday()
+  const treeStage = calculateTreeStage(cycleQi, currentCap)
+  const realmInfo = getRealmInfo(realmRank)
+  const completedToday = tasks.filter((t) => {
+    if (!t.completedAt) return false
+    return new Date(t.completedAt).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)
+  }).length
   const activeTasks = tasks.filter((t) => !t.isCompleted).length
-  const totalQiTypes = getTotalQiTypes()
+  const totalQiTypes = Object.values(inventory).filter((v) => v > 0).length
 
   return (
     <div className="space-y-4">
@@ -34,11 +40,11 @@ export function Dashboard() {
         </div>
 
         <div className="bg-stone-800/40 border border-stone-700 rounded-lg p-3">
-          <div className="text-2xl font-bold text-amber-400">{progress.realmRank}</div>
+          <div className="text-2xl font-bold text-amber-400">{realmRank}</div>
           <div className="text-sm text-stone-400">
             {realmInfo?.name.split('/')[0]?.trim() ?? 'Mortal'}
           </div>
-          <div className="text-xs text-stone-500">Cap: {progress.currentCap}</div>
+          <div className="text-xs text-stone-500">Cap: {currentCap}</div>
         </div>
 
         <div className="bg-stone-800/40 border border-stone-700 rounded-lg p-3">

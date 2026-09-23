@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTaskStore } from '../../store/taskStore'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { useQiStore } from '../../store/qiStore'
@@ -11,12 +11,18 @@ import { TaskForm } from './TaskForm'
 import { BreakthroughOverlay } from '../effects/BreakthroughOverlay'
 
 export function TaskList() {
-  const { tasks, addTask, toggleTask, removeTask, toggleSubtask } = useTaskStore()
-  const { progress, addQi, breakthrough } = useCultivationStore()
-  const { addQiType } = useQiStore()
-  const { unlock } = useCollectionStore()
-  const { addPoints } = useEnlightenmentStore()
-  const { getStatLevel } = useRebirthStore()
+  const tasks = useTaskStore((s) => s.tasks)
+  const addTask = useTaskStore((s) => s.addTask)
+  const toggleTask = useTaskStore((s) => s.toggleTask)
+  const removeTask = useTaskStore((s) => s.removeTask)
+  const toggleSubtask = useTaskStore((s) => s.toggleSubtask)
+  const progress = useCultivationStore((s) => s.progress)
+  const addQi = useCultivationStore((s) => s.addQi)
+  const breakthrough = useCultivationStore((s) => s.breakthrough)
+  const addQiType = useQiStore((s) => s.addQiType)
+  const unlock = useCollectionStore((s) => s.unlock)
+  const addPoints = useEnlightenmentStore((s) => s.addPoints)
+  const getStatLevel = useRebirthStore((s) => s.getStatLevel)
   const [showForm, setShowForm] = useState(false)
   const [lastReward, setLastReward] = useState<{ qi: number; qiType?: string } | null>(null)
   const [breakthroughRealm, setBreakthroughRealm] = useState<number | null>(null)
@@ -51,8 +57,8 @@ export function TaskList() {
     }
   }
 
-  const activeTasks = tasks.filter((t) => !t.isCompleted)
-  const completedTasks = tasks.filter((t) => t.isCompleted)
+  const activeTasks = useMemo(() => tasks.filter((t) => !t.isCompleted), [tasks])
+  const completedTasks = useMemo(() => tasks.filter((t) => t.isCompleted), [tasks])
 
   const progressPct = progress.dantianCapacity > 0
     ? Math.round((progress.dantianQi / progress.dantianCapacity) * 100)
@@ -65,7 +71,7 @@ export function TaskList() {
       )}
 
       {lastReward && (
-        <div className="fixed top-4 right-4 bg-emerald-800 text-emerald-100 px-4 py-3 rounded-lg shadow-lg z-50 animate-pulse">
+        <div role="status" className="fixed top-4 right-4 bg-emerald-800 text-emerald-100 px-4 py-3 rounded-lg shadow-lg z-50 animate-pulse">
           +{lastReward.qi} Qi
           {lastReward.qiType && <div className="text-xs text-emerald-300">Elemental Qi: {lastReward.qiType}</div>}
         </div>
@@ -79,7 +85,7 @@ export function TaskList() {
           <span className="text-sm text-stone-400">Rank {progress.realmRank} · Sub-level {progress.subLevel}</span>
         </div>
 
-        <div className="w-full bg-stone-700 rounded-full h-4 overflow-hidden">
+        <div className="w-full bg-stone-700 rounded-full h-4 overflow-hidden" role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100} aria-label="Cultivation progress">
           <div
             className="bg-emerald-600 h-full rounded-full transition-all duration-500"
             style={{ width: `${progressPct}%` }}
@@ -130,7 +136,8 @@ export function TaskList() {
           >
             <button
               onClick={() => handleComplete(task.id)}
-              className="mt-0.5 w-5 h-5 border-2 border-stone-500 rounded flex-shrink-0 hover:border-emerald-500 transition-colors"
+              aria-label={`Complete task: ${task.name}`}
+              className="mt-0.5 w-5 h-5 border-2 border-stone-500 rounded flex-shrink-0 hover:border-emerald-500 focus-visible:border-emerald-500 focus-visible:outline-2 focus-visible:outline-emerald-500 transition-colors"
             />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
@@ -168,9 +175,10 @@ export function TaskList() {
             </div>
             <button
               onClick={() => removeTask(task.id)}
-              className="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-400 transition-all text-sm"
+              aria-label={`Remove task: ${task.name}`}
+              className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-red-500 hover:text-red-400 transition-all text-sm"
             >
-              ✕
+              <span aria-hidden="true">✕</span>
             </button>
           </div>
         ))}

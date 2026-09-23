@@ -9,17 +9,26 @@ interface Props {
 export function BreakthroughOverlay({ realmRank, onDone }: Props) {
   const onDoneRef = useRef(onDone)
   onDoneRef.current = onDone
+  const dismissRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    const timer = setTimeout(() => onDoneRef.current(), 2000)
-    return () => clearTimeout(timer)
+    const timer = setTimeout(() => onDoneRef.current(), 4000)
+    dismissRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onDoneRef.current()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('keydown', onKey)
+    }
   }, [])
 
   const realmName = getRealmName(realmRank)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/40" onClick={onDone} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-label={`Breakthrough to ${realmName}`}>
+      <div className="absolute inset-0 bg-black/40" onClick={onDone} aria-hidden="true" />
 
       <div className="relative flex flex-col items-center">
         <svg className="absolute inset-0 w-72 h-72 -top-36 -left-36" viewBox="0 0 100 100">
@@ -62,6 +71,7 @@ export function BreakthroughOverlay({ realmRank, onDone }: Props) {
             {realmName}
           </div>
           <button
+            ref={dismissRef}
             onClick={onDone}
             className="mt-4 px-4 py-2 text-sm rounded bg-stone-700/60 hover:bg-stone-600/60 text-stone-300 transition-colors pointer-events-auto"
           >

@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react'
+import { useMemo, useRef, useEffect, useState } from 'react'
 import { Application, Container } from 'pixi.js'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { useQiStore } from '../../store/qiStore'
@@ -49,9 +49,11 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
 }
 
 export function TreeDisplay() {
-  const { progress } = useCultivationStore()
-  const { getTopTypes } = useQiStore()
-  const { currentSpecies, currentMutations } = useRebirthStore()
+  const cycleQi = useCultivationStore((s) => s.progress.cycleQi)
+  const currentCap = useCultivationStore((s) => s.progress.currentCap)
+  const inventory = useQiStore((s) => s.inventory)
+  const currentSpecies = useRebirthStore((s) => s.currentSpecies)
+  const currentMutations = useRebirthStore((s) => s.currentMutations)
   const archive = useTreeGrowthStore((s) => s.archive)
   const canvasRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -60,8 +62,15 @@ export function TreeDisplay() {
   const lastSpeciesRef = useRef(currentSpecies)
   const [ready, setReady] = useState(false)
 
-  const stage = calculateTreeStage(progress.cycleQi, progress.currentCap)
-  const topQi = getTopTypes(3)
+  const stage = calculateTreeStage(cycleQi, currentCap)
+  const topQi = useMemo(
+    () =>
+      Object.entries(inventory)
+        .filter(([, v]) => v > 0)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 3),
+    [inventory],
+  )
 
   useEffect(() => {
     if (!canvasRef.current || appRef.current) return
@@ -75,13 +84,15 @@ export function TreeDisplay() {
     const height = container?.clientHeight ?? 400
 
     const app = new Application()
+    const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1
 
     app.init({
       width: Math.max(width, 100),
       height: Math.max(height, 100),
       backgroundAlpha: 0,
       antialias: true,
-      resolution: 1,
+      resolution: dpr,
+      autoDensity: true,
     }).then(() => {
       if (destroyed) { app.destroy(true); return }
       el.appendChild(app.canvas)
@@ -109,16 +120,22 @@ export function TreeDisplay() {
   useEffect(() => {
     if (!appRef.current || !ready) return
     const app = appRef.current
-    const width = app.canvas.width
-    const height = app.canvas.height
+    // CSS pixel size — canvas.width/height are device px (resolution-scaled).
+    const cssWidth = app.canvas.clientWidth || app.renderer.width / (app.renderer.resolution || 1)
+    const cssHeight = app.canvas.clientHeight || app.renderer.height / (app.renderer.resolution || 1)
+    const width = Math.max(100, Math.floor(cssWidth))
+    const height = Math.max(100, Math.floor(cssHeight))
 
     const store = useTreeGrowthStore.getState()
     const prevCount = store.tree?.nodes.length ?? 0
     const speciesChanged = lastSpeciesRef.current !== currentSpecies
     lastSpeciesRef.current = currentSpecies
 
-    store.advance(currentSpecies, stage, SCA_STEPS_PER_GROWTH)
-    const tree = useTreeGrowthStore.getState().tree!
+    const upToDate =
+      store.tree?.species === currentSpecies && (store.tree?.growthStage ?? -1) >= stage
+    if (!upToDate) store.advance(currentSpecies, stage, SCA_STEPS_PER_GROWTH)
+    const tree = useTreeGrowthStore.getState().tree
+    if (!tree) return
 
     const revealFromId = !initializedRef.current || speciesChanged ? 0 : prevCount
     initializedRef.current = true
@@ -151,13 +168,15 @@ export function TreeDisplay() {
     }
   }, [])
 
+  const pctToCap = Math.round((cycleQi / Math.max(1, calculateTotalQiToCap(currentCap))) * 100)
+
   return (
     <div ref={containerRef} className="w-full h-full flex flex-col">
-      <div ref={canvasRef} className="flex-1 w-full min-h-0" />
+      <div ref={canvasRef} className="flex-1 w-full min-h-0" role="img" aria-label={`Spirit tree, ${getTreeStageName(stage)}, ${pctToCap}% to cap`} />
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
         <p className="text-lg font-semibold text-stone-200">{getTreeStageName(stage)}</p>
         <p className="text-sm text-stone-500">
-          {Math.round((progress.cycleQi / Math.max(1, calculateTotalQiToCap(progress.currentCap))) * 100)}% to cap
+          {pctToCap}% to cap
         </p>
 
         {currentMutations.length > 0 && (

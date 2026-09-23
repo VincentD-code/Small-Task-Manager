@@ -5,13 +5,15 @@ import { useEventStore } from '../../store/eventStore'
 import { EVENT_POOL } from '../../lib/events'
 
 export function DailyEventPanel() {
-  const { currentEvent, checkDailyEvent, resolveEvent } = useEventStore()
-  const { addQi } = useCultivationStore()
-  const { addQiType } = useQiStore()
+  const currentEvent = useEventStore((s) => s.currentEvent)
+  const checkDailyEvent = useEventStore((s) => s.checkDailyEvent)
+  const resolveEvent = useEventStore((s) => s.resolveEvent)
+  const addQi = useCultivationStore((s) => s.addQi)
+  const addQiType = useQiStore((s) => s.addQiType)
 
   useEffect(() => {
     checkDailyEvent()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [checkDailyEvent])
 
   if (!currentEvent || currentEvent.resolved) return null
 
@@ -48,6 +50,7 @@ export function DailyEventPanel() {
       <p className="text-sm text-stone-400">{template.description}</p>
       <button
         onClick={handleClaim}
+        aria-label={`Claim daily event reward: ${template.name}`}
         className="px-4 py-2 rounded font-medium bg-amber-700 hover:bg-amber-600 text-white text-sm transition-colors"
       >
         Claim Reward
