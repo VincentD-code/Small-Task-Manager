@@ -66,7 +66,7 @@ const TreeDisplay = lazy(() =>
 
 type Tab = 'tasks' | 'dashboard' | 'tree' | 'collections'
 
-const PASSIVE_QI_PER_TICK = 20
+const PASSIVE_QI_PER_TICK = 0.1
 
 function App() {
   const [tab, setTab] = useState<Tab>('tasks')

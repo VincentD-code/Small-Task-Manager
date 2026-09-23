@@ -46,8 +46,8 @@ export const useCultivationStore = create<CultivationStore>()(
         set((state) => ({
           progress: {
             ...state.progress,
-            dantianQi: Math.min(state.progress.dantianQi + amount, state.progress.dantianCapacity),
-            cycleQi: state.progress.cycleQi + amount,
+            dantianQi: Math.min(Math.round((state.progress.dantianQi + amount) * 10) / 10, state.progress.dantianCapacity),
+            cycleQi: Math.round((state.progress.cycleQi + amount) * 10) / 10,
           },
         }))
       },
