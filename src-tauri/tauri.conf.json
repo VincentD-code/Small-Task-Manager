@@ -28,7 +28,11 @@
     "active": true,
     "targets": ["nsis"],
     "category": "Utility",
+    "publisher": "Spirit Bonsai",
+    "homepage": "https://github.com/VincentD-code/Small-Task-Manager",
+    "copyright": "Copyright © 2026 Spirit Bonsai",
     "shortDescription": "Complete tasks. Cultivate your spirit tree.",
+    "longDescription": "Spirit Bonsai turns real-life tasks into cultivation: earn Qi, break through 70 realms, grow a procedural spirit tree, and rebirth stronger.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -37,9 +41,16 @@
       "icons/icon.ico"
     ],
     "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
       "nsis": {
         "languages": ["English"],
-        "displayLanguageSelector": false
+        "displayLanguageSelector": false,
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "compression": "lzma"
       }
     }
   }
