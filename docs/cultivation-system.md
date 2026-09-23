@@ -50,27 +50,27 @@ The more of a specific Qi type you accumulate, the higher the chance that relate
 
 ## Qi Release
 
-Players can actively **release stored elemental Qi** from their dantian at any time. This provides fine control over which Qi types influence mutations on the next rebirth.
+Players can actively **release stored elemental Qi** into their dantian at any time. This provides fine control over which Qi types influence mutations on the next rebirth, and converts the released stock into usable cultivation Qi.
 
 ### Release Interface
 
 - Select a Qi type from the player's stored inventory
-- Choose the amount to release (slider: 0% to 100% of that type)
-- Confirm the release — the Qi dissipates and is removed from the player's accumulated totals
+- Release a single unit, or release everything at once ("Release All")
+- Each unit converts to dantian Qi by rarity (common 50 … absolute 1600, multiplied by Efficient Flow)
+- The released elemental stock is removed from the player's accumulated totals (and stops weighting future mutation rolls)
 
 ### Strategic Use
 
 Releasing Qi allows players to:
 - **Prune unwanted types** — reduce the weight of undesired mutations by releasing Qi types accumulated from unrelated tasks
 - **Concentrate affinity** — release all but a target type to heavily weight mutation rolls toward a specific theme
-- **Reset for rebirth** — fully release everything before a rebirth to start with a neutral mutation pool
-- **Balance elements** — release partial amounts across multiple types to achieve a desired elemental ratio
+- **Reset for rebirth** — fully release everything before a rebirth to start with a neutral mutation pool (rebirth itself also clears the inventory)
+- **Top up the dantian** — convert a large stock into breakthrough progress
 
 ### Restrictions
 
-- Released Qi is lost permanently — it cannot be recovered
-- A minimum of 10% of a Qi type must be retained if it has any stored amount (cannot completely purge a type to zero unless zero)
-- Release does not affect cultivation realm progress or general Qi — only stored elemental Qi used for mutation weighting
+- Released elemental Qi is lost permanently — it cannot be recovered (only the converted dantian Qi remains)
+- Release All purges the whole elemental inventory at once
 
 | Rank | Realm Name | Sub-Levels | Description |
 |---|---|---|---|
@@ -154,7 +154,7 @@ Each rebirth grants a chance to earn permanent stat upgrades that persist across
 
 ### Cap Increase
 
-Each rebirth raises the tree's maximum cultivation rank by **1–4 sub-realms** (the exact amount is boosted by the tree's **Sub-realm Gain** stat). For example, a tree capped at rank 10, layer 4 might increase to rank 10, layer 7. Over multiple rebirths, these stack to push the cap higher and higher.
+Each rebirth raises the tree's maximum cultivation rank deterministically: `max(1, floor(rank / 5))` base sub-realms, plus **Sub-realm Gain** levels, plus **Realm Cap** levels (+1 max rank each). For example, a tree capped at rank 10 with Sub-realm Gain +5 increases by 2 + 5 = 7. Over multiple rebirths, these stack to push the cap higher and higher (realm ranks themselves cap at 70).
 
 ### Mutation Roll
 

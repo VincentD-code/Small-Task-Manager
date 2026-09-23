@@ -19,27 +19,29 @@ This is the coolest part — mapping cultivation concepts to plant anatomy.
 
 ## Tree Species
 
-### Normal Species
+Implemented roster (14):
 - Oak
+- Willow
+- Cherry Blossom
 - Pine
 - Bamboo
 - Maple
-- Birch
-- Willow
-- Cherry Blossom
-- Lotus
+- Juniper
+- Redwood
 - Bonsai
-- Cedar
-- Wisteria
-- Peach Tree
-- Plum Blossom
-- Banyan
+- Ginseng
+- Lotus
+- Yggdrasil
+- Baobab
+- Sakura
 
 Each species has different:
-- Branch shapes
-- Leaf colors
-- Flowers
-- Fruit
+- Branch shapes (procedural canopy parameters)
+- Leaf / trunk / glow colors
+- Root spread and depth
+- Stat bonuses and tradeoffs (some bonuses are negative by design, e.g. fragile streaks or lower absorption, floored so they can never invert rewards)
+
+Further species (Birch, Cedar, Wisteria, Peach Tree, Plum Blossom, Banyan) are roadmap candidates, not yet implemented.
 
 ---
 
@@ -51,8 +53,8 @@ Each tree species has base stat values that determine its playstyle. Stats can b
 |---|---|
 | **Realm Cap** | Maximum cultivation rank the tree can reach before needing a cap increase |
 | **Qi Absorption** | Multiplier on Qi earned per task |
-| **Streak Grace** | Number of missed days before the streak resets (base: 1) |
-| **Sub-realm Gain** | Extra sub-realms gained per rebirth beyond the base (base: 1-4) |
+| **Streak Grace** | Extra grace days before the streak resets (base: 0, plus species bonus and stored event days) |
+| **Sub-realm Gain** | Extra sub-realms gained per rebirth beyond the base (base: max(1, rank/5) + realmCap levels) |
 | **Mutation Weight** | Probability bonus toward rolling rarer mutation tiers |
 | **Insight Rate** | How fast Enlightenment points accumulate |
 | **Luck** | Affects all random rolls — rewards, events, mutation rolls |

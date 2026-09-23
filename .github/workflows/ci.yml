@@ -21,6 +21,9 @@ jobs:
       - run: npm run build
 
   desktop:
+    # Needs the signing secret (fork PRs without secrets skip silently); the
+    # release workflow covers fully-signed release builds.
+    if: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,3 +34,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
       - run: npm run tauri:build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}

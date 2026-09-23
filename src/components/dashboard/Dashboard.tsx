@@ -20,6 +20,8 @@ export function Dashboard() {
 
   const treeStage = calculateTreeStage(cycleQi, currentCap)
   const realmInfo = getRealmInfo(realmRank)
+  // UTC-day standard, shared with task streaks and daily events: "today" ticks
+  // at UTC midnight for every player, keeping streaks comparable and stable.
   const completedToday = tasks.filter((t) => {
     if (!t.completedAt) return false
     return new Date(t.completedAt).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)

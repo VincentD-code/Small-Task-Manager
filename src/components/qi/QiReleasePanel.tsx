@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useQiStore } from '../../store/qiStore'
 import { useCultivationStore } from '../../store/cultivationStore'
+import { getQiGainMultiplier } from '../../store/enlightenmentStore'
 import { QI_TYPES } from '../../lib/qi-types'
 import type { QiTypeRarity } from '../../types'
 
@@ -58,8 +59,9 @@ export function QiReleasePanel() {
   const handleRelease = (name: string) => {
     const type = QI_BY_NAME.get(name)
     if (!type) return
+    if ((useQiStore.getState().inventory[name] ?? 0) < 1) return
 
-    const value = RELEASE_VALUES[type.rarity]
+    const value = Math.floor(RELEASE_VALUES[type.rarity] * getQiGainMultiplier())
     releaseQi(name, 1)
     addQi(value)
     flash(name)
@@ -72,8 +74,9 @@ export function QiReleasePanel() {
       if (!type) continue
       totalQi += count * RELEASE_VALUES[type.rarity]
     }
+    if (totalQi <= 0) return
     releaseAll()
-    addQi(totalQi)
+    addQi(Math.floor(totalQi * getQiGainMultiplier()))
     flash('all')
   }
 

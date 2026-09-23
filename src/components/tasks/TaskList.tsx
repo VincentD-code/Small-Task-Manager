@@ -3,10 +3,13 @@ import { useTaskStore } from '../../store/taskStore'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { useQiStore } from '../../store/qiStore'
 import { useCollectionStore } from '../../store/collectionStore'
-import { useEnlightenmentStore, calculateEnlightenment } from '../../store/enlightenmentStore'
+import { useEnlightenmentStore, calculateEnlightenment, getQiGainMultiplier } from '../../store/enlightenmentStore'
+import { useEventStore } from '../../store/eventStore'
 import { useRebirthStore } from '../../store/rebirthStore'
-import { calculateQiReward, rollQiType } from '../../engine/qi'
+import { calculateDropChance, calculateQiReward, rollQiType } from '../../engine/qi'
+import { canBreakthrough } from '../../engine/cultivation'
 import { getRealmName } from '../../lib/realms'
+import { getSpeciesBonus } from '../../lib/species'
 import { TaskForm } from './TaskForm'
 import { BreakthroughOverlay } from '../effects/BreakthroughOverlay'
 
@@ -23,6 +26,11 @@ export function TaskList() {
   const unlock = useCollectionStore((s) => s.unlock)
   const addPoints = useEnlightenmentStore((s) => s.addPoints)
   const getStatLevel = useRebirthStore((s) => s.getStatLevel)
+  const currentSpecies = useRebirthStore((s) => s.currentSpecies)
+  const getActiveBoost = useEventStore((s) => s.getActiveBoost)
+  const getPerkLevel = useEnlightenmentStore((s) => s.getPerkLevel)
+  const showStreaks = getPerkLevel('streak_insight') > 0
+  const showDropChance = getPerkLevel('qi_vision') > 0
   const [showForm, setShowForm] = useState(false)
   const [lastReward, setLastReward] = useState<{ qi: number; qiType?: string } | null>(null)
   const [breakthroughRealm, setBreakthroughRealm] = useState<number | null>(null)
@@ -31,22 +39,39 @@ export function TaskList() {
     const task = tasks.find((t) => t.id === id)
     if (!task || task.isCompleted) return
 
+    // Effective stat levels combine upgrades with the active species bonus.
+    const absorption = Math.max(0.1, 1 + 0.05 * (getStatLevel('qiAbsorption') + getSpeciesBonus(currentSpecies, 'qiAbsorption')))
+    const diffBonus = task.difficulty >= 8 ? 1 + 0.03 * Math.max(0, getStatLevel('difficultyBonus') + getSpeciesBonus(currentSpecies, 'difficultyBonus')) : 1
+    const luckBonus = 0.02 * Math.max(0, getStatLevel('luck') + getSpeciesBonus(currentSpecies, 'luck'))
+    const flowMult = getQiGainMultiplier()
+
     const realmBonus = 1 + progress.realmRank * 0.02
-    const qiGain = calculateQiReward(task.difficulty, task.streakCount, realmBonus, progress.currentCap, 1)
+    const qiGain = Math.floor(
+      calculateQiReward(task.difficulty, task.streakCount, realmBonus, progress.currentCap, absorption) *
+      diffBonus *
+      flowMult,
+    )
 
     toggleTask(id)
     addQi(qiGain)
 
-    const qiType = rollQiType(task.difficulty, task.streakCount)
-    if (qiType) {
-      addQiType(qiType.name)
-      unlock('qi_types', qiType.name)
+    const doubleDrop = getActiveBoost()?.type === 'double_drop'
+    const rolls = doubleDrop ? 2 : 1
+    let firstQiType: string | undefined
+    for (let i = 0; i < rolls; i++) {
+      const qiType = rollQiType(task.difficulty, task.streakCount, Math.random, luckBonus)
+      if (qiType) {
+        addQiType(qiType.name)
+        unlock('qi_types', qiType.name)
+        firstQiType ??= qiType.name
+      }
     }
 
-    const insightGain = calculateEnlightenment(task.difficulty, task.streakCount, getStatLevel('insightRate'))
+    const insightLevels = getStatLevel('insightRate') + getSpeciesBonus(currentSpecies, 'insightRate')
+    const insightGain = calculateEnlightenment(task.difficulty, task.streakCount, insightLevels)
     if (insightGain > 0) addPoints(insightGain)
 
-    setLastReward({ qi: qiGain, qiType: qiType?.name })
+    setLastReward({ qi: qiGain, qiType: firstQiType })
     setTimeout(() => setLastReward(null), 3000)
   }
 
@@ -63,6 +88,9 @@ export function TaskList() {
   const progressPct = progress.dantianCapacity > 0
     ? Math.round((progress.dantianQi / progress.dantianCapacity) * 100)
     : 0
+  // Exact engine guard for the button; the rounded percent is display only.
+  const canBreak = canBreakthrough(progress.dantianQi, progress.dantianCapacity)
+    && progress.realmRank < progress.currentCap
 
   return (
     <div className="space-y-6">
@@ -98,7 +126,7 @@ export function TaskList() {
 
         <button
           onClick={handleBreakthrough}
-          disabled={progressPct < 100 || progress.realmRank >= progress.currentCap}
+          disabled={!canBreak}
           className="w-full mt-2 px-4 py-2 rounded font-medium disabled:opacity-30 disabled:cursor-not-allowed
             enabled:bg-amber-700 enabled:hover:bg-amber-600 text-white transition-colors"
         >
@@ -147,6 +175,16 @@ export function TaskList() {
                 </span>
                 {task.category && (
                   <span className="text-xs text-stone-500">{task.category}</span>
+                )}
+                {showStreaks && task.streakCount > 0 && (
+                  <span className="text-xs px-2 py-0.5 rounded bg-amber-900/40 text-amber-300" title="Consecutive-day streak">
+                    {task.streakCount} day streak
+                  </span>
+                )}
+                {showDropChance && (
+                  <span className="text-xs text-sky-400/80" title="Elemental Qi drop chance">
+                    {Math.round(calculateDropChance(task.difficulty, task.streakCount, 0.02 * Math.max(0, getStatLevel('luck') + getSpeciesBonus(currentSpecies, 'luck'))) * 100)}% Qi
+                  </span>
                 )}
               </div>
               {task.description && (

@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getMaxLevel, useRebirthStore } from '../../store/rebirthStore'
 import { useCultivationStore } from '../../store/cultivationStore'
+import { useEnlightenmentStore } from '../../store/enlightenmentStore'
+import { useQiStore } from '../../store/qiStore'
 import { performRebirthTransaction, previewRebirth } from '../../store/rebirthTransaction'
+import { predictTopAffinities } from '../../engine/mutations'
 import { SPECIES } from '../../lib/species'
 import type { TreeStats, Mutation } from '../../types'
 
@@ -30,10 +33,11 @@ const STAT_DESCRIPTIONS: Record<keyof TreeStats, string> = {
 }
 
 export function RebirthPanel() {
-  const {
-    spiritEssence, currentSpecies, statUpgrades,
-    upgradeStat,
-  } = useRebirthStore()
+  const spiritEssence = useRebirthStore((s) => s.spiritEssence)
+  const currentSpecies = useRebirthStore((s) => s.currentSpecies)
+  const statUpgrades = useRebirthStore((s) => s.statUpgrades)
+  const upgradeStat = useRebirthStore((s) => s.upgradeStat)
+  const getUpgradeCost = useRebirthStore((s) => s.getUpgradeCost)
   const { progress } = useCultivationStore()
   const [rebirthMsg, setRebirthMsg] = useState<string | null>(null)
   const [showSpeciesPicker, setShowSpeciesPicker] = useState(false)
@@ -52,6 +56,15 @@ export function RebirthPanel() {
   }, [showSpeciesPicker])
 
   const { atCap, essenceGain, capIncrease, newCap } = previewRebirth()
+  const hasForesight = useEnlightenmentStore((s) => s.perkLevels['mutation_foresight'] ?? 0) > 0
+  const inventory = useQiStore((s) => s.inventory)
+  const predictedAffinities = useMemo(() => {
+    if (!hasForesight) return []
+    const history = Object.entries(inventory).flatMap(([name, count]) =>
+      Array.from({ length: Math.min(count, 10000) }, () => name),
+    )
+    return predictTopAffinities(history)
+  }, [hasForesight, inventory])
 
   const currentSpeciesData = SPECIES.find((s) => s.id === currentSpecies) ?? SPECIES[0]
 
@@ -81,14 +94,8 @@ export function RebirthPanel() {
     }
   }
 
-  const getUpgradeCost = (stat: keyof TreeStats): number => {
-    const level = statUpgrades[stat]
-    return 10 * (level + 1)
-  }
-
   const handleUpgrade = (stat: keyof TreeStats) => {
-    const cost = getUpgradeCost(stat)
-    upgradeStat(stat, cost)
+    upgradeStat(stat)
   }
 
   return (
@@ -145,6 +152,13 @@ export function RebirthPanel() {
                 <div className="text-emerald-400 font-semibold">{newCap} (+{capIncrease})</div>
               </div>
             </div>
+
+            {hasForesight && (
+              <div className="text-xs text-purple-300/90">
+                Foresight: your Qi leans{' '}
+                {predictedAffinities.length > 0 ? predictedAffinities.join(' + ') : 'nowhere yet — gather elemental Qi'}.
+              </div>
+            )}
 
             <button
               onClick={handleRebirthClick}

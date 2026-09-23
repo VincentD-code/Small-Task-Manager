@@ -11,6 +11,7 @@ import {
   notifyDesktop,
   setAutostartEnabled,
 } from './lib/desktop'
+import { getQiGainMultiplier } from './store/enlightenmentStore'
 
 const STORE_KEYS = [
   'task-store',
@@ -94,7 +95,7 @@ function App() {
     const id = setInterval(() => {
       const { progress, addQi } = useCultivationStore.getState()
       if (progress.dantianQi < progress.dantianCapacity) {
-        addQi(PASSIVE_QI_PER_TICK)
+        addQi(PASSIVE_QI_PER_TICK * getQiGainMultiplier())
       }
     }, 1000)
     return () => clearInterval(id)

@@ -131,8 +131,14 @@ export function TreeDisplay() {
     const speciesChanged = lastSpeciesRef.current !== currentSpecies
     lastSpeciesRef.current = currentSpecies
 
+    // A species switch outside the rebirth transaction must not silently drop
+    // a grown tree: archive it first so it reaches the Spirit Garden.
+    if (store.tree && store.tree.species !== currentSpecies && store.tree.nodes.length > 1) {
+      store.archiveAndReset(currentSpecies)
+    }
     const upToDate =
-      store.tree?.species === currentSpecies && (store.tree?.growthStage ?? -1) >= stage
+      useTreeGrowthStore.getState().tree?.species === currentSpecies &&
+      (useTreeGrowthStore.getState().tree?.growthStage ?? -1) >= stage
     if (!upToDate) store.advance(currentSpecies, stage, SCA_STEPS_PER_GROWTH)
     const tree = useTreeGrowthStore.getState().tree
     if (!tree) return

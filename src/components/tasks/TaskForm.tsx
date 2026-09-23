@@ -32,7 +32,9 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('')
   const [difficulty, setDifficulty] = useState<Difficulty>(5)
-  const [estimatedTime] = useState(30)
+  const [estimatedTime, setEstimatedTime] = useState(30)
+  const [dueDate, setDueDate] = useState('')
+  const [reminder, setReminder] = useState('')
   const [repeatType, setRepeatType] = useState<RepeatType>('none')
   const [repeatInterval, setRepeatInterval] = useState(1)
   const [subtaskInput, setSubtaskInput] = useState('')
@@ -46,9 +48,9 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
       description,
       category,
       difficulty,
-      estimatedTime,
-      dueDate: null,
-      reminder: null,
+      estimatedTime: Math.max(0, Math.floor(estimatedTime) || 0),
+      dueDate: dueDate ? new Date(`${dueDate}T00:00:00`).toISOString() : null,
+      reminder: reminder ? new Date(reminder).toISOString() : null,
       repeatType,
       repeatInterval,
       subtasks: subtasks.map((s) => ({ ...s, isCompleted: false })),
@@ -115,6 +117,40 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
         />
       </div>
 
+      <div className="grid grid-cols-3 gap-4">
+        <div>
+          <label htmlFor="task-estimate" className="block text-sm font-medium text-stone-300">Est. minutes</label>
+          <input
+            id="task-estimate"
+            type="number"
+            min={0}
+            value={estimatedTime}
+            onChange={(e) => setEstimatedTime(Number(e.target.value))}
+            className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+          />
+        </div>
+        <div>
+          <label htmlFor="task-duedate" className="block text-sm font-medium text-stone-300">Due date</label>
+          <input
+            id="task-duedate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+          />
+        </div>
+        <div>
+          <label htmlFor="task-reminder" className="block text-sm font-medium text-stone-300">Reminder</label>
+          <input
+            id="task-reminder"
+            type="datetime-local"
+            value={reminder}
+            onChange={(e) => setReminder(e.target.value)}
+            className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+          />
+        </div>
+      </div>
+
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label htmlFor="task-repeat" className="block text-sm font-medium text-stone-300">Repeat</label>
@@ -165,8 +201,8 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
         </div>
         {subtasks.length > 0 && (
           <ul className="mt-2 space-y-1">
-            {subtasks.map((s, i) => (
-              <li key={i} className="flex items-center gap-2 text-sm text-stone-400">
+            {subtasks.map((s) => (
+              <li key={s.id} className="flex items-center gap-2 text-sm text-stone-400">
                 <span>•</span> {s.name}
               </li>
             ))}

@@ -1,38 +1,68 @@
 import { useEffect } from 'react'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { useQiStore } from '../../store/qiStore'
+import { useCollectionStore } from '../../store/collectionStore'
 import { useEventStore } from '../../store/eventStore'
+import { useRebirthStore } from '../../store/rebirthStore'
+import { getQiGainMultiplier } from '../../store/enlightenmentStore'
 import { EVENT_POOL } from '../../lib/events'
 
 export function DailyEventPanel() {
   const currentEvent = useEventStore((s) => s.currentEvent)
   const checkDailyEvent = useEventStore((s) => s.checkDailyEvent)
   const resolveEvent = useEventStore((s) => s.resolveEvent)
+  const addBonusGrace = useEventStore((s) => s.addBonusGrace)
   const addQi = useCultivationStore((s) => s.addQi)
   const addQiType = useQiStore((s) => s.addQiType)
+  const unlock = useCollectionStore((s) => s.unlock)
+  const addSpiritEssence = useRebirthStore((s) => s.addSpiritEssence)
 
   useEffect(() => {
     checkDailyEvent()
   }, [checkDailyEvent])
 
-  if (!currentEvent || currentEvent.resolved) return null
+  if (!currentEvent) return null
 
   const template = EVENT_POOL.find((e) => e.id === currentEvent.id)
   if (!template) return null
 
+  if (currentEvent.resolved) {
+    if (template.effectType !== 'double_drop') return null
+    return (
+      <div className="bg-gradient-to-r from-amber-900/30 to-purple-900/30 border border-amber-600/30 rounded-lg p-4 space-y-1">
+        <h3 className="text-sm font-semibold text-amber-300">Daily Event</h3>
+        <p className="text-sm text-stone-300">{template.name} is active — double elemental Qi drops today.</p>
+      </div>
+    )
+  }
+
   const handleClaim = () => {
     switch (template.effectType) {
       case 'qi_grant':
-        addQi(template.effectValue)
+        addQi(Math.floor(template.effectValue * getQiGainMultiplier()))
         break
-      case 'free_qi_types':
+      case 'free_qi_types': {
+        const granted: string[] = []
         for (let i = 0; i < template.effectValue; i++) {
           const qiNames = Object.entries(useQiStore.getState().inventory)
             .filter(([, v]) => v === 0)
             .map(([n]) => n)
           if (qiNames.length === 0) break
-          addQiType(qiNames[Math.floor(Math.random() * qiNames.length)])
+          const name = qiNames[Math.floor(Math.random() * qiNames.length)]
+          addQiType(name)
+          unlock('qi_types', name)
+          granted.push(name)
         }
+        break
+      }
+      case 'bonus_essence':
+        addSpiritEssence(template.effectValue)
+        break
+      case 'streak_protect':
+        addBonusGrace(template.effectValue)
+        break
+      case 'double_drop':
+        // Passive while unresolved: TaskList rolls twice. Claiming banks it.
         break
     }
     resolveEvent()

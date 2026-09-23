@@ -30,6 +30,10 @@ npm run build      # tsc -b && vite build
 
 React 19 + TypeScript + Vite + Tailwind v4 + Zustand 5 + Pixi.js 8. Local-first: all progress persists in `localStorage` under versioned keys (`*-store`, currently v2 with `migrate` + `partialize`). Export/import a JSON backup from the header before resetting.
 
+## Desktop (Windows)
+
+Native app via Tauri 2 (`src-tauri/`): NSIS installer, tray icon, startup toggle, notifications, single-instance, signed auto-updates. Setup, terminal troubleshooting, and the release process are documented in [`docs/desktop-app.md`](docs/desktop-app.md).
+
 ## Docs
 
 - Gameplay: [`gameplay-loop`](docs/gameplay-loop.md) · [`cultivation-system`](docs/cultivation-system.md) · [`rebirth-system`](docs/rebirth-system.md) · [`task-system`](docs/task-system.md) · [`features`](docs/features.md)

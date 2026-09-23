@@ -23,7 +23,7 @@ Rebirth
     ↓
 Permanent stat upgrades
     ↓
-Cap increased by 1–4 sub-realms
+Cap increased by max(1, rank/5) + Sub-realm Gain + Realm Cap
     ↓
 Mutation roll against Qi history
     ↓
@@ -36,13 +36,13 @@ Repeat
 
 The player creates real-life tasks, completes them to earn Qi (spiritual energy), which fills their Dantian. When full, they can attempt a breakthrough to the next cultivation realm or sub-realm. Each advancement grows the tree and unlocks new visuals.
 
-When the tree hits its current maximum cap, the player may Rebirth — resetting progress while retaining permanent stat upgrades and increasing the realm cap by 1–4 sub-realms (e.g., from rank 10 to rank 10 + 3 sub-layers).
+When the tree hits its current maximum cap, the player may Rebirth — resetting progress while retaining permanent stat upgrades and increasing the realm cap by `max(1, floor(rank / 5))` base sub-realms plus Sub-realm Gain and Realm Cap levels.
 
 ## Mutation System
 
 Each rebirth triggers a **mutation roll** against the tree's collected elemental Qi history (see [Plant Anatomy](plant-anatomy.md#mutation-system)). Mutations are non-linear modifiers that change the tree's appearance and can be gained, lost, or replaced on future rebirths — there is no fixed path.
 
-The amount of cap increase per rebirth is determined by the base rate (1–4 sub-realms) plus the tree's **Sub-realm Gain** stat, not by whether a mutation occurs. Mutations are cosmetic and flavor modifiers, not the source of stat progression.
+The amount of cap increase per rebirth is determined deterministically (`max(1, floor(rank / 5))` + **Sub-realm Gain** + **Realm Cap** levels), not by whether a mutation occurs. Mutations are cosmetic and flavor modifiers, not the source of stat progression.
 
 ## Choosing a New Species
 

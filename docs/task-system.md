@@ -13,8 +13,8 @@ Each task contains:
 
 ### Scheduling
 - Due Date
-- Deadline
 - Reminder
+- (Legacy `deadline` field is deprecated in favor of due date and migrated automatically)
 
 ### Repeat Options
 - None
@@ -22,7 +22,6 @@ Each task contains:
 - Weekly
 - Monthly
 - Every X Days
-- Custom Schedule
 
 ### Subtasks
 
@@ -64,7 +63,7 @@ Difficulty affects:
 
 ## Streak System
 
-Every consecutive completion increases rewards.
+Each task tracks a consecutive-day streak (UTC calendar days). Completing on a new day after the previous streak day extends it; completing again the same day or un-completing never inflates it. A gap longer than 1 + grace days resets it to 1 on the next completion. Grace days come from Streak Grace upgrades, species bonuses, and stored event days (one stored day burns per late completion).
 
 | Streak | Bonus |
 |---|---|
@@ -74,7 +73,7 @@ Every consecutive completion increases rewards.
 | 30 days | 150% |
 | 100 days | 250% |
 
-Missing a repeat task resets streak.
+High streaks additionally improve elemental Qi drop odds and high-tier drop weights (100-day streaks grant an extra rarity bonus tier).
 
 ---
 

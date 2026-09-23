@@ -2,15 +2,22 @@
 
 ## Random Events
 
-Daily events that add variety:
+One daily event, drawn from a pool of 10 (already-resolved ones are excluded until the pool cycles):
 
 | Event | Effect |
-|---|---|---|
-| Spirit Rain | +20% Qi |
-| Full Moon | +Mutation Weight |
-| Heavenly Tribulation | Risk/Reward challenge |
-| Ancient Ruins | Free rewards, rare elemental Qi |
-| Spiritual Beast Visit | Temporary buff, grants random elemental Qi |
+|---|---|
+| Qi-Rich Atmosphere | +500 Qi to dantian |
+| Flowing River | +300 Qi to dantian |
+| Elemental Surge | Double elemental Qi drops all day |
+| Lucky Breeze | Double elemental Qi drops all day |
+| Spirit Blessing | +50 Spirit Essence |
+| Ancient Whisper | +30 Spirit Essence |
+| Rooted Strength | +3 stored streak-grace days |
+| Steady Hands | +2 stored streak-grace days |
+| Gift of the Elements | 3 random undiscovered elemental Qi |
+| Nature's Bounty | 2 random undiscovered elemental Qi |
+
+Unclaimed events carry to the next check instead of being overwritten. `double_drop` stays active for the whole day once drawn.
 
 ---
 

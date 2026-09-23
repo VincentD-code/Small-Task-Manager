@@ -42,10 +42,10 @@ Stat upgrades are permanent across all future rebirths and apply even if the pla
 
 ## Cap Increase
 
-On rebirth, the tree's maximum cultivation rank increases by **1–4 sub-realms** (base). This gain is boosted by the **Sub-realm Gain** stat. For example:
+On rebirth, the tree's maximum cultivation rank increases deterministically: `max(1, floor(rank / 5))` base sub-realms, plus **Sub-realm Gain** levels, plus **Realm Cap** levels (+1 each). For example:
 
-- Base rebirth: +3 sub-realms (from rank 10, layer 4 → rank 10, layer 7)
-- With Sub-realm Gain +5: +8 sub-realms per rebirth
+- Base rebirth at rank 10: +2 sub-realms
+- With Sub-realm Gain +5: +7 sub-realms per rebirth
 
 ---
 
@@ -55,6 +55,6 @@ Each rebirth triggers a mutation roll against the tree's collected Qi history. T
 
 ---
 
-## Lore Unlocks
+## Lore Unlocks (roadmap)
 
-Each rebirth beyond the first unlocks a short piece of xianxia-inspired lore, cultivation technique, or botanical wisdom, providing a sense of discovery alongside repeated rebirths.
+Short xianxia-inspired lore pieces per rebirth are planned but not yet implemented — see the roadmap. The Collections panel reserves Flowers, Leaves, Fruits, Relics, Titles, and Achievements categories for this and future content.
