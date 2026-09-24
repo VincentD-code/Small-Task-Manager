@@ -6,6 +6,13 @@ export interface GrowthNode {
   area: number
   thickness: number
   isTip: boolean
+  /**
+   * Branch order (Weber & Penn style hierarchy): 0 = trunk/leader, 1 = main
+   * limb, 2 = branch, 3 = twig. A new node keeps its parent's order unless
+   * the parent already has a child (a fork), in which case it steps up one,
+   * capped at 3. Legacy saves without order derive it in sanitizeTree.
+   */
+  order: number
 }
 
 export type AttractionPointType = 'trunk' | 'crown'
@@ -38,16 +45,36 @@ export interface SpeciesAdornment {
   color: number
 }
 
+export interface CrownLobe {
+  cx: number
+  cy: number
+  rx: number
+  ry: number
+}
+
 export interface SpeciesCanopy {
   crown: { cx: number; cy: number; rx: number; ry: number }
+  /**
+   * Sub-envelopes sampled for attraction points (multi-lobe crowns, stacked
+   * conifer tiers). Defaults to [crown] when a species needs no lobes.
+   */
+  lobes: CrownLobe[]
   influenceRadius: number
   killRadius: number
   segmentLength: number
   sunlightBias: number
   jitter: number
+  /**
+   * Apical control (Pałubicki-style λ lite): 0..1, biases resources toward the
+   * leader. Implemented as jitter damping on order-0 nodes — high values grow
+   * straight trunks (pines), low values bush out (oaks).
+   */
+  apical: number
   maxThickness: number
   thicknessScale: number
   crownPoints: number
+  /** Fresh fringe points injected per growTree call (continuous growth). */
+  replenish: number
   trunkGuideTop: number
   rootCount: number
   rootDepth: number
@@ -60,25 +87,25 @@ export const WORLD_HEIGHT = 100
 export const GROUND_Y = 88
 export const TRUNK_X = 50
 export const MAX_GROWTH_STAGE = 10
-export const SCA_STEPS_PER_GROWTH = 5
+export const SCA_STEPS_PER_GROWTH = 8
 
 const NONE_ADORN: SpeciesAdornment = { kind: 'none', density: 0, color: 0xffffff }
 
 const SPECIES_CANOPY: Record<string, SpeciesCanopy> = {
-  oak: { crown: { cx: 50, cy: 30, rx: 30, ry: 22 }, influenceRadius: 30, killRadius: 4, segmentLength: 3.5, sunlightBias: 0.35, jitter: 0.15, maxThickness: 6, thicknessScale: 0.8, crownPoints: 320, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 14, adornment: NONE_ADORN },
-  willow: { crown: { cx: 50, cy: 33, rx: 37, ry: 26 }, influenceRadius: 32, killRadius: 4, segmentLength: 3.2, sunlightBias: -0.2, jitter: 0.18, maxThickness: 5, thicknessScale: 0.8, crownPoints: 340, trunkGuideTop: 42, rootCount: 4, rootDepth: 7, rootSpread: 18, adornment: NONE_ADORN },
-  cherry_blossom: { crown: { cx: 50, cy: 29, rx: 30, ry: 21 }, influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.32, jitter: 0.16, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.5, color: 0xf4a4b8 } },
-  pine: { crown: { cx: 50, cy: 22, rx: 13, ry: 26 }, influenceRadius: 26, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.5, jitter: 0.12, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, trunkGuideTop: 28, rootCount: 3, rootDepth: 6, rootSpread: 10, adornment: NONE_ADORN },
-  bamboo: { crown: { cx: 50, cy: 25, rx: 5, ry: 30 }, influenceRadius: 24, killRadius: 3, segmentLength: 4, sunlightBias: 0.85, jitter: 0.05, maxThickness: 3, thicknessScale: 0.6, crownPoints: 120, trunkGuideTop: 18, rootCount: 2, rootDepth: 4, rootSpread: 6, adornment: { kind: 'samara', density: 0.15, color: 0xd8c890 } },
-  maple: { crown: { cx: 50, cy: 31, rx: 34, ry: 24 }, influenceRadius: 32, killRadius: 4, segmentLength: 3.6, sunlightBias: 0.3, jitter: 0.2, maxThickness: 6, thicknessScale: 0.8, crownPoints: 330, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 15, adornment: { kind: 'samara', density: 0.3, color: 0xe08a4a } },
-  juniper: { crown: { cx: 50, cy: 35, rx: 24, ry: 16 }, influenceRadius: 26, killRadius: 4, segmentLength: 3, sunlightBias: 0.22, jitter: 0.28, maxThickness: 5, thicknessScale: 0.7, crownPoints: 260, trunkGuideTop: 44, rootCount: 3, rootDepth: 7, rootSpread: 12, adornment: { kind: 'berry', density: 0.35, color: 0x4a5aa8 } },
-  redwood: { crown: { cx: 50, cy: 17, rx: 15, ry: 30 }, influenceRadius: 28, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.45, jitter: 0.1, maxThickness: 7, thicknessScale: 0.85, crownPoints: 300, trunkGuideTop: 24, rootCount: 3, rootDepth: 6, rootSpread: 11, adornment: NONE_ADORN },
-  bonsai: { crown: { cx: 50, cy: 36, rx: 18, ry: 12 }, influenceRadius: 22, killRadius: 4, segmentLength: 2.6, sunlightBias: 0.3, jitter: 0.18, maxThickness: 4, thicknessScale: 0.7, crownPoints: 220, trunkGuideTop: 48, rootCount: 3, rootDepth: 5, rootSpread: 10, adornment: { kind: 'blossom', density: 0.25, color: 0xe8b8c8 } },
-  ginseng: { crown: { cx: 50, cy: 34, rx: 20, ry: 13 }, influenceRadius: 24, killRadius: 4, segmentLength: 2.8, sunlightBias: 0.3, jitter: 0.2, maxThickness: 5, thicknessScale: 0.75, crownPoints: 240, trunkGuideTop: 46, rootCount: 5, rootDepth: 9, rootSpread: 14, adornment: { kind: 'berry', density: 0.5, color: 0xc83a3a } },
-  lotus: { crown: { cx: 50, cy: 27, rx: 24, ry: 19 }, influenceRadius: 28, killRadius: 4, segmentLength: 3.2, sunlightBias: 0.5, jitter: 0.14, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, trunkGuideTop: 34, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.6, color: 0xf5c8d8 } },
-  yggdrasil: { crown: { cx: 50, cy: 23, rx: 40, ry: 30 }, influenceRadius: 38, killRadius: 4.5, segmentLength: 3.8, sunlightBias: 0.4, jitter: 0.16, maxThickness: 7, thicknessScale: 0.9, crownPoints: 380, trunkGuideTop: 30, rootCount: 5, rootDepth: 10, rootSpread: 18, adornment: { kind: 'blossom', density: 0.2, color: 0xffd880 } },
-  baobab: { crown: { cx: 50, cy: 37, rx: 38, ry: 12 }, influenceRadius: 30, killRadius: 4.5, segmentLength: 3, sunlightBias: 0.25, jitter: 0.16, maxThickness: 7, thicknessScale: 0.9, crownPoints: 320, trunkGuideTop: 46, rootCount: 5, rootDepth: 8, rootSpread: 20, adornment: { kind: 'blossom', density: 0.15, color: 0xf5f0e6 } },
-  sakura: { crown: { cx: 50, cy: 29, rx: 32, ry: 21 }, influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.3, jitter: 0.18, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.55, color: 0xffb7c5 } },
+  oak: { crown: { cx: 50, cy: 30, rx: 30, ry: 22 }, lobes: [{ cx: 38, cy: 32, rx: 18, ry: 15 }, { cx: 50, cy: 26, rx: 20, ry: 18 }, { cx: 62, cy: 32, rx: 18, ry: 15 }], influenceRadius: 30, killRadius: 4, segmentLength: 3.5, sunlightBias: 0.35, jitter: 0.15, apical: 0.4, maxThickness: 6, thicknessScale: 0.8, crownPoints: 320, replenish: 45, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 14, adornment: NONE_ADORN },
+  willow: { crown: { cx: 50, cy: 33, rx: 37, ry: 26 }, lobes: [{ cx: 50, cy: 28, rx: 30, ry: 20 }, { cx: 50, cy: 40, rx: 34, ry: 16 }], influenceRadius: 32, killRadius: 4, segmentLength: 3.2, sunlightBias: -0.2, jitter: 0.18, apical: 0.5, maxThickness: 5, thicknessScale: 0.8, crownPoints: 340, replenish: 50, trunkGuideTop: 42, rootCount: 4, rootDepth: 7, rootSpread: 18, adornment: NONE_ADORN },
+  cherry_blossom: { crown: { cx: 50, cy: 29, rx: 30, ry: 21 }, lobes: [{ cx: 39, cy: 31, rx: 17, ry: 14 }, { cx: 50, cy: 25, rx: 19, ry: 16 }, { cx: 61, cy: 31, rx: 17, ry: 14 }], influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.32, jitter: 0.16, apical: 0.5, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, replenish: 45, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.5, color: 0xf4a4b8 } },
+  pine: { crown: { cx: 50, cy: 22, rx: 13, ry: 26 }, lobes: [{ cx: 50, cy: 40, rx: 16, ry: 10 }, { cx: 50, cy: 28, rx: 13, ry: 10 }, { cx: 50, cy: 16, rx: 9, ry: 10 }], influenceRadius: 26, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.5, jitter: 0.12, apical: 0.9, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, replenish: 40, trunkGuideTop: 28, rootCount: 3, rootDepth: 6, rootSpread: 10, adornment: NONE_ADORN },
+  bamboo: { crown: { cx: 50, cy: 25, rx: 5, ry: 30 }, lobes: [{ cx: 50, cy: 25, rx: 5, ry: 30 }], influenceRadius: 24, killRadius: 3, segmentLength: 4, sunlightBias: 0.85, jitter: 0.05, apical: 0.8, maxThickness: 3, thicknessScale: 0.6, crownPoints: 120, replenish: 20, trunkGuideTop: 18, rootCount: 2, rootDepth: 4, rootSpread: 6, adornment: { kind: 'samara', density: 0.15, color: 0xd8c890 } },
+  maple: { crown: { cx: 50, cy: 31, rx: 34, ry: 24 }, lobes: [{ cx: 36, cy: 33, rx: 19, ry: 16 }, { cx: 50, cy: 26, rx: 21, ry: 18 }, { cx: 64, cy: 33, rx: 19, ry: 16 }], influenceRadius: 32, killRadius: 4, segmentLength: 3.6, sunlightBias: 0.3, jitter: 0.2, apical: 0.4, maxThickness: 6, thicknessScale: 0.8, crownPoints: 330, replenish: 45, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 15, adornment: { kind: 'samara', density: 0.3, color: 0xe08a4a } },
+  juniper: { crown: { cx: 50, cy: 35, rx: 24, ry: 16 }, lobes: [{ cx: 40, cy: 36, rx: 15, ry: 11 }, { cx: 60, cy: 36, rx: 15, ry: 11 }], influenceRadius: 26, killRadius: 4, segmentLength: 3, sunlightBias: 0.22, jitter: 0.28, apical: 0.6, maxThickness: 5, thicknessScale: 0.7, crownPoints: 260, replenish: 35, trunkGuideTop: 44, rootCount: 3, rootDepth: 7, rootSpread: 12, adornment: { kind: 'berry', density: 0.35, color: 0x4a5aa8 } },
+  redwood: { crown: { cx: 50, cy: 17, rx: 15, ry: 30 }, lobes: [{ cx: 50, cy: 38, rx: 18, ry: 10 }, { cx: 50, cy: 26, rx: 14, ry: 10 }, { cx: 50, cy: 14, rx: 10, ry: 9 }], influenceRadius: 28, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.45, jitter: 0.1, apical: 0.9, maxThickness: 7, thicknessScale: 0.85, crownPoints: 300, replenish: 45, trunkGuideTop: 24, rootCount: 3, rootDepth: 6, rootSpread: 11, adornment: NONE_ADORN },
+  bonsai: { crown: { cx: 50, cy: 36, rx: 18, ry: 12 }, lobes: [{ cx: 43, cy: 37, rx: 11, ry: 8 }, { cx: 57, cy: 37, rx: 11, ry: 8 }], influenceRadius: 22, killRadius: 4, segmentLength: 2.6, sunlightBias: 0.3, jitter: 0.18, apical: 0.5, maxThickness: 4, thicknessScale: 0.7, crownPoints: 220, replenish: 30, trunkGuideTop: 48, rootCount: 3, rootDepth: 5, rootSpread: 10, adornment: { kind: 'blossom', density: 0.25, color: 0xe8b8c8 } },
+  ginseng: { crown: { cx: 50, cy: 34, rx: 20, ry: 13 }, lobes: [{ cx: 42, cy: 35, rx: 12, ry: 9 }, { cx: 58, cy: 35, rx: 12, ry: 9 }], influenceRadius: 24, killRadius: 4, segmentLength: 2.8, sunlightBias: 0.3, jitter: 0.2, apical: 0.5, maxThickness: 5, thicknessScale: 0.75, crownPoints: 240, replenish: 32, trunkGuideTop: 46, rootCount: 5, rootDepth: 9, rootSpread: 14, adornment: { kind: 'berry', density: 0.5, color: 0xc83a3a } },
+  lotus: { crown: { cx: 50, cy: 27, rx: 24, ry: 19 }, lobes: [{ cx: 40, cy: 29, rx: 14, ry: 12 }, { cx: 60, cy: 29, rx: 14, ry: 12 }], influenceRadius: 28, killRadius: 4, segmentLength: 3.2, sunlightBias: 0.5, jitter: 0.14, apical: 0.5, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, replenish: 40, trunkGuideTop: 34, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.6, color: 0xf5c8d8 } },
+  yggdrasil: { crown: { cx: 50, cy: 23, rx: 40, ry: 30 }, lobes: [{ cx: 30, cy: 26, rx: 20, ry: 18 }, { cx: 50, cy: 18, rx: 22, ry: 20 }, { cx: 70, cy: 26, rx: 20, ry: 18 }, { cx: 50, cy: 34, rx: 24, ry: 14 }], influenceRadius: 38, killRadius: 4.5, segmentLength: 3.8, sunlightBias: 0.4, jitter: 0.16, apical: 0.6, maxThickness: 7, thicknessScale: 0.9, crownPoints: 380, replenish: 60, trunkGuideTop: 30, rootCount: 5, rootDepth: 10, rootSpread: 18, adornment: { kind: 'blossom', density: 0.2, color: 0xffd880 } },
+  baobab: { crown: { cx: 50, cy: 37, rx: 38, ry: 12 }, lobes: [{ cx: 32, cy: 37, rx: 20, ry: 9 }, { cx: 68, cy: 37, rx: 20, ry: 9 }], influenceRadius: 30, killRadius: 4.5, segmentLength: 3, sunlightBias: 0.25, jitter: 0.16, apical: 0.4, maxThickness: 7, thicknessScale: 0.9, crownPoints: 320, replenish: 45, trunkGuideTop: 46, rootCount: 5, rootDepth: 8, rootSpread: 20, adornment: { kind: 'blossom', density: 0.15, color: 0xf5f0e6 } },
+  sakura: { crown: { cx: 50, cy: 29, rx: 32, ry: 21 }, lobes: [{ cx: 39, cy: 31, rx: 18, ry: 14 }, { cx: 50, cy: 25, rx: 20, ry: 16 }, { cx: 61, cy: 31, rx: 18, ry: 14 }], influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.3, jitter: 0.18, apical: 0.5, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, replenish: 45, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.55, color: 0xffb7c5 } },
 }
 
 export function getSpeciesCanopy(species: string): SpeciesCanopy {
@@ -127,8 +154,38 @@ export class SeededRandom {
   }
 }
 
+/** Lobes to sample, falling back to the single crown envelope. */
+function canopyLobes(canopy: SpeciesCanopy): CrownLobe[] {
+  return canopy.lobes.length > 0 ? canopy.lobes : [{ ...canopy.crown }]
+}
+
+/** Pick a lobe weighted by ellipse area (rx*ry). */
+function pickLobe(rng: SeededRandom, lobes: CrownLobe[]): CrownLobe {
+  let total = 0
+  for (const l of lobes) total += Math.max(0.01, l.rx * l.ry)
+  let roll = rng.next() * total
+  for (const l of lobes) {
+    roll -= Math.max(0.01, l.rx * l.ry)
+    if (roll <= 0) return l
+  }
+  return lobes[lobes.length - 1]
+}
+
+/** Uniform sample inside a lobe; null when rejected by the ground fringe. */
+function sampleLobe(rng: SeededRandom, lobe: CrownLobe, minRadius = 0): { x: number; y: number } | null {
+  const { cx, cy, rx, ry } = lobe
+  const u = rng.next()
+  const v = rng.next()
+  const r = Math.sqrt(minRadius + (1 - minRadius) * u)
+  const theta = v * 2 * Math.PI
+  const px = cx + r * Math.cos(theta) * rx
+  const py = cy + r * Math.sin(theta) * ry
+  if (py >= cy + ry * 0.7) return null
+  return { x: px, y: py }
+}
+
 /**
- * Trunk guide points + uniform elliptical crown samples.
+ * Trunk guide points + multi-lobe crown samples.
  * Crown rejection (`py < cy + ry*0.7`) trims the bottom fringe so branches
  * don't start inside the ground; `sunlightBias` (>0 pulls up, <0 weeps down
  * e.g. willow -0.2) is applied per crown pull in scaIteration.
@@ -140,24 +197,304 @@ function generateAttractionPoints(rng: SeededRandom, canopy: SpeciesCanopy): Att
     points.push({ x: TRUNK_X + rng.range(-1, 1), y, alive: true, type: 'trunk' })
   }
 
-  const { cx, cy, rx, ry } = canopy.crown
+  const lobes = canopyLobes(canopy)
   let generated = 0
-  while (generated < canopy.crownPoints) {
-    const u = rng.next()
-    const v = rng.next()
-    const r = Math.sqrt(u)
-    const theta = v * 2 * Math.PI
-
-    const px = cx + r * Math.cos(theta) * rx
-    const py = cy + r * Math.sin(theta) * ry
-
-    if (py < cy + ry * 0.7) {
-      points.push({ x: px, y: py, alive: true, type: 'crown' })
-      generated++
-    }
+  let guard = 0
+  while (generated < canopy.crownPoints && guard < canopy.crownPoints * 20) {
+    guard++
+    const s = sampleLobe(rng, pickLobe(rng, lobes))
+    if (!s) continue
+    points.push({ x: s.x, y: s.y, alive: true, type: 'crown' })
+    generated++
   }
 
   return points
+}
+
+/**
+ * Continuous growth: drip fresh points every SCA iteration. Two crown feeds:
+ * - interior: uniform lobe samples. Useless in a densely packed crown (they
+ *   die in kill radius on contact) but productive wherever shedding opened
+ *   gaps — this is the self-organizing loop (grow → shed → regrow).
+ * - shell: just outside the lobes (1.0-1.12x). Draws the frontier outward
+ *   slowly; modest so the mass can't ratchet across the world.
+ * Plus a trunk feed (2/iter along the trunk line) so a tree missing its
+ * guides rebuilds instead of bricking. Deterministic in the shared stream.
+ */
+/**
+ * Highest (largest y) live node near the trunk line: the tip of the grown
+ * trunk to extend. Null when no usable trunk node exists.
+ */
+function trunkBase(nodes: GrowthNode[]): number | null {
+  let best: number | null = null
+  for (const n of nodes) {
+    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
+    if (Math.abs(n.x - TRUNK_X) > 6) continue
+    if (best === null || n.y > best) best = n.y
+  }
+  return best
+}
+
+function replenishPoints(
+  rng: SeededRandom,
+  canopy: SpeciesCanopy,
+  count: number,
+  nodes: GrowthNode[],
+): AttractionPoint[] {
+  const points: AttractionPoint[] = []
+  const lobes = canopyLobes(canopy)
+  // Ceiling for upward attraction: pads must not ratchet past the envelope
+  // top (probed: willow piled at y=0). Above-canopy mass finds these points
+  // inside kill range (harmless); below-canopy mass gets pulled up.
+  let topLimit = Infinity
+  for (const l of lobes) topLimit = Math.min(topLimit, l.cy - l.ry)
+  topLimit -= 2
+  const want = Math.max(0, Math.floor(count))
+  let guard = 0
+  while (points.length < want && guard < want * 20 + 10) {
+    guard++
+    if (rng.next() < 0.5) {
+      const s = sampleLobe(rng, pickLobe(rng, lobes))
+      if (!s) continue
+      points.push({ x: s.x, y: s.y, alive: true, type: 'crown' })
+    } else {
+      const lobe = pickLobe(rng, lobes)
+      const theta = rng.next() * 2 * Math.PI
+      const rr = 1.0 + rng.next() * 0.12
+      const px = lobe.cx + Math.cos(theta) * lobe.rx * rr
+      const py = lobe.cy + Math.sin(theta) * lobe.ry * rr
+      if (py >= lobe.cy + lobe.ry * 0.7) continue
+      // No upward ratchet past the envelope top (probed: willow piled at
+      // y=0); the interior feed already covers the space below.
+      if (py < topLimit) continue
+      points.push({ x: px, y: py, alive: true, type: 'crown' })
+    }
+  }
+  // Trunk feed: extend from the live trunk tip when one exists (guaranteed
+  // in pull range: 8-22 units above it), else fall back to full-range guides
+  // (a healthy complete trunk kills these on contact — harmless).
+  const base = trunkBase(nodes)
+  for (let i = 0; i < 2; i++) {
+    const y = base === null
+      ? rng.range(canopy.trunkGuideTop, GROUND_Y)
+      : Math.min(GROUND_Y - 1, Math.max(canopy.trunkGuideTop, base - (8 + rng.next() * 14)))
+    points.push({ x: TRUNK_X + rng.range(-1, 1), y, alive: true, type: 'trunk' })
+  }
+  return points
+}
+
+/** Per-iteration drip: at least a handful even for sparse species. */
+function dripCount(canopy: SpeciesCanopy): number {
+  const flow = Number.isFinite(canopy.replenish) ? Math.max(0, Math.floor(canopy.replenish)) : 0
+  return Math.max(5, Math.ceil(flow / 3))
+}
+
+/** Cap on direct twig additions per growth call. */
+export const MAX_TWIGS_PER_GROWTH = 60
+
+/**
+ * Direct twig fill on order 1-2 laterals with room to grow: short children
+ * in the parent's growth direction (plus upward bias and jitter) wherever no
+ * existing node sits within 0.7x kill radius. No attraction points involved,
+ * so this always finds work in a mature crown and every growth stage keeps
+ * changing geometry. Order-0 leaders are exempt (clean trunks); tiny trees
+ * are exempt (SCA owns early growth).
+ */
+export function twigFill(
+  nodes: GrowthNode[],
+  rng: SeededRandom,
+  canopy: SpeciesCanopy,
+  nextIdRef: { next: number },
+  newNodes: GrowthNode[],
+): boolean {
+  if (nodes.length <= 15) return false
+  // Twig ceiling: detail stays inside the species envelope (and off the
+  // world edge). Unbounded twig chains ratchet to y=0 and pile at the clamp
+  // (probed: pine and willow both hit minY=0).
+  let twigTop = Infinity
+  for (const l of canopyLobes(canopy)) twigTop = Math.min(twigTop, l.cy - l.ry)
+  twigTop -= 2
+  const byId = new Map<number, GrowthNode>()
+  const childCount = new Map<number, number>()
+  for (const n of nodes) {
+    byId.set(n.id, n)
+    if (n.parentId !== null) childCount.set(n.parentId, (childCount.get(n.parentId) ?? 0) + 1)
+  }
+  // Below kill spacing so twigs can nestle between SCA branches; the parent
+  // itself is excluded (it sits 0.8x segment away by construction).
+  const minDist = canopy.killRadius * 0.6
+  const grid = buildSpatialGrid(nodes, Math.max(1, canopy.killRadius))
+  const cell = Math.max(1, canopy.killRadius)
+  function neighborDist(x: number, y: number, parentId: number): number {
+    let min = Infinity
+    const gx = Math.floor(x / cell)
+    const gy = Math.floor(y / cell)
+    for (let ix = gx - 1; ix <= gx + 1; ix++) {
+      for (let iy = gy - 1; iy <= gy + 1; iy++) {
+        const bucket = grid.get(`${ix},${iy}`)
+        if (!bucket) continue
+        for (const idx of bucket) {
+          const m = nodes[idx]
+          if (m.id === parentId) continue
+          if (Math.abs(m.x - x) > minDist && Math.abs(m.y - y) > minDist) continue
+          const d = Math.hypot(m.x - x, m.y - y)
+          if (d < min) min = d
+        }
+      }
+    }
+    return min
+  }
+  function twigTarget(parent: GrowthNode): { nx: number; ny: number } {
+    const grand = parent.parentId !== null ? byId.get(parent.parentId) : undefined
+    const dx = grand ? parent.x - grand.x : 0
+    const dy = grand ? parent.y - grand.y : -1
+    const len = Math.hypot(dx, dy) || 1
+    const jitter = rng.range(-canopy.jitter, canopy.jitter)
+    const cos = Math.cos(jitter)
+    const sin = Math.sin(jitter)
+    // Parent direction, rotated by jitter, biased upward (light seeking).
+    let vx = (dx / len) * cos - (dy / len) * sin
+    let vy = (dx / len) * sin + (dy / len) * cos - canopy.sunlightBias * 0.5
+    const vlen = Math.hypot(vx, vy) || 1
+    vx /= vlen
+    vy /= vlen
+    return {
+      nx: Math.min(WORLD_WIDTH, Math.max(0, parent.x + vx * canopy.segmentLength * 0.8)),
+      ny: Math.min(GROUND_Y, Math.max(0, parent.y + vy * canopy.segmentLength * 0.8)),
+    }
+  }
+  function sprout(parent: GrowthNode, order: number, nx: number, ny: number): void {
+    nodes.push({
+      id: nextIdRef.next++,
+      parentId: parent.id,
+      x: nx,
+      y: ny,
+      area: 0,
+      thickness: 1,
+      isTip: true,
+      order: Math.min(3, order + 1),
+    })
+    newNodes.push(nodes[nodes.length - 1])
+    childCount.set(parent.id, (childCount.get(parent.id) ?? 0) + 1)
+    added++
+    madeProgress = true
+  }
+  // Least-crowded fallback: if room checks fail everywhere, the single best
+  // spot still sprouts — progress is guaranteed while any order 1-3 node
+  // with fewer than 3 children exists (tips always qualify).
+  let best: { parent: GrowthNode; order: number; nx: number; ny: number; dist: number } | null = null
+  let added = 0
+  let madeProgress = false
+  for (const parent of nodes) {
+    if (added >= MAX_TWIGS_PER_GROWTH) break
+    const order = Number.isInteger(parent.order) ? parent.order : 1
+    // Order-3 laterals may also sprout (capped at 3); order-0 leaders stay
+    // clean so trunks read as trunks.
+    if (order < 1 || order > 3) continue
+    if ((childCount.get(parent.id) ?? 0) >= 3) continue
+    if (!rng.chance(order >= 3 ? 0.2 : 0.3 + 0.04 * order)) continue
+    const spot = twigTarget(parent)
+    // Stay inside the envelope and off the sky clamp: upward chains past the
+    // lobes (or piling at y=0) read as glitches, not growth.
+    if (spot.ny < twigTop) continue
+    if (spot.ny < 2 && spot.ny <= parent.y) continue
+    const d = neighborDist(spot.nx, spot.ny, parent.id)
+    if (d <= minDist) {
+      if (!best || d > best.dist) best = { parent, order, nx: spot.nx, ny: spot.ny, dist: d }
+      continue
+    }
+    sprout(parent, order, spot.nx, spot.ny)
+  }
+  if (!madeProgress && best) sprout(best.parent, best.order, best.nx, best.ny)
+  if (madeProgress) updateThickness(nodes, canopy)
+  return madeProgress
+}
+
+/** Cap on twig removals per shed pass (shedding is thinning, not clearing). */
+export const MAX_SHED_PER_GROWTH = 4
+
+/**
+ * Crown self-organization lite (Takenaka/Pałubicki-inspired). Three rules,
+ * never touching order-0 leaders; small trees (≤20 nodes) never touched:
+ * - shade: low-interior twig tips (order ≥ 2 below the crown's lower fringe)
+ *   so the crown lifts and the bole reads (tip removal, no orphans);
+ * - tip density: crowded tips thinned, most-crowded first;
+ * - interior thin: crowded NON-tip junctions (order ≥ 1) removed with
+ *   children reparented to the victim's parent — no orphans, and opens the
+ *   interior gaps that keep pull-band points alive for regrowth. Without
+ *   this, a saturated crown kills every fresh point on contact and growth
+ *   stalls with a full world (probed).
+ * Returns the removal count.
+ */
+const DENSE_NEIGHBORS = 6
+const INTERIOR_NEIGHBORS = 10
+
+export function shedWeakTwigs(nodes: GrowthNode[], canopy: SpeciesCanopy): number {
+  if (nodes.length <= 20) return 0
+  const victims: GrowthNode[] = []
+  const victimIds = new Set<number>()
+  const { cy, ry } = canopy.crown
+  const shadeLine = cy + ry * 0.25
+  const shaded = nodes.filter(
+    (n) => n.isTip && (n.order ?? 3) >= 2 && n.parentId !== null && n.y > shadeLine,
+  )
+  shaded.sort((a, b) => b.y - a.y)
+  for (const v of shaded.slice(0, MAX_SHED_PER_GROWTH)) {
+    victims.push(v)
+    victimIds.add(v.id)
+  }
+  const radius = canopy.killRadius + 1
+  const countNeighbors = (n: GrowthNode): number => {
+    let neighbors = 0
+    for (const m of nodes) {
+      if (m.id === n.id || victimIds.has(m.id)) continue
+      if (Math.abs(m.x - n.x) > radius || Math.abs(m.y - n.y) > radius) continue
+      if (Math.hypot(m.x - n.x, m.y - n.y) <= radius) neighbors++
+      if (neighbors > INTERIOR_NEIGHBORS) break
+    }
+    return neighbors
+  }
+  if (victims.length < MAX_SHED_PER_GROWTH) {
+    const crowded: { node: GrowthNode; neighbors: number }[] = []
+    for (const n of nodes) {
+      if (!n.isTip || (n.order ?? 3) < 1 || n.parentId === null || victimIds.has(n.id)) continue
+      const neighbors = countNeighbors(n)
+      if (neighbors > DENSE_NEIGHBORS) crowded.push({ node: n, neighbors })
+    }
+    crowded.sort((a, b) => b.neighbors - a.neighbors)
+    for (const c of crowded.slice(0, MAX_SHED_PER_GROWTH - victims.length)) {
+      victims.push(c.node)
+      victimIds.add(c.node.id)
+    }
+  }
+  if (victims.length < MAX_SHED_PER_GROWTH) {
+    const dense: { node: GrowthNode; neighbors: number }[] = []
+    for (const n of nodes) {
+      if (n.isTip || (n.order ?? 3) < 1 || n.parentId === null || victimIds.has(n.id)) continue
+      const neighbors = countNeighbors(n)
+      if (neighbors > INTERIOR_NEIGHBORS) dense.push({ node: n, neighbors })
+    }
+    dense.sort((a, b) => b.neighbors - a.neighbors)
+    for (const d of dense.slice(0, MAX_SHED_PER_GROWTH - victims.length)) {
+      victims.push(d.node)
+      victimIds.add(d.node.id)
+    }
+  }
+  if (victims.length === 0) return 0
+  const dead = victimIds
+  // Reparent orphaned children to the victim's parent (interior rule only
+  // creates orphans; tip removals have no children by definition).
+  for (const v of victims) {
+    if (v.isTip) continue
+    for (const n of nodes) {
+      if (n.parentId === v.id && !dead.has(n.id)) n.parentId = v.parentId
+    }
+  }
+  const kept = nodes.filter((n) => !dead.has(n.id))
+  nodes.length = 0
+  nodes.push(...kept)
+  updateThickness(nodes, canopy)
+  return victims.length
 }
 
 export function createNewTree(species: string, seed = makeSeed()): TreeGrowthState {
@@ -172,7 +509,7 @@ export function createNewTree(species: string, seed = makeSeed()): TreeGrowthSta
     growthStage: 0,
     maxGrowthStage: MAX_GROWTH_STAGE,
     isFullyGrown: false,
-    nodes: [{ id: 0, parentId: null, x: TRUNK_X, y: GROUND_Y, area: 1, thickness: Math.max(1, Math.min(canopy.maxThickness, Math.sqrt(1) * canopy.thicknessScale)), isTip: true }],
+    nodes: [{ id: 0, parentId: null, x: TRUNK_X, y: GROUND_Y, area: 1, thickness: Math.max(1, Math.min(canopy.maxThickness, Math.sqrt(1) * canopy.thicknessScale)), isTip: true, order: 0 }],
     points,
   }
 }
@@ -306,6 +643,11 @@ function scaIteration(
   }
 
   let madeProgress = false
+  // Children per parent for fork detection (order assignment below).
+  const childCount = new Map<number, number>()
+  for (const n of nodes) {
+    if (n.parentId !== null) childCount.set(n.parentId, (childCount.get(n.parentId) ?? 0) + 1)
+  }
   for (let i = 0; i < pulls.length; i++) {
     const pull = pulls[i]
     if (!pull) continue
@@ -315,11 +657,21 @@ function scaIteration(
     madeProgress = true
     const dirX = pull.x / len
     const dirY = pull.y / len
-    const angle = Math.atan2(dirY, dirX) + rng.range(-canopy.jitter, canopy.jitter)
+    // Apical control: high-apical species grow straight leaders (damped
+    // jitter on order-0 nodes); low-apical species bush out.
+    const parentOrder = Number.isInteger(parent.order) ? parent.order : 1
+    const jitterScale = parentOrder === 0 ? Math.max(0.2, 1.3 - canopy.apical) : 1
+    const angle = Math.atan2(dirY, dirX) + rng.range(-canopy.jitter * jitterScale, canopy.jitter * jitterScale)
 
     // Clamp to world bounds so branches never render underground/outside.
     const nx = Math.min(WORLD_WIDTH, Math.max(0, parent.x + Math.cos(angle) * canopy.segmentLength))
     const ny = Math.min(GROUND_Y, Math.max(0, parent.y + Math.sin(angle) * canopy.segmentLength))
+
+    // Branch order: extend the parent's order, unless this forks the parent
+    // (it already has a child) — then step up one level, capped at 3 (twig).
+    const siblings = childCount.get(parent.id) ?? 0
+    const order = siblings > 0 ? Math.min(3, parentOrder + 1) : Math.min(3, parentOrder)
+    childCount.set(parent.id, siblings + 1)
 
     const node: GrowthNode = {
       id: nextIdRef.next++,
@@ -329,6 +681,7 @@ function scaIteration(
       area: 0,
       thickness: 1,
       isTip: true,
+      order,
     }
     nodes.push(node)
     newNodes.push(node)
@@ -358,18 +711,61 @@ export function growTree(state: TreeGrowthState, stepsPerStage = SCA_STEPS_PER_G
   const newNodes: GrowthNode[] = []
   const nextIdRef = { next: nodes.reduce((m, n) => Math.max(m, n.id), -1) + 1 }
 
+  const drip = dripCount(canopy)
+
+  // Pre-shed: open gaps FIRST so the SCA loop finds pull-band points even in
+  // a packed crown. Without this, every fresh point dies in kill radius on
+  // contact and late stages stall with zero progress.
+  if (nodes.length > 20) shedWeakTwigs(nodes, canopy)
+
   let step = 0
   let madeProgress = true
   let everProgress = false
   while (step < safeSteps && madeProgress) {
+    // Continuous growth: fresh points every iteration so later stages keep
+    // changing geometry instead of stalling on an exhausted budget.
+    points.push(...replenishPoints(rng, canopy, drip, nodes))
     madeProgress = scaIteration(nodes, points, rng, canopy, newNodes, nextIdRef)
     if (madeProgress) everProgress = true
     step++
   }
 
+  // Twig fill: guaranteed late-stage detail. Attraction alone cannot promise
+  // progress in a saturated crown (every fresh point dies in kill radius on
+  // contact), so laterals (order 1-2) sprout short twig children directly
+  // wherever free space allows — the recursive-organs half of the hybrid
+  // model (SCA skeleton + recursive detail). Deterministic in-stream.
+  if (twigFill(nodes, rng, canopy, nextIdRef, newNodes)) everProgress = true
+
+  // Cull dead points past the cap (oldest first). Without this the array
+  // balloons with corpses (probed: 475→1036 in 8 grows, alive→0) and every
+  // iteration pays filter/sort over the dead. Deterministic: relative order
+  // of survivors is preserved.
+  const MAX_RETAINED_POINTS = 1500
+  if (points.length > MAX_RETAINED_POINTS) {
+    const aliveCount = points.reduce((c, p) => c + (p.alive ? 1 : 0), 0)
+    let deadToDrop = points.length - MAX_RETAINED_POINTS
+    // Never drop below the alive pool: only corpses are culled.
+    deadToDrop = Math.min(deadToDrop, points.length - aliveCount)
+    if (deadToDrop > 0) {
+      const kept: AttractionPoint[] = []
+      for (const p of points) {
+        if (!p.alive && deadToDrop > 0) {
+          deadToDrop--
+          continue
+        }
+        kept.push(p)
+      }
+      points.length = 0
+      points.push(...kept)
+    }
+  }
+
   const growthStage = everProgress ? state.growthStage + 1 : state.growthStage
-  const aliveCount = points.filter((p) => p.alive).length
-  const isFullyGrown = growthStage >= maxStage || (aliveCount === 0 && (everProgress || nodes.length > 1))
+  // Fully-grown means stage-capped only. With the per-iteration drip an empty
+  // pool is transient (next grow re-seeds), so it must not latch growth shut;
+  // true stalls still terminate via advanceTreeToStage's no-progress break.
+  const isFullyGrown = growthStage >= maxStage
 
   return {
     state: {

@@ -283,6 +283,23 @@ export function DevPanel() {
         ))}
       </DevSection>
 
+      <DevSection title="Render (spikes)">
+        <DevButton
+          label="Toggle tapered branch strips (reloads)"
+          onClick={() => {
+            try {
+              const cur = localStorage.getItem('spirit-bonsai-branch-mesh')
+              localStorage.setItem('spirit-bonsai-branch-mesh', cur === 'off' ? 'on' : 'off')
+            } catch {
+              // ignore
+            }
+            location.reload()
+          }}
+        >
+          Toggle branch strips
+        </DevButton>
+      </DevSection>
+
       {log.length > 0 && (
         <div className="bg-stone-800/40 border border-stone-700 rounded-lg p-4 space-y-1" aria-live="polite">
           {log.map((line, i) => (

@@ -43,11 +43,13 @@ describe('createNewTree', () => {
 })
 
 describe('growTree', () => {
-  it('adds nodes and consumes attraction points', () => {
+  it('adds nodes and replenishes the pool (continuous growth)', () => {
     const tree = treeFor('oak')
     const grown = growTree(tree, 5)
     expect(grown.state.nodes.length).toBeGreaterThan(tree.nodes.length)
-    expect(countAlivePoints(grown.state)).toBeLessThan(countAlivePoints(tree))
+    // The per-iteration drip tops the pool up, so the alive count is no
+    // longer consumed monotonically — but the pool must never run dry.
+    expect(countAlivePoints(grown.state)).toBeGreaterThan(0)
     expect(grown.state.growthStage).toBe(1)
   })
 
@@ -135,7 +137,7 @@ describe('pipe model thickness', () => {
     expect(again.newNodes).toEqual([])
   })
 
-  it('advanceTreeToStage breaks immediately on stalled points', () => {
+  it('advanceTreeToStage recovers stalled points via trunk rebuild', () => {
     const tree = treeFor('oak', 7)
     const stalled = {
       ...tree,
@@ -144,8 +146,9 @@ describe('pipe model thickness', () => {
     const start = Date.now()
     const grown = advanceTreeToStage(stalled, 10)
     expect(Date.now() - start).toBeLessThan(5000)
-    expect(grown.state.growthStage).toBe(stalled.growthStage)
-    expect(grown.newNodes).toEqual([])
+    // Targeted trunk drip rebuilds the trunk, then the crown resumes.
+    expect(grown.state.growthStage).toBeGreaterThan(stalled.growthStage)
+    expect(grown.state.nodes.length).toBeGreaterThan(stalled.nodes.length)
   })
 })
 

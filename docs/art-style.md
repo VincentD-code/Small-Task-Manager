@@ -40,10 +40,21 @@ This approach gives potentially **thousands of unique trees** without creating t
 
 ### Growth notes (see `src/engine/tree-growth.ts`)
 
-- Seeded space-colonization: trunk guide + elliptical crown samples, nearest-node
-  pull within `influenceRadius`, point kill within `killRadius`, averaged pull +
-  `jitter` → `segmentLength` steps. `sunlightBias > 0` grows up, `< 0` weeps
-  (willow). Crown sampler trims the bottom fringe so branches stay above ground.
+- Seeded space-colonization skeleton + recursive twig detail (hybrid model).
+  Trunk guides + multi-lobe crown envelopes (pines grow stacked tiers, oaks
+  three lobes), nearest-node pull within `influenceRadius`, point kill within
+  `killRadius`, averaged pull + `jitter` → `segmentLength` steps.
+  `sunlightBias > 0` grows up, `< 0` weeps (willow). Crown sampler trims the
+  bottom fringe so branches stay above ground.
+- Branch orders 0 (trunk) → 3 (twig): forks step up a level, capped at 3.
+  Apical control damps leader jitter for pines/redwoods, bushes out oaks.
+- Continuous growth: per-iteration drip (interior + envelope shell + trunk
+  guides) plus a self-organizing loop — pre-shed opens gaps, SCA regrows,
+  twig fill guarantees late-stage detail, interior thinning with reparenting
+  keeps crowns airy. Every stage changes geometry through stage 10.
 - Pipe model: `thickness = sqrt(area) * thicknessScale`, order-independent.
-- Nodes are clamped to `0..100 × 0..GROUND_Y`; stalled trees terminate instead of
-  spinning. Roots emerge at stage 3 and scale to full size ~stage 7.
+- Nodes are clamped to `0..100 × 0..GROUND_Y`; twigs stay inside the envelope
+  and off the sky clamp. Fully-grown means stage-capped; corrupt trees heal
+  via targeted trunk rebuild. Roots emerge at stage 3, full size ~stage 7.
+- Rendering (`tree-renderer.ts` + `branch-mesh.ts`): tapered curved strips
+  with root flare instead of uniform strokes (flag-gated spike).

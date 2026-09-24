@@ -126,7 +126,7 @@ describe('tree growth termination', () => {
     expect(neg.state.growthStage).toBe(tree.growthStage)
   })
 
-  it('advanceTreeToStage terminates on stalled (out-of-reach) points', () => {
+  it('advanceTreeToStage recovers corrupt (out-of-reach) points via the drip', () => {
     const tree = createNewTree('oak', 7)
     const stalled = {
       ...tree,
@@ -135,7 +135,19 @@ describe('tree growth termination', () => {
     const start = Date.now()
     const grown = advanceTreeToStage(stalled, 10)
     expect(Date.now() - start).toBeLessThan(5000)
-    expect(grown.state.growthStage).toBe(stalled.growthStage)
+    // Fresh reachable fringe points re-seed growth: the tree resumes instead
+    // of stalling forever.
+    expect(grown.state.growthStage).toBeGreaterThan(stalled.growthStage)
+    expect(grown.state.nodes.length).toBeGreaterThan(stalled.nodes.length)
+  })
+
+  it('advanceTreeToStage terminates with zero steps per stage', () => {
+    const tree = createNewTree('oak', 7)
+    const start = Date.now()
+    const grown = advanceTreeToStage(tree, 10, 0)
+    expect(Date.now() - start).toBeLessThan(5000)
+    expect(grown.state.growthStage).toBe(tree.growthStage)
+    expect(grown.newNodes).toEqual([])
   })
 })
 

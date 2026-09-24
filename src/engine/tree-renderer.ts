@@ -2,6 +2,7 @@ import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
 import type { TreeGrowthState } from './tree-growth'
 import { deriveAdornments, getSpeciesCanopy, GROUND_Y, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
+import { isBranchMeshEnabled, stripForSegment } from './branch-mesh'
 import { getVisualOverrides, type VisualOverrides } from '../lib/mutation-visuals'
 import type { Mutation } from '../types'
 
@@ -192,6 +193,40 @@ export function branchAlpha(thickness: number, maxThickness: number): number {
   return Math.min(1, 0.45 + 0.55 * (thickness / Math.max(1, maxThickness)))
 }
 
+/**
+ * One skeleton segment as a tapered curved strip (branch-mesh spike).
+ * All geometry is computed in screen space; widths are screen px.
+ */
+function paintBranchSegment(
+  g: Graphics,
+  gx: number | null,
+  gy: number | null,
+  px: number,
+  py: number,
+  cx: number,
+  cy: number,
+  baseWidth: number,
+  tipWidth: number,
+  flared: boolean,
+  color: number,
+  alpha: number,
+): void {
+  const poly = stripForSegment(gx, gy, px, py, cx, cy, { baseWidth, tipWidth, flared })
+  g.poly(poly).fill({ color, alpha })
+}
+
+function screenBranchWidths(
+  parentThickness: number,
+  nodeThickness: number,
+  mult: number,
+  s: number,
+): { baseW: number; tipW: number } {
+  return {
+    baseW: Math.max(1, parentThickness * mult * s * 0.9),
+    tipW: Math.max(1, nodeThickness * mult * s * 0.9),
+  }
+}
+
 function paintAdornments(
   g: Graphics,
   marks: { x: number; y: number; kind: string; color: number }[],
@@ -250,14 +285,36 @@ function paintAll(
   paintRoots(g, state, width, height, overrides)
 
   const byId = new Map(state.nodes.map(n => [n.id, n]))
+  const mult = overrides.thicknessMult ?? 1
+  const meshOn = isBranchMeshEnabled()
   for (const node of state.nodes) {
     if (node.parentId === null) continue
     const parent = byId.get(node.parentId)
     if (!parent) continue
-    const w = Math.max(1, node.thickness * (overrides.thicknessMult ?? 1) * s * 0.9)
+    const alpha = branchAlpha(node.thickness, canopy.maxThickness)
+    if (meshOn) {
+      const grand = parent.parentId !== null ? byId.get(parent.parentId) : undefined
+      const { baseW, tipW } = screenBranchWidths(parent.thickness, node.thickness, mult, s)
+      paintBranchSegment(
+        g,
+        grand ? ox + grand.x * s : null,
+        grand ? oy + grand.y * s : null,
+        ox + parent.x * s,
+        oy + parent.y * s,
+        ox + node.x * s,
+        oy + node.y * s,
+        baseW,
+        tipW,
+        parent.parentId === null,
+        color,
+        alpha,
+      )
+      continue
+    }
+    const w = Math.max(1, node.thickness * mult * s * 0.9)
     g.moveTo(ox + parent.x * s, oy + parent.y * s)
       .lineTo(ox + node.x * s, oy + node.y * s)
-      .stroke({ width: w, color, alpha: branchAlpha(node.thickness, canopy.maxThickness) })
+      .stroke({ width: w, color, alpha })
   }
 
   for (const node of state.nodes) {
@@ -326,6 +383,7 @@ export function startTreeAnimation(
   }
 
   const byId = new Map(state.nodes.map(n => [n.id, n]))
+  const meshOn = isBranchMeshEnabled()
   // Depth stagger: trunk first, canopy last (progress offset by depth).
   const depthCache = new Map<number, number>()
   const depthOf = (id: number): number => {
@@ -369,10 +427,31 @@ export function startTreeAnimation(
       const eased = 1 - (1 - raw) * (1 - raw)
       const px = parent.x + (child.x - parent.x) * eased
       const py = parent.y + (child.y - parent.y) * eased
-      const w = Math.max(1, child.thickness * mult * s * 0.9)
-      g.moveTo(ox + parent.x * s, oy + parent.y * s)
-        .lineTo(ox + px * s, oy + py * s)
-        .stroke({ width: w, color, alpha: branchAlpha(child.thickness, canopy.maxThickness) })
+      const alpha = branchAlpha(child.thickness, canopy.maxThickness)
+      if (meshOn) {
+        const grand = parent.parentId !== null ? byId.get(parent.parentId) : undefined
+        const { baseW, tipW } = screenBranchWidths(parent.thickness, child.thickness, mult, s)
+        // Partial growth tapers toward the moving tip.
+        paintBranchSegment(
+          g,
+          grand ? ox + grand.x * s : null,
+          grand ? oy + grand.y * s : null,
+          ox + parent.x * s,
+          oy + parent.y * s,
+          ox + px * s,
+          oy + py * s,
+          baseW,
+          tipW * eased + 0.5,
+          parent.parentId === null,
+          color,
+          alpha,
+        )
+      } else {
+        const w = Math.max(1, child.thickness * mult * s * 0.9)
+        g.moveTo(ox + parent.x * s, oy + parent.y * s)
+          .lineTo(ox + px * s, oy + py * s)
+          .stroke({ width: w, color, alpha })
+      }
 
       if (child.isTip && eased >= 1 && child.y < GROUND_Y - 4) {
         paintLeaf(g, state, ox + child.x * s, oy + child.y * s, s, overrides, Math.min(1, raw * 1.5))

@@ -39,8 +39,9 @@ function sanitizeSpecies(id: unknown): string {
   return typeof id === 'string' && isValidSpeciesId(id) ? id : 'oak'
 }
 
-// Well above the largest legit canopy (yggdrasil: 380 crown + trunk guides).
-const MAX_POINTS = 2000
+// Well above the largest legit pool (yggdrasil: 380 crown + trunk guides +
+// per-iteration drip across 10 stages of 8 steps).
+const MAX_POINTS = 4000
 // Legit grown trees hold hundreds of nodes; cap tampered saves before the
 // O(nodes × points) growth loop.
 const MAX_NODES = 5000
@@ -60,6 +61,7 @@ export function sanitizeTree(raw: unknown): TreeGrowthState | null {
       const parentRaw = nr.parentId
       const parentId = parentRaw === null ? null : Math.floor(toFiniteNumber(parentRaw, NaN))
       if (parentId !== null && (!Number.isInteger(parentId) || parentId < 0)) return null
+      const orderRaw = Math.floor(toFiniteNumber(nr.order, NaN))
       return {
         id,
         parentId,
@@ -68,6 +70,8 @@ export function sanitizeTree(raw: unknown): TreeGrowthState | null {
         area: Math.max(0, toFiniteNumber(nr.area, 1)),
         thickness: Math.max(0.1, toFiniteNumber(nr.thickness, 1)),
         isTip: nr.isTip === true,
+        // NaN marks legacy (pre-order) nodes for depth derivation below.
+        order: Number.isInteger(orderRaw) ? Math.min(3, Math.max(0, orderRaw)) : NaN,
       }
     })
     .filter((n): n is TreeGrowthState['nodes'][number] => n !== null)
@@ -101,6 +105,39 @@ export function sanitizeTree(raw: unknown): TreeGrowthState | null {
     if (n.parentId !== null && idSet.has(n.parentId)) hasChild.add(n.parentId)
   }
   for (const n of rawNodes) n.isTip = !hasChild.has(n.id)
+  // Derive missing branch orders (legacy saves) by BFS depth from the roots,
+  // capped the same way live growth assigns them.
+  if (rawNodes.some((n) => Number.isNaN(n.order))) {
+    const children = new Map<number, number[]>()
+    for (const n of rawNodes) {
+      if (n.parentId !== null && idSet.has(n.parentId)) {
+        const list = children.get(n.parentId)
+        if (list) list.push(n.id)
+        else children.set(n.parentId, [n.id])
+      }
+    }
+    const depth = new Map<number, number>()
+    const queue: number[] = []
+    for (const n of rawNodes) {
+      if (n.parentId === null) {
+        depth.set(n.id, 0)
+        queue.push(n.id)
+      }
+    }
+    while (queue.length > 0) {
+      const id = queue.shift() as number
+      const d = depth.get(id) ?? 0
+      for (const child of children.get(id) ?? []) {
+        if (!depth.has(child)) {
+          depth.set(child, d + 1)
+          queue.push(child)
+        }
+      }
+    }
+    for (const n of rawNodes) {
+      if (Number.isNaN(n.order)) n.order = Math.min(3, depth.get(n.id) ?? 3)
+    }
+  }
   const nodes = rawNodes
   // Cap: legit trees hold a few hundred points; oversized arrays (tampered
   // saves) would freeze the O(nodes × points) growth loop.
@@ -118,9 +155,9 @@ export function sanitizeTree(raw: unknown): TreeGrowthState | null {
     .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
   const growthStage = Math.min(MAX_GROWTH_STAGE, Math.max(0, Math.floor(toFiniteNumber(r.growthStage, 0))))
   // Recompute instead of trusting the flag: a stuck "grown" tree with stage 0
-  // would softlock growth forever via growTree's early return.
-  const aliveCount = points.filter((p) => p.alive).length
-  const isFullyGrown = growthStage >= MAX_GROWTH_STAGE || (aliveCount === 0 && nodes.length > 1)
+  // would softlock growth forever via growTree's early return. Grown means
+  // stage-capped only — an empty pool is transient under the drip supply.
+  const isFullyGrown = growthStage >= MAX_GROWTH_STAGE
   return {
     version: TREE_SCHEMA_VERSION,
     species,
