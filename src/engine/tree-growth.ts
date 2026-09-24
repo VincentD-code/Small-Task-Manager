@@ -955,6 +955,83 @@ export function countAlivePoints(state: TreeGrowthState): number {
   return state.points.filter((p) => p.alive).length
 }
 
+export type LeafFamily = 'needle' | 'lance' | 'blossom' | 'broadleaf'
+
+/** Leaf family per species (runtime leaf painters key off this). */
+export function leafFamilyFor(species: string): LeafFamily {
+  if (species === 'pine' || species === 'redwood' || species === 'juniper') return 'needle'
+  if (species === 'willow' || species === 'bamboo') return 'lance'
+  if (species === 'sakura' || species === 'cherry_blossom' || species === 'lotus') return 'blossom'
+  return 'broadleaf'
+}
+
+export interface LeafClusterMark {
+  tipId: number
+  /** Leaflet center (world units); petiole spans tip → base. */
+  x: number
+  y: number
+  /** Facing angle in radians. */
+  angle: number
+  /** Leaflet length/width (world units). */
+  len: number
+  wid: number
+  /** Per-leaflet shade multiplier (0.85-1.15) for canopy depth. */
+  shade: number
+  order: number
+}
+
+/** Hard cap: clusters are decorative; never let them dominate the frame. */
+export const MAX_LEAF_MARKS = 400
+
+/**
+ * Pure derivation of leaf clusters — never persisted. Each eligible tip
+ * grows 3-6 leaflets arranged by golden-angle phyllotaxis around the tip,
+ * each with a petiole gap, facing, size, and shade. Deterministic in
+ * (nodeId, seed). Shared by the Pixi renderer and the 2D thumbnails.
+ */
+export function deriveLeafClusters(
+  nodes: { id: number; parentId: number | null; x: number; y: number; isTip?: boolean; order?: number }[],
+  seed: number,
+  growthStage: number,
+  species: string,
+): LeafClusterMark[] {
+  if (growthStage < 1 || nodes.length <= 1) return []
+  const family = leafFamilyFor(species)
+  const hasChild = new Set<number>()
+  for (const n of nodes) {
+    if (n.parentId !== null) hasChild.add(n.parentId)
+  }
+  const marks: LeafClusterMark[] = []
+  for (const n of nodes) {
+    if (n.isTip === false || hasChild.has(n.id)) continue
+    if (!(n.y < GROUND_Y - 4)) continue
+    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
+    const order = Number.isInteger(n.order) ? (n.order as number) : 2
+    const count = 3 + Math.floor(adornmentHash(n.id * 3 + 1, seed) * 4)
+    const baseAngle = adornmentHash(n.id * 7 + 3, seed) * Math.PI * 2
+    const sizeScale = (family === 'needle' ? 1.25 : 1) * (order >= 3 ? 0.85 : 1)
+    for (let k = 0; k < count; k++) {
+      const angle = baseAngle + k * 2.39996 + (adornmentHash(n.id * 13 + k, seed) - 0.5) * 0.5
+      const len = (2.2 + adornmentHash(n.id * 29 + k, seed) * 1.6) * sizeScale
+      const wid = family === 'needle' ? len * 0.28 : family === 'lance' ? len * 0.45 : len * 0.7
+      // Petiole gap: leaflet center sits past the tip along its facing.
+      const gap = 0.8 + len * 0.45
+      marks.push({
+        tipId: n.id,
+        x: n.x + Math.cos(angle) * gap,
+        y: n.y + Math.sin(angle) * gap,
+        angle,
+        len,
+        wid,
+        shade: 0.85 + adornmentHash(n.id * 57 + k, seed) * 0.3,
+        order,
+      })
+      if (marks.length >= MAX_LEAF_MARKS) return marks
+    }
+  }
+  return marks
+}
+
 export interface AdornmentMark {
   x: number
   y: number

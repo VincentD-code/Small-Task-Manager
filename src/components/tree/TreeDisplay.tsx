@@ -5,8 +5,9 @@ import { useQiStore } from '../../store/qiStore'
 import { useRebirthStore } from '../../store/rebirthStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthStore'
 import { calculateTreeStage, calculateTotalQiToCap, getTreeStageName } from '../../engine/cultivation'
-import { deriveAdornments, deriveStrands } from '../../engine/tree-growth'
-import { drawTree, getTreeColors, startTreeAnimation } from '../../engine/tree-renderer'
+import { deriveAdornments, deriveLeafClusters, deriveStrands, leafFamilyFor, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
+import { drawTree, getTreeColors, startTreeAnimation, viewTransform } from '../../engine/tree-renderer'
+import { prefersReducedMotion } from '../../engine/tree-particles'
 import { startParticleLayer } from '../../engine/tree-particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
 
@@ -48,13 +49,24 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
       ctx.lineTo(n.x * s, n.y * s)
       ctx.stroke()
     }
-    // Leaf dots on tips so thumbnails match the live canopy palette.
-    for (const n of entry.nodes) {
-      if (hasChild.has(n.id) || n.y >= 84) continue
+    // Leaf clusters (same derivation as live): rotated leaflets with shade.
+    const family = leafFamilyFor(entry.species)
+    const leafNodes = entry.nodes.map((n) => ({
+      id: n.id,
+      parentId: n.parentId,
+      x: n.x,
+      y: n.y,
+      isTip: !hasChild.has(n.id),
+    }))
+    for (const m of deriveLeafClusters(leafNodes, entry.seed, entry.finalGrowthStage, entry.species)) {
       ctx.fillStyle = leafColor
       ctx.globalAlpha = 0.85
       ctx.beginPath()
-      ctx.arc(n.x * s, n.y * s, Math.max(1.2, 1.8 * s), 0, Math.PI * 2)
+      if (family === 'blossom') {
+        ctx.arc(m.x * s, m.y * s, Math.max(1.2, m.len * 0.45 * s), 0, Math.PI * 2)
+      } else {
+        ctx.ellipse(m.x * s, m.y * s, Math.max(1, (m.wid / 2) * s), Math.max(1, (m.len / 2) * s), m.angle, 0, Math.PI * 2)
+      }
       ctx.fill()
       ctx.globalAlpha = 1
     }
@@ -255,6 +267,38 @@ export function TreeDisplay() {
       initialBurst: !isFirstMount && currentMutations.length > 0,
     })
 
+    // Breeze: GPU-cheap wind as a tiny rotation about the trunk base (no
+    // repaint cost — the transform is composited). Skipped for reduced
+    // motion; amplitude scales with canopy size.
+    let cleanupBreeze: (() => void) | undefined
+    if (!prefersReducedMotion() && tree.nodes.length > 1) {
+      try {
+        const t = viewTransform(width, height)
+        const baseX = t.ox + TRUNK_X * t.s
+        const baseY = t.oy + GROUND_Y * t.s
+        treeContainer.pivot.set(baseX, baseY)
+        treeContainer.position.set(baseX, baseY)
+        const amp = 0.004 + Math.min(0.004, tree.nodes.length / 20000)
+        let time = (tree.seed % 1000) / 1000 * Math.PI * 2
+        const breezeTick = (ticker: { deltaTime?: number }) => {
+          const dt = Math.min(4, Math.max(0.1, ticker?.deltaTime ?? 1)) / 60
+          time += dt * 0.9
+          treeContainer.rotation = amp * Math.sin(time)
+        }
+        app.ticker.add(breezeTick)
+        cleanupBreeze = () => {
+          try {
+            app.ticker?.remove(breezeTick)
+          } catch {
+            // ticker already destroyed
+          }
+          treeContainer.rotation = 0
+        }
+      } catch {
+        // breeze is decorative; never break rendering
+      }
+    }
+
     return () => {
       try {
         cleanup()
@@ -263,6 +307,11 @@ export function TreeDisplay() {
       }
       try {
         cleanupParticles()
+      } catch {
+        // ignore teardown races
+      }
+      try {
+        cleanupBreeze?.()
       } catch {
         // ignore teardown races
       }

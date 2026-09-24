@@ -58,6 +58,13 @@ This approach gives potentially **thousands of unique trees** without creating t
   via targeted trunk rebuild. Roots emerge at stage 3, full size ~stage 7.
 - Rendering (`tree-renderer.ts` + `branch-mesh.ts`): tapered curved strips
   with root flare instead of uniform strokes (flag-gated spike).
+- Foliage is recursive clusters, not tip dots: golden-angle leaflets with
+  petioles, midribs, and per-leaf shading in four families (needle, lance,
+  blossom, broadleaf), one soft halo per tip when glowing. Same derivation
+  feeds live rendering, growth animation (reveal-gated), and thumbnails.
+- Bark and depth without textures: fissure lines + fork collars on trunk and
+  main limbs; canopy AO darkens older inner wood. Wind is a GPU-cheap breeze
+  (tiny trunk-base rotation, reduced-motion aware) plus drifting Qi motes.
 - Species architectures: bamboo grows jointed vertical culms with side
   branches (own growth mode, no SCA blob) and joint rings; baobab gets a
   bottle-trunk swell on order-0 segments; willow hangs deterministic strands

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { branchAlpha, getTreeColors, viewTransform } from './tree-renderer'
+import { branchAlpha, canopyShade, forkNodeIds, getTreeColors, viewTransform } from './tree-renderer'
 import { getVisualOverrides } from '../lib/mutation-visuals'
 import type { Mutation } from '../types'
 
@@ -38,6 +38,34 @@ describe('getTreeColors', () => {
     const base = getTreeColors('oak', [])
     const ember = getTreeColors('oak', [{ id: 'ember_core', name: 'Ember', tier: 'rare', description: '' } as Mutation])
     expect(ember.leaf).not.toBe(base.leaf)
+  })
+})
+
+describe('forkNodeIds', () => {
+  it('finds fork parents and ignores chains and roots', () => {
+    const nodes = [
+      { id: 0, parentId: null },
+      { id: 1, parentId: 0 },
+      { id: 2, parentId: 1 },
+      { id: 3, parentId: 1 },
+      { id: 4, parentId: 2 },
+    ]
+    expect(forkNodeIds(nodes)).toEqual(new Set([1]))
+  })
+
+  it('is empty for a bare chain', () => {
+    expect(forkNodeIds([
+      { id: 0, parentId: null },
+      { id: 1, parentId: 0 },
+    ])).toEqual(new Set())
+  })
+})
+
+describe('canopyShade', () => {
+  it('darkens inner wood, keeps outer growth bright', () => {
+    expect(canopyShade(0)).toBeLessThan(1)
+    expect(canopyShade(2)).toBeLessThan(1)
+    expect(canopyShade(3)).toBe(1)
   })
 })
 

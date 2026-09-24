@@ -1,7 +1,7 @@
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
-import type { StrandMark, TreeGrowthState } from './tree-growth'
-import { deriveAdornments, deriveStrands, getSpeciesCanopy, GROUND_Y, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
+import type { LeafClusterMark, StrandMark, TreeGrowthState } from './tree-growth'
+import { deriveAdornments, deriveLeafClusters, deriveStrands, getSpeciesCanopy, GROUND_Y, leafFamilyFor, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
 import { isBranchMeshEnabled, stripForSegment } from './branch-mesh'
 import { getVisualOverrides, type VisualOverrides } from '../lib/mutation-visuals'
 import type { Mutation } from '../types'
@@ -145,33 +145,79 @@ function paintRoots(
   }
 }
 
-function paintLeaf(
+/**
+ * Leaf clusters: golden-angle leaflets with petioles, midribs, and per-leaf
+ * shading, grouped by tip (one soft halo per tip when glowing). Replaces the
+ * old single-dot-per-tip leaves.
+ */
+function paintLeafClusters(
   g: Graphics,
   state: TreeGrowthState,
-  nodeX: number,
-  nodeY: number,
+  marks: LeafClusterMark[],
+  tipPos: Map<number, { x: number; y: number }>,
   s: number,
+  ox: number,
+  oy: number,
   overrides: VisualOverrides,
   alpha: number,
+  revealed?: Set<number>,
 ): void {
-  const color = leafColor(overrides, state.species)
-  const hash = ((nodeX * 31 + nodeY * 17) % 100 + 100) % 100
-  const r = Math.max(1.5, (1.6 + (hash / 100) * 1.4) * s)
-  const species = state.species
-  // Per-species silhouettes: needles/droops for conifers/willow/bamboo,
-  // blossom dots for flowering species, round canopy otherwise.
-  if (species === 'pine' || species === 'redwood' || species === 'juniper') {
-    g.ellipse(nodeX, nodeY, r * 0.55, r * 1.25).fill({ color, alpha: alpha * 0.85 })
-  } else if (species === 'willow' || species === 'bamboo') {
-    g.ellipse(nodeX, nodeY, r * 0.6, r * 1.5).fill({ color, alpha: alpha * 0.75 })
-  } else if (species === 'sakura' || species === 'cherry_blossom' || species === 'lotus') {
-    g.circle(nodeX, nodeY, r * 0.9).fill({ color, alpha: alpha * 0.9 })
-    g.circle(nodeX - r * 0.5, nodeY - r * 0.4, r * 0.45).fill({ color: 0xffffff, alpha: alpha * 0.5 })
-  } else {
-    g.circle(nodeX, nodeY, r).fill({ color, alpha: alpha * 0.8 })
+  const base = leafColor(overrides, state.species)
+  const family = leafFamilyFor(state.species)
+  const glow = shouldGlow(overrides, state)
+  const glowCol = glowColor(overrides, state.species)
+  // Group by tip so halos and petioles render once per cluster.
+  const groups = new Map<number, LeafClusterMark[]>()
+  for (const m of marks) {
+    if (revealed && !revealed.has(m.tipId)) continue
+    const list = groups.get(m.tipId)
+    if (list) list.push(m)
+    else groups.set(m.tipId, [m])
   }
-  if (shouldGlow(overrides, state)) {
-    g.circle(nodeX, nodeY, r * 2.2).fill({ color: glowColor(overrides, state.species), alpha: alpha * 0.12 })
+  for (const [tipId, leaflets] of groups) {
+    const tip = tipPos.get(tipId)
+    if (!tip) continue
+    const tx = ox + tip.x * s
+    const ty = oy + tip.y * s
+    if (glow) {
+      const haloR = Math.max(3, leaflets[0].len * s * 1.1)
+      g.circle(tx, ty, haloR).fill({ color: glowCol, alpha: alpha * 0.12 })
+    }
+    for (const m of leaflets) {
+      // Cheap ambient occlusion: older inner wood reads darker than outer
+      // new growth, giving the canopy depth without lighting.
+      const color = shadeColor(base, m.shade * canopyShade(m.order))
+      const cx = ox + m.x * s
+      const cy = oy + m.y * s
+      const dx = Math.cos(m.angle)
+      const dy = Math.sin(m.angle)
+      const L = Math.max(1.5, m.len * s)
+      const W = Math.max(1, m.wid * s)
+      // Petiole: tip node to leaflet base.
+      const bx = cx - dx * (L / 2)
+      const by = cy - dy * (L / 2)
+      g.moveTo(tx, ty)
+        .lineTo(bx, by)
+        .stroke({ width: Math.max(1, 0.3 * s), color: shadeColor(base, 0.7), alpha: alpha * 0.8 })
+      if (family === 'blossom') {
+        g.circle(cx, cy, L * 0.45).fill({ color, alpha: alpha * 0.9 })
+        g.circle(cx - L * 0.25, cy - L * 0.2, L * 0.22).fill({ color: 0xffffff, alpha: alpha * 0.5 })
+        continue
+      }
+      // Pointed-oval leaflet: base, two shoulders, tip.
+      const nx = -dy
+      const ny = dx
+      g.poly([
+        bx, by,
+        bx + dx * L * 0.35 + nx * (W / 2), by + dy * L * 0.35 + ny * (W / 2),
+        bx + dx * L, by + dy * L,
+        bx + dx * L * 0.35 - nx * (W / 2), by + dy * L * 0.35 - ny * (W / 2),
+      ]).fill({ color, alpha: alpha * 0.85 })
+      // Midrib.
+      g.moveTo(bx, by)
+        .lineTo(bx + dx * L, by + dy * L)
+        .stroke({ width: Math.max(1, 0.22 * s), color: shadeColor(base, 0.65), alpha: alpha * 0.7 })
+    }
   }
 }
 
@@ -222,10 +268,10 @@ function paintStrands(
   oy: number,
   leaf: number,
   alpha: number,
-  revealedUpToId?: number,
+  revealed?: Set<number>,
 ): void {
   for (const m of marks) {
-    if (revealedUpToId !== undefined && m.tipId >= revealedUpToId) continue
+    if (revealed && !revealed.has(m.tipId)) continue
     const cx = ox + m.x * s
     const cy = oy + m.y * s
     const ex = cx + m.sway * s
@@ -256,13 +302,13 @@ function paintCulmJoints(
   oy: number,
   trunk: number,
   mult: number,
-  revealedUpToId?: number,
+  revealed?: Set<number>,
 ): void {
   if (state.species !== 'bamboo') return
   const dark = shadeColor(trunk, 0.65)
   for (const n of state.nodes) {
     if (n.order !== 0 || n.parentId === null) continue
-    if (revealedUpToId !== undefined && n.id >= revealedUpToId) continue
+    if (revealed && !revealed.has(n.id)) continue
     const w = Math.max(2, n.thickness * mult * s * 0.9)
     g.rect(ox + n.x * s - w / 2, oy + n.y * s - 1, w, 2).fill({ color: dark, alpha: 0.9 })
   }
@@ -299,6 +345,70 @@ function screenBranchWidths(
   return {
     baseW: Math.max(1, parentThickness * mult * s * 0.9),
     tipW: Math.max(1, nodeThickness * mult * s * 0.9),
+  }
+}
+
+/**
+ * Fork parents (2+ children): collar sites. Pure for testing.
+ */
+export function forkNodeIds(nodes: { id: number; parentId: number | null }[]): Set<number> {
+  const childCount = new Map<number, number>()
+  for (const n of nodes) {
+    if (n.parentId !== null) childCount.set(n.parentId, (childCount.get(n.parentId) ?? 0) + 1)
+  }
+  const forks = new Set<number>()
+  for (const [id, count] of childCount) {
+    if (count >= 2) forks.add(id)
+  }
+  return forks
+}
+
+/**
+ * Canopy ambient-occlusion factor: older inner wood (order ≤ 2) reads darker
+ * than outer new growth. Pure for testing.
+ */
+export function canopyShade(order: number): number {
+  return order <= 2 ? 0.9 : 1
+}
+
+/**
+ * Bark fissures (dark center lines on trunk + main limbs) and branch collars
+ * (bulges where a parent forks into 2+ children). Second pass over the
+ * skeleton, order ≤ 1 only — twigs stay smooth.
+ */
+function paintBarkAndCollars(
+  g: Graphics,
+  state: TreeGrowthState,
+  byId: Map<number, { x: number; y: number; thickness: number; order?: number; parentId: number | null; id: number }>,
+  s: number,
+  ox: number,
+  oy: number,
+  color: number,
+  mult: number,
+  revealed?: Set<number>,
+): void {
+  const dark = shadeColor(color, 0.55)
+  const forks = forkNodeIds(state.nodes)
+  const collared = new Set<number>()
+  for (const node of state.nodes) {
+    if (node.parentId === null) continue
+    if (revealed && !revealed.has(node.id)) continue
+    const parent = byId.get(node.parentId)
+    if (!parent) continue
+    const order = Number.isInteger(node.order) ? (node.order as number) : 3
+    if (order > 1) continue
+    const { baseW } = screenBranchWidths(parent.thickness, node.thickness, mult, s)
+    // Fissure along the segment center.
+    g.moveTo(ox + parent.x * s, oy + parent.y * s)
+      .lineTo(ox + node.x * s, oy + node.y * s)
+      .stroke({ width: Math.max(1, baseW * 0.28), color: dark, alpha: 0.35 })
+    // Collar where this segment leaves a forking parent (once per fork).
+    if (forks.has(parent.id) && !collared.has(parent.id)) {
+      collared.add(parent.id)
+      const r = Math.max(1.5, baseW * 0.55)
+      g.ellipse(ox + parent.x * s, oy + parent.y * s, r, r * 0.75)
+        .fill({ color, alpha: 0.85 })
+    }
   }
 }
 
@@ -396,10 +506,19 @@ function paintAll(
       .stroke({ width: w, color, alpha })
   }
 
-  for (const node of state.nodes) {
-    if (!node.isTip || node.y >= GROUND_Y - 4) continue
-    paintLeaf(g, state, ox + node.x * s, oy + node.y * s, s, overrides, 1)
-  }
+  paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult)
+
+  paintLeafClusters(
+    g,
+    state,
+    deriveLeafClusters(state.nodes, state.seed, state.growthStage, state.species),
+    byId,
+    s,
+    ox,
+    oy,
+    overrides,
+    1,
+  )
 
   paintCulmJoints(g, state, s, ox, oy, color, mult)
   paintStrands(g, deriveStrands(state.nodes, state.seed, state.growthStage, state.species), s, ox, oy, leafColor(overrides, state.species), 1)
@@ -497,6 +616,7 @@ export function startTreeAnimation(
 
   paintRoots(g, state, width, height, overrides)
 
+  const revealed = new Set<number>()
   for (const seg of segments) {
       if (seg.progress <= 0) continue
       const parent = byId.get(seg.parentId)
@@ -538,13 +658,26 @@ export function startTreeAnimation(
           .stroke({ width: w, color, alpha })
       }
 
-      if (child.isTip && eased >= 1 && child.y < GROUND_Y - 4) {
-        paintLeaf(g, state, ox + child.x * s, oy + child.y * s, s, overrides, Math.min(1, raw * 1.5))
-      }
+      if (eased >= 1) revealed.add(seg.childId)
     }
 
-    paintCulmJoints(g, state, s, ox, oy, color, mult, revealFromId)
-    paintStrands(g, deriveStrands(state.nodes, state.seed, state.growthStage, state.species), s, ox, oy, leafColor(overrides, state.species), 1, revealFromId)
+    paintLeafClusters(
+      g,
+      state,
+      deriveLeafClusters(state.nodes, state.seed, state.growthStage, state.species),
+      byId,
+      s,
+      ox,
+      oy,
+      overrides,
+      1,
+      revealed,
+    )
+
+    paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult, revealed)
+
+    paintCulmJoints(g, state, s, ox, oy, color, mult, revealed)
+    paintStrands(g, deriveStrands(state.nodes, state.seed, state.growthStage, state.species), s, ox, oy, leafColor(overrides, state.species), 1, revealed)
 
     paintAdornments(g, deriveAdornments(state.nodes, state.seed, state.growthStage, state.species, overrides.adornment), s, ox, oy)
 

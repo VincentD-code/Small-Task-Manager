@@ -2,8 +2,11 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import {
   advanceTreeToStage,
   createNewTree,
+  deriveLeafClusters,
   getSpeciesCanopy,
   growTree,
+  leafFamilyFor,
+  MAX_LEAF_MARKS,
   shedWeakTwigs,
   MAX_SHED_PER_GROWTH,
   type GrowthNode,
@@ -149,6 +152,54 @@ describe('shedWeakTwigs', () => {
     ]
     expect(shedWeakTwigs(nodes, getSpeciesCanopy('oak'))).toBe(0)
     expect(nodes.length).toBe(2)
+  })
+})
+
+describe('leaf families and clusters', () => {
+  it('maps every species to a family', () => {
+    const families = new Set(SPECIES.map((sp) => leafFamilyFor(sp.id)))
+    expect(families.has('needle')).toBe(true)
+    expect(families.has('lance')).toBe(true)
+    expect(families.has('blossom')).toBe(true)
+    expect(families.has('broadleaf')).toBe(true)
+    expect(leafFamilyFor('pine')).toBe('needle')
+    expect(leafFamilyFor('bamboo')).toBe('lance')
+    expect(leafFamilyFor('sakura')).toBe('blossom')
+    expect(leafFamilyFor('oak')).toBe('broadleaf')
+  })
+
+  it('derives bounded deterministic clusters with spread angles', () => {
+    const grown = advanceTreeToStage(createNewTree('oak', 99), 8, 8).state
+    const a = deriveLeafClusters(grown.nodes, grown.seed, grown.growthStage, 'oak')
+    const b = deriveLeafClusters(grown.nodes, grown.seed, grown.growthStage, 'oak')
+    expect(a).toEqual(b)
+    expect(a.length).toBeGreaterThan(0)
+    expect(a.length).toBeLessThanOrEqual(MAX_LEAF_MARKS)
+    // Petiole gap: leaflet centers sit off their tips.
+    const byId = new Map(grown.nodes.map((n) => [n.id, n]))
+    for (const m of a.slice(0, 20)) {
+      const tip = byId.get(m.tipId)
+      expect(tip).toBeDefined()
+      expect(Math.hypot(m.x - tip!.x, m.y - tip!.y)).toBeGreaterThan(0.5)
+      expect(m.shade).toBeGreaterThanOrEqual(0.85)
+      expect(m.shade).toBeLessThanOrEqual(1.15)
+    }
+    // Golden-angle spread: leaflets of one tip face different directions.
+    const tipGroups = new Map<number, number[]>()
+    for (const m of a) {
+      const list = tipGroups.get(m.tipId) ?? []
+      list.push(m.angle)
+      tipGroups.set(m.tipId, list)
+    }
+    const multi = [...tipGroups.values()].find((angles) => angles.length >= 3)
+    expect(multi).toBeDefined()
+    const span = Math.max(...multi!) - Math.min(...multi!)
+    expect(span).toBeGreaterThan(1)
+  })
+
+  it('is empty for seeds and stage-0 trees', () => {
+    const seed = createNewTree('oak', 99)
+    expect(deriveLeafClusters(seed.nodes, seed.seed, 0, 'oak')).toEqual([])
   })
 })
 
