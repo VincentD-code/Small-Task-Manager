@@ -101,6 +101,9 @@ function paintRoots(
   const baseX = TRUNK_X * sx
   const baseY = GROUND_Y * sy
   const color = trunkColor(overrides, state.species)
+  // Progressive growth: roots emerge at stage 3 and reach full size ~stage 7.
+  const growthT = Math.min(1, Math.max(0.25, (state.growthStage - 2) / 5))
+  const mult = overrides.thicknessMult ?? 1
 
   let h = (((state.seed * 9301 + 49297) % 233280) + 233280) % 233280
   const rng = () => {
@@ -110,12 +113,14 @@ function paintRoots(
 
   for (let i = 0; i < canopy.rootCount; i++) {
     const spread = (i - (canopy.rootCount - 1) / 2) * (canopy.rootSpread / Math.max(1, canopy.rootCount)) * sx
-    const len = (canopy.rootDepth + rng() * 4) * sx
-    const endX = baseX + spread + (rng() - 0.5) * len * 0.4
+    const len = (canopy.rootDepth + rng() * 4) * sx * growthT
+    const endX = baseX + spread * growthT + (rng() - 0.5) * len * 0.4
     const endY = baseY + (0.25 + rng() * 0.3) * len
+    // Same scale family as branches (thickness*sx*0.9), slightly thinner.
+    const w = Math.max(1, canopy.maxThickness * 0.45 * mult * (width / WORLD_WIDTH) * 0.9 * growthT)
     g.moveTo(baseX, baseY)
       .quadraticCurveTo(baseX + (endX - baseX) * 0.5, baseY + (endY - baseY) * 0.35, endX, endY)
-      .stroke({ width: Math.max(1, canopy.maxThickness * 0.35 * (width / WORLD_WIDTH) * 0.12), color, alpha: 0.7 })
+      .stroke({ width: w, color, alpha: 0.7 })
   }
 }
 
@@ -169,7 +174,8 @@ function paintAll(
 
   paintGround(g, width, height)
 
-  if (state.growthStage === 0 && state.nodes.length === 1) {
+  // Seed fallback for any ungrown/stalled single-node tree, not just stage 0.
+  if (state.nodes.length <= 1) {
     paintSeed(g, sx, sy, color, leafColor(overrides, state.species))
     return
   }
@@ -206,7 +212,11 @@ export function drawTree(
   container.addChild(g)
   paintAll(g, state, mutations, width, height)
   return () => {
-    container.removeChild(g)
+    try {
+      if (container.children.includes(g as never)) container.removeChild(g)
+    } catch {
+      // container already destroyed — nothing to detach
+    }
     g.destroy({ children: true })
   }
 }
@@ -250,16 +260,16 @@ export function startTreeAnimation(
   const byId = new Map(state.nodes.map(n => [n.id, n]))
   const paint = () => {
     g.clear()
-    paintGround(g, width, height)
+  paintGround(g, width, height)
 
-    if (state.growthStage === 0 && state.nodes.length === 1) {
-      paintSeed(g, sx, sy, color, leafColor(overrides, state.species))
-      return
-    }
+  if (state.nodes.length <= 1) {
+    paintSeed(g, sx, sy, color, leafColor(overrides, state.species))
+    return
+  }
 
-    paintRoots(g, state, width, height, overrides)
+  paintRoots(g, state, width, height, overrides)
 
-    for (const seg of segments) {
+  for (const seg of segments) {
       if (seg.progress <= 0) continue
       const parent = byId.get(seg.parentId)
       const child = byId.get(seg.childId)
@@ -302,8 +312,16 @@ export function startTreeAnimation(
 
   return () => {
     animating = false
-    app.ticker?.remove(tick)
-    container.removeChild(g)
+    try {
+      app.ticker?.remove(tick)
+    } catch {
+      // ticker already destroyed
+    }
+    try {
+      if (container.children.includes(g as never)) container.removeChild(g)
+    } catch {
+      // container already destroyed — nothing to detach
+    }
     g.destroy({ children: true })
   }
 }

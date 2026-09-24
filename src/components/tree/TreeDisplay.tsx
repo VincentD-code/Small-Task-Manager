@@ -23,11 +23,13 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
 
     const species = SPECIES.find((sp) => sp.id === entry.species)
     const trunkColor = species?.id === 'cherry_blossom' || species?.id === 'sakura' ? '#4A2C1A' : '#5C3A1E'
-    const byId = new Map(entry.nodes.map((node) => [node.id ?? entry.nodes.indexOf(node), node]))
+    // Positional lookup survives duplicate/missing ids (sanitize reindexes).
+    const byId = new Map(entry.nodes.map((node, idx) => [node.id ?? idx, node] as const))
+    const byPos = new Map(entry.nodes.map((node, idx) => [idx, node] as const))
 
-    for (const n of entry.nodes) {
+    for (const [idx, n] of entry.nodes.entries()) {
       if (n.parentId === null) continue
-      const p = byId.get(n.parentId)
+      const p = byId.get(n.parentId) ?? byPos.get(n.parentId) ?? byPos.get(idx - 1)
       if (!p) continue
       ctx.strokeStyle = trunkColor
       ctx.lineWidth = Math.max(1, n.thickness * s * 0.35)
@@ -61,6 +63,7 @@ export function TreeDisplay() {
   const initializedRef = useRef(false)
   const lastSpeciesRef = useRef(currentSpecies)
   const [ready, setReady] = useState(false)
+  const [viewport, setViewport] = useState({ w: 400, h: 400 })
 
   const stage = calculateTreeStage(cycleQi, currentCap)
   const topQi = useMemo(
@@ -102,11 +105,14 @@ export function TreeDisplay() {
 
     const ro = new ResizeObserver(() => {
       const a = appRef.current
-      if (!a || destroyed) return
+      if (destroyed) return
       const w = container?.clientWidth ?? 400
       const h = container?.clientHeight ?? 400
       if (w > 0 && h > 0) {
-        a.renderer.resize(w, h)
+        // Resize the renderer immediately and trigger a repaint via viewport
+        // state so the tree is redrawn at the new size (no stretching).
+        a?.renderer.resize(w, h)
+        setViewport((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
       }
     })
     if (container) ro.observe(container)
@@ -121,18 +127,29 @@ export function TreeDisplay() {
     if (!appRef.current || !ready) return
     const app = appRef.current
     // CSS pixel size — canvas.width/height are device px (resolution-scaled).
-    const cssWidth = app.canvas.clientWidth || app.renderer.width / (app.renderer.resolution || 1)
-    const cssHeight = app.canvas.clientHeight || app.renderer.height / (app.renderer.resolution || 1)
+    // Prefer live container size (updates on resize via viewport state).
+    const liveW = containerRef.current?.clientWidth
+    const liveH = containerRef.current?.clientHeight
+    const cssWidth = (liveW && liveW > 0 ? liveW : app.canvas.clientWidth) || app.renderer.width / (app.renderer.resolution || 1)
+    const cssHeight = (liveH && liveH > 0 ? liveH : app.canvas.clientHeight) || app.renderer.height / (app.renderer.resolution || 1)
     const width = Math.max(100, Math.floor(cssWidth))
     const height = Math.max(100, Math.floor(cssHeight))
+    if (app.renderer.width !== width || app.renderer.height !== height) {
+      try {
+        app.renderer.resize(width, height)
+      } catch {
+        // ignore resize races during teardown
+      }
+    }
 
     const store = useTreeGrowthStore.getState()
-    const prevCount = store.tree?.nodes.length ?? 0
+    // Max id (not node count) so non-sequential ids still animate correctly.
+    const prevMaxId = store.tree ? store.tree.nodes.reduce((m, n) => Math.max(m, n.id), -1) : -1
     const speciesChanged = lastSpeciesRef.current !== currentSpecies
     lastSpeciesRef.current = currentSpecies
 
-    // A species switch outside the rebirth transaction must not silently drop
-    // a grown tree: archive it first so it reaches the Spirit Garden.
+    // Species-switch archiving now lives in the store's advance(); this is a
+    // safety net for paths that bypass it.
     if (store.tree && store.tree.species !== currentSpecies && store.tree.nodes.length > 1) {
       store.archiveAndReset(currentSpecies)
     }
@@ -143,7 +160,7 @@ export function TreeDisplay() {
     const tree = useTreeGrowthStore.getState().tree
     if (!tree) return
 
-    const revealFromId = !initializedRef.current || speciesChanged ? 0 : prevCount
+    const revealFromId = !initializedRef.current || speciesChanged ? 0 : prevMaxId + 1
     initializedRef.current = true
 
     const treeContainer = new Container()
@@ -157,11 +174,23 @@ export function TreeDisplay() {
     }
 
     return () => {
-      cleanup()
-      app.stage.removeChild(treeContainer)
-      treeContainer.destroy({ children: true })
+      try {
+        cleanup()
+      } catch {
+        // ignore teardown races
+      }
+      try {
+        if (app.stage.children.includes(treeContainer as never)) app.stage.removeChild(treeContainer)
+      } catch {
+        // stage already destroyed
+      }
+      try {
+        treeContainer.destroy({ children: true })
+      } catch {
+        // already destroyed
+      }
     }
-  }, [ready, stage, currentSpecies, currentMutations])
+  }, [ready, stage, currentSpecies, currentMutations, viewport.w, viewport.h])
 
   useEffect(() => {
     return () => {

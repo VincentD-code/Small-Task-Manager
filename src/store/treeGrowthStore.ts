@@ -17,16 +17,22 @@ function sanitizeSpecies(id: unknown): string {
 
 // Well above the largest legit canopy (yggdrasil: 380 crown + trunk guides).
 const MAX_POINTS = 2000
+// Legit grown trees hold hundreds of nodes; cap tampered saves before the
+// O(nodes × points) growth loop.
+const MAX_NODES = 5000
 
 export function sanitizeTree(raw: unknown): TreeGrowthState | null {
   const r = asRecord(raw)
   if (!Array.isArray(r.nodes) || !Array.isArray(r.points)) return null
   const species = sanitizeSpecies(r.species)
-  const nodes = (r.nodes as unknown[])
+  const seenIds = new Set<number>()
+  const rawNodes = (r.nodes as unknown[])
+    .slice(0, MAX_NODES)
     .map((n) => {
       const nr = asRecord(n)
       const id = Math.floor(toFiniteNumber(nr.id, NaN))
-      if (!Number.isInteger(id) || id < 0) return null
+      if (!Number.isInteger(id) || id < 0 || seenIds.has(id)) return null
+      seenIds.add(id)
       const parentRaw = nr.parentId
       const parentId = parentRaw === null ? null : Math.floor(toFiniteNumber(parentRaw, NaN))
       if (parentId !== null && (!Number.isInteger(parentId) || parentId < 0)) return null
@@ -41,7 +47,37 @@ export function sanitizeTree(raw: unknown): TreeGrowthState | null {
       }
     })
     .filter((n): n is TreeGrowthState['nodes'][number] => n !== null)
-  if (nodes.length === 0) return null
+  if (rawNodes.length === 0) return null
+  // Repair dangling parents (point to missing id or self) by re-rooting;
+  // break parent cycles so updateThickness terminates with sane areas.
+  const idSet = new Set(rawNodes.map((n) => n.id))
+  for (const n of rawNodes) {
+    if (n.parentId !== null && (!idSet.has(n.parentId) || n.parentId === n.id)) {
+      n.parentId = null
+    }
+  }
+  const byIdRep = new Map(rawNodes.map((n) => [n.id, n]))
+  for (const n of rawNodes) {
+    const seen = new Set<number>([n.id])
+    let cur = n
+    while (cur.parentId !== null) {
+      if (seen.has(cur.parentId)) {
+        n.parentId = null // break cycle at the start node
+        break
+      }
+      seen.add(cur.parentId)
+      const parent = byIdRep.get(cur.parentId)
+      if (!parent) break
+      cur = parent
+    }
+  }
+  // Recompute tips from children so a tampered isTip flag can't hide leaves.
+  const hasChild = new Set<number>()
+  for (const n of rawNodes) {
+    if (n.parentId !== null && idSet.has(n.parentId)) hasChild.add(n.parentId)
+  }
+  for (const n of rawNodes) n.isTip = !hasChild.has(n.id)
+  const nodes = rawNodes
   // Cap: legit trees hold a few hundred points; oversized arrays (tampered
   // saves) would freeze the O(nodes × points) growth loop.
   const points = (r.points as unknown[])
@@ -80,15 +116,24 @@ function sanitizeArchive(raw: unknown): ArchivedTree[] {
   for (const e of raw.slice(0, MAX_ARCHIVE)) {
     const r = asRecord(e)
     if (!Array.isArray(r.nodes)) continue
-    const nodes = (r.nodes as unknown[])
+    // Reindex sequentially so duplicate/missing ids can't collapse the
+    // thumbnail's byId map; remap parent links by position.
+    const rawList = (r.nodes as unknown[]).slice(0, MAX_NODES)
+    const nodes = rawList
       .map((n, idx) => {
         const nr = asRecord(n)
-        const id = Number.isInteger(nr.id) ? (nr.id as number) : idx
         const parentRaw = nr.parentId
-        const parentId = parentRaw === null ? null : Number.isInteger(parentRaw) ? (parentRaw as number) : idx > 0 ? idx - 1 : null
+        const parentIdx =
+          parentRaw === null
+            ? null
+            : Number.isInteger(parentRaw)
+              ? Math.max(0, Math.min(rawList.length - 1, Math.floor(parentRaw as number)))
+              : idx > 0
+                ? idx - 1
+                : null
         return {
-          id: Math.max(0, Math.floor(id)),
-          parentId: parentId === null ? null : Math.max(0, Math.floor(parentId)),
+          id: idx,
+          parentId: parentIdx === null || parentIdx === idx ? (idx === 0 ? null : idx - 1) : parentIdx,
           x: toFiniteNumber(nr.x, 50),
           y: toFiniteNumber(nr.y, 88),
           thickness: Math.max(0.1, toFiniteNumber(nr.thickness, 1)),
@@ -96,6 +141,8 @@ function sanitizeArchive(raw: unknown): ArchivedTree[] {
       })
       .filter((n) => Number.isFinite(n.x) && Number.isFinite(n.y))
     if (nodes.length === 0) continue
+    // Ensure a single root: first node has no parent.
+    nodes[0].parentId = null
     out.push({
       seed: Math.floor(toFiniteNumber(r.seed, 0)) >>> 0,
       generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
@@ -139,8 +186,35 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
 
       advance: (species, targetStage, stepsPerStage = SCA_STEPS_PER_GROWTH) => {
         const safeSpecies = sanitizeSpecies(species)
-        const safeTarget = Math.max(0, Math.min(10, Math.floor(targetStage)))
-        const { tree } = get()
+        const safeTarget = Math.max(0, Math.min(MAX_GROWTH_STAGE, Math.floor(Number.isFinite(targetStage) ? targetStage : 0)))
+        const { tree, archive, generation } = get()
+        // Species switch must not silently drop a grown tree: archive it so it
+        // reaches the Spirit Garden (previously only TreeDisplay did this).
+        if (tree && tree.species !== safeSpecies && tree.nodes.length > 1) {
+          const mutations = useRebirthStore.getState().currentMutations
+          const nextArchive = [
+            {
+              seed: tree.seed,
+              generation,
+              species: sanitizeSpecies(tree.species),
+              mutations: mutations.map((m) => `${m.id}:${m.tier}`),
+              nodes: tree.nodes.map((n) => ({
+                id: n.id,
+                parentId: n.parentId,
+                x: n.x,
+                y: n.y,
+                thickness: n.thickness,
+              })),
+              finalGrowthStage: tree.growthStage,
+              archivedAt: Date.now(),
+            },
+            ...archive,
+          ].slice(0, MAX_ARCHIVE)
+          const base = createNewTree(safeSpecies)
+          const grown = advanceTreeToStage(base, safeTarget, stepsPerStage)
+          set({ tree: grown.state, archive: nextArchive, generation: generation + 1 })
+          return
+        }
         const base = tree && tree.species === safeSpecies ? tree : createNewTree(safeSpecies)
         const grown = advanceTreeToStage(base, safeTarget, stepsPerStage)
         set({ tree: grown.state })
@@ -150,6 +224,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
         const safeSpecies = sanitizeSpecies(newSpecies)
         const { tree, archive, generation } = get()
         const nextArchive = [...archive]
+        let archived = false
 
         if (tree && tree.nodes.length > 1) {
           const mutations = useRebirthStore.getState().currentMutations
@@ -169,9 +244,12 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
             archivedAt: Date.now(),
           })
           if (nextArchive.length > MAX_ARCHIVE) nextArchive.length = MAX_ARCHIVE
+          archived = true
         }
 
-        set({ tree: createNewTree(safeSpecies), archive: nextArchive, generation: generation + 1 })
+        // Only bump generation when something was actually archived; otherwise
+        // seed-stage species hops would inflate Gen numbers with no archive.
+        set({ tree: createNewTree(safeSpecies), archive: nextArchive, generation: archived ? generation + 1 : generation })
       },
 
       clear: () => set({ tree: null, archive: [], generation: 0 }),

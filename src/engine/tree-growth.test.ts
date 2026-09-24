@@ -94,11 +94,58 @@ describe('pipe model thickness', () => {
 
   it('parent area equals sum of child areas plus itself', () => {
     const grown = advanceTreeToStage(treeFor('oak'), 5, 5).state
+    const byId = new Map(grown.nodes.map((n) => [n.id, n]))
     for (const n of grown.nodes) {
       if (n.parentId === null) continue
-      const parent = grown.nodes[n.parentId]
-      expect(parent.area).toBeGreaterThanOrEqual(n.area)
+      const parent = byId.get(n.parentId)
+      expect(parent).toBeDefined()
+      expect(parent!.area).toBeGreaterThanOrEqual(n.area)
     }
+  })
+
+  it('thickness is order-independent (shuffled nodes)', () => {
+    const grown = advanceTreeToStage(treeFor('oak'), 5, 5).state
+    const reversed = { ...grown, nodes: [...grown.nodes].reverse(), points: [...grown.points] }
+    const again = growTree(reversed, 5)
+    const byId = new Map(again.state.nodes.map((n) => [n.id, n]))
+    for (const n of again.state.nodes) {
+      if (n.parentId === null) continue
+      expect(byId.get(n.parentId)!.area).toBeGreaterThanOrEqual(n.area)
+    }
+    expect(again.state.nodes[0].thickness).toBeGreaterThanOrEqual(1)
+  })
+
+  it('nodes stay within world bounds', () => {
+    const grown = advanceTreeToStage(treeFor('yggdrasil', 11), 10, 5).state
+    for (const n of grown.nodes) {
+      expect(n.x).toBeGreaterThanOrEqual(0)
+      expect(n.x).toBeLessThanOrEqual(100)
+      expect(n.y).toBeGreaterThanOrEqual(0)
+      expect(n.y).toBeLessThanOrEqual(88)
+    }
+  })
+
+  it('growTree early return does not reuse the same reference', () => {
+    let tree = treeFor('oak')
+    while (!tree.isFullyGrown && tree.growthStage < MAX_GROWTH_STAGE) {
+      tree = growTree(tree, 5).state
+    }
+    const again = growTree(tree, 5)
+    expect(again.state).not.toBe(tree)
+    expect(again.newNodes).toEqual([])
+  })
+
+  it('advanceTreeToStage breaks immediately on stalled points', () => {
+    const tree = treeFor('oak', 7)
+    const stalled = {
+      ...tree,
+      points: tree.points.map((p) => ({ ...p, x: 10000, y: 10000 })),
+    }
+    const start = Date.now()
+    const grown = advanceTreeToStage(stalled, 10)
+    expect(Date.now() - start).toBeLessThan(5000)
+    expect(grown.state.growthStage).toBe(stalled.growthStage)
+    expect(grown.newNodes).toEqual([])
   })
 })
 

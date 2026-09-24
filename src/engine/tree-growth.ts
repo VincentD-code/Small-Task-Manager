@@ -115,6 +115,12 @@ export class SeededRandom {
   }
 }
 
+/**
+ * Trunk guide points + uniform elliptical crown samples.
+ * Crown rejection (`py < cy + ry*0.7`) trims the bottom fringe so branches
+ * don't start inside the ground; `sunlightBias` (>0 pulls up, <0 weeps down
+ * e.g. willow -0.2) is applied per crown pull in scaIteration.
+ */
 function generateAttractionPoints(rng: SeededRandom, canopy: SpeciesCanopy): AttractionPoint[] {
   const points: AttractionPoint[] = []
 
@@ -164,16 +170,44 @@ function updateThickness(nodes: GrowthNode[], canopy: SpeciesCanopy): void {
   for (const n of nodes) {
     n.area = 0
     n.isTip = true
+    // Last write wins on duplicate ids; sanitizeTree guarantees uniqueness.
     byId.set(n.id, n)
   }
-  for (let i = nodes.length - 1; i >= 0; i--) {
-    const n = nodes[i]
+  // Mark internal nodes (order-independent). Dangling parents are ignored.
+  for (const n of nodes) {
+    if (n.parentId !== null) {
+      const parent = byId.get(n.parentId)
+      if (parent) parent.isTip = false
+    }
+  }
+  // Depth of each node via parent-chain walk with cycle guard, so accumulation
+  // does not depend on array order (corrupt/out-of-order saves).
+  const depthCache = new Map<number, number>()
+  const depthOf = (n: GrowthNode): number => {
+    const cached = depthCache.get(n.id)
+    if (cached !== undefined) return cached
+    let depth = 0
+    let cur: GrowthNode | undefined = n
+    const seen = new Set<number>()
+    while (cur && cur.parentId !== null) {
+      if (seen.has(cur.id)) break // cycle: stop climbing
+      seen.add(cur.id)
+      const parent = byId.get(cur.parentId)
+      if (!parent || parent.id === cur.id) break
+      depth++
+      cur = parent
+      if (depth > nodes.length) break // degenerate chain guard
+    }
+    depthCache.set(n.id, depth)
+    return depth
+  }
+  const ordered = [...nodes].sort((a, b) => depthOf(b) - depthOf(a))
+  for (const n of ordered) {
     if (n.area === 0) n.area = 1
     if (n.parentId !== null) {
       const parent = byId.get(n.parentId)
       if (!parent) continue
       parent.area += n.area
-      parent.isTip = false
     }
   }
   for (const n of nodes) {
@@ -181,17 +215,59 @@ function updateThickness(nodes: GrowthNode[], canopy: SpeciesCanopy): void {
   }
 }
 
-function scaIteration(nodes: GrowthNode[], points: AttractionPoint[], rng: SeededRandom, canopy: SpeciesCanopy, newNodes: GrowthNode[]): boolean {
+function buildSpatialGrid(nodes: GrowthNode[], cellSize: number): Map<string, number[]> {
+  const grid = new Map<string, number[]>()
+  const safeCell = cellSize > 0 && Number.isFinite(cellSize) ? cellSize : 10
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i]
+    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
+    const key = `${Math.floor(n.x / safeCell)},${Math.floor(n.y / safeCell)}`
+    const bucket = grid.get(key)
+    if (bucket) bucket.push(i)
+    else grid.set(key, [i])
+  }
+  return grid
+}
+
+function scaIteration(
+  nodes: GrowthNode[],
+  points: AttractionPoint[],
+  rng: SeededRandom,
+  canopy: SpeciesCanopy,
+  newNodes: GrowthNode[],
+  nextIdRef: { next: number },
+): boolean {
   const activePoints = points.filter((p) => p.alive)
-  if (activePoints.length === 0) return false
+  if (activePoints.length === 0 || nodes.length === 0) return false
 
   const pulls: ({ x: number; y: number } | null)[] = new Array(nodes.length).fill(null)
+  // Uniform grid: any node within influenceRadius must live in the 3x3
+  // neighbourhood when cellSize == influenceRadius.
+  const grid = buildSpatialGrid(nodes, canopy.influenceRadius)
+  const cell = canopy.influenceRadius > 0 ? canopy.influenceRadius : 10
 
   for (const p of activePoints) {
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+      p.alive = false
+      continue
+    }
     let closestIdx = -1
     let minDist = canopy.influenceRadius
 
-    for (let i = 0; i < nodes.length; i++) {
+    const pcx = Math.floor(p.x / cell)
+    const pcy = Math.floor(p.y / cell)
+    const candidates: number[] = []
+    for (let gx = pcx - 1; gx <= pcx + 1; gx++) {
+      for (let gy = pcy - 1; gy <= pcy + 1; gy++) {
+        const bucket = grid.get(`${gx},${gy}`)
+        if (bucket) candidates.push(...bucket)
+      }
+    }
+    // Ascending index order preserves brute-force tie-breaking (first wins).
+    candidates.sort((a, b) => a - b)
+    if (candidates.length === 0) continue
+
+    for (const i of candidates) {
       const n = nodes[i]
       const dist = Math.hypot(n.x - p.x, n.y - p.y)
       if (dist < minDist) {
@@ -218,7 +294,6 @@ function scaIteration(nodes: GrowthNode[], points: AttractionPoint[], rng: Seede
   }
 
   let madeProgress = false
-  let nextId = nodes.reduce((m, n) => Math.max(m, n.id), -1) + 1
   for (let i = 0; i < pulls.length; i++) {
     const pull = pulls[i]
     if (!pull) continue
@@ -230,11 +305,12 @@ function scaIteration(nodes: GrowthNode[], points: AttractionPoint[], rng: Seede
     const dirY = pull.y / len
     const angle = Math.atan2(dirY, dirX) + rng.range(-canopy.jitter, canopy.jitter)
 
-    const nx = parent.x + Math.cos(angle) * canopy.segmentLength
-    const ny = parent.y + Math.sin(angle) * canopy.segmentLength
+    // Clamp to world bounds so branches never render underground/outside.
+    const nx = Math.min(WORLD_WIDTH, Math.max(0, parent.x + Math.cos(angle) * canopy.segmentLength))
+    const ny = Math.min(GROUND_Y, Math.max(0, parent.y + Math.sin(angle) * canopy.segmentLength))
 
     const node: GrowthNode = {
-      id: nextId++,
+      id: nextIdRef.next++,
       parentId: parent.id,
       x: nx,
       y: ny,
@@ -256,8 +332,10 @@ function deepClone<T>(value: T): T {
 }
 
 export function growTree(state: TreeGrowthState, stepsPerStage = SCA_STEPS_PER_GROWTH): { state: TreeGrowthState; newNodes: GrowthNode[] } {
-  if (state.isFullyGrown || state.growthStage >= state.maxGrowthStage) {
-    return { state, newNodes: [] }
+  const maxStage = Number.isFinite(state.maxGrowthStage) ? Math.max(0, Math.floor(state.maxGrowthStage)) : MAX_GROWTH_STAGE
+  if (state.isFullyGrown || state.growthStage >= maxStage || state.nodes.length === 0) {
+    // New object (never the same reference) so Zustand/React detects the update.
+    return { state: { ...state, maxGrowthStage: maxStage }, newNodes: [] }
   }
   const safeSteps = Number.isFinite(stepsPerStage) ? Math.max(0, Math.floor(stepsPerStage)) : SCA_STEPS_PER_GROWTH
 
@@ -266,19 +344,20 @@ export function growTree(state: TreeGrowthState, stepsPerStage = SCA_STEPS_PER_G
   const points: AttractionPoint[] = deepClone(state.points)
   const canopy = getSpeciesCanopy(state.species)
   const newNodes: GrowthNode[] = []
+  const nextIdRef = { next: nodes.reduce((m, n) => Math.max(m, n.id), -1) + 1 }
 
   let step = 0
   let madeProgress = true
   let everProgress = false
   while (step < safeSteps && madeProgress) {
-    madeProgress = scaIteration(nodes, points, rng, canopy, newNodes)
+    madeProgress = scaIteration(nodes, points, rng, canopy, newNodes, nextIdRef)
     if (madeProgress) everProgress = true
     step++
   }
 
   const growthStage = everProgress ? state.growthStage + 1 : state.growthStage
   const aliveCount = points.filter((p) => p.alive).length
-  const isFullyGrown = growthStage >= state.maxGrowthStage || (aliveCount === 0 && everProgress) || (aliveCount === 0 && state.nodes.length > 1)
+  const isFullyGrown = growthStage >= maxStage || (aliveCount === 0 && (everProgress || nodes.length > 1))
 
   return {
     state: {
@@ -296,13 +375,20 @@ export function growTree(state: TreeGrowthState, stepsPerStage = SCA_STEPS_PER_G
 export function advanceTreeToStage(state: TreeGrowthState, targetStage: number, stepsPerStage = SCA_STEPS_PER_GROWTH): { state: TreeGrowthState; newNodes: GrowthNode[] } {
   let current = state
   const newNodes: GrowthNode[] = []
-  const safeTarget = Number.isFinite(targetStage) ? Math.floor(targetStage) : current.growthStage
+  const cap = Number.isFinite(current.maxGrowthStage) ? Math.max(0, Math.floor(current.maxGrowthStage)) : MAX_GROWTH_STAGE
+  const rawTarget = Number.isFinite(targetStage) ? Math.floor(targetStage) : current.growthStage
+  const safeTarget = Math.min(Math.max(0, rawTarget), cap)
   // Iteration cap: a stalled tree (no progress, still not "grown", e.g. from
   // corrupt points outside every influence radius) must terminate.
   let guard = 0
-  const maxIterations = Math.max(0, safeTarget - current.growthStage) + MAX_GROWTH_STAGE + 1
+  const maxIterations = Math.max(0, safeTarget - current.growthStage) + cap + 1
   while (current.growthStage < safeTarget && !current.isFullyGrown && guard < maxIterations) {
     const grown = growTree(current, stepsPerStage)
+    // Stall break: growTree made no progress (same stage, no new nodes).
+    if (grown.newNodes.length === 0 && grown.state.growthStage === current.growthStage) {
+      current = grown.state
+      break
+    }
     current = grown.state
     newNodes.push(...grown.newNodes)
     guard++

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { useTreeGrowthStore } from './treeGrowthStore'
-import { SCA_STEPS_PER_GROWTH } from '../engine/tree-growth'
+import { sanitizeTree, useTreeGrowthStore } from './treeGrowthStore'
+import { createNewTree, SCA_STEPS_PER_GROWTH } from '../engine/tree-growth'
 
 describe('treeGrowthStore', () => {
   beforeEach(() => {
@@ -28,12 +28,33 @@ describe('treeGrowthStore', () => {
     expect(useTreeGrowthStore.getState().tree!.nodes.length).toBe(at4)
   })
 
-  it('advance plants a fresh tree when the species changes', () => {
+  it('advance archives the grown tree when the species changes', () => {
     useTreeGrowthStore.getState().advance('oak', 6, SCA_STEPS_PER_GROWTH)
     useTreeGrowthStore.getState().advance('willow', 0, SCA_STEPS_PER_GROWTH)
-    const tree = useTreeGrowthStore.getState().tree!
-    expect(tree.species).toBe('willow')
-    expect(tree.growthStage).toBe(0)
+    const state = useTreeGrowthStore.getState()
+    expect(state.tree!.species).toBe('willow')
+    expect(state.tree!.growthStage).toBe(0)
+    // Grown oak must reach the Spirit Garden instead of being dropped.
+    expect(state.archive.length).toBe(1)
+    expect(state.archive[0].species).toBe('oak')
+    expect(state.generation).toBe(1)
+  })
+
+  it('advance with species change at seed stage does not inflate generation', () => {
+    useTreeGrowthStore.getState().advance('oak', 0, SCA_STEPS_PER_GROWTH)
+    useTreeGrowthStore.getState().advance('willow', 0, SCA_STEPS_PER_GROWTH)
+    const state = useTreeGrowthStore.getState()
+    expect(state.archive.length).toBe(0)
+    expect(state.generation).toBe(0)
+  })
+
+  it('archiveAndReset at seed stage does not bump generation', () => {
+    useTreeGrowthStore.getState().advance('oak', 0, SCA_STEPS_PER_GROWTH)
+    useTreeGrowthStore.getState().archiveAndReset('maple')
+    const state = useTreeGrowthStore.getState()
+    expect(state.archive.length).toBe(0)
+    expect(state.generation).toBe(0)
+    expect(state.tree!.species).toBe('maple')
   })
 
   it('archiveAndReset archives the grown tree and plants a fresh seed', () => {
@@ -61,5 +82,61 @@ describe('treeGrowthStore', () => {
     expect(state.tree).toBeNull()
     expect(state.archive).toEqual([])
     expect(state.generation).toBe(0)
+  })
+})
+
+describe('sanitizeTree hardening', () => {
+  it('drops duplicate ids and repairs dangling parents', () => {
+    const base = createNewTree('oak', 42)
+    const dup = { ...base.nodes[0] }
+    const raw = {
+      ...base,
+      nodes: [...base.nodes, dup, { id: 999, parentId: 12345, x: 50, y: 50, area: 1, thickness: 1, isTip: true }],
+    }
+    const clean = sanitizeTree(raw)
+    expect(clean).not.toBeNull()
+    const ids = clean!.nodes.map((n) => n.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    const byId = new Map(clean!.nodes.map((n) => [n.id, n]))
+    for (const n of clean!.nodes) {
+      if (n.parentId !== null) expect(byId.has(n.parentId)).toBe(true)
+    }
+  })
+
+  it('breaks parent cycles instead of hanging', () => {
+    const raw = {
+      version: 1,
+      species: 'oak',
+      seed: 1,
+      rngCursor: 1,
+      growthStage: 0,
+      maxGrowthStage: 10,
+      isFullyGrown: false,
+      nodes: [
+        { id: 0, parentId: 1, x: 50, y: 88, area: 1, thickness: 1, isTip: false },
+        { id: 1, parentId: 0, x: 50, y: 80, area: 1, thickness: 1, isTip: false },
+      ],
+      points: [{ x: 50, y: 30, alive: true, type: 'crown' as const }],
+    }
+    const clean = sanitizeTree(raw)
+    expect(clean).not.toBeNull()
+    // At least one link must have been re-rooted to break the cycle.
+    expect(clean!.nodes.some((n) => n.parentId === null)).toBe(true)
+  })
+
+  it('caps oversized nodes arrays', () => {
+    const base = createNewTree('oak', 7)
+    const big = Array.from({ length: 6000 }, (_, i) => ({
+      id: i,
+      parentId: i === 0 ? null : i - 1,
+      x: 50,
+      y: 88,
+      area: 1,
+      thickness: 1,
+      isTip: i === 5999,
+    }))
+    const clean = sanitizeTree({ ...base, nodes: big })
+    expect(clean).not.toBeNull()
+    expect(clean!.nodes.length).toBeLessThanOrEqual(5000)
   })
 })
