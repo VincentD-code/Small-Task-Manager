@@ -63,8 +63,10 @@ This approach gives potentially **thousands of unique trees** without creating t
   blossom, broadleaf), one soft halo per tip when glowing. Same derivation
   feeds live rendering, growth animation (reveal-gated), and thumbnails.
 - Bark and depth without textures: fissure lines + fork collars on trunk and
-  main limbs; canopy AO darkens older inner wood. Wind is a GPU-cheap breeze
-  (tiny trunk-base rotation, reduced-motion aware) plus drifting Qi motes.
+  main limbs; canopy AO darkens older inner wood. Wind is two layers: a
+  GPU-cheap container breeze plus per-tip-phase foliage sway (leaves, strands,
+  adornments) on a cached derivation — branches never repaint for wind.
+  Reduced-motion and the `spirit-bonsai-wind` flag fall back to static.
 - Species architectures: bamboo grows jointed vertical culms with side
   branches (own growth mode, no SCA blob) and joint rings; baobab gets a
   bottle-trunk swell on order-0 segments; willow hangs deterministic strands

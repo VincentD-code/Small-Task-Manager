@@ -298,6 +298,20 @@ export function DevPanel() {
         >
           Toggle branch strips
         </DevButton>
+        <DevButton
+          label="Toggle foliage wind (takes effect on next tree paint)"
+          onClick={() => {
+            try {
+              const cur = localStorage.getItem('spirit-bonsai-wind')
+              localStorage.setItem('spirit-bonsai-wind', cur === 'off' ? 'on' : 'off')
+              say(`Foliage wind ${cur === 'off' ? 'enabled' : 'disabled'}`)
+            } catch {
+              // ignore
+            }
+          }}
+        >
+          Toggle foliage wind
+        </DevButton>
       </DevSection>
 
       {log.length > 0 && (

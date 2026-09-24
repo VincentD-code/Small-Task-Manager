@@ -1,7 +1,8 @@
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
-import type { LeafClusterMark, StrandMark, TreeGrowthState } from './tree-growth'
+import type { AdornmentMark, LeafClusterMark, StrandMark, TreeGrowthState } from './tree-growth'
 import { deriveAdornments, deriveLeafClusters, deriveStrands, getSpeciesCanopy, GROUND_Y, leafFamilyFor, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
+import { prefersReducedMotion } from './tree-particles'
 import { isBranchMeshEnabled, stripForSegment } from './branch-mesh'
 import { getVisualOverrides, type VisualOverrides } from '../lib/mutation-visuals'
 import type { Mutation } from '../types'
@@ -146,59 +147,116 @@ function paintRoots(
 }
 
 /**
- * Leaf clusters: golden-angle leaflets with petioles, midribs, and per-leaf
- * shading, grouped by tip (one soft halo per tip when glowing). Replaces the
- * old single-dot-per-tip leaves.
+ * Per-tip wind sway in world units. Phase derives from (tipId, seed), so two
+ * tips never move in lockstep; amplitude grows with order (outer twigs dance
+ * most, trunk-pinned inner wood least). Pure and deterministic.
  */
-function paintLeafClusters(
+export function swayOffset(tipId: number, seed: number, order: number, timeSec: number): { dx: number; dy: number } {
+  let h = (Math.imul(tipId + 0x9e3779b9, 2654435761) ^ (seed >>> 0)) >>> 0
+  h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0
+  const phase = ((h >>> 0) / 4294967296) * Math.PI * 2
+  const amp = 0.3 + Math.min(3, Math.max(0, order)) * 0.14
+  return {
+    dx: Math.sin(timeSec * 1.3 + phase) * amp,
+    dy: Math.cos(timeSec * 0.9 + phase) * amp * 0.4,
+  }
+}
+
+/** LocalStorage escape hatch for the foliage-wind ticker. */
+export const WIND_FLAG = 'spirit-bonsai-wind'
+
+export function isWindEnabled(storage?: { getItem: (k: string) => string | null }): boolean {
+  try {
+    const get = storage
+      ? () => storage.getItem(WIND_FLAG)
+      : () => (typeof localStorage !== 'undefined' ? localStorage.getItem(WIND_FLAG) : null)
+    return get() !== 'off'
+  } catch {
+    return true
+  }
+}
+
+export interface FoliageMarks {
+  leaflets: LeafClusterMark[]
+  strands: StrandMark[]
+  adornments: AdornmentMark[]
+  tipPos: Map<number, { x: number; y: number }>
+  species: string
+  seed: number
+  leaf: number
+  glow: number
+  showGlow: boolean
+}
+
+/** Cached per-tree foliage derivation (pure; computed once, painted often). */
+export function getFoliageMarks(state: TreeGrowthState, mutations: Mutation[]): FoliageMarks {
+  const overrides = getVisualOverrides(mutations)
+  return {
+    leaflets: deriveLeafClusters(state.nodes, state.seed, state.growthStage, state.species),
+    strands: deriveStrands(state.nodes, state.seed, state.growthStage, state.species),
+    adornments: deriveAdornments(state.nodes, state.seed, state.growthStage, state.species, overrides.adornment),
+    tipPos: new Map(state.nodes.map((n) => [n.id, n])),
+    species: state.species,
+    seed: state.seed,
+    leaf: leafColor(overrides, state.species),
+    glow: glowColor(overrides, state.species),
+    showGlow: shouldGlow(overrides, state),
+  }
+}
+
+/**
+ * All foliage in one pass: leaf clusters (petioles, midribs, per-leaf shade,
+ * one halo per tip), weeping strands, and adornments. timeSec === null paints
+ * the rest pose; otherwise every tip sways with its own phase.
+ */
+export function paintFoliage(
   g: Graphics,
-  state: TreeGrowthState,
-  marks: LeafClusterMark[],
-  tipPos: Map<number, { x: number; y: number }>,
+  marks: FoliageMarks,
   s: number,
   ox: number,
   oy: number,
-  overrides: VisualOverrides,
   alpha: number,
+  timeSec: number | null,
   revealed?: Set<number>,
 ): void {
-  const base = leafColor(overrides, state.species)
-  const family = leafFamilyFor(state.species)
-  const glow = shouldGlow(overrides, state)
-  const glowCol = glowColor(overrides, state.species)
-  // Group by tip so halos and petioles render once per cluster.
+  const family = leafFamilyFor(marks.species)
+  const swaying = timeSec !== null
+  const swayFor = (tipId: number, order: number): { dx: number; dy: number } =>
+    swaying ? swayOffset(tipId, marks.seed, order, timeSec as number) : { dx: 0, dy: 0 }
+  // Group leaflets by tip so halos and petioles render once per cluster.
   const groups = new Map<number, LeafClusterMark[]>()
-  for (const m of marks) {
+  for (const m of marks.leaflets) {
     if (revealed && !revealed.has(m.tipId)) continue
     const list = groups.get(m.tipId)
     if (list) list.push(m)
     else groups.set(m.tipId, [m])
   }
   for (const [tipId, leaflets] of groups) {
-    const tip = tipPos.get(tipId)
+    const tip = marks.tipPos.get(tipId)
     if (!tip) continue
     const tx = ox + tip.x * s
     const ty = oy + tip.y * s
-    if (glow) {
+    if (marks.showGlow) {
       const haloR = Math.max(3, leaflets[0].len * s * 1.1)
-      g.circle(tx, ty, haloR).fill({ color: glowCol, alpha: alpha * 0.12 })
+      g.circle(tx, ty, haloR).fill({ color: marks.glow, alpha: alpha * 0.12 })
     }
     for (const m of leaflets) {
       // Cheap ambient occlusion: older inner wood reads darker than outer
       // new growth, giving the canopy depth without lighting.
-      const color = shadeColor(base, m.shade * canopyShade(m.order))
-      const cx = ox + m.x * s
-      const cy = oy + m.y * s
+      const color = shadeColor(marks.leaf, m.shade * canopyShade(m.order))
+      const sw = swayFor(m.tipId, m.order)
+      const cx = ox + (m.x + sw.dx) * s
+      const cy = oy + (m.y + sw.dy) * s
       const dx = Math.cos(m.angle)
       const dy = Math.sin(m.angle)
       const L = Math.max(1.5, m.len * s)
       const W = Math.max(1, m.wid * s)
-      // Petiole: tip node to leaflet base.
+      // Petiole: static tip node to swaying leaflet base (stretches).
       const bx = cx - dx * (L / 2)
       const by = cy - dy * (L / 2)
       g.moveTo(tx, ty)
         .lineTo(bx, by)
-        .stroke({ width: Math.max(1, 0.3 * s), color: shadeColor(base, 0.7), alpha: alpha * 0.8 })
+        .stroke({ width: Math.max(1, 0.3 * s), color: shadeColor(marks.leaf, 0.7), alpha: alpha * 0.8 })
       if (family === 'blossom') {
         g.circle(cx, cy, L * 0.45).fill({ color, alpha: alpha * 0.9 })
         g.circle(cx - L * 0.25, cy - L * 0.2, L * 0.22).fill({ color: 0xffffff, alpha: alpha * 0.5 })
@@ -216,7 +274,51 @@ function paintLeafClusters(
       // Midrib.
       g.moveTo(bx, by)
         .lineTo(bx + dx * L, by + dy * L)
-        .stroke({ width: Math.max(1, 0.22 * s), color: shadeColor(base, 0.65), alpha: alpha * 0.7 })
+        .stroke({ width: Math.max(1, 0.22 * s), color: shadeColor(marks.leaf, 0.65), alpha: alpha * 0.7 })
+    }
+  }
+  // Weeping strands (sway amplified at the hanging end).
+  for (const m of marks.strands) {
+    if (revealed && !revealed.has(m.tipId)) continue
+    const sw = swayFor(m.tipId, 3, timeSec ?? 0)
+    const cx = ox + m.x * s
+    const cy = oy + m.y * s
+    const ex = cx + (m.sway + sw.dx * 1.5) * s
+    const ey = Math.min(oy + GROUND_Y * s, cy + (m.len + sw.dy * 1.5) * s)
+    const qx = cx + (ex - cx) * 0.2
+    const qy = cy + (ey - cy) * 0.6
+    g.moveTo(cx, cy)
+      .quadraticCurveTo(qx, qy, ex, ey)
+      .stroke({ width: Math.max(1, 0.8 * s), color: shadeColor(marks.leaf, 0.8), alpha: alpha * 0.75 })
+    for (const t of [0.35, 0.65, 0.95]) {
+      const u = 1 - t
+      const dx = u * u * cx + 2 * u * t * qx + t * t * ex
+      const dy = u * u * cy + 2 * u * t * qy + t * t * ey
+      g.ellipse(dx, dy, Math.max(1, 1.1 * s) * 0.6, Math.max(1, 1.1 * s) * 1.2)
+        .fill({ color: marks.leaf, alpha: alpha * 0.8 })
+    }
+  }
+  // Adornments (heavy fruit sways least).
+  for (const m of marks.adornments) {
+    const sw = swaying ? swayOffset(-1, marks.seed, 1, timeSec as number) : { dx: 0, dy: 0 }
+    const cx = ox + (m.x + sw.dx * 0.5) * s
+    const cy = oy + (m.y + sw.dy * 0.5) * s
+    if (m.kind === 'blossom') {
+      const r = Math.max(1.6, 1.5 * s)
+      g.circle(cx - r * 0.55, cy, r * 0.62).fill({ color: m.color, alpha: 0.9 })
+      g.circle(cx + r * 0.55, cy, r * 0.62).fill({ color: m.color, alpha: 0.9 })
+      g.circle(cx, cy - r * 0.55, r * 0.62).fill({ color: m.color, alpha: 0.9 })
+      g.circle(cx, cy, r * 0.42).fill({ color: 0xffffff, alpha: 0.85 })
+    } else if (m.kind === 'berry') {
+      const r = Math.max(1.4, 1.3 * s)
+      g.circle(cx, cy, r).fill({ color: m.color, alpha: 0.95 })
+      g.circle(cx - r * 0.3, cy - r * 0.3, r * 0.35).fill({ color: 0xffffff, alpha: 0.6 })
+    } else {
+      // samara: paired winged seed — stem + two wings.
+      const w = Math.max(1.6, 1.7 * s)
+      g.moveTo(cx, cy).lineTo(cx, cy - w).stroke({ width: Math.max(1, 0.5 * s), color: m.color, alpha: 0.8 })
+      g.ellipse(cx - w * 0.45, cy - w * 0.9, w * 0.5, w * 0.28).fill({ color: m.color, alpha: 0.85 })
+      g.ellipse(cx + w * 0.45, cy - w * 0.9, w * 0.5, w * 0.28).fill({ color: m.color, alpha: 0.85 })
     }
   }
 }
@@ -254,41 +356,6 @@ function shadeColor(hex: number, factor: number): number {
   const g = Math.min(255, Math.max(0, Math.round(((hex >> 8) & 0xff) * factor)))
   const b = Math.min(255, Math.max(0, Math.round((hex & 0xff) * factor)))
   return (r << 16) | (g << 8) | b
-}
-
-/**
- * Weeping strands hanging from willow tips: drooping quadratic chains with
- * leaf dots along their length.
- */
-function paintStrands(
-  g: Graphics,
-  marks: StrandMark[],
-  s: number,
-  ox: number,
-  oy: number,
-  leaf: number,
-  alpha: number,
-  revealed?: Set<number>,
-): void {
-  for (const m of marks) {
-    if (revealed && !revealed.has(m.tipId)) continue
-    const cx = ox + m.x * s
-    const cy = oy + m.y * s
-    const ex = cx + m.sway * s
-    const ey = Math.min(oy + GROUND_Y * s, cy + m.len * s)
-    const qx = cx + (ex - cx) * 0.2
-    const qy = cy + (ey - cy) * 0.6
-    g.moveTo(cx, cy)
-      .quadraticCurveTo(qx, qy, ex, ey)
-      .stroke({ width: Math.max(1, 0.8 * s), color: shadeColor(leaf, 0.8), alpha: alpha * 0.75 })
-    for (const t of [0.35, 0.65, 0.95]) {
-      const u = 1 - t
-      const dx = u * u * cx + 2 * u * t * qx + t * t * ex
-      const dy = u * u * cy + 2 * u * t * qy + t * t * ey
-      g.ellipse(dx, dy, Math.max(1, 1.1 * s) * 0.6, Math.max(1, 1.1 * s) * 1.2)
-        .fill({ color: leaf, alpha: alpha * 0.8 })
-    }
-  }
 }
 
 /**
@@ -412,36 +479,6 @@ function paintBarkAndCollars(
   }
 }
 
-function paintAdornments(
-  g: Graphics,
-  marks: { x: number; y: number; kind: string; color: number }[],
-  s: number,
-  ox: number,
-  oy: number,
-): void {
-  for (const m of marks) {
-    const cx = ox + m.x * s
-    const cy = oy + m.y * s
-    if (m.kind === 'blossom') {
-      const r = Math.max(1.6, 1.5 * s)
-      g.circle(cx - r * 0.55, cy, r * 0.62).fill({ color: m.color, alpha: 0.9 })
-      g.circle(cx + r * 0.55, cy, r * 0.62).fill({ color: m.color, alpha: 0.9 })
-      g.circle(cx, cy - r * 0.55, r * 0.62).fill({ color: m.color, alpha: 0.9 })
-      g.circle(cx, cy, r * 0.42).fill({ color: 0xffffff, alpha: 0.85 })
-    } else if (m.kind === 'berry') {
-      const r = Math.max(1.4, 1.3 * s)
-      g.circle(cx, cy, r).fill({ color: m.color, alpha: 0.95 })
-      g.circle(cx - r * 0.3, cy - r * 0.3, r * 0.35).fill({ color: 0xffffff, alpha: 0.6 })
-    } else {
-      // samara: paired winged seed — stem + two wings.
-      const w = Math.max(1.6, 1.7 * s)
-      g.moveTo(cx, cy).lineTo(cx, cy - w).stroke({ width: Math.max(1, 0.5 * s), color: m.color, alpha: 0.8 })
-      g.ellipse(cx - w * 0.45, cy - w * 0.9, w * 0.5, w * 0.28).fill({ color: m.color, alpha: 0.85 })
-      g.ellipse(cx + w * 0.45, cy - w * 0.9, w * 0.5, w * 0.28).fill({ color: m.color, alpha: 0.85 })
-    }
-  }
-}
-
 export function getTreeColors(species: string, mutations: Mutation[]): { trunk: number; leaf: number; glow: number } {
   const overrides = getVisualOverrides(mutations)
   return { trunk: trunkColor(overrides, species), leaf: leafColor(overrides, species), glow: glowColor(overrides, species) }
@@ -508,23 +545,77 @@ function paintAll(
 
   paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult)
 
-  paintLeafClusters(
-    g,
-    state,
-    deriveLeafClusters(state.nodes, state.seed, state.growthStage, state.species),
-    byId,
-    s,
-    ox,
-    oy,
-    overrides,
-    1,
-  )
+  paintFoliage(g, getFoliageMarks(state, mutations), s, ox, oy, 1, null)
 
   paintCulmJoints(g, state, s, ox, oy, color, mult)
-  paintStrands(g, deriveStrands(state.nodes, state.seed, state.growthStage, state.species), s, ox, oy, leafColor(overrides, state.species), 1)
 
-  paintAdornments(g, deriveAdornments(state.nodes, state.seed, state.growthStage, state.species, overrides.adornment), s, ox, oy)
+  paintPoints(g, state, s, ox, oy, overrides)
+}
 
+/**
+ * Structure layer only (ground, seed, roots, branches, bark, joints,
+ * potential halo) — drawn once. Foliage lives in its own layer so wind can
+ * move it without repainting the skeleton. Used by drawWindTree.
+ */
+function paintStructureOnly(
+  g: Graphics,
+  state: TreeGrowthState,
+  mutations: Mutation[],
+  width: number,
+  height: number,
+): void {
+  const overrides = getVisualOverrides(mutations)
+  const canopy = getSpeciesCanopy(state.species)
+  const { s, ox, oy } = viewTransform(width, height)
+  const color = trunkColor(overrides, state.species)
+
+  paintGround(g, width, height)
+
+  if (state.nodes.length <= 1) {
+    paintSeed(g, s, ox, oy, color, leafColor(overrides, state.species))
+    return
+  }
+
+  paintRoots(g, state, width, height, overrides)
+
+  const byId = new Map(state.nodes.map(n => [n.id, n]))
+  const mult = overrides.thicknessMult ?? 1
+  const meshOn = isBranchMeshEnabled()
+  for (const node of state.nodes) {
+    if (node.parentId === null) continue
+    const parent = byId.get(node.parentId)
+    if (!parent) continue
+    const alpha = branchAlpha(node.thickness, canopy.maxThickness)
+    const profile = parent.order === 0 && node.order === 0
+      ? trunkProfileMult(state.species, (parent.y + node.y) / 2)
+      : 1
+    if (meshOn) {
+      const grand = parent.parentId !== null ? byId.get(parent.parentId) : undefined
+      const { baseW, tipW } = screenBranchWidths(parent.thickness, node.thickness, mult, s)
+      paintBranchSegment(
+        g,
+        grand ? ox + grand.x * s : null,
+        grand ? oy + grand.y * s : null,
+        ox + parent.x * s,
+        oy + parent.y * s,
+        ox + node.x * s,
+        oy + node.y * s,
+        baseW * profile,
+        tipW * profile,
+        parent.parentId === null,
+        color,
+        alpha,
+      )
+      continue
+    }
+    const w = Math.max(1, node.thickness * mult * s * 0.9) * profile
+    g.moveTo(ox + parent.x * s, oy + parent.y * s)
+      .lineTo(ox + node.x * s, oy + node.y * s)
+      .stroke({ width: w, color, alpha })
+  }
+
+  paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult)
+  paintCulmJoints(g, state, s, ox, oy, color, mult)
   paintPoints(g, state, s, ox, oy, overrides)
 }
 
@@ -545,6 +636,82 @@ export function drawTree(
       // container already destroyed — nothing to detach
     }
     g.destroy({ children: true })
+  }
+}
+
+function detachGraphic(container: Container, g: Graphics): void {
+  try {
+    if (container.children.includes(g as never)) container.removeChild(g)
+  } catch {
+    // container already destroyed — nothing to detach
+  }
+  g.destroy({ children: true })
+}
+
+/**
+ * Persistent foliage wind: own Graphics + ticker repainting cached foliage
+ * marks with per-tip phase sway. Branches stay in the static layer (drawn
+ * once) — only foliage moves, so the per-frame cost is bounded. Reduced
+ * motion or flag-off paints one static frame with no ticker.
+ */
+export function startFoliageWind(
+  app: Application,
+  container: Container,
+  width: number,
+  height: number,
+  state: TreeGrowthState,
+  mutations: Mutation[],
+): () => void {
+  const g = new Graphics()
+  container.addChild(g)
+  const { s, ox, oy } = viewTransform(width, height)
+  const marks = getFoliageMarks(state, mutations)
+  if (prefersReducedMotion() || !isWindEnabled()) {
+    paintFoliage(g, marks, s, ox, oy, 1, null)
+    return () => detachGraphic(container, g)
+  }
+  let time = ((state.seed % 1000) / 1000) * Math.PI * 2
+  const tick = (ticker: { deltaTime?: number }) => {
+    const dt = Math.min(4, Math.max(0.1, ticker?.deltaTime ?? 1)) / 60
+    time += dt
+    g.clear()
+    paintFoliage(g, marks, s, ox, oy, 1, time)
+  }
+  paintFoliage(g, marks, s, ox, oy, 1, time)
+  app.ticker.add(tick)
+  return () => {
+    try {
+      app.ticker?.remove(tick)
+    } catch {
+      // ticker already destroyed
+    }
+    detachGraphic(container, g)
+  }
+}
+
+/**
+ * Settled-tree path: static structure (branches, bark, roots, ground) drawn
+ * once plus a live foliage-wind layer. Used instead of drawTree.
+ */
+export function drawWindTree(
+  app: Application,
+  container: Container,
+  width: number,
+  height: number,
+  state: TreeGrowthState,
+  mutations: Mutation[],
+): () => void {
+  const g = new Graphics()
+  container.addChild(g)
+  paintStructureOnly(g, state, mutations, width, height)
+  const cleanupWind = startFoliageWind(app, container, width, height, state, mutations)
+  return () => {
+    try {
+      cleanupWind()
+    } catch {
+      // ignore teardown races
+    }
+    detachGraphic(container, g)
   }
 }
 
@@ -585,6 +752,7 @@ export function startTreeAnimation(
 
   const byId = new Map(state.nodes.map(n => [n.id, n]))
   const meshOn = isBranchMeshEnabled()
+  const foliageMarks = getFoliageMarks(state, mutations)
   // Depth stagger: trunk first, canopy last (progress offset by depth).
   const depthCache = new Map<number, number>()
   const depthOf = (id: number): number => {
@@ -661,29 +829,15 @@ export function startTreeAnimation(
       if (eased >= 1) revealed.add(seg.childId)
     }
 
-    paintLeafClusters(
-      g,
-      state,
-      deriveLeafClusters(state.nodes, state.seed, state.growthStage, state.species),
-      byId,
-      s,
-      ox,
-      oy,
-      overrides,
-      1,
-      revealed,
-    )
-
     paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult, revealed)
 
     paintCulmJoints(g, state, s, ox, oy, color, mult, revealed)
-    paintStrands(g, deriveStrands(state.nodes, state.seed, state.growthStage, state.species), s, ox, oy, leafColor(overrides, state.species), 1, revealed)
-
-    paintAdornments(g, deriveAdornments(state.nodes, state.seed, state.growthStage, state.species, overrides.adornment), s, ox, oy)
+    paintFoliage(g, foliageMarks, s, ox, oy, 1, time, revealed)
 
     paintPoints(g, state, s, ox, oy, overrides)
   }
 
+  let time = ((state.seed % 1000) / 1000) * Math.PI * 2
   paint()
 
   let animating = true
@@ -698,6 +852,7 @@ export function startTreeAnimation(
       seg.progress += 0.025 * seg.speed * dt
       if (seg.progress >= 1) seg.progress = 1
     }
+    if (!prefersReducedMotion()) time += dt / 60
     paint()
     if (!anyActive) app.ticker?.remove(tick)
   }

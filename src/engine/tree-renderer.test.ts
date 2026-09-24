@@ -1,5 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { branchAlpha, canopyShade, forkNodeIds, getTreeColors, viewTransform } from './tree-renderer'
+import {
+  branchAlpha,
+  canopyShade,
+  forkNodeIds,
+  getFoliageMarks,
+  getTreeColors,
+  isWindEnabled,
+  swayOffset,
+  viewTransform,
+} from './tree-renderer'
+import { createNewTree } from './tree-growth'
 import { getVisualOverrides } from '../lib/mutation-visuals'
 import type { Mutation } from '../types'
 
@@ -66,6 +76,46 @@ describe('canopyShade', () => {
     expect(canopyShade(0)).toBeLessThan(1)
     expect(canopyShade(2)).toBeLessThan(1)
     expect(canopyShade(3)).toBe(1)
+  })
+})
+
+describe('swayOffset', () => {
+  it('is deterministic and bounded', () => {
+    const a = swayOffset(42, 99, 3, 1.5)
+    const b = swayOffset(42, 99, 3, 1.5)
+    expect(a).toEqual(b)
+    expect(Math.abs(a.dx)).toBeLessThanOrEqual(0.3 + 3 * 0.14 + 1e-9)
+    expect(Math.abs(a.dy)).toBeLessThanOrEqual((0.3 + 3 * 0.14) * 0.4 + 1e-9)
+  })
+
+  it('varies phase per tip and grows with order', () => {
+    const a = swayOffset(1, 99, 1, 1.0)
+    const b = swayOffset(2, 99, 1, 1.0)
+    expect(a.dx).not.toBe(b.dx)
+    const low = swayOffset(1, 99, 0, Math.PI / 2 / 1.3)
+    const high = swayOffset(1, 99, 3, Math.PI / 2 / 1.3)
+    // Same phase, larger order amplitude scales both axes.
+    expect(Math.abs(high.dx) + Math.abs(high.dy)).toBeGreaterThanOrEqual(
+      Math.abs(low.dx) + Math.abs(low.dy),
+    )
+  })
+})
+
+describe('isWindEnabled', () => {
+  it('defaults on, honors the off flag', () => {
+    expect(isWindEnabled({ getItem: () => null })).toBe(true)
+    expect(isWindEnabled({ getItem: () => 'off' })).toBe(false)
+  })
+})
+
+describe('getFoliageMarks', () => {
+  it('derives cached foliage from a grown tree', () => {
+    const tree = createNewTree('oak', 42)
+    const marks = getFoliageMarks(tree, [])
+    expect(marks.species).toBe('oak')
+    expect(marks.seed).toBe(42)
+    // Seed-stage tree: no tips above ground, so empty groups (but valid).
+    expect(marks.tipPos.size).toBe(1)
   })
 })
 

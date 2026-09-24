@@ -6,7 +6,7 @@ import { useRebirthStore } from '../../store/rebirthStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthStore'
 import { calculateTreeStage, calculateTotalQiToCap, getTreeStageName } from '../../engine/cultivation'
 import { deriveAdornments, deriveLeafClusters, deriveStrands, leafFamilyFor, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
-import { drawTree, getTreeColors, startTreeAnimation, viewTransform } from '../../engine/tree-renderer'
+import { drawWindTree, getTreeColors, startTreeAnimation, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/tree-particles'
 import { startParticleLayer } from '../../engine/tree-particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
@@ -253,7 +253,8 @@ export function TreeDisplay() {
     if (revealFromId > 0) {
       cleanup = startTreeAnimation(app, treeContainer, width, height, tree, currentMutations, revealFromId)
     } else {
-      cleanup = drawTree(treeContainer, width, height, tree, currentMutations)
+      // Settled tree: static structure plus a live foliage-wind layer.
+      cleanup = drawWindTree(app, treeContainer, width, height, tree, currentMutations)
     }
 
     // Ambient Qi motes above the branches; shimmer when mutations changed.
