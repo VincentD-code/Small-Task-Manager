@@ -5,7 +5,7 @@ import { useQiStore } from '../../store/qiStore'
 import { useRebirthStore } from '../../store/rebirthStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthStore'
 import { calculateTreeStage, calculateTotalQiToCap, getTreeStageName } from '../../engine/cultivation'
-import { deriveAdornments } from '../../engine/tree-growth'
+import { deriveAdornments, deriveStrands } from '../../engine/tree-growth'
 import { drawTree, getTreeColors, startTreeAnimation } from '../../engine/tree-renderer'
 import { startParticleLayer } from '../../engine/tree-particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
@@ -56,6 +56,30 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
       ctx.beginPath()
       ctx.arc(n.x * s, n.y * s, Math.max(1.2, 1.8 * s), 0, Math.PI * 2)
       ctx.fill()
+      ctx.globalAlpha = 1
+    }
+    // Same pure derivation as the live renderer: weeping strands for willow.
+    if (entry.species === 'willow') {
+      ctx.strokeStyle = leafColor
+      ctx.globalAlpha = 0.7
+      ctx.lineWidth = Math.max(1, 0.8 * s)
+      for (const m of deriveStrands(entry.nodes, entry.seed, entry.finalGrowthStage, entry.species)) {
+        const cx = m.x * s
+        const cy = m.y * s
+        const ex = cx + m.sway * s
+        const ey = Math.min(88 * s, cy + m.len * s)
+        ctx.beginPath()
+        ctx.moveTo(cx, cy)
+        ctx.quadraticCurveTo(cx + (ex - cx) * 0.2, cy + (ey - cy) * 0.6, ex, ey)
+        ctx.stroke()
+        ctx.fillStyle = leafColor
+        for (const t of [0.5, 0.9]) {
+          ctx.beginPath()
+          ctx.arc(cx + (ex - cx) * t, cy + (ey - cy) * t, Math.max(1, 1.1 * s), 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.strokeStyle = leafColor
+      }
       ctx.globalAlpha = 1
     }
     // Same pure derivation as the live renderer: blossoms/berries/fruit.

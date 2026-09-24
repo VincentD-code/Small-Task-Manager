@@ -58,3 +58,7 @@ This approach gives potentially **thousands of unique trees** without creating t
   via targeted trunk rebuild. Roots emerge at stage 3, full size ~stage 7.
 - Rendering (`tree-renderer.ts` + `branch-mesh.ts`): tapered curved strips
   with root flare instead of uniform strokes (flag-gated spike).
+- Species architectures: bamboo grows jointed vertical culms with side
+  branches (own growth mode, no SCA blob) and joint rings; baobab gets a
+  bottle-trunk swell on order-0 segments; willow hangs deterministic strands
+  from branch tips (Pixi + thumbnails).

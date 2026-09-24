@@ -1,7 +1,7 @@
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
-import type { TreeGrowthState } from './tree-growth'
-import { deriveAdornments, getSpeciesCanopy, GROUND_Y, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
+import type { StrandMark, TreeGrowthState } from './tree-growth'
+import { deriveAdornments, deriveStrands, getSpeciesCanopy, GROUND_Y, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
 import { isBranchMeshEnabled, stripForSegment } from './branch-mesh'
 import { getVisualOverrides, type VisualOverrides } from '../lib/mutation-visuals'
 import type { Mutation } from '../types'
@@ -194,6 +194,81 @@ export function branchAlpha(thickness: number, maxThickness: number): number {
 }
 
 /**
+ * Bottle-trunk profile (baobab): gaussian swell centered low on the trunk.
+ * Everything else returns 1. Applied to order-0 segments only.
+ */
+export function trunkProfileMult(species: string, yWorld: number): number {
+  if (species !== 'baobab') return 1
+  const d = (yWorld - 58) / 16
+  return 1 + 1.5 * Math.exp(-d * d)
+}
+
+function shadeColor(hex: number, factor: number): number {
+  const r = Math.min(255, Math.max(0, Math.round(((hex >> 16) & 0xff) * factor)))
+  const g = Math.min(255, Math.max(0, Math.round(((hex >> 8) & 0xff) * factor)))
+  const b = Math.min(255, Math.max(0, Math.round((hex & 0xff) * factor)))
+  return (r << 16) | (g << 8) | b
+}
+
+/**
+ * Weeping strands hanging from willow tips: drooping quadratic chains with
+ * leaf dots along their length.
+ */
+function paintStrands(
+  g: Graphics,
+  marks: StrandMark[],
+  s: number,
+  ox: number,
+  oy: number,
+  leaf: number,
+  alpha: number,
+  revealedUpToId?: number,
+): void {
+  for (const m of marks) {
+    if (revealedUpToId !== undefined && m.tipId >= revealedUpToId) continue
+    const cx = ox + m.x * s
+    const cy = oy + m.y * s
+    const ex = cx + m.sway * s
+    const ey = Math.min(oy + GROUND_Y * s, cy + m.len * s)
+    const qx = cx + (ex - cx) * 0.2
+    const qy = cy + (ey - cy) * 0.6
+    g.moveTo(cx, cy)
+      .quadraticCurveTo(qx, qy, ex, ey)
+      .stroke({ width: Math.max(1, 0.8 * s), color: shadeColor(leaf, 0.8), alpha: alpha * 0.75 })
+    for (const t of [0.35, 0.65, 0.95]) {
+      const u = 1 - t
+      const dx = u * u * cx + 2 * u * t * qx + t * t * ex
+      const dy = u * u * cy + 2 * u * t * qy + t * t * ey
+      g.ellipse(dx, dy, Math.max(1, 1.1 * s) * 0.6, Math.max(1, 1.1 * s) * 1.2)
+        .fill({ color: leaf, alpha: alpha * 0.8 })
+    }
+  }
+}
+
+/**
+ * Bamboo culm joint rings: short dark bars across order-0 stalks.
+ */
+function paintCulmJoints(
+  g: Graphics,
+  state: TreeGrowthState,
+  s: number,
+  ox: number,
+  oy: number,
+  trunk: number,
+  mult: number,
+  revealedUpToId?: number,
+): void {
+  if (state.species !== 'bamboo') return
+  const dark = shadeColor(trunk, 0.65)
+  for (const n of state.nodes) {
+    if (n.order !== 0 || n.parentId === null) continue
+    if (revealedUpToId !== undefined && n.id >= revealedUpToId) continue
+    const w = Math.max(2, n.thickness * mult * s * 0.9)
+    g.rect(ox + n.x * s - w / 2, oy + n.y * s - 1, w, 2).fill({ color: dark, alpha: 0.9 })
+  }
+}
+
+/**
  * One skeleton segment as a tapered curved strip (branch-mesh spike).
  * All geometry is computed in screen space; widths are screen px.
  */
@@ -292,6 +367,10 @@ function paintAll(
     const parent = byId.get(node.parentId)
     if (!parent) continue
     const alpha = branchAlpha(node.thickness, canopy.maxThickness)
+    // Bottle-trunk swell on baobab order-0 segments.
+    const profile = parent.order === 0 && node.order === 0
+      ? trunkProfileMult(state.species, (parent.y + node.y) / 2)
+      : 1
     if (meshOn) {
       const grand = parent.parentId !== null ? byId.get(parent.parentId) : undefined
       const { baseW, tipW } = screenBranchWidths(parent.thickness, node.thickness, mult, s)
@@ -303,15 +382,15 @@ function paintAll(
         oy + parent.y * s,
         ox + node.x * s,
         oy + node.y * s,
-        baseW,
-        tipW,
+        baseW * profile,
+        tipW * profile,
         parent.parentId === null,
         color,
         alpha,
       )
       continue
     }
-    const w = Math.max(1, node.thickness * mult * s * 0.9)
+    const w = Math.max(1, node.thickness * mult * s * 0.9) * profile
     g.moveTo(ox + parent.x * s, oy + parent.y * s)
       .lineTo(ox + node.x * s, oy + node.y * s)
       .stroke({ width: w, color, alpha })
@@ -321,6 +400,9 @@ function paintAll(
     if (!node.isTip || node.y >= GROUND_Y - 4) continue
     paintLeaf(g, state, ox + node.x * s, oy + node.y * s, s, overrides, 1)
   }
+
+  paintCulmJoints(g, state, s, ox, oy, color, mult)
+  paintStrands(g, deriveStrands(state.nodes, state.seed, state.growthStage, state.species), s, ox, oy, leafColor(overrides, state.species), 1)
 
   paintAdornments(g, deriveAdornments(state.nodes, state.seed, state.growthStage, state.species, overrides.adornment), s, ox, oy)
 
@@ -428,6 +510,9 @@ export function startTreeAnimation(
       const px = parent.x + (child.x - parent.x) * eased
       const py = parent.y + (child.y - parent.y) * eased
       const alpha = branchAlpha(child.thickness, canopy.maxThickness)
+      const profile = parent.order === 0 && child.order === 0
+        ? trunkProfileMult(state.species, (parent.y + child.y) / 2)
+        : 1
       if (meshOn) {
         const grand = parent.parentId !== null ? byId.get(parent.parentId) : undefined
         const { baseW, tipW } = screenBranchWidths(parent.thickness, child.thickness, mult, s)
@@ -440,14 +525,14 @@ export function startTreeAnimation(
           oy + parent.y * s,
           ox + px * s,
           oy + py * s,
-          baseW,
-          tipW * eased + 0.5,
+          baseW * profile,
+          (tipW * eased + 0.5) * profile,
           parent.parentId === null,
           color,
           alpha,
         )
       } else {
-        const w = Math.max(1, child.thickness * mult * s * 0.9)
+        const w = Math.max(1, child.thickness * mult * s * 0.9) * profile
         g.moveTo(ox + parent.x * s, oy + parent.y * s)
           .lineTo(ox + px * s, oy + py * s)
           .stroke({ width: w, color, alpha })
@@ -457,6 +542,9 @@ export function startTreeAnimation(
         paintLeaf(g, state, ox + child.x * s, oy + child.y * s, s, overrides, Math.min(1, raw * 1.5))
       }
     }
+
+    paintCulmJoints(g, state, s, ox, oy, color, mult, revealFromId)
+    paintStrands(g, deriveStrands(state.nodes, state.seed, state.growthStage, state.species), s, ox, oy, leafColor(overrides, state.species), 1, revealFromId)
 
     paintAdornments(g, deriveAdornments(state.nodes, state.seed, state.growthStage, state.species, overrides.adornment), s, ox, oy)
 
