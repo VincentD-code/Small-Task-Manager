@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { CollectionCategory, CollectionEntry } from '../types'
-import { asRecord, localStorageJSON } from './persist'
+import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON } from './persist'
 
 const VALID_CATEGORIES = new Set<CollectionCategory>([
   'species', 'mutations', 'flowers', 'leaves', 'fruits', 'relics', 'titles', 'achievements', 'qi_types',
@@ -68,9 +68,10 @@ export const useCollectionStore = create<CollectionStore>()(
     {
       name: 'collection-store',
       storage: localStorageJSON(),
-      version: 2,
+      version: STORE_SCHEMA_VERSION,
       partialize: (s) => ({ entries: s.entries }),
-      migrate: (persisted) => {
+      migrate: (persisted, version) => {
+        if (isNewerPersistedVersion(version)) return { entries: [] } as CollectionStore
         const r = asRecord(persisted)
         return { entries: sanitizeEntries(r.entries) } as CollectionStore
       },

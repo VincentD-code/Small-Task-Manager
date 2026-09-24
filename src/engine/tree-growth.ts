@@ -29,6 +29,15 @@ export interface TreeGrowthState {
   points: AttractionPoint[]
 }
 
+export type AdornmentKind = 'none' | 'blossom' | 'berry' | 'samara'
+
+export interface SpeciesAdornment {
+  kind: Exclude<AdornmentKind, 'none'> | 'none'
+  /** Fraction of eligible tips that carry an adornment (0..1). */
+  density: number
+  color: number
+}
+
 export interface SpeciesCanopy {
   crown: { cx: number; cy: number; rx: number; ry: number }
   influenceRadius: number
@@ -43,6 +52,7 @@ export interface SpeciesCanopy {
   rootCount: number
   rootDepth: number
   rootSpread: number
+  adornment: SpeciesAdornment
 }
 
 export const WORLD_WIDTH = 100
@@ -52,21 +62,23 @@ export const TRUNK_X = 50
 export const MAX_GROWTH_STAGE = 10
 export const SCA_STEPS_PER_GROWTH = 5
 
+const NONE_ADORN: SpeciesAdornment = { kind: 'none', density: 0, color: 0xffffff }
+
 const SPECIES_CANOPY: Record<string, SpeciesCanopy> = {
-  oak: { crown: { cx: 50, cy: 30, rx: 30, ry: 22 }, influenceRadius: 30, killRadius: 4, segmentLength: 3.5, sunlightBias: 0.35, jitter: 0.15, maxThickness: 6, thicknessScale: 0.8, crownPoints: 320, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 14 },
-  willow: { crown: { cx: 50, cy: 33, rx: 37, ry: 26 }, influenceRadius: 32, killRadius: 4, segmentLength: 3.2, sunlightBias: -0.2, jitter: 0.18, maxThickness: 5, thicknessScale: 0.8, crownPoints: 340, trunkGuideTop: 42, rootCount: 4, rootDepth: 7, rootSpread: 18 },
-  cherry_blossom: { crown: { cx: 50, cy: 29, rx: 30, ry: 21 }, influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.32, jitter: 0.16, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12 },
-  pine: { crown: { cx: 50, cy: 22, rx: 13, ry: 26 }, influenceRadius: 26, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.5, jitter: 0.12, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, trunkGuideTop: 28, rootCount: 3, rootDepth: 6, rootSpread: 10 },
-  bamboo: { crown: { cx: 50, cy: 25, rx: 5, ry: 30 }, influenceRadius: 24, killRadius: 3, segmentLength: 4, sunlightBias: 0.85, jitter: 0.05, maxThickness: 3, thicknessScale: 0.6, crownPoints: 120, trunkGuideTop: 18, rootCount: 2, rootDepth: 4, rootSpread: 6 },
-  maple: { crown: { cx: 50, cy: 31, rx: 34, ry: 24 }, influenceRadius: 32, killRadius: 4, segmentLength: 3.6, sunlightBias: 0.3, jitter: 0.2, maxThickness: 6, thicknessScale: 0.8, crownPoints: 330, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 15 },
-  juniper: { crown: { cx: 50, cy: 35, rx: 24, ry: 16 }, influenceRadius: 26, killRadius: 4, segmentLength: 3, sunlightBias: 0.22, jitter: 0.28, maxThickness: 5, thicknessScale: 0.7, crownPoints: 260, trunkGuideTop: 44, rootCount: 3, rootDepth: 7, rootSpread: 12 },
-  redwood: { crown: { cx: 50, cy: 17, rx: 15, ry: 30 }, influenceRadius: 28, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.45, jitter: 0.1, maxThickness: 7, thicknessScale: 0.85, crownPoints: 300, trunkGuideTop: 24, rootCount: 3, rootDepth: 6, rootSpread: 11 },
-  bonsai: { crown: { cx: 50, cy: 36, rx: 18, ry: 12 }, influenceRadius: 22, killRadius: 4, segmentLength: 2.6, sunlightBias: 0.3, jitter: 0.18, maxThickness: 4, thicknessScale: 0.7, crownPoints: 220, trunkGuideTop: 48, rootCount: 3, rootDepth: 5, rootSpread: 10 },
-  ginseng: { crown: { cx: 50, cy: 34, rx: 20, ry: 13 }, influenceRadius: 24, killRadius: 4, segmentLength: 2.8, sunlightBias: 0.3, jitter: 0.2, maxThickness: 5, thicknessScale: 0.75, crownPoints: 240, trunkGuideTop: 46, rootCount: 5, rootDepth: 9, rootSpread: 14 },
-  lotus: { crown: { cx: 50, cy: 27, rx: 24, ry: 19 }, influenceRadius: 28, killRadius: 4, segmentLength: 3.2, sunlightBias: 0.5, jitter: 0.14, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, trunkGuideTop: 34, rootCount: 3, rootDepth: 6, rootSpread: 12 },
-  yggdrasil: { crown: { cx: 50, cy: 23, rx: 40, ry: 30 }, influenceRadius: 38, killRadius: 4.5, segmentLength: 3.8, sunlightBias: 0.4, jitter: 0.16, maxThickness: 7, thicknessScale: 0.9, crownPoints: 380, trunkGuideTop: 30, rootCount: 5, rootDepth: 10, rootSpread: 18 },
-  baobab: { crown: { cx: 50, cy: 37, rx: 38, ry: 12 }, influenceRadius: 30, killRadius: 4.5, segmentLength: 3, sunlightBias: 0.25, jitter: 0.16, maxThickness: 7, thicknessScale: 0.9, crownPoints: 320, trunkGuideTop: 46, rootCount: 5, rootDepth: 8, rootSpread: 20 },
-  sakura: { crown: { cx: 50, cy: 29, rx: 32, ry: 21 }, influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.3, jitter: 0.18, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12 },
+  oak: { crown: { cx: 50, cy: 30, rx: 30, ry: 22 }, influenceRadius: 30, killRadius: 4, segmentLength: 3.5, sunlightBias: 0.35, jitter: 0.15, maxThickness: 6, thicknessScale: 0.8, crownPoints: 320, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 14, adornment: NONE_ADORN },
+  willow: { crown: { cx: 50, cy: 33, rx: 37, ry: 26 }, influenceRadius: 32, killRadius: 4, segmentLength: 3.2, sunlightBias: -0.2, jitter: 0.18, maxThickness: 5, thicknessScale: 0.8, crownPoints: 340, trunkGuideTop: 42, rootCount: 4, rootDepth: 7, rootSpread: 18, adornment: NONE_ADORN },
+  cherry_blossom: { crown: { cx: 50, cy: 29, rx: 30, ry: 21 }, influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.32, jitter: 0.16, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.5, color: 0xf4a4b8 } },
+  pine: { crown: { cx: 50, cy: 22, rx: 13, ry: 26 }, influenceRadius: 26, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.5, jitter: 0.12, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, trunkGuideTop: 28, rootCount: 3, rootDepth: 6, rootSpread: 10, adornment: NONE_ADORN },
+  bamboo: { crown: { cx: 50, cy: 25, rx: 5, ry: 30 }, influenceRadius: 24, killRadius: 3, segmentLength: 4, sunlightBias: 0.85, jitter: 0.05, maxThickness: 3, thicknessScale: 0.6, crownPoints: 120, trunkGuideTop: 18, rootCount: 2, rootDepth: 4, rootSpread: 6, adornment: { kind: 'samara', density: 0.15, color: 0xd8c890 } },
+  maple: { crown: { cx: 50, cy: 31, rx: 34, ry: 24 }, influenceRadius: 32, killRadius: 4, segmentLength: 3.6, sunlightBias: 0.3, jitter: 0.2, maxThickness: 6, thicknessScale: 0.8, crownPoints: 330, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 15, adornment: { kind: 'samara', density: 0.3, color: 0xe08a4a } },
+  juniper: { crown: { cx: 50, cy: 35, rx: 24, ry: 16 }, influenceRadius: 26, killRadius: 4, segmentLength: 3, sunlightBias: 0.22, jitter: 0.28, maxThickness: 5, thicknessScale: 0.7, crownPoints: 260, trunkGuideTop: 44, rootCount: 3, rootDepth: 7, rootSpread: 12, adornment: { kind: 'berry', density: 0.35, color: 0x4a5aa8 } },
+  redwood: { crown: { cx: 50, cy: 17, rx: 15, ry: 30 }, influenceRadius: 28, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.45, jitter: 0.1, maxThickness: 7, thicknessScale: 0.85, crownPoints: 300, trunkGuideTop: 24, rootCount: 3, rootDepth: 6, rootSpread: 11, adornment: NONE_ADORN },
+  bonsai: { crown: { cx: 50, cy: 36, rx: 18, ry: 12 }, influenceRadius: 22, killRadius: 4, segmentLength: 2.6, sunlightBias: 0.3, jitter: 0.18, maxThickness: 4, thicknessScale: 0.7, crownPoints: 220, trunkGuideTop: 48, rootCount: 3, rootDepth: 5, rootSpread: 10, adornment: { kind: 'blossom', density: 0.25, color: 0xe8b8c8 } },
+  ginseng: { crown: { cx: 50, cy: 34, rx: 20, ry: 13 }, influenceRadius: 24, killRadius: 4, segmentLength: 2.8, sunlightBias: 0.3, jitter: 0.2, maxThickness: 5, thicknessScale: 0.75, crownPoints: 240, trunkGuideTop: 46, rootCount: 5, rootDepth: 9, rootSpread: 14, adornment: { kind: 'berry', density: 0.5, color: 0xc83a3a } },
+  lotus: { crown: { cx: 50, cy: 27, rx: 24, ry: 19 }, influenceRadius: 28, killRadius: 4, segmentLength: 3.2, sunlightBias: 0.5, jitter: 0.14, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, trunkGuideTop: 34, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.6, color: 0xf5c8d8 } },
+  yggdrasil: { crown: { cx: 50, cy: 23, rx: 40, ry: 30 }, influenceRadius: 38, killRadius: 4.5, segmentLength: 3.8, sunlightBias: 0.4, jitter: 0.16, maxThickness: 7, thicknessScale: 0.9, crownPoints: 380, trunkGuideTop: 30, rootCount: 5, rootDepth: 10, rootSpread: 18, adornment: { kind: 'blossom', density: 0.2, color: 0xffd880 } },
+  baobab: { crown: { cx: 50, cy: 37, rx: 38, ry: 12 }, influenceRadius: 30, killRadius: 4.5, segmentLength: 3, sunlightBias: 0.25, jitter: 0.16, maxThickness: 7, thicknessScale: 0.9, crownPoints: 320, trunkGuideTop: 46, rootCount: 5, rootDepth: 8, rootSpread: 20, adornment: { kind: 'blossom', density: 0.15, color: 0xf5f0e6 } },
+  sakura: { crown: { cx: 50, cy: 29, rx: 32, ry: 21 }, influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.3, jitter: 0.18, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.55, color: 0xffb7c5 } },
 }
 
 export function getSpeciesCanopy(species: string): SpeciesCanopy {
@@ -398,4 +410,57 @@ export function advanceTreeToStage(state: TreeGrowthState, targetStage: number, 
 
 export function countAlivePoints(state: TreeGrowthState): number {
   return state.points.filter((p) => p.alive).length
+}
+
+export interface AdornmentMark {
+  x: number
+  y: number
+  kind: Exclude<AdornmentKind, 'none'>
+  color: number
+}
+
+/** Hard cap: adornments are decorative; never let them dominate the frame. */
+export const MAX_ADORNMENTS = 240
+
+function adornmentHash(nodeId: number, seed: number): number {
+  let h = (Math.imul(nodeId + 0x9e3779b9, 2654435761) ^ (seed >>> 0)) >>> 0
+  h = (Math.imul(h ^ (h >>> 15), 2246822519) >>> 0)
+  h ^= h >>> 13
+  return (h >>> 0) / 4294967296
+}
+
+/**
+ * Pure derivation of flower/fruit marks — never persisted. Deterministic in
+ * (nodeId, seed): same tree always yields the same blossoms/berries. Tips
+ * only, above the ground fringe, none before stage 4, ramping to full density
+ * at stage 8+. Shared by the Pixi renderer and the 2D archive thumbnails.
+ */
+export function deriveAdornments(
+  nodes: { id: number; parentId: number | null; x: number; y: number }[],
+  seed: number,
+  growthStage: number,
+  species: string,
+  override?: SpeciesAdornment,
+): AdornmentMark[] {
+  if (growthStage < 4 || nodes.length <= 1) return []
+  const base = override ?? getSpeciesCanopy(species).adornment
+  if (!base || base.kind === 'none' || !(base.density > 0)) return []
+  // Density ramps in with maturity: half at stage 4-5, full at 6+ (most
+  // species exhaust their points around stage 5-7 and never see stage 8).
+  const ramp = growthStage >= 6 ? 1 : 0.5
+  const density = Math.min(1, base.density * ramp)
+  const hasChild = new Set<number>()
+  for (const n of nodes) {
+    if (n.parentId !== null) hasChild.add(n.parentId)
+  }
+  const marks: AdornmentMark[] = []
+  for (const n of nodes) {
+    if (hasChild.has(n.id)) continue
+    if (!(n.y < GROUND_Y - 4)) continue
+    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
+    if (adornmentHash(n.id, seed) >= density) continue
+    marks.push({ x: n.x, y: n.y, kind: base.kind as Exclude<AdornmentKind, 'none'>, color: base.color })
+    if (marks.length >= MAX_ADORNMENTS) break
+  }
+  return marks
 }

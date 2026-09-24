@@ -77,7 +77,7 @@ Mutations are **non-linear**. There are no fixed paths — each rebirth, the tre
 | Legendary | Very Low | Full visual overhaul, unique particles, aura |
 | Mythic | Extremely Low | Completely unique form, animated effects, custom sounds |
 
-### Mutation Examples (Not a Path)
+### Mutation Examples (Not a Path — full roster is 15)
 
 - Thorned Bark — adds defensive-looking spines to branches
 - Frost Bloom — leaves take on an icy blue hue
@@ -85,10 +85,15 @@ Mutations are **non-linear**. There are no fixed paths — each rebirth, the tre
 - Void Canopy — dark, star-speckled leaf canopy
 - Crystal Bark — bark appears as translucent crystal
 - Ironwood — dark metallic appearance to branches
-- Moon Blossom — flowers that glow softly at night
+- Moon Blossom — pale blossoms that glow softly at night (adds flowers to any species)
 - Lightning Crown — branches crackle with electricity
 - Shadow Root — roots extend into shadow energy
-- Solar Flare — golden radiant leaves with warm particles
+- Solar Flare — golden radiant leaves with warm particles (adds golden blossoms)
+- Silver Leaf — silver-white foliage
+- Bloodwood — deep red bark with a red glow
+- Starfall — white glow with star-white blossoms on any species
+- Whisperwind — pale cyan foliage with a soft glow
+- Timber Giant — much thicker trunk and branches (1.3x)
 
 These are individual modifiers — a tree could have any combination, or none at all. A tree could mutate to Thorned Bark one rebirth, lose it the next, and gain Frost Bloom instead.
 

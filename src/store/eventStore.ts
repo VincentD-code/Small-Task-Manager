@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { EVENT_EFFECT_TYPES, parseEventEffect, type DailyEvent, type EventEffect } from '../types'
 import { rollDailyEvent, createDailyEvent } from '../lib/events'
-import { asRecord, clampInt, localStorageJSON } from './persist'
+import { STORE_SCHEMA_VERSION, asRecord, clampInt, isNewerPersistedVersion, localStorageJSON } from './persist'
 
 export function sanitizeEvent(raw: unknown): DailyEvent | null {
   const r = asRecord(raw)
@@ -121,14 +121,17 @@ export const useEventStore = create<EventStore>()(
     {
       name: 'event-store',
       storage: localStorageJSON(),
-      version: 2,
+      version: STORE_SCHEMA_VERSION,
       partialize: (s) => ({
         currentEvent: s.currentEvent,
         lastEventDate: s.lastEventDate,
         resolvedEvents: s.resolvedEvents,
         bonusGraceDays: s.bonusGraceDays,
       }),
-      migrate: (persisted) => {
+      migrate: (persisted, version) => {
+        if (isNewerPersistedVersion(version)) {
+          return { currentEvent: null, lastEventDate: null, resolvedEvents: [], bonusGraceDays: 0 } as EventStore
+        }
         const r = asRecord(persisted)
         return {
           currentEvent: r.currentEvent ? sanitizeEvent(r.currentEvent) : null,

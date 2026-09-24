@@ -27,12 +27,12 @@ Collect and fill your compendium:
 
 - Species
 - Mutations
-- Flowers
-- Leaves
-- Fruits
-- Relics
-- Titles
-- Achievements
+- Flowers (unlock by archiving a fully-grown flowering tree: cherry_blossom, sakura, lotus, bonsai, yggdrasil, baobab, or a moon_blossom/starfall/solar_flare mutation)
+- Leaves (roadmap-only)
+- Fruits (unlock by archiving a fully-grown fruiting tree: ginseng berries, juniper berries, maple/bamboo samara)
+- Relics (roadmap-only)
+- Titles (roadmap-only)
+- Achievements (roadmap-only)
 - Qi Types (collect all 54)
 
 ---

@@ -55,6 +55,25 @@ function importBackup(file: File): Promise<void> {
     if (!parsed || typeof parsed.stores !== 'object' || !parsed.stores) throw new Error('Invalid backup file')
     if (parsed.app !== undefined && parsed.app !== 'spirit-bonsai') throw new Error('Not a Spirit Bonsai backup')
     if (parsed.version !== undefined && parsed.version !== 1) throw new Error(`Unsupported backup version: ${parsed.version}`)
+    // Pre-validate per-store schema versions BEFORE writing anything: a newer
+    // backup into this older app must abort atomically, never half-restore.
+    const BACKUP_SCHEMA_VERSION = 3
+    const tooNew: string[] = []
+    for (const k of STORE_KEYS) {
+      const v = parsed.stores[k]
+      if (typeof v !== 'string') continue
+      try {
+        const inner = JSON.parse(v) as { version?: unknown }
+        if (typeof inner.version === 'number' && Number.isFinite(inner.version) && inner.version > BACKUP_SCHEMA_VERSION) {
+          tooNew.push(k)
+        }
+      } catch {
+        // Unparseable entries fail below with a named error.
+      }
+    }
+    if (tooNew.length > 0) {
+      throw new Error(`Backup is from a newer app version (stores: ${tooNew.join(', ')}). Update the app first — restore aborted, nothing was changed.`)
+    }
     const failures: string[] = []
     for (const k of STORE_KEYS) {
       const v = parsed.stores[k]

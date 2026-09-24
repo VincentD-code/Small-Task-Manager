@@ -20,7 +20,7 @@
 ## Phase 3 — Procedural Trees
 - [x] Species system (14 species)
 - [x] Branch growth algorithm (seeded space colonization + pipe model)
-- [ ] Leaves and blossoms (per-species leaf shapes done; flowers/fruit still roadmap-only)
+- [x] Leaves and blossoms (per-species leaf shapes; derived blossoms/berries/samara on mature trees stage 4+, full at 6+; mutation flowers via moon_blossom/starfall/solar_flare)
 - [x] Non-linear mutation system (15 mutations; visuals: color/glow/thickness)
 - [x] Tree stats (species bonuses + floors)
 - [x] Rebirth system with Spirit Essence upgrades (with forfeiture warning)

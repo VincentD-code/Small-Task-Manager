@@ -3,13 +3,37 @@ import { persist } from 'zustand/middleware'
 import {
   advanceTreeToStage,
   createNewTree,
+  getSpeciesCanopy,
   MAX_GROWTH_STAGE,
   SCA_STEPS_PER_GROWTH,
   type TreeGrowthState,
 } from '../engine/tree-growth'
+import { useCollectionStore } from './collectionStore'
 import { useRebirthStore } from './rebirthStore'
+
+/**
+ * Mature archived trees unlock their reproductive collection: blossoms →
+ * flowers, berries/samara → fruits. "Mature" means fully grown (most species
+ * exhaust their attraction points around stage 5-7; only bamboo/redwood/
+ * yggdrasil reach 10) or stage 8+. Never throws: archiving must not break on
+ * collection-store issues.
+ */
+function unlockReproductiveCollections(species: string, growthStage: number, isFullyGrown: boolean): void {
+  if (!(isFullyGrown || growthStage >= 8)) return
+  try {
+    const kind = getSpeciesCanopy(species).adornment.kind
+    const unlock = useCollectionStore.getState().unlock
+    if (kind === 'blossom') unlock('flowers', species)
+    else if (kind === 'berry' || kind === 'samara') unlock('fruits', species)
+  } catch {
+    // ignore — archiving must never fail
+  }
+}
 import { isValidSpeciesId } from '../lib/species'
-import { asRecord, localStorageJSON, toFiniteNumber } from './persist'
+import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
+
+/** Inner tree payload schema (distinct from the zustand persist version). */
+export const TREE_SCHEMA_VERSION = 1
 
 function sanitizeSpecies(id: unknown): string {
   return typeof id === 'string' && isValidSpeciesId(id) ? id : 'oak'
@@ -98,7 +122,7 @@ export function sanitizeTree(raw: unknown): TreeGrowthState | null {
   const aliveCount = points.filter((p) => p.alive).length
   const isFullyGrown = growthStage >= MAX_GROWTH_STAGE || (aliveCount === 0 && nodes.length > 1)
   return {
-    version: 1,
+    version: TREE_SCHEMA_VERSION,
     species,
     seed: Math.floor(toFiniteNumber(r.seed, 0)) >>> 0,
     rngCursor: Math.floor(toFiniteNumber(r.rngCursor, 0)) >>> 0,
@@ -212,6 +236,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
           ].slice(0, MAX_ARCHIVE)
           const base = createNewTree(safeSpecies)
           const grown = advanceTreeToStage(base, safeTarget, stepsPerStage)
+          unlockReproductiveCollections(tree.species, tree.growthStage, tree.isFullyGrown)
           set({ tree: grown.state, archive: nextArchive, generation: generation + 1 })
           return
         }
@@ -245,6 +270,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
           })
           if (nextArchive.length > MAX_ARCHIVE) nextArchive.length = MAX_ARCHIVE
           archived = true
+          unlockReproductiveCollections(tree.species, tree.growthStage, tree.isFullyGrown)
         }
 
         // Only bump generation when something was actually archived; otherwise
@@ -257,12 +283,14 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
     {
       name: 'tree-growth-store',
       storage: localStorageJSON(),
-      version: 2,
+      version: STORE_SCHEMA_VERSION,
       // Full tree (nodes + attraction points with alive flags) is required to
       // continue SCA growth deterministically; archive entries are already slim
       // (nodes only, no points) and capped at MAX_ARCHIVE.
       partialize: (s) => ({ tree: s.tree, archive: s.archive, generation: s.generation }),
-      migrate: (persisted) => {
+      migrate: (persisted, version) => {
+        // Newer backup into older app: refuse instead of parsing unknowns.
+        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], generation: 0 } as TreeGrowthStore
         const r = asRecord(persisted)
         return {
           tree: r.tree ? sanitizeTree(r.tree) : null,

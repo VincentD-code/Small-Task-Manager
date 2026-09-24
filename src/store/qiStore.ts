@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { QI_TYPE_NAMES } from '../lib/qi-types'
-import { asRecord, clampInt, localStorageJSON } from './persist'
+import { STORE_SCHEMA_VERSION, asRecord, clampInt, isNewerPersistedVersion, localStorageJSON } from './persist'
 
 // Per-type ceiling: legit play accumulates hundreds at most; the cap only
 // stops tampered saves from freezing getQiHistory (which expands counts).
@@ -82,9 +82,10 @@ export const useQiStore = create<QiStore>()(
     {
       name: 'qi-store',
       storage: localStorageJSON(),
-      version: 2,
+      version: STORE_SCHEMA_VERSION,
       partialize: (s) => ({ inventory: s.inventory }),
-      migrate: (persisted) => {
+      migrate: (persisted, version) => {
+        if (isNewerPersistedVersion(version)) return { inventory: sanitizeInventory(undefined) } as QiStore
         const r = asRecord(persisted)
         return { inventory: sanitizeInventory(r.inventory) } as QiStore
       },

@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Task, TaskUpdate } from '../types'
 import { getSpeciesBonus } from '../lib/species'
-import { asRecord, clampInt, localStorageJSON, toFiniteNumber } from './persist'
+import { STORE_SCHEMA_VERSION, asRecord, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 import { useEventStore } from './eventStore'
 import { useRebirthStore } from './rebirthStore'
 
@@ -234,9 +234,11 @@ export const useTaskStore = create<TaskStore>()(
     {
       name: 'task-store',
       storage: localStorageJSON(),
-      version: 2,
+      version: STORE_SCHEMA_VERSION,
       partialize: (s) => ({ tasks: s.tasks }),
-      migrate: (persisted) => {
+      migrate: (persisted, version) => {
+        // Newer backup into older app: refuse instead of parsing unknowns.
+        if (isNewerPersistedVersion(version)) return { tasks: [] } as TaskStore
         const r = asRecord(persisted)
         const raw = Array.isArray(r.tasks) ? r.tasks : []
         return { tasks: raw.map(sanitizeTask) } as TaskStore

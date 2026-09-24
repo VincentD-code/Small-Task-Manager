@@ -53,3 +53,18 @@ export function clampInt(v: unknown, min: number, max: number, fallback: number)
 export function isValidAmount(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0
 }
+
+/**
+ * Shared persist schema version for all stores. Bump atomically (all stores
+ * at once) so backup/restore snapshots stay coherent across keys.
+ */
+export const STORE_SCHEMA_VERSION = 3
+
+/**
+ * True when a persisted payload claims a NEWER schema than this app build.
+ * Callers must refuse (return defaults) instead of `asRecord`-parsing unknown
+ * shapes — silently accepting downgrades corrupts state.
+ */
+export function isNewerPersistedVersion(version: unknown): boolean {
+  return typeof version === 'number' && Number.isFinite(version) && version > STORE_SCHEMA_VERSION
+}

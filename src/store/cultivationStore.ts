@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { MAX_REALM_RANK, toRealmRank, type CultivationProgress, type TreeStage } from '../types'
 import { SUB_LEVELS_PER_REALM, canBreakthrough, calculateTreeStage } from '../engine/cultivation'
-import { asRecord, clampInt, isValidAmount, localStorageJSON } from './persist'
+import { STORE_SCHEMA_VERSION, asRecord, clampInt, isNewerPersistedVersion, isValidAmount, localStorageJSON } from './persist'
 
 // Hard ceilings: legit endgame values are far below these (cap 70 needs
 // ~7.9M total Qi; capacity at rank 70 is ~789k). They exist only to stop
@@ -124,9 +124,10 @@ export const useCultivationStore = create<CultivationStore>()(
     {
       name: 'cultivation-store',
       storage: localStorageJSON(),
-      version: 2,
+      version: STORE_SCHEMA_VERSION,
       partialize: (s) => ({ progress: s.progress }),
-      migrate: (persisted) => {
+      migrate: (persisted, version) => {
+        if (isNewerPersistedVersion(version)) return { progress: makeDefaultProgress() } as CultivationStore
         const r = asRecord(persisted)
         return { progress: sanitizeProgress(r.progress) } as CultivationStore
       },

@@ -1,7 +1,7 @@
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
 import type { TreeGrowthState } from './tree-growth'
-import { getSpeciesCanopy, GROUND_Y, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
+import { deriveAdornments, getSpeciesCanopy, GROUND_Y, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
 import { getVisualOverrides, type VisualOverrides } from '../lib/mutation-visuals'
 import type { Mutation } from '../types'
 
@@ -192,6 +192,36 @@ export function branchAlpha(thickness: number, maxThickness: number): number {
   return Math.min(1, 0.45 + 0.55 * (thickness / Math.max(1, maxThickness)))
 }
 
+function paintAdornments(
+  g: Graphics,
+  marks: { x: number; y: number; kind: string; color: number }[],
+  s: number,
+  ox: number,
+  oy: number,
+): void {
+  for (const m of marks) {
+    const cx = ox + m.x * s
+    const cy = oy + m.y * s
+    if (m.kind === 'blossom') {
+      const r = Math.max(1.6, 1.5 * s)
+      g.circle(cx - r * 0.55, cy, r * 0.62).fill({ color: m.color, alpha: 0.9 })
+      g.circle(cx + r * 0.55, cy, r * 0.62).fill({ color: m.color, alpha: 0.9 })
+      g.circle(cx, cy - r * 0.55, r * 0.62).fill({ color: m.color, alpha: 0.9 })
+      g.circle(cx, cy, r * 0.42).fill({ color: 0xffffff, alpha: 0.85 })
+    } else if (m.kind === 'berry') {
+      const r = Math.max(1.4, 1.3 * s)
+      g.circle(cx, cy, r).fill({ color: m.color, alpha: 0.95 })
+      g.circle(cx - r * 0.3, cy - r * 0.3, r * 0.35).fill({ color: 0xffffff, alpha: 0.6 })
+    } else {
+      // samara: paired winged seed — stem + two wings.
+      const w = Math.max(1.6, 1.7 * s)
+      g.moveTo(cx, cy).lineTo(cx, cy - w).stroke({ width: Math.max(1, 0.5 * s), color: m.color, alpha: 0.8 })
+      g.ellipse(cx - w * 0.45, cy - w * 0.9, w * 0.5, w * 0.28).fill({ color: m.color, alpha: 0.85 })
+      g.ellipse(cx + w * 0.45, cy - w * 0.9, w * 0.5, w * 0.28).fill({ color: m.color, alpha: 0.85 })
+    }
+  }
+}
+
 export function getTreeColors(species: string, mutations: Mutation[]): { trunk: number; leaf: number; glow: number } {
   const overrides = getVisualOverrides(mutations)
   return { trunk: trunkColor(overrides, species), leaf: leafColor(overrides, species), glow: glowColor(overrides, species) }
@@ -234,6 +264,8 @@ function paintAll(
     if (!node.isTip || node.y >= GROUND_Y - 4) continue
     paintLeaf(g, state, ox + node.x * s, oy + node.y * s, s, overrides, 1)
   }
+
+  paintAdornments(g, deriveAdornments(state.nodes, state.seed, state.growthStage, state.species, overrides.adornment), s, ox, oy)
 
   paintPoints(g, state, s, ox, oy, overrides)
 }
@@ -346,6 +378,8 @@ export function startTreeAnimation(
         paintLeaf(g, state, ox + child.x * s, oy + child.y * s, s, overrides, Math.min(1, raw * 1.5))
       }
     }
+
+    paintAdornments(g, deriveAdornments(state.nodes, state.seed, state.growthStage, state.species, overrides.adornment), s, ox, oy)
 
     paintPoints(g, state, s, ox, oy, overrides)
   }

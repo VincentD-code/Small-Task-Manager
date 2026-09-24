@@ -12,6 +12,7 @@ import { getRealmName } from '../../lib/realms'
 import { getSpeciesBonus } from '../../lib/species'
 import { TaskForm } from './TaskForm'
 import { BreakthroughOverlay } from '../effects/BreakthroughOverlay'
+import { dispatchBreakthroughBurst } from '../../engine/tree-particles'
 
 export function TaskList() {
   const tasks = useTaskStore((s) => s.tasks)
@@ -87,6 +88,8 @@ export function TaskList() {
     const prevRank = progress.realmRank
     if (breakthrough()) {
       setBreakthroughRealm(prevRank + 1)
+      // Notify the tree particle layer (ambient listener on window).
+      dispatchBreakthroughBurst()
     }
   }
 

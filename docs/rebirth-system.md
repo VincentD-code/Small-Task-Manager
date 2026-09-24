@@ -57,4 +57,4 @@ Each rebirth triggers a mutation roll against the tree's collected Qi history. T
 
 ## Lore Unlocks (roadmap)
 
-Short xianxia-inspired lore pieces per rebirth are planned but not yet implemented — see the roadmap. The Collections panel reserves Flowers, Leaves, Fruits, Relics, Titles, and Achievements categories for this and future content.
+Short xianxia-inspired lore pieces per rebirth are planned but not yet implemented — see the roadmap. Flowers and Fruits unlock by archiving fully-grown trees (see features.md); Leaves, Relics, Titles, and Achievements remain reserved for future content.

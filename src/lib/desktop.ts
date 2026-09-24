@@ -7,7 +7,10 @@
  */
 
 export function isDesktop(): boolean {
-  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+  if (typeof window === 'undefined') return false
+  const w = window as unknown as Record<string, unknown>
+  // Public `__TAURI__` first (stable API surface); internal marker as fallback.
+  return w.__TAURI__ !== undefined || '__TAURI_INTERNALS__' in window
 }
 
 export async function isAutostartEnabled(): Promise<boolean> {

@@ -5,7 +5,9 @@ import { useQiStore } from '../../store/qiStore'
 import { useRebirthStore } from '../../store/rebirthStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthStore'
 import { calculateTreeStage, calculateTotalQiToCap, getTreeStageName } from '../../engine/cultivation'
+import { deriveAdornments } from '../../engine/tree-growth'
 import { drawTree, getTreeColors, startTreeAnimation } from '../../engine/tree-renderer'
+import { startParticleLayer } from '../../engine/tree-particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
 
 function cssColor(hex: number): string {
@@ -54,6 +56,30 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
       ctx.beginPath()
       ctx.arc(n.x * s, n.y * s, Math.max(1.2, 1.8 * s), 0, Math.PI * 2)
       ctx.fill()
+      ctx.globalAlpha = 1
+    }
+    // Same pure derivation as the live renderer: blossoms/berries/fruit.
+    for (const m of deriveAdornments(entry.nodes, entry.seed, entry.finalGrowthStage, entry.species)) {
+      const cx = m.x * s
+      const cy = m.y * s
+      ctx.fillStyle = cssColor(m.color)
+      ctx.globalAlpha = 0.9
+      if (m.kind === 'blossom') {
+        const r = Math.max(1.2, 1.4 * s)
+        for (const [dx, dy] of [[-r * 0.55, 0], [r * 0.55, 0], [0, -r * 0.55]] as const) {
+          ctx.beginPath()
+          ctx.arc(cx + dx, cy + dy, r * 0.62, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.fillStyle = '#ffffff'
+        ctx.beginPath()
+        ctx.arc(cx, cy, r * 0.42, 0, Math.PI * 2)
+        ctx.fill()
+      } else {
+        ctx.beginPath()
+        ctx.arc(cx, cy, Math.max(1.1, 1.2 * s), 0, Math.PI * 2)
+        ctx.fill()
+      }
       ctx.globalAlpha = 1
     }
   }, [entry])
@@ -179,6 +205,7 @@ export function TreeDisplay() {
     if (!tree) return
 
     const revealFromId = !initializedRef.current || speciesChanged ? 0 : prevMaxId + 1
+    const isFirstMount = !initializedRef.current
     initializedRef.current = true
 
     const treeContainer = new Container()
@@ -191,9 +218,25 @@ export function TreeDisplay() {
       cleanup = drawTree(treeContainer, width, height, tree, currentMutations)
     }
 
+    // Ambient Qi motes above the branches; shimmer when mutations changed.
+    const colors = getTreeColors(tree.species, currentMutations)
+    const cleanupParticles = startParticleLayer(app, treeContainer, {
+      width,
+      height,
+      growthStage: tree.growthStage,
+      palette: { glow: colors.glow, leaf: colors.leaf },
+      seed: tree.seed,
+      initialBurst: !isFirstMount && currentMutations.length > 0,
+    })
+
     return () => {
       try {
         cleanup()
+      } catch {
+        // ignore teardown races
+      }
+      try {
+        cleanupParticles()
       } catch {
         // ignore teardown races
       }

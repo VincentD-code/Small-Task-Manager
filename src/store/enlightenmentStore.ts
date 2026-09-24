@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { asRecord, clampInt, isValidAmount, localStorageJSON, toFiniteNumber } from './persist'
+import { STORE_SCHEMA_VERSION, asRecord, clampInt, isNewerPersistedVersion, isValidAmount, localStorageJSON, toFiniteNumber } from './persist'
 
 const MAX_POINTS = 1_000_000_000
 
@@ -98,9 +98,10 @@ export const useEnlightenmentStore = create<EnlightenmentStore>()(
     {
       name: 'enlightenment-store',
       storage: localStorageJSON(),
-      version: 2,
+      version: STORE_SCHEMA_VERSION,
       partialize: (s) => ({ points: s.points, perkLevels: s.perkLevels }),
-      migrate: (persisted) => {
+      migrate: (persisted, version) => {
+        if (isNewerPersistedVersion(version)) return { points: 0, perkLevels: sanitizePerkLevels(undefined) } as EnlightenmentStore
         const r = asRecord(persisted)
         return {
           points: clampInt(r.points, 0, MAX_POINTS, 0),

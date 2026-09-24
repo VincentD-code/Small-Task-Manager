@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { Mutation, MutationTier, RealmRank, TreeStats } from '../types'
 import { DEFAULT_SPECIES_ID, isValidSpeciesId } from '../lib/species'
 import { calculateSpiritEssence } from '../engine/cultivation'
-import { asRecord, clampInt, isValidAmount, localStorageJSON, toFiniteNumber } from './persist'
+import { STORE_SCHEMA_VERSION, asRecord, clampInt, isNewerPersistedVersion, isValidAmount, localStorageJSON, toFiniteNumber } from './persist'
 
 const VALID_TIERS = new Set<MutationTier>(['common', 'uncommon', 'rare', 'legendary', 'mythic'])
 
@@ -178,7 +178,7 @@ export const useRebirthStore = create<RebirthStore>()(
     {
       name: 'rebirth-store',
       storage: localStorageJSON(),
-      version: 2,
+      version: STORE_SCHEMA_VERSION,
       partialize: (s) => ({
         count: s.count,
         spiritEssence: s.spiritEssence,
@@ -186,7 +186,16 @@ export const useRebirthStore = create<RebirthStore>()(
         currentMutations: s.currentMutations,
         statUpgrades: s.statUpgrades,
       }),
-      migrate: (persisted) => {
+      migrate: (persisted, version) => {
+        if (isNewerPersistedVersion(version)) {
+          return {
+            count: 0,
+            spiritEssence: 0,
+            currentSpecies: DEFAULT_SPECIES_ID,
+            currentMutations: [],
+            statUpgrades: sanitizeUpgrades(undefined),
+          } as RebirthStore
+        }
         const r = asRecord(persisted)
         const species = typeof r.currentSpecies === 'string' && isValidSpeciesId(r.currentSpecies)
           ? r.currentSpecies

@@ -20,6 +20,8 @@ fn main() {
             focus_main(app);
         }))
         .plugin(tauri_plugin_autostart::init(
+            // Windows-only bundle: LaunchAgent is a no-op here, kept for
+            // forward-compat if macOS targets are added later.
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![]),
         ))
@@ -45,6 +47,16 @@ fn main() {
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
+                    // Right-click is served natively by the attached menu;
+                    // handle it explicitly too so custom shells can't swallow it.
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Right,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        focus_main(tray.app_handle());
+                    }
                     if let TrayIconEvent::Click {
                         button: MouseButton::Left,
                         button_state: MouseButtonState::Up,
