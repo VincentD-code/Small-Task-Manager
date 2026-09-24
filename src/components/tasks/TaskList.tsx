@@ -6,10 +6,11 @@ import { useCollectionStore } from '../../store/collectionStore'
 import { useEnlightenmentStore, calculateEnlightenment, getQiGainMultiplier } from '../../store/enlightenmentStore'
 import { useEventStore } from '../../store/eventStore'
 import { useRebirthStore } from '../../store/rebirthStore'
-import { calculateDropChance, calculateQiReward, rollQiType } from '../../engine/qi'
+import { calculateDropChance, rollQiType } from '../../engine/qi'
 import { canBreakthrough } from '../../engine/cultivation'
-import { getRealmName } from '../../lib/realms'
+import { getRealmName, sublevelsForRank } from '../../lib/realms'
 import { getSpeciesBonus } from '../../lib/species'
+import { computeTaskReward } from '../../lib/task-rewards'
 import { TaskForm } from './TaskForm'
 import { BreakthroughOverlay } from '../effects/BreakthroughOverlay'
 import { dispatchBreakthroughBurst } from '../../engine/tree-particles'
@@ -29,40 +30,52 @@ export function TaskList() {
   const getStatLevel = useRebirthStore((s) => s.getStatLevel)
   const currentSpecies = useRebirthStore((s) => s.currentSpecies)
   const getActiveBoost = useEventStore((s) => s.getActiveBoost)
+  const bonusGraceDays = useEventStore((s) => s.bonusGraceDays)
   const getPerkLevel = useEnlightenmentStore((s) => s.getPerkLevel)
   const showStreaks = getPerkLevel('streak_insight') > 0
   const showDropChance = getPerkLevel('qi_vision') > 0
   const [showForm, setShowForm] = useState(false)
-  const [lastReward, setLastReward] = useState<{ qi: number; qiType?: string } | null>(null)
+  const [lastReward, setLastReward] = useState<{ qi: number; qiType?: string; cycled?: boolean } | null>(null)
   const [breakthroughRealm, setBreakthroughRealm] = useState<number | null>(null)
+  const [breakthroughGain, setBreakthroughGain] = useState<number>(0)
   const checkRepeatingTasks = useTaskStore((s) => s.checkRepeatingTasks)
 
   useEffect(() => {
     checkRepeatingTasks()
   }, [checkRepeatingTasks])
 
+  const addCycleQi = useCultivationStore((s) => s.addCycleQi)
+
   const handleComplete = (id: string) => {
     const task = tasks.find((t) => t.id === id)
     if (!task || task.isCompleted) return
 
     // Effective stat levels combine upgrades with the active species bonus.
-    const absorption = Math.max(0.1, 1 + 0.05 * (getStatLevel('qiAbsorption') + getSpeciesBonus(currentSpecies, 'qiAbsorption')))
-    const diffBonus = task.difficulty >= 8 ? 1 + 0.03 * Math.max(0, getStatLevel('difficultyBonus') + getSpeciesBonus(currentSpecies, 'difficultyBonus')) : 1
     const luckBonus = 0.02 * Math.max(0, getStatLevel('luck') + getSpeciesBonus(currentSpecies, 'luck'))
-    const flowMult = getQiGainMultiplier()
 
-    const realmBonus = 1 + progress.realmRank * 0.02
     // Use post-completion streak so the first continuation pays its bonus.
     const todayKey = new Date().toISOString().slice(0, 10)
     const effectiveStreak = previewNextStreak(task, todayKey, getEffectiveGraceDays())
-    const qiGain = Math.floor(
-      calculateQiReward(task.difficulty, effectiveStreak, realmBonus, progress.currentCap, absorption) *
-      diffBonus *
-      flowMult,
-    )
+    // Single shared computation (also used by the card preview below).
+    const qiGain = computeTaskReward({
+      difficulty: task.difficulty,
+      streak: effectiveStreak,
+      realmRank: progress.realmRank,
+      currentCap: progress.currentCap,
+      qiAbsorptionLevel: getStatLevel('qiAbsorption') + getSpeciesBonus(currentSpecies, 'qiAbsorption'),
+      difficultyBonusLevel: getStatLevel('difficultyBonus') + getSpeciesBonus(currentSpecies, 'difficultyBonus'),
+      flowMult: getQiGainMultiplier(),
+    })
 
     toggleTask(id)
-    addQi(qiGain)
+    // Route like the passive tick: a full dantian cycles Qi to tree progress
+    // instead of silently discarding the dantian half.
+    const dantianFull = progress.dantianQi >= progress.dantianCapacity
+    if (dantianFull) {
+      addCycleQi(qiGain)
+    } else {
+      addQi(qiGain)
+    }
 
     const doubleDrop = getActiveBoost()?.type === 'double_drop'
     const rolls = doubleDrop ? 2 : 1
@@ -80,14 +93,16 @@ export function TaskList() {
     const insightGain = calculateEnlightenment(task.difficulty, effectiveStreak, insightLevels)
     if (insightGain > 0) addPoints(insightGain)
 
-    setLastReward({ qi: qiGain, qiType: firstQiType })
+    setLastReward({ qi: qiGain, qiType: firstQiType, cycled: dantianFull })
     setTimeout(() => setLastReward(null), 3000)
   }
 
   const handleBreakthrough = () => {
     const prevRank = progress.realmRank
+    const prevCap = progress.dantianCapacity
     if (breakthrough()) {
       setBreakthroughRealm(prevRank + 1)
+      setBreakthroughGain(useCultivationStore.getState().progress.dantianCapacity - prevCap)
       // Notify the tree particle layer (ambient listener on window).
       dispatchBreakthroughBurst()
     }
@@ -102,16 +117,29 @@ export function TaskList() {
   // Exact engine guard for the button; the rounded percent is display only.
   const canBreak = canBreakthrough(progress.dantianQi, progress.dantianCapacity)
     && progress.realmRank < progress.currentCap
+  const qiRemaining = Math.max(0, Math.round((progress.dantianCapacity - progress.dantianQi) * 100) / 100)
+  // Per-row preview inputs (post-completion streak) shared with the handler.
+  const previewDay = new Date().toISOString().slice(0, 10)
+  const previewGrace = getEffectiveGraceDays()
+  const previewLuck = 0.02 * Math.max(0, getStatLevel('luck') + getSpeciesBonus(currentSpecies, 'luck'))
 
   return (
     <div className="space-y-6">
       {breakthroughRealm !== null && (
-        <BreakthroughOverlay realmRank={breakthroughRealm} onDone={() => setBreakthroughRealm(null)} />
+        <BreakthroughOverlay
+          realmRank={progress.realmRank}
+          subLevel={progress.subLevel}
+          subTotal={sublevelsForRank(progress.realmRank)}
+          rankedUp={progress.subLevel === 0}
+          capacityGain={breakthroughGain}
+          onDone={() => setBreakthroughRealm(null)}
+        />
       )}
 
       {lastReward && (
         <div role="status" className="fixed top-4 right-4 bg-emerald-800 text-emerald-100 px-4 py-3 rounded-lg shadow-lg z-50 animate-pulse">
           +{lastReward.qi} Qi
+          {lastReward.cycled && <div className="text-xs text-emerald-300">Dantian full → cycling to tree</div>}
           {lastReward.qiType && <div className="text-xs text-emerald-300">Elemental Qi: {lastReward.qiType}</div>}
         </div>
       )}
@@ -121,7 +149,12 @@ export function TaskList() {
           <h2 className="text-lg font-semibold text-stone-100">
             Realm: {getRealmName(progress.realmRank)}
           </h2>
-          <span className="text-sm text-stone-400">Rank {progress.realmRank} · Sub-level {progress.subLevel}</span>
+          <span className="text-sm text-stone-400" title={`${sublevelsForRank(progress.realmRank)} breakthroughs to leave this rank`}>Rank {progress.realmRank} · Layer {progress.subLevel + 1}/{sublevelsForRank(progress.realmRank)}</span>
+          {bonusGraceDays > 0 && (
+            <span className="text-xs px-2 py-0.5 rounded bg-sky-900/40 text-sky-300" title="Stored streak grace days from events; one burns per late completion">
+              +{bonusGraceDays} grace
+            </span>
+          )}
         </div>
 
         <div className="w-full bg-stone-700 rounded-full h-4 overflow-hidden" role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100} aria-label="Cultivation progress">
@@ -132,7 +165,7 @@ export function TaskList() {
         </div>
         <div className="flex justify-between text-sm text-stone-400">
           <span>Qi: {progress.dantianQi} / {progress.dantianCapacity}</span>
-          <span>{progressPct}%</span>
+          <span>{progressPct}%{!canBreak && progress.realmRank < progress.currentCap && qiRemaining > 0 ? ` · need ${qiRemaining} more` : ''}</span>
         </div>
 
         <button
@@ -194,7 +227,7 @@ export function TaskList() {
                 )}
                 {showDropChance && (
                   <span className="text-xs text-sky-400/80" title="Elemental Qi drop chance">
-                    {Math.round(calculateDropChance(task.difficulty, task.streakCount, 0.02 * Math.max(0, getStatLevel('luck') + getSpeciesBonus(currentSpecies, 'luck'))) * 100)}% Qi
+                    {Math.round(calculateDropChance(task.difficulty, previewNextStreak(task, previewDay, previewGrace), previewLuck) * 100)}% Qi
                   </span>
                 )}
               </div>
@@ -221,18 +254,16 @@ export function TaskList() {
                   Repeats: {task.repeatType}
                 </span>
               )}
-              <span className="text-xs text-emerald-500/80 mt-1 block" title="Expected Qi on completion">
-                +{Math.floor(
-                  calculateQiReward(
-                    task.difficulty,
-                    previewNextStreak(task, new Date().toISOString().slice(0, 10), getEffectiveGraceDays()),
-                    1 + progress.realmRank * 0.02,
-                    progress.currentCap,
-                    Math.max(0.1, 1 + 0.05 * (getStatLevel('qiAbsorption') + getSpeciesBonus(currentSpecies, 'qiAbsorption'))),
-                  ) *
-                    (task.difficulty >= 8 ? 1 + 0.03 * Math.max(0, getStatLevel('difficultyBonus') + getSpeciesBonus(currentSpecies, 'difficultyBonus')) : 1) *
-                    getQiGainMultiplier(),
-                )} Qi
+              <span className="text-xs text-emerald-500/80 mt-1 block" title="Estimated Qi on completion (each completion rolls fresh)">
+                ~+{computeTaskReward({
+                  difficulty: task.difficulty,
+                  streak: previewNextStreak(task, previewDay, previewGrace),
+                  realmRank: progress.realmRank,
+                  currentCap: progress.currentCap,
+                  qiAbsorptionLevel: getStatLevel('qiAbsorption') + getSpeciesBonus(currentSpecies, 'qiAbsorption'),
+                  difficultyBonusLevel: getStatLevel('difficultyBonus') + getSpeciesBonus(currentSpecies, 'difficultyBonus'),
+                  flowMult: getQiGainMultiplier(),
+                })} Qi
               </span>
             </div>
             <button

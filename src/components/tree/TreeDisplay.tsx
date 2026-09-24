@@ -109,7 +109,11 @@ export function TreeDisplay() {
   const [ready, setReady] = useState(false)
   const [viewport, setViewport] = useState({ w: 400, h: 400 })
 
+  // Attunement (spirit progress from cycleQi) vs Canopy (actual grown geometry).
+  // They diverge whenever SCA stalls below the Qi-derived target — showing
+  // both makes the stall legible instead of a lying single label.
   const stage = calculateTreeStage(cycleQi, currentCap)
+  const canopyStage = useTreeGrowthStore((s) => s.tree?.growthStage ?? null)
   const topQi = useMemo(
     () =>
       Object.entries(inventory)
@@ -192,11 +196,9 @@ export function TreeDisplay() {
     const speciesChanged = lastSpeciesRef.current !== currentSpecies
     lastSpeciesRef.current = currentSpecies
 
-    // Species-switch archiving now lives in the store's advance(); this is a
-    // safety net for paths that bypass it.
-    if (store.tree && store.tree.species !== currentSpecies && store.tree.nodes.length > 1) {
-      store.archiveAndReset(currentSpecies)
-    }
+    // Growth is event-driven from Qi writes (see requestTreeGrowth); this is a
+    // load-time catch-up backstop only (no Qi event fires on first mount).
+    // Species-switch archiving lives solely in the store's advance().
     const upToDate =
       useTreeGrowthStore.getState().tree?.species === currentSpecies &&
       (useTreeGrowthStore.getState().tree?.growthStage ?? -1) >= stage
@@ -264,13 +266,16 @@ export function TreeDisplay() {
     }
   }, [])
 
-  const pctToCap = Math.round((cycleQi / Math.max(1, calculateTotalQiToCap(currentCap))) * 100)
+  const pctToCap = Math.min(100, Math.round((cycleQi / Math.max(1, calculateTotalQiToCap(currentCap))) * 100))
 
   return (
     <div ref={containerRef} className="w-full h-full flex flex-col">
-      <div ref={canvasRef} className="flex-1 w-full min-h-0" role="img" aria-label={`Spirit tree, ${currentSpecies}, ${getTreeStageName(stage)}, ${pctToCap}% to cap${currentMutations.length > 0 ? `, mutations: ${currentMutations.map((m) => m.name).join(', ')}` : ''}`} />
+      <div ref={canvasRef} className="flex-1 w-full min-h-0" role="img" aria-label={`Spirit tree, ${currentSpecies}, attunement ${getTreeStageName(stage)}${canopyStage !== null ? `, canopy stage ${canopyStage}` : ''}, ${pctToCap}% to cap${currentMutations.length > 0 ? `, mutations: ${currentMutations.map((m) => m.name).join(', ')}` : ''}`} />
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
         <p className="text-lg font-semibold text-stone-200">{getTreeStageName(stage)}</p>
+        <p className="text-xs text-stone-500" title="Attunement is spirit progress from Qi; canopy is how far the branches actually grew">
+          Attunement {stage} · Canopy {canopyStage !== null ? canopyStage : '—'}
+        </p>
         <p className="text-sm text-stone-500">
           {pctToCap}% to cap
         </p>

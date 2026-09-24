@@ -44,25 +44,34 @@ export function RebirthPanel() {
   const [selectedSpecies, setSelectedSpecies] = useState<string | null>(null)
   const [newMutations, setNewMutations] = useState<Mutation[] | null>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
+  const returnFocusRef = useRef<Element | null>(null)
 
   useEffect(() => {
     if (!showSpeciesPicker) return
+    returnFocusRef.current = document.activeElement
     confirmRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setShowSpeciesPicker(false)
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      // Return focus where the dialog was launched from.
+      if (returnFocusRef.current instanceof HTMLElement) returnFocusRef.current.focus()
+    }
   }, [showSpeciesPicker])
 
-  const { atCap, essenceGain, capIncrease, newCap, forfeitedTypes, forfeitedQiValue } = previewRebirth()
+  const { atCap, essenceGain, capIncrease, newCap, forfeitedCopies, forfeitedQiValue } = previewRebirth()
   const hasForesight = useEnlightenmentStore((s) => s.perkLevels['mutation_foresight'] ?? 0) > 0
   const inventory = useQiStore((s) => s.inventory)
   const predictedAffinities = useMemo(() => {
     if (!hasForesight) return []
-    const history = Object.entries(inventory).flatMap(([name, count]) =>
-      Array.from({ length: Math.min(count, 10000) }, () => name),
-    )
+    // Bounded sample: top held types only, no 540k-string expansion.
+    const history = Object.entries(inventory)
+      .filter(([, count]) => count > 0)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 8)
+      .flatMap(([name, count]) => Array.from({ length: Math.min(count, 200) }, () => name))
     return predictTopAffinities(history)
   }, [hasForesight, inventory])
 
@@ -78,16 +87,15 @@ export function RebirthPanel() {
     try {
       const result = performRebirthTransaction(species)
       setShowSpeciesPicker(false)
-      setNewMutations(result.mutations)
+      // Mutation reveal persists until the next rebirth (it's the only record
+      // outside Collections); only the toast fades.
+      setNewMutations(result.mutations.length > 0 ? result.mutations : null)
 
       const speciesName = SPECIES.find((s) => s.id === result.species)?.name ?? result.species
       setRebirthMsg(
         `Rebirth successful! +${result.essenceGain} Spirit Essence. Cap increased to ${result.newCap}. Species: ${speciesName}.`,
       )
-      setTimeout(() => {
-        setRebirthMsg(null)
-        setNewMutations(null)
-      }, 6000)
+      setTimeout(() => setRebirthMsg(null), 6000)
     } catch (err) {
       setRebirthMsg(err instanceof Error ? err.message : 'Rebirth failed')
       setTimeout(() => setRebirthMsg(null), 4000)
@@ -142,6 +150,10 @@ export function RebirthPanel() {
               You have reached the peak of your current cultivation. Rebirth to begin anew, stronger than before.
             </div>
 
+            <div role="note" className="rounded border border-stone-700 bg-stone-800/60 px-3 py-2 text-xs text-stone-400">
+              Your current tree will be enshrined in the Spirit Garden — a new seed starts at Attunement 0.
+            </div>
+
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div className="bg-stone-800/60 rounded p-2">
                 <span className="text-stone-500">Spirit Essence</span>
@@ -153,9 +165,9 @@ export function RebirthPanel() {
               </div>
             </div>
 
-            {forfeitedTypes > 0 && (
+            {forfeitedCopies > 0 && (
               <div role="note" className="rounded border border-red-800/50 bg-red-950/40 px-3 py-2 text-xs text-red-300">
-                Rebirth will destroy {forfeitedTypes} unreleased elemental Qi (~{forfeitedQiValue} Qi value, no compensation). Release what matters first.
+                Rebirth will destroy {forfeitedCopies} unreleased elemental Qi (~{forfeitedQiValue} Qi if released now, no compensation). Release what matters first.
               </div>
             )}
 
@@ -236,9 +248,8 @@ export function RebirthPanel() {
               <button
                 ref={confirmRef}
                 onClick={confirmRebirth}
-                disabled={!selectedSpecies}
-                aria-label={selectedSpecies ? `Confirm rebirth as ${selectedSpecies}` : 'Confirm rebirth'}
-                className="flex-1 px-4 py-2.5 rounded font-semibold bg-amber-700 hover:bg-amber-600 disabled:opacity-30 disabled:cursor-not-allowed text-white transition-colors"
+                aria-label={`Confirm rebirth as ${selectedSpecies ?? currentSpecies}`}
+                className="flex-1 px-4 py-2.5 rounded font-semibold bg-amber-700 hover:bg-amber-600 text-white transition-colors"
               >
                 Confirm & Rebirth
               </button>

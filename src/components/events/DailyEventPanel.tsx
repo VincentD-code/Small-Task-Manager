@@ -76,18 +76,25 @@ export function DailyEventPanel() {
     <div className="bg-gradient-to-r from-amber-900/30 to-purple-900/30 border border-amber-600/30 rounded-lg p-4 space-y-2">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-amber-300">Daily Event</h3>
-        <span className="text-xs text-stone-500">
-          {new Date(currentEvent.triggeredAt).toLocaleDateString()}
+        <span className="text-xs text-stone-500" title="Daily rotation ticks at UTC midnight">
+          {new Date(currentEvent.triggeredAt).toISOString().slice(0, 10)} (UTC)
         </span>
       </div>
       <p className="text-base font-medium text-stone-100">{template.name}</p>
       <p className="text-sm text-stone-400">{template.description}</p>
+      <p className="text-xs text-amber-200/80">
+        {template.effectType === 'qi_grant' && `Reward: ~${Math.floor(template.effectValue * getQiGainMultiplier())} Qi`}
+        {template.effectType === 'double_drop' && 'Reward: double elemental Qi drops all day (already active)'}
+        {template.effectType === 'bonus_essence' && `Reward: +${template.effectValue} Spirit Essence`}
+        {template.effectType === 'streak_protect' && `Reward: +${template.effectValue} streak grace days`}
+        {template.effectType === 'free_qi_types' && `Reward: ${template.effectValue} new elemental Qi types`}
+      </p>
       <button
         onClick={handleClaim}
-        aria-label={`Claim daily event reward: ${template.name}`}
+        aria-label={template.effectType === 'double_drop' ? `Acknowledge daily event: ${template.name}` : `Claim daily event reward: ${template.name}`}
         className="px-4 py-2 rounded font-medium bg-amber-700 hover:bg-amber-600 text-white text-sm transition-colors"
       >
-        Claim Reward
+        {template.effectType === 'double_drop' ? 'Acknowledge' : 'Claim Reward'}
       </button>
     </div>
   )

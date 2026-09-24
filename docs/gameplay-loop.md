@@ -34,7 +34,7 @@ Repeat
 
 ## Overview
 
-The player creates real-life tasks, completes them to earn Qi (spiritual energy), which fills their Dantian. When full, they can attempt a breakthrough to the next cultivation realm or sub-realm. Each advancement grows the tree and unlocks new visuals.
+The player creates real-life tasks, completes them to earn Qi (spiritual energy), which fills their Dantian. When full, they can attempt a breakthrough — each realm takes as many breakthroughs as it has layers (see cultivation-system.md). Every Qi gain nudges the tree: Attunement tracks lifetime Qi, Canopy tracks actually-grown branches, and both are shown in the tree header.
 
 When the tree hits its current maximum cap, the player may Rebirth — resetting progress while retaining permanent stat upgrades and increasing the realm cap by `max(1, floor(rank / 5))` base sub-realms plus Sub-realm Gain and Realm Cap levels.
 

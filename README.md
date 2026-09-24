@@ -17,6 +17,10 @@ npm run lint       # oxlint
 npm run build      # tsc -b && vite build
 ```
 
+## Developer mode
+
+A **Dev** tab (energy cheats, simulated task completions, tree/collection/time controls, live state inspector) appears automatically in dev builds (`npm run dev`). In production builds, opt in from the devtools console with `localStorage.setItem('spirit-bonsai-dev','1')` + reload. Every cheat calls the real store actions, and a red DEV badge marks tainted state — wipe before real play.
+
 ## Project structure
 
 - `src/types/` — domain types (`RealmRank` brand, `TaskUpdate`, `MutationId`, `EventEffect`)

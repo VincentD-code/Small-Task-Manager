@@ -40,16 +40,16 @@ export const EVENT_POOL: EventTemplate[] = [
   {
     id: 'spirit_blessing',
     name: 'Spirit Blessing',
-    description: 'The spirits of past cultivators smile upon your journey.',
+    description: 'The spirits of past cultivators smile upon your journey. (+5 Spirit Essence)',
     effectType: 'bonus_essence',
-    effectValue: 50,
+    effectValue: 5,
   },
   {
     id: 'ancient_whisper',
     name: 'Ancient Whisper',
-    description: 'Ancient wisdom echoes through your mind, strengthening your spirit.',
+    description: 'Ancient wisdom echoes through your mind, strengthening your spirit. (+3 Spirit Essence)',
     effectType: 'bonus_essence',
-    effectValue: 30,
+    effectValue: 3,
   },
   {
     id: 'rooted_strength',

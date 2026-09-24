@@ -87,3 +87,20 @@ export function getRealmName(rank: number): string {
 export function getRealmInfo(rank: number): RealmInfo | undefined {
   return REALMS.find(r => r.rank === rank)
 }
+
+/**
+ * Breakthroughs required to leave `rank` (i.e. its layer count), derived from
+ * the realm's `subLevels` metadata ("9 levels" → 3, "8 gates" → 3, "3 stages"
+ * → 1, "5 levels" → 2, ranges take the max). Clamped to 1..3 so the early game
+ * keeps its pace: full 9-breakthrough ranks would 9x the first prestige loop.
+ * Rank 0 (Mortal, "—") takes 1: mortals break through fast. Unknown ranks fall
+ * back to 3 (= clamped maximum).
+ */
+export function sublevelsForRank(rank: number): number {
+  if (!Number.isFinite(rank) || rank <= 0) return 1
+  const info = getRealmInfo(Math.floor(rank))
+  const nums = info ? (info.subLevels.match(/\d+/g) ?? []).map(Number) : []
+  if (nums.length === 0) return 3
+  const layers = Math.max(...nums)
+  return Math.min(3, Math.max(1, 1 + Math.floor(layers / 4)))
+}

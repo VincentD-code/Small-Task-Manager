@@ -3,18 +3,10 @@ import { useQiStore } from '../../store/qiStore'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { getQiGainMultiplier } from '../../store/enlightenmentStore'
 import { QI_TYPES } from '../../lib/qi-types'
+import { RELEASE_VALUES } from '../../lib/qi-release'
 import type { QiTypeRarity } from '../../types'
 
 const QI_BY_NAME = new Map(QI_TYPES.map((q) => [q.name, q]))
-
-const RELEASE_VALUES: Record<QiTypeRarity, number> = {
-  common: 50,
-  uncommon: 100,
-  rare: 200,
-  very_rare: 400,
-  transcendent: 800,
-  absolute: 1600,
-}
 
 const RARITY_COLORS: Record<QiTypeRarity, string> = {
   common: 'text-stone-400',
@@ -94,7 +86,7 @@ export function QiReleasePanel() {
         <h3 className="text-sm font-semibold text-stone-300">Elemental Qi Inventory</h3>
         <button
           onClick={handleReleaseAll}
-          aria-label={`Release all ${collected.length} Qi types`}
+          aria-label={`Release all elemental Qi (${collected.reduce((a, [, c]) => a + c, 0)} copies across ${collected.length} types)`}
           className="text-xs px-3 py-1.5 bg-stone-700 rounded hover:bg-stone-600 text-stone-300 transition-colors"
         >
           Release All

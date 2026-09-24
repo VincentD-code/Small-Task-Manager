@@ -12,6 +12,9 @@ import {
   setAutostartEnabled,
 } from './lib/desktop'
 import { getQiGainMultiplier } from './store/enlightenmentStore'
+import { useEventStore } from './store/eventStore'
+import { isDevMode } from './lib/devmode'
+import { DevPanel } from './components/dev/DevPanel'
 
 const STORE_KEYS = [
   'task-store',
@@ -74,7 +77,18 @@ function importBackup(file: File): Promise<void> {
     if (tooNew.length > 0) {
       throw new Error(`Backup is from a newer app version (stores: ${tooNew.join(', ')}). Update the app first — restore aborted, nothing was changed.`)
     }
+    // Snapshot for rollback: quota failures mid-write roll back to the exact
+    // prior state instead of leaving a half-restored mix of lives.
+    const snapshot: Record<string, string | null> = {}
+    for (const k of STORE_KEYS) {
+      try {
+        snapshot[k] = localStorage.getItem(k)
+      } catch {
+        snapshot[k] = null
+      }
+    }
     const failures: string[] = []
+    let restored = 0
     for (const k of STORE_KEYS) {
       const v = parsed.stores[k]
       if (v === undefined || v === null) continue
@@ -84,11 +98,23 @@ function importBackup(file: File): Promise<void> {
       }
       try {
         localStorage.setItem(k, v)
+        restored++
       } catch {
         failures.push(k)
       }
     }
-    if (failures.length > 0) throw new Error(`Restore failed for: ${failures.join(', ')} (storage quota?)`)
+    if (failures.length > 0) {
+      for (const k of STORE_KEYS) {
+        try {
+          if (snapshot[k] === null) localStorage.removeItem(k)
+          else localStorage.setItem(k, snapshot[k] as string)
+        } catch {
+          // rollback best-effort
+        }
+      }
+      throw new Error(`Restore failed for: ${failures.join(', ')} (storage quota?) — rolled back, nothing was changed.`)
+    }
+    if (restored === 0) throw new Error('Backup contained no usable store data.')
   })
 }
 
@@ -106,7 +132,7 @@ const TreeDisplay = lazy(() =>
   import('./components/tree/TreeDisplay').then((m) => ({ default: m.TreeDisplay })),
 )
 
-type Tab = 'tasks' | 'dashboard' | 'tree' | 'collections'
+type Tab = 'tasks' | 'dashboard' | 'tree' | 'collections' | 'dev'
 
 const PASSIVE_QI_PER_TICK = 0.1
 
@@ -117,6 +143,8 @@ function initialTab(): Tab {
   try {
     const v = localStorage.getItem(TAB_KEY)
     if (v === 'tasks' || v === 'dashboard' || v === 'tree' || v === 'collections') return v
+    // A persisted dev tab in a non-dev session falls back to tasks.
+    if (v === 'dev' && isDevMode()) return v
   } catch {
     // ignore
   }
@@ -132,6 +160,7 @@ function App() {
   const [updateError, setUpdateError] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
   const [backupMsg, setBackupMsg] = useState<string | null>(null)
+  const [resetBackedUp, setResetBackedUp] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const resetCancelRef = useRef<HTMLButtonElement>(null)
   const wasFullRef = useRef<boolean | null>(null)
@@ -152,15 +181,28 @@ function App() {
     return () => clearInterval(id)
   }, [])
 
-  // Native breakthrough-ready notification on the transition to full.
+  // Daily events rotate even for Tasks-only users (the panel also checks).
+  const checkDailyEvent = useEventStore((s) => s.checkDailyEvent)
+  const hasUnclaimedEvent = useEventStore((s) => s.currentEvent !== null && !s.currentEvent.resolved)
+  useEffect(() => {
+    checkDailyEvent()
+  }, [checkDailyEvent])
+
+  // Breakthrough-ready signal: native notification on desktop, in-app badge
+  // on web (notifyDesktop no-ops in browsers), including load-while-full.
+  const [breakthroughNudge, setBreakthroughNudge] = useState(false)
   useEffect(() => {
     const full = dantianCapacity > 0 && dantianQi >= dantianCapacity
     if (wasFullRef.current === null) {
       wasFullRef.current = full
+      if (full) setBreakthroughNudge(true)
       return
     }
     if (full && !wasFullRef.current) {
       void notifyDesktop('Breakthrough ready', 'Your dantian is full. Break through to the next realm.')
+      setBreakthroughNudge(true)
+    } else if (!full) {
+      setBreakthroughNudge(false)
     }
     wasFullRef.current = full
   }, [dantianQi, dantianCapacity])
@@ -260,11 +302,13 @@ function App() {
     )
   }
 
+  const showDev = isDevMode()
   const tabs: { id: Tab; label: string }[] = [
     { id: 'tasks', label: 'Tasks' },
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'tree', label: 'Tree' },
     { id: 'collections', label: 'Collections' },
+    ...(showDev ? [{ id: 'dev' as Tab, label: 'Dev' }] : []),
   ]
 
   return (
@@ -272,7 +316,14 @@ function App() {
       <header className="border-b border-stone-800 px-6 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-emerald-400">Spirit Bonsai</h1>
+            <h1 className="text-2xl font-bold text-emerald-400">
+              Spirit Bonsai
+              {showDev && (
+                <span className="ml-2 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-800 text-red-200" title="Developer mode: cheats enabled, state tainted for testing">
+                  DEV
+                </span>
+              )}
+            </h1>
             <p className="text-sm text-stone-500">Complete tasks. Cultivate your tree.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -423,19 +474,22 @@ function App() {
             <p className="text-sm text-stone-400">
               This deletes tasks, cultivation, Qi, rebirths and the tree on this device. It cannot be undone. Export a backup first if you might want it back.
             </p>
+            {resetBackedUp && (
+              <p role="status" className="text-xs text-emerald-400">Backup downloaded just now — you can restore it later with Restore.</p>
+            )}
             <div className="flex gap-3">
               <button
                 ref={resetCancelRef}
-                onClick={() => setShowReset(false)}
+                onClick={() => { setShowReset(false); setResetBackedUp(false) }}
                 className="flex-1 px-4 py-2.5 rounded font-medium bg-stone-700 hover:bg-stone-600 text-stone-300 transition-colors"
               >
                 Cancel
               </button>
               <button
-                onClick={handleExportBackup}
+                onClick={() => { handleExportBackup(); setResetBackedUp(true) }}
                 className="flex-1 px-4 py-2.5 rounded font-medium bg-stone-700 hover:bg-stone-600 text-stone-300 transition-colors"
               >
-                Backup first
+                {resetBackedUp ? 'Backed up ✓' : 'Backup first'}
               </button>
               <button
                 onClick={handleReset}
@@ -475,13 +529,19 @@ function App() {
                 focusTab(tabs[tabs.length - 1].id)
               }
             }}
-            className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            className={`relative px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
               tab === id
                 ? 'border-emerald-500 text-emerald-400'
                 : 'border-transparent text-stone-500 hover:text-stone-300'
             }`}
           >
             {label}
+            {id === 'dashboard' && hasUnclaimedEvent && (
+              <span aria-label="Unclaimed daily event" className="absolute top-2 right-1 h-2 w-2 rounded-full bg-amber-400" />
+            )}
+            {id === 'tasks' && breakthroughNudge && (
+              <span aria-label="Breakthrough ready" className="absolute top-2 right-1 h-2 w-2 rounded-full bg-emerald-400" />
+            )}
           </button>
         ))}
       </nav>
@@ -502,6 +562,9 @@ function App() {
           )}
           {tab === 'collections' && (
             <div id="panel-collections" role="tabpanel" aria-labelledby="tab-collections" tabIndex={0}><CollectionsPanel /></div>
+          )}
+          {tab === 'dev' && showDev && (
+            <div id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" tabIndex={0}><DevPanel /></div>
           )}
         </main>
       )}

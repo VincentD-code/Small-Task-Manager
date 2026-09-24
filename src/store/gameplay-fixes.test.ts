@@ -110,8 +110,8 @@ describe('rebirth forfeiture preview', () => {
   })
 
   it('counts unreleased Qi as forfeited', () => {
-    expect(estimateForfeitedQi().types).toBe(3)
-    expect(previewRebirth().forfeitedTypes).toBe(3)
+    expect(estimateForfeitedQi().copies).toBe(3)
+    expect(previewRebirth().forfeitedCopies).toBe(3)
     expect(previewRebirth().forfeitedQiValue).toBeGreaterThan(0)
   })
 })

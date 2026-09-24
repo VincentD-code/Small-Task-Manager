@@ -3,10 +3,18 @@ import { getRealmName } from '../../lib/realms'
 
 interface Props {
   realmRank: number
+  /** Current layer within the rank (0-indexed completed count). */
+  subLevel?: number
+  /** Layers required to leave the rank. */
+  subTotal?: number
+  /** True when this breakthrough wrapped into a new rank. */
+  rankedUp?: boolean
+  /** Capacity gained by this breakthrough (new − old), shown as consequence. */
+  capacityGain?: number
   onDone: () => void
 }
 
-export function BreakthroughOverlay({ realmRank, onDone }: Props) {
+export function BreakthroughOverlay({ realmRank, subLevel, subTotal, rankedUp, capacityGain, onDone }: Props) {
   const onDoneRef = useRef(onDone)
   onDoneRef.current = onDone
   const dismissRef = useRef<HTMLButtonElement>(null)
@@ -69,6 +77,15 @@ export function BreakthroughOverlay({ realmRank, onDone }: Props) {
           </div>
           <div className="mt-2 text-lg text-amber-200/80 drop-shadow-[0_0_8px_rgba(217,119,6,0.4)] animate-[fade-in_0.8s_ease-out]">
             {realmName}
+            {rankedUp ? '' : subLevel !== undefined && subTotal !== undefined ? ` — Layer ${subLevel + 1}/${subTotal}` : ''}
+          </div>
+          {rankedUp && (
+            <div className="text-sm font-semibold text-amber-300 animate-[fade-in_0.8s_ease-out]">
+              RANK UP!
+            </div>
+          )}
+          <div className="mt-1 text-sm text-stone-300 animate-[fade-in_0.8s_ease-out]">
+            {capacityGain !== undefined && capacityGain > 0 ? `+${capacityGain} dantian capacity · ` : ''}task Qi +2%
           </div>
           <button
             ref={dismissRef}

@@ -1,6 +1,7 @@
-import { calculateCapIncreaseForRebirth, calculateSpiritEssence } from '../engine/cultivation'
+import { calculateCapIncreaseForRebirth, calculateSpiritEssence, effectiveRealmValue } from '../engine/cultivation'
 import { rollMutations } from '../engine/mutations'
 import { QI_TYPES } from '../lib/qi-types'
+import { releaseValueFor } from '../lib/qi-release'
 import { isValidSpeciesId } from '../lib/species'
 import type { Mutation } from '../types'
 import { useCollectionStore } from './collectionStore'
@@ -8,38 +9,33 @@ import { useCultivationStore } from './cultivationStore'
 import { useQiStore } from './qiStore'
 import { useRebirthStore } from './rebirthStore'
 import { useTreeGrowthStore } from './treeGrowthStore'
+import { getQiGainMultiplier } from './enlightenmentStore'
 
 export interface RebirthPreview {
   atCap: boolean
   essenceGain: number
   capIncrease: number
   newCap: number
-  /** Elemental Qi types that will be destroyed (no compensation). */
-  forfeitedTypes: number
-  /** Raw Qi value of the forfeited inventory (base values, pre-multiplier). */
+  /** Unreleased elemental Qi copies that will be destroyed (no compensation). */
+  forfeitedCopies: number
+  /** Effective Qi value of the forfeited inventory (with flow multiplier). */
   forfeitedQiValue: number
+  /** @deprecated Use forfeitedCopies (counts copies, not distinct types). */
+  forfeitedTypes: number
 }
 
-const FORFEIT_VALUES: Record<string, number> = {
-  common: 50,
-  uncommon: 100,
-  rare: 200,
-  very_rare: 400,
-  transcendent: 800,
-  absolute: 1600,
-}
-
-export function estimateForfeitedQi(): { types: number; value: number } {
+export function estimateForfeitedQi(): { copies: number; value: number } {
   const { inventory } = useQiStore.getState()
   const byName = new Map(QI_TYPES.map((q) => [q.name, q.rarity]))
-  let types = 0
+  const mult = getQiGainMultiplier()
+  let copies = 0
   let value = 0
   for (const [name, count] of Object.entries(inventory)) {
     if (!(count > 0)) continue
-    types += count
-    value += count * (FORFEIT_VALUES[byName.get(name) ?? 'common'] ?? 50)
+    copies += count
+    value += count * releaseValueFor(byName.get(name) ?? 'common')
   }
-  return { types, value }
+  return { copies, value: Math.floor(value * mult) }
 }
 
 export function previewRebirth(): RebirthPreview {
@@ -47,15 +43,16 @@ export function previewRebirth(): RebirthPreview {
   const { count, getStatLevel } = useRebirthStore.getState()
   const atCap = progress.realmRank >= progress.currentCap
   const rebirthEssenceBonus = getStatLevel('rebirthEssence') * 0.1
+  // Fractional rank credits partial climbs (sublevel progress counts).
   // count + 1: must match what performRebirth credits (it counts this rebirth).
-  const essenceGain = atCap ? calculateSpiritEssence(progress.realmRank, count + 1, rebirthEssenceBonus) : 0
+  const essenceGain = atCap ? calculateSpiritEssence(effectiveRealmValue(progress.realmRank, progress.subLevel), count + 1, rebirthEssenceBonus) : 0
   const capIncrease = calculateCapIncreaseForRebirth(
     progress.realmRank,
     getStatLevel('subRealmGain'),
     getStatLevel('realmCap'),
   )
   const forfeited = estimateForfeitedQi()
-  return { atCap, essenceGain, capIncrease, newCap: progress.currentCap + capIncrease, forfeitedTypes: forfeited.types, forfeitedQiValue: forfeited.value }
+  return { atCap, essenceGain, capIncrease, newCap: progress.currentCap + capIncrease, forfeitedCopies: forfeited.copies, forfeitedQiValue: forfeited.value, forfeitedTypes: forfeited.copies }
 }
 
 export interface RebirthResult {
@@ -98,8 +95,8 @@ export function performRebirthTransaction(speciesId: string): RebirthResult {
   rebirth.setMutations(rolled)
   for (const m of rolled) collections.unlock('mutations', m.id)
 
-  // 4. Essence + cap reset + qi clear
-  rebirth.performRebirth(progress.realmRank, rebirth.getStatLevel('rebirthEssence') * 0.1)
+  // 4. Essence + cap reset + qi clear (fractional rank matches the preview)
+  rebirth.performRebirth(effectiveRealmValue(progress.realmRank, progress.subLevel), rebirth.getStatLevel('rebirthEssence') * 0.1)
   cultivation.resetCultivation(preview.newCap)
   qi.releaseAll()
 

@@ -2,7 +2,14 @@ import { useCollectionStore } from '../../store/collectionStore'
 import { SPECIES } from '../../lib/species'
 import { QI_TYPES } from '../../lib/qi-types'
 import { MUTATION_POOL } from '../../engine/mutations'
+import { getSpeciesCanopy } from '../../engine/tree-growth'
 import type { CollectionCategory } from '../../types'
+
+const FLOWER_SPECIES = SPECIES.filter((s) => getSpeciesCanopy(s.id).adornment.kind === 'blossom')
+const FRUIT_SPECIES = SPECIES.filter((s) => {
+  const kind = getSpeciesCanopy(s.id).adornment.kind
+  return kind === 'berry' || kind === 'samara'
+})
 
 const CATEGORY_LABELS: Record<CollectionCategory, string> = {
   species: 'Species',
@@ -19,20 +26,25 @@ const CATEGORY_LABELS: Record<CollectionCategory, string> = {
 const CATEGORY_TOTALS: Record<CollectionCategory, number> = {
   species: SPECIES.length,
   mutations: MUTATION_POOL.length,
-  flowers: 0,
+  flowers: FLOWER_SPECIES.length,
   leaves: 0,
-  fruits: 0,
+  fruits: FRUIT_SPECIES.length,
   relics: 0,
   titles: 0,
   achievements: 0,
   qi_types: QI_TYPES.length,
 }
 
+const UNLOCK_HINTS: Partial<Record<CollectionCategory, string>> = {
+  flowers: 'Archive a fully-grown flowering tree',
+  fruits: 'Archive a fully-grown fruiting tree',
+}
+
 export function CollectionsPanel() {
   const { entries, isUnlocked } = useCollectionStore()
 
-  const activeCategories: CollectionCategory[] = ['species', 'mutations', 'qi_types']
-  const futureCategories: CollectionCategory[] = ['flowers', 'leaves', 'fruits', 'relics', 'titles', 'achievements']
+  const activeCategories: CollectionCategory[] = ['species', 'mutations', 'qi_types', 'flowers', 'fruits']
+  const futureCategories: CollectionCategory[] = ['leaves', 'relics', 'titles', 'achievements']
 
   const totalCount = entries.length
   const maxCount = Object.values(CATEGORY_TOTALS).reduce((a, b) => a + b, 0)
@@ -115,6 +127,39 @@ export function CollectionsPanel() {
                   </span>
                 )
               })}
+              {category === 'flowers' && FLOWER_SPECIES.map((s) => {
+                const unlocked = isUnlocked('flowers', s.id)
+                return (
+                  <span
+                    key={s.id}
+                    className={`text-xs px-2 py-0.5 rounded-full transition-colors ${
+                      unlocked
+                        ? 'bg-pink-900/40 text-pink-300 border border-pink-700/50'
+                        : 'bg-stone-800 text-stone-600 border border-stone-700'
+                    }`}
+                  >
+                    {unlocked ? s.name : '???'}
+                  </span>
+                )
+              })}
+              {category === 'fruits' && FRUIT_SPECIES.map((s) => {
+                const unlocked = isUnlocked('fruits', s.id)
+                return (
+                  <span
+                    key={s.id}
+                    className={`text-xs px-2 py-0.5 rounded-full transition-colors ${
+                      unlocked
+                        ? 'bg-orange-900/40 text-orange-300 border border-orange-700/50'
+                        : 'bg-stone-800 text-stone-600 border border-stone-700'
+                    }`}
+                  >
+                    {unlocked ? s.name : '???'}
+                  </span>
+                )
+              })}
+              {UNLOCK_HINTS[category] && count < total && (
+                <p className="w-full text-[11px] text-stone-600">{UNLOCK_HINTS[category]}</p>
+              )}
             </div>
           </div>
         )

@@ -1,9 +1,18 @@
+import { useState } from 'react'
 import { useEnlightenmentStore, ENLIGHTENMENT_PERKS } from '../../store/enlightenmentStore'
 
 export function EnlightenmentPanel() {
   const points = useEnlightenmentStore((s) => s.points)
   const perkLevels = useEnlightenmentStore((s) => s.perkLevels)
   const purchasePerk = useEnlightenmentStore((s) => s.purchasePerk)
+  const [deniedId, setDeniedId] = useState<string | null>(null)
+
+  const handlePurchase = (perkId: string) => {
+    if (!purchasePerk(perkId)) {
+      setDeniedId(perkId)
+      setTimeout(() => setDeniedId((cur) => (cur === perkId ? null : cur)), 2500)
+    }
+  }
 
   return (
     <div className="bg-stone-800/40 border border-stone-700 rounded-lg p-4 space-y-3">
@@ -13,7 +22,7 @@ export function EnlightenmentPanel() {
       </div>
 
       <div className="text-xs text-stone-500">
-        Earn enlightenment by completing tasks. Spend it on insights and improvements.
+        Earn ~1–4 ◎ per task (more for harder tasks and long streaks). Spend it on insights and improvements.
       </div>
 
       <div className="space-y-1.5">
@@ -40,10 +49,13 @@ export function EnlightenmentPanel() {
                     {level > 0 ? ' ✓' : ''}
                   </span>
                 </div>
-                <p className="text-xs text-stone-500 truncate">{perk.description}</p>
+                <p className="text-xs text-stone-500" title={perk.description}>{perk.description}</p>
+                {deniedId === perk.id && (
+                  <p role="alert" className="text-xs text-red-400">Not enough ◎ yet — complete more tasks.</p>
+                )}
               </div>
               <button
-                onClick={() => purchasePerk(perk.id)}
+                onClick={() => handlePurchase(perk.id)}
                 disabled={!affordable || maxed}
                 aria-label={maxed ? `${perk.name} learned` : `Learn ${perk.name} for ${cost} enlightenment`}
                 className="ml-3 flex-shrink-0 text-xs px-2.5 py-1.5 rounded font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed enabled:bg-indigo-700 enabled:hover:bg-indigo-600 text-indigo-200"

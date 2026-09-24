@@ -91,15 +91,18 @@ export function calculateQiReward(
 
   const safeStreak = safeCount(streak)
   const mult = streakMultiplier(safeStreak)
-  // Floor the early game: cap 1 at 1/70th of late-game made the first 1000-Qi
-  // dantian take dozens of tasks. 0.15 keeps early rewards meaningful while
-  // preserving late-game scaling.
+  // Early-game curve: linear 1/70th made the first 1000-Qi dantian take dozens
+  // of tasks, and a flat floor paid caps 1-10 identically (ten rebirths with
+  // zero pay growth). Sqrt scaling lifts the early game while preserving the
+  // late-game slope: cap 1 ≈ 0.25x, cap 10 ≈ 0.38x, cap 35 ≈ 0.71x, cap 70 = 1x.
   const rawRatio = Number.isFinite(currentCap) && currentCap > 0 ? currentCap / MAX_REALM_RANK : 0.01
-  const capRatio = Math.max(0.15, rawRatio)
+  const capRatio = Math.max(0.25, Math.sqrt(Math.max(0, rawRatio)))
   const safeAbsorption = Math.max(0.1, Number.isFinite(qiAbsorption) ? qiAbsorption : 1)
   const safeRealmBonus = Math.max(0, Number.isFinite(realmBonus) ? realmBonus : 1)
 
-  return Math.min(MAX_QI_REWARD, Math.floor(baseRoll * safeDifficulty * mult * safeRealmBonus * capRatio * safeAbsorption))
+  // Floor at 1: a completed task must always pay something (D1 min rolls
+  // previously rounded to 0, consuming the task for nothing).
+  return Math.max(1, Math.min(MAX_QI_REWARD, Math.floor(baseRoll * safeDifficulty * mult * safeRealmBonus * capRatio * safeAbsorption)))
 }
 
 export function calculateDropChance(difficulty: Difficulty, streak: number, luckBonus = 0): number {

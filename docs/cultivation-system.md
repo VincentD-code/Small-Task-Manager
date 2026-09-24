@@ -8,7 +8,21 @@ The player's energy storage.
 Qi: 530 / 1000
 ```
 
-When full, a breakthrough becomes available.
+When full, a breakthrough becomes available. Breakthrough carries overflow into
+the next dantian, and capacity follows one unified trajectory
+(`capacityAtRank`: base 1000, ×1.1 floored per breakthrough) shared by the
+store and the tree denominator, so tampered saves self-heal.
+
+Completing tasks while the dantian is full is never wasted: the Qi cycles
+directly to tree progress ("cycling"), and the toast says so.
+
+## Breakthroughs & Layers
+
+Leaving a rank takes as many breakthroughs as the realm has layers
+(`sublevelsForRank` from the realm table: 9-layer/8-gate realms → 3, 3-stage
+realms → 1, mortals → 1). The header shows `Rank N · Layer S/R`. Each
+breakthrough still grows capacity ×1.1 and +2% task Qi; rank-ups are celebrated
+in the overlay. Spirit Essence credits fractional ranks, so partial climbs count.
 
 ---
 
@@ -166,11 +180,23 @@ Separately from mutations, the player may choose to **switch to a different tree
 
 ---
 
-## Tree Growth Stages
+## Tree Growth Stages (Attunement vs Canopy)
 
-The tree is the character. Instead of HP, you nurture a mystical plant. The tree's visual stage is determined by what **percent of its maximum cultivation rank** the player has achieved, not by the absolute rank number.
+The tree is the character. Instead of HP, you nurture a mystical plant. Two
+numbers describe it, and the header shows both:
 
-This means a tree capped at rank 10 (Qi Gathering) will eventually reach the World Tree stage just like one capped at rank 70 — it just takes a smaller absolute journey.
+- **Attunement** (0–10): spirit progress from lifetime Qi (`cycleQi`) as a
+  percent of the total Qi needed for the current cap. Reaching World Tree takes
+  ~1.5x the nominal sum — tree credit diminishes as Attunement fills
+  (`cycleQiFactor`: 1.0 → 0.4), uniformly across caps.
+- **Canopy** (actual `growthStage`): how far the space-colonization branches
+  really grew. Most species exhaust their attraction points around stage 5–7,
+  so Canopy can lag Attunement — shown honestly instead of a single lying label.
+
+This means a tree capped at rank 10 (Qi Gathering) will eventually reach high
+Attunement just like one capped at rank 70 — it just takes a smaller absolute
+journey. Tree growth is event-driven: every Qi gain nudges the tree, not the
+render loop.
 
 | Stage | Name | % of Max Cap |
 |---|---|---|
@@ -193,12 +219,15 @@ This means a tree capped at rank 10 (Qi Gathering) will eventually reach the Wor
 Trees with a lower maximum cultivation rank earn proportionally less Qi per task, creating a natural incentive to pursue rebirths and raise the cap.
 
 ```
-QiPerTask = BaseValue × Difficulty × Streak × RealmBonus × (CurrentCap / 70) × QiAbsorption
+QiPerTask = max(1, BaseValue × Difficulty × Streak × RealmBonus × CapCurve × QiAbsorption)
+CapCurve  = max(0.25, sqrt(CurrentCap / 70))
 ```
 
-Where **QiAbsorption** is the tree's upgraded stat multiplier (default 1.0, up to 2.0 at max level).
-
-A tree capped at rank 10 earns only 14% of what a rank-70 tree earns per task on average, before Qi Absorption bonuses. This ensures that reaching the same tree stage (e.g., World Tree at 91%+) is always a meaningful journey regardless of cap, but higher-cap trees are rewarded for their longer progression path.
+Where **QiAbsorption** is the tree's upgraded stat multiplier (default 1.0, up to 2.0 at max level). Every completed task pays at least 1 Qi, and the
+square-root curve (cap 1 ≈ 0.25x, cap 10 ≈ 0.38x, cap 70 = 1x) keeps early caps
+meaningful without flattening caps 1–10 identically. Task cards show an
+estimated `~+N Qi` (each completion rolls fresh) and the toast reports the
+actual roll.
 
 ---
 
