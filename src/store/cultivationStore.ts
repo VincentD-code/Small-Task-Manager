@@ -28,6 +28,8 @@ export function sanitizeProgress(raw: unknown): CultivationProgress {
 interface CultivationStore {
   progress: CultivationProgress
   addQi: (amount: number) => void
+  /** Cycle-only gain (tree progress) when the dantian is already full. */
+  addCycleQi: (amount: number) => void
   breakthrough: () => boolean
   setCap: (newCap: number) => void
   resetCultivation: (newCap: number) => void
@@ -64,6 +66,17 @@ export const useCultivationStore = create<CultivationStore>()(
         }))
       },
 
+      addCycleQi: (amount) => {
+        if (!isValidAmount(amount)) return
+        const round2 = (n: number) => Math.round(n * 100) / 100
+        set((state) => ({
+          progress: {
+            ...state.progress,
+            cycleQi: Math.min(round2(state.progress.cycleQi + amount), MAX_QI),
+          },
+        }))
+      },
+
       breakthrough: () => {
         const { progress } = get()
         if (!canBreakthrough(progress.dantianQi, progress.dantianCapacity)) return false
@@ -72,14 +85,17 @@ export const useCultivationStore = create<CultivationStore>()(
         const cappedRank = Math.min(progress.realmRank + 1, progress.currentCap, MAX_REALM_RANK)
         const newRank = toRealmRank(cappedRank)
         const newSub = (progress.subLevel + 1) % SUB_LEVELS_PER_REALM
+        const newCapacity = Math.min(MAX_CAPACITY, Math.floor(progress.dantianCapacity * 1.1))
+        // Carry overflow into the next dantian instead of discarding it.
+        const overflow = Math.max(0, Math.round((progress.dantianQi - progress.dantianCapacity) * 100) / 100)
 
         set({
           progress: {
             ...progress,
             realmRank: newRank,
             subLevel: newSub,
-            dantianQi: 0,
-            dantianCapacity: Math.floor(progress.dantianCapacity * 1.1),
+            dantianQi: Math.min(overflow, newCapacity),
+            dantianCapacity: newCapacity,
           },
         })
         return true

@@ -59,6 +59,7 @@ export async function checkForAppUpdate(): Promise<UpdateStatus> {
 }
 
 export async function installAppUpdate(): Promise<void> {
+  if (!isDesktop()) return
   const { check } = await import('@tauri-apps/plugin-updater')
   const update = await check()
   if (!update) return

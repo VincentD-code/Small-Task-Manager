@@ -116,7 +116,7 @@ export function QiReleasePanel() {
             if (!type) return null
             const color = RARITY_COLORS[type.rarity]
             const bg = RARITY_BG[type.rarity]
-            const releaseValue = RELEASE_VALUES[type.rarity]
+            const releaseValue = Math.floor(RELEASE_VALUES[type.rarity] * getQiGainMultiplier())
 
             return (
               <div

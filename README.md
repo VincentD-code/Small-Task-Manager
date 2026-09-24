@@ -11,7 +11,7 @@ Create tasks → complete them → gain Qi + elemental Qi drops → fill the dan
 ```bash
 npm install
 npm run dev        # Vite dev server
-npm run test       # vitest (42+ tests)
+npm run test       # vitest (100+ tests)
 npm run typecheck  # tsc -b
 npm run lint       # oxlint
 npm run build      # tsc -b && vite build

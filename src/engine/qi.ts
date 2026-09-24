@@ -91,7 +91,11 @@ export function calculateQiReward(
 
   const safeStreak = safeCount(streak)
   const mult = streakMultiplier(safeStreak)
-  const capRatio = Number.isFinite(currentCap) && currentCap > 0 ? currentCap / MAX_REALM_RANK : 0.01
+  // Floor the early game: cap 1 at 1/70th of late-game made the first 1000-Qi
+  // dantian take dozens of tasks. 0.15 keeps early rewards meaningful while
+  // preserving late-game scaling.
+  const rawRatio = Number.isFinite(currentCap) && currentCap > 0 ? currentCap / MAX_REALM_RANK : 0.01
+  const capRatio = Math.max(0.15, rawRatio)
   const safeAbsorption = Math.max(0.1, Number.isFinite(qiAbsorption) ? qiAbsorption : 1)
   const safeRealmBonus = Math.max(0, Number.isFinite(realmBonus) ? realmBonus : 1)
 

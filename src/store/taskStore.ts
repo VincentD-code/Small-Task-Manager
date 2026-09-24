@@ -75,7 +75,19 @@ function utcDayDiff(fromKey: string, toKey: string): number {
   return Math.round(Date.parse(`${toKey}T00:00:00Z`) / msPerDay - Date.parse(`${fromKey}T00:00:00Z`) / msPerDay)
 }
 
+/** Next streak value if this task were completed today (pure, for previews). */
+export function previewNextStreak(t: Pick<Task, 'streakCount' | 'lastStreakDay' | 'completedAt'>, todayKey: string, grace: number): number {
+  const lastKey = t.lastStreakDay ?? toDayKey(t.completedAt)
+  if (lastKey === todayKey) return t.streakCount
+  if (lastKey !== null && utcDayDiff(lastKey, todayKey) <= 1 + grace) return t.streakCount + 1
+  return 1
+}
+
 /** Effective grace days: upgrades + species bonus + stored event days, floored at 0. */
+export function getEffectiveGraceDays(): number {
+  return effectiveGraceDays()
+}
+
 function effectiveGraceDays(): number {
   try {
     const rebirth = useRebirthStore.getState()
@@ -98,6 +110,8 @@ interface TaskStore {
   updateTask: (id: string, updates: TaskUpdate) => void
   toggleSubtask: (taskId: string, subtaskId: string) => void
   getCompletedToday: () => number
+  /** Reset repeating tasks completed on a previous day so they recur. */
+  checkRepeatingTasks: () => void
 }
 
 // Completion state is owned by toggleTask; updates through updateTask must
@@ -148,21 +162,14 @@ export const useTaskStore = create<TaskStore>()(
             }
             const todayKey = new Date().toISOString().slice(0, 10)
             const lastKey = t.lastStreakDay ?? toDayKey(t.completedAt)
-            let streakCount = t.streakCount
-            if (lastKey === todayKey) {
-              streakCount = t.streakCount
-            } else if (lastKey !== null && utcDayDiff(lastKey, todayKey) <= 1 + grace) {
-              streakCount = t.streakCount + 1
-              if (utcDayDiff(lastKey, todayKey) > 1) {
-                // A late completion burns one stored event grace day, if any.
-                try {
-                  useEventStore.getState().consumeBonusGrace()
-                } catch {
-                  // never break completion on event-store issues
-                }
+            const streakCount = previewNextStreak(t, todayKey, grace)
+            if (lastKey !== null && lastKey !== todayKey && utcDayDiff(lastKey, todayKey) > 1) {
+              // A late completion burns one stored event grace day, if any.
+              try {
+                useEventStore.getState().consumeBonusGrace()
+              } catch {
+                // never break completion on event-store issues
               }
-            } else {
-              streakCount = 1
             }
             return { ...t, isCompleted: true, completedAt: now, streakCount, lastStreakDay: todayKey }
           }),
@@ -207,6 +214,21 @@ export const useTaskStore = create<TaskStore>()(
       getCompletedToday: () => {
         const today = new Date().toISOString().slice(0, 10)
         return get().tasks.filter((t) => toDayKey(t.completedAt) === today).length
+      },
+
+      checkRepeatingTasks: () => {
+        const today = new Date().toISOString().slice(0, 10)
+        let changed = false
+        const tasks = get().tasks.map((t) => {
+          if (t.repeatType === 'none' || !t.isCompleted) return t
+          const doneDay = toDayKey(t.completedAt)
+          if (doneDay === today) return t
+          // Daily repeats recur every day; weekly/monthly/every_x_days recur
+          // once the previous completion is on an earlier day (minimal).
+          changed = true
+          return { ...t, isCompleted: false, completedAt: null }
+        })
+        if (changed) set({ tasks })
       },
     }),
     {

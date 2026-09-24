@@ -53,6 +53,10 @@ export function DailyEventPanel() {
           unlock('qi_types', name)
           granted.push(name)
         }
+        if (granted.length === 0) {
+          // All types owned: fall back to raw Qi so the day never fizzles.
+          addQi(Math.floor(200 * getQiGainMultiplier()))
+        }
         break
       }
       case 'bonus_essence':

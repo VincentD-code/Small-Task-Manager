@@ -55,7 +55,7 @@ export function RebirthPanel() {
     return () => window.removeEventListener('keydown', onKey)
   }, [showSpeciesPicker])
 
-  const { atCap, essenceGain, capIncrease, newCap } = previewRebirth()
+  const { atCap, essenceGain, capIncrease, newCap, forfeitedTypes, forfeitedQiValue } = previewRebirth()
   const hasForesight = useEnlightenmentStore((s) => s.perkLevels['mutation_foresight'] ?? 0) > 0
   const inventory = useQiStore((s) => s.inventory)
   const predictedAffinities = useMemo(() => {
@@ -153,6 +153,12 @@ export function RebirthPanel() {
               </div>
             </div>
 
+            {forfeitedTypes > 0 && (
+              <div role="note" className="rounded border border-red-800/50 bg-red-950/40 px-3 py-2 text-xs text-red-300">
+                Rebirth will destroy {forfeitedTypes} unreleased elemental Qi (~{forfeitedQiValue} Qi value, no compensation). Release what matters first.
+              </div>
+            )}
+
             {hasForesight && (
               <div className="text-xs text-purple-300/90">
                 Foresight: your Qi leans{' '}
@@ -171,7 +177,7 @@ export function RebirthPanel() {
           <div className="text-center text-sm text-stone-500">
             Reach your cultivation cap (Rank {progress.currentCap}) to unlock rebirth.
             <div className="mt-1 text-xs text-stone-600">
-              Current progress: {progress.realmRank} / {progress.currentCap}
+              Current progress: {progress.realmRank} / {progress.currentCap} · Next: +{essenceGain} ✦, cap {newCap} (+{capIncrease})
             </div>
           </div>
         )}

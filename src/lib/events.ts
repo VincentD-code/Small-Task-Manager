@@ -81,10 +81,16 @@ export const EVENT_POOL: EventTemplate[] = [
   },
 ]
 
+function rollUnit(rng: () => number): number {
+  const v = rng()
+  if (!Number.isFinite(v)) return 0.5
+  return Math.min(0.999999999999, Math.max(0, v))
+}
+
 export function rollDailyEvent(excludeIds: string[] = [], rng: () => number = Math.random): EventTemplate {
   const pool = EVENT_POOL.filter((e) => !excludeIds.includes(e.id))
   const source = pool.length > 0 ? pool : EVENT_POOL
-  return source[Math.floor(rng() * source.length)]
+  return source[Math.floor(rollUnit(rng) * source.length)]
 }
 
 export function createDailyEvent(template: EventTemplate): DailyEvent {

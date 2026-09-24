@@ -126,6 +126,7 @@ export const useEventStore = create<EventStore>()(
         currentEvent: s.currentEvent,
         lastEventDate: s.lastEventDate,
         resolvedEvents: s.resolvedEvents,
+        bonusGraceDays: s.bonusGraceDays,
       }),
       migrate: (persisted) => {
         const r = asRecord(persisted)

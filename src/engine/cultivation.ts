@@ -41,14 +41,15 @@ export function calculateSpiritEssence(
   rebirthCount: number,
   rebirthEssenceBonus: number,
 ): number {
-  const base = 10
+  const base = 12
   const safeRealm = Number.isFinite(highestRealm)
     ? Math.max(1, Math.min(MAX_REALM_RANK, Math.floor(highestRealm)))
     : 1
   const realmFactor = safeRealm / MAX_REALM_RANK
   const countFactor = Number.isFinite(rebirthCount) ? Math.max(1, Math.floor(rebirthCount)) : 1
   const safeBonus = Math.max(0, Number.isFinite(rebirthEssenceBonus) ? rebirthEssenceBonus : 0)
-  return Math.max(1, Math.floor(base * realmFactor * countFactor * (1 + safeBonus)))
+  // Floor so the first rebirth (rank 1-5) yields spendable essence instead of 1.
+  return Math.max(3, Math.floor(base * realmFactor * countFactor * (1 + safeBonus)))
 }
 
 /**

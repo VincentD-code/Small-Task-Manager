@@ -20,13 +20,10 @@ export function Dashboard() {
 
   const treeStage = calculateTreeStage(cycleQi, currentCap)
   const realmInfo = getRealmInfo(realmRank)
-  // UTC-day standard, shared with task streaks and daily events: "today" ticks
-  // at UTC midnight for every player, keeping streaks comparable and stable.
-  const completedToday = tasks.filter((t) => {
-    if (!t.completedAt) return false
-    return new Date(t.completedAt).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)
-  }).length
+  const getCompletedToday = useTaskStore((s) => s.getCompletedToday)
+  const completedToday = getCompletedToday()
   const activeTasks = tasks.filter((t) => !t.isCompleted).length
+  const capPct = currentCap > 0 ? Math.min(100, Math.round((realmRank / currentCap) * 100)) : 0
   const totalQiTypes = Object.values(inventory).filter((v) => v > 0).length
 
   return (
@@ -46,7 +43,10 @@ export function Dashboard() {
           <div className="text-sm text-stone-400">
             {realmInfo?.name.split('/')[0]?.trim() ?? 'Mortal'}
           </div>
-          <div className="text-xs text-stone-500">Cap: {currentCap}</div>
+          <div className="text-xs text-stone-500">Cap: {currentCap} · {capPct}%</div>
+          <div className="mt-2 h-1.5 rounded bg-stone-700/60" role="progressbar" aria-valuenow={capPct} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to realm cap">
+            <div className="h-full rounded bg-amber-500/80" style={{ width: `${capPct}%` }} />
+          </div>
         </div>
 
         <div className="bg-stone-800/40 border border-stone-700 rounded-lg p-3">

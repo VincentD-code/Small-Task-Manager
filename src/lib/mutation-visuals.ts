@@ -22,7 +22,7 @@ const VISUAL_MAP: Record<string, VisualOverrides> = {
   silver_leaf: { leafColor: 0xc8ccd4 },
   bloodwood: { trunkColor: 0x5a1f1f, glowColor: 0x8a2020, showGlow: true },
   starfall: { glowColor: 0xffffff, showGlow: true },
-  whisperwind: {},
+  whisperwind: { leafColor: 0x9fd8c8, glowColor: 0xd8fff4, showGlow: true },
   timber_giant: { thicknessMult: 1.3 },
 }
 

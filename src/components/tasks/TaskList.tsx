@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { useTaskStore } from '../../store/taskStore'
+import { useEffect, useMemo, useState } from 'react'
+import { getEffectiveGraceDays, previewNextStreak, useTaskStore } from '../../store/taskStore'
 import { useCultivationStore } from '../../store/cultivationStore'
 import { useQiStore } from '../../store/qiStore'
 import { useCollectionStore } from '../../store/collectionStore'
@@ -34,6 +34,11 @@ export function TaskList() {
   const [showForm, setShowForm] = useState(false)
   const [lastReward, setLastReward] = useState<{ qi: number; qiType?: string } | null>(null)
   const [breakthroughRealm, setBreakthroughRealm] = useState<number | null>(null)
+  const checkRepeatingTasks = useTaskStore((s) => s.checkRepeatingTasks)
+
+  useEffect(() => {
+    checkRepeatingTasks()
+  }, [checkRepeatingTasks])
 
   const handleComplete = (id: string) => {
     const task = tasks.find((t) => t.id === id)
@@ -46,8 +51,11 @@ export function TaskList() {
     const flowMult = getQiGainMultiplier()
 
     const realmBonus = 1 + progress.realmRank * 0.02
+    // Use post-completion streak so the first continuation pays its bonus.
+    const todayKey = new Date().toISOString().slice(0, 10)
+    const effectiveStreak = previewNextStreak(task, todayKey, getEffectiveGraceDays())
     const qiGain = Math.floor(
-      calculateQiReward(task.difficulty, task.streakCount, realmBonus, progress.currentCap, absorption) *
+      calculateQiReward(task.difficulty, effectiveStreak, realmBonus, progress.currentCap, absorption) *
       diffBonus *
       flowMult,
     )
@@ -59,7 +67,7 @@ export function TaskList() {
     const rolls = doubleDrop ? 2 : 1
     let firstQiType: string | undefined
     for (let i = 0; i < rolls; i++) {
-      const qiType = rollQiType(task.difficulty, task.streakCount, Math.random, luckBonus)
+      const qiType = rollQiType(task.difficulty, effectiveStreak, Math.random, luckBonus)
       if (qiType) {
         addQiType(qiType.name)
         unlock('qi_types', qiType.name)
@@ -68,7 +76,7 @@ export function TaskList() {
     }
 
     const insightLevels = getStatLevel('insightRate') + getSpeciesBonus(currentSpecies, 'insightRate')
-    const insightGain = calculateEnlightenment(task.difficulty, task.streakCount, insightLevels)
+    const insightGain = calculateEnlightenment(task.difficulty, effectiveStreak, insightLevels)
     if (insightGain > 0) addPoints(insightGain)
 
     setLastReward({ qi: qiGain, qiType: firstQiType })
@@ -210,6 +218,19 @@ export function TaskList() {
                   Repeats: {task.repeatType}
                 </span>
               )}
+              <span className="text-xs text-emerald-500/80 mt-1 block" title="Expected Qi on completion">
+                +{Math.floor(
+                  calculateQiReward(
+                    task.difficulty,
+                    previewNextStreak(task, new Date().toISOString().slice(0, 10), getEffectiveGraceDays()),
+                    1 + progress.realmRank * 0.02,
+                    progress.currentCap,
+                    Math.max(0.1, 1 + 0.05 * (getStatLevel('qiAbsorption') + getSpeciesBonus(currentSpecies, 'qiAbsorption'))),
+                  ) *
+                    (task.difficulty >= 8 ? 1 + 0.03 * Math.max(0, getStatLevel('difficultyBonus') + getSpeciesBonus(currentSpecies, 'difficultyBonus')) : 1) *
+                    getQiGainMultiplier(),
+                )} Qi
+              </span>
             </div>
             <button
               onClick={() => removeTask(task.id)}

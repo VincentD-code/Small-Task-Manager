@@ -1,5 +1,6 @@
 import { calculateCapIncreaseForRebirth, calculateSpiritEssence } from '../engine/cultivation'
 import { rollMutations } from '../engine/mutations'
+import { QI_TYPES } from '../lib/qi-types'
 import { isValidSpeciesId } from '../lib/species'
 import type { Mutation } from '../types'
 import { useCollectionStore } from './collectionStore'
@@ -13,6 +14,32 @@ export interface RebirthPreview {
   essenceGain: number
   capIncrease: number
   newCap: number
+  /** Elemental Qi types that will be destroyed (no compensation). */
+  forfeitedTypes: number
+  /** Raw Qi value of the forfeited inventory (base values, pre-multiplier). */
+  forfeitedQiValue: number
+}
+
+const FORFEIT_VALUES: Record<string, number> = {
+  common: 50,
+  uncommon: 100,
+  rare: 200,
+  very_rare: 400,
+  transcendent: 800,
+  absolute: 1600,
+}
+
+export function estimateForfeitedQi(): { types: number; value: number } {
+  const { inventory } = useQiStore.getState()
+  const byName = new Map(QI_TYPES.map((q) => [q.name, q.rarity]))
+  let types = 0
+  let value = 0
+  for (const [name, count] of Object.entries(inventory)) {
+    if (!(count > 0)) continue
+    types += count
+    value += count * (FORFEIT_VALUES[byName.get(name) ?? 'common'] ?? 50)
+  }
+  return { types, value }
 }
 
 export function previewRebirth(): RebirthPreview {
@@ -27,7 +54,8 @@ export function previewRebirth(): RebirthPreview {
     getStatLevel('subRealmGain'),
     getStatLevel('realmCap'),
   )
-  return { atCap, essenceGain, capIncrease, newCap: progress.currentCap + capIncrease }
+  const forfeited = estimateForfeitedQi()
+  return { atCap, essenceGain, capIncrease, newCap: progress.currentCap + capIncrease, forfeitedTypes: forfeited.types, forfeitedQiValue: forfeited.value }
 }
 
 export interface RebirthResult {

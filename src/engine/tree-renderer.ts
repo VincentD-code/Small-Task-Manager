@@ -69,20 +69,41 @@ function glowColor(overrides: VisualOverrides, species: string): number {
 }
 
 function shouldGlow(overrides: VisualOverrides, state: TreeGrowthState): boolean {
-  return overrides.showGlow ?? state.growthStage >= 6
+  // Matches the "Glowing Tree" stage-8 name; mutations can force it earlier.
+  return overrides.showGlow ?? state.growthStage >= 8
+}
+
+/** Uniform fit: one scale + centering so wide/short panels never stretch the tree. */
+export function viewTransform(width: number, height: number): { s: number; ox: number; oy: number } {
+  const s = Math.max(0.1, Math.min(width / WORLD_WIDTH, height / WORLD_HEIGHT))
+  return { s, ox: (width - WORLD_WIDTH * s) / 2, oy: (height - WORLD_HEIGHT * s) / 2 }
 }
 
 function paintGround(g: Graphics, width: number, height: number): void {
-  const gy = GROUND_Y * (height / WORLD_HEIGHT)
-  g.rect(0, gy, width, Math.max(2, 2 * (height / WORLD_HEIGHT)))
-    .fill({ color: 0x2a201a, alpha: 0.6 })
+  const { s, ox, oy } = viewTransform(width, height)
+  const gy = oy + GROUND_Y * s
+  const stripH = Math.max(2, 2.5 * s)
+  // Soft shadow under the trunk + two-tone soil strip (ink-wash feel).
+  g.ellipse(ox + TRUNK_X * s, gy + stripH * 0.4, 16 * s, 3.2 * s).fill({ color: 0x000000, alpha: 0.35 })
+  g.rect(ox, gy, WORLD_WIDTH * s, stripH).fill({ color: 0x2a201a, alpha: 0.85 })
+  g.rect(ox, gy + stripH * 0.55, WORLD_WIDTH * s, stripH * 0.45).fill({ color: 0x1d150f, alpha: 0.85 })
 }
 
-function paintPoints(g: Graphics, state: TreeGrowthState, sx: number, sy: number): void {
+function paintPoints(
+  g: Graphics,
+  state: TreeGrowthState,
+  s: number,
+  ox: number,
+  oy: number,
+  overrides: VisualOverrides,
+): void {
+  // Leaf-tinted potential halo instead of white dust; skip when dense.
+  if (state.points.length > 600) return
+  const color = leafColor(overrides, state.species)
   for (const p of state.points) {
     if (!p.alive || p.type !== 'crown') continue
-    g.circle(p.x * sx, p.y * sy, Math.max(0.5, 0.6 * sx))
-      .fill({ color: 0xffffff, alpha: 0.05 })
+    g.circle(ox + p.x * s, oy + p.y * s, Math.max(0.5, 0.55 * s))
+      .fill({ color, alpha: 0.08 })
   }
 }
 
@@ -96,10 +117,9 @@ function paintRoots(
   const canopy = getSpeciesCanopy(state.species)
   if (state.growthStage < 3 || canopy.rootCount <= 0) return
 
-  const sx = width / WORLD_WIDTH
-  const sy = height / WORLD_HEIGHT
-  const baseX = TRUNK_X * sx
-  const baseY = GROUND_Y * sy
+  const { s, ox, oy } = viewTransform(width, height)
+  const baseX = ox + TRUNK_X * s
+  const baseY = oy + GROUND_Y * s
   const color = trunkColor(overrides, state.species)
   // Progressive growth: roots emerge at stage 3 and reach full size ~stage 7.
   const growthT = Math.min(1, Math.max(0.25, (state.growthStage - 2) / 5))
@@ -112,12 +132,12 @@ function paintRoots(
   }
 
   for (let i = 0; i < canopy.rootCount; i++) {
-    const spread = (i - (canopy.rootCount - 1) / 2) * (canopy.rootSpread / Math.max(1, canopy.rootCount)) * sx
-    const len = (canopy.rootDepth + rng() * 4) * sx * growthT
+    const spread = (i - (canopy.rootCount - 1) / 2) * (canopy.rootSpread / Math.max(1, canopy.rootCount)) * s
+    const len = (canopy.rootDepth + rng() * 4) * s * growthT
     const endX = baseX + spread * growthT + (rng() - 0.5) * len * 0.4
     const endY = baseY + (0.25 + rng() * 0.3) * len
-    // Same scale family as branches (thickness*sx*0.9), slightly thinner.
-    const w = Math.max(1, canopy.maxThickness * 0.45 * mult * (width / WORLD_WIDTH) * 0.9 * growthT)
+    // Same scale family as branches (thickness*s*0.9), slightly thinner.
+    const w = Math.max(1, canopy.maxThickness * 0.45 * mult * s * 0.9 * growthT)
     g.moveTo(baseX, baseY)
       .quadraticCurveTo(baseX + (endX - baseX) * 0.5, baseY + (endY - baseY) * 0.35, endX, endY)
       .stroke({ width: w, color, alpha: 0.7 })
@@ -129,14 +149,26 @@ function paintLeaf(
   state: TreeGrowthState,
   nodeX: number,
   nodeY: number,
-  sx: number,
+  s: number,
   overrides: VisualOverrides,
   alpha: number,
 ): void {
   const color = leafColor(overrides, state.species)
   const hash = ((nodeX * 31 + nodeY * 17) % 100 + 100) % 100
-  const r = Math.max(1.5, (1.6 + (hash / 100) * 1.4) * sx)
-  g.circle(nodeX, nodeY, r).fill({ color, alpha: alpha * 0.8 })
+  const r = Math.max(1.5, (1.6 + (hash / 100) * 1.4) * s)
+  const species = state.species
+  // Per-species silhouettes: needles/droops for conifers/willow/bamboo,
+  // blossom dots for flowering species, round canopy otherwise.
+  if (species === 'pine' || species === 'redwood' || species === 'juniper') {
+    g.ellipse(nodeX, nodeY, r * 0.55, r * 1.25).fill({ color, alpha: alpha * 0.85 })
+  } else if (species === 'willow' || species === 'bamboo') {
+    g.ellipse(nodeX, nodeY, r * 0.6, r * 1.5).fill({ color, alpha: alpha * 0.75 })
+  } else if (species === 'sakura' || species === 'cherry_blossom' || species === 'lotus') {
+    g.circle(nodeX, nodeY, r * 0.9).fill({ color, alpha: alpha * 0.9 })
+    g.circle(nodeX - r * 0.5, nodeY - r * 0.4, r * 0.45).fill({ color: 0xffffff, alpha: alpha * 0.5 })
+  } else {
+    g.circle(nodeX, nodeY, r).fill({ color, alpha: alpha * 0.8 })
+  }
   if (shouldGlow(overrides, state)) {
     g.circle(nodeX, nodeY, r * 2.2).fill({ color: glowColor(overrides, state.species), alpha: alpha * 0.12 })
   }
@@ -144,19 +176,25 @@ function paintLeaf(
 
 function paintSeed(
   g: Graphics,
-  sx: number,
-  sy: number,
+  s: number,
+  ox: number,
+  oy: number,
   color: number,
   leaf: number,
 ): void {
-  const s = 8 * sx
-  const baseY = GROUND_Y * sy
-  g.ellipse(TRUNK_X * sx, baseY, s, s * 0.7).fill({ color, alpha: 0.9 })
-  g.ellipse(TRUNK_X * sx, baseY, s * 0.3, s * 0.2).fill({ color: leaf, alpha: 0.4 })
+  const r = 8 * s
+  const baseY = oy + GROUND_Y * s
+  g.ellipse(ox + TRUNK_X * s, baseY, r, r * 0.7).fill({ color, alpha: 0.9 })
+  g.ellipse(ox + TRUNK_X * s, baseY, r * 0.3, r * 0.2).fill({ color: leaf, alpha: 0.4 })
 }
 
-function branchAlpha(thickness: number, maxThickness: number): number {
+export function branchAlpha(thickness: number, maxThickness: number): number {
   return Math.min(1, 0.45 + 0.55 * (thickness / Math.max(1, maxThickness)))
+}
+
+export function getTreeColors(species: string, mutations: Mutation[]): { trunk: number; leaf: number; glow: number } {
+  const overrides = getVisualOverrides(mutations)
+  return { trunk: trunkColor(overrides, species), leaf: leafColor(overrides, species), glow: glowColor(overrides, species) }
 }
 
 function paintAll(
@@ -168,15 +206,14 @@ function paintAll(
 ): void {
   const overrides = getVisualOverrides(mutations)
   const canopy = getSpeciesCanopy(state.species)
-  const sx = width / WORLD_WIDTH
-  const sy = height / WORLD_HEIGHT
+  const { s, ox, oy } = viewTransform(width, height)
   const color = trunkColor(overrides, state.species)
 
   paintGround(g, width, height)
 
   // Seed fallback for any ungrown/stalled single-node tree, not just stage 0.
   if (state.nodes.length <= 1) {
-    paintSeed(g, sx, sy, color, leafColor(overrides, state.species))
+    paintSeed(g, s, ox, oy, color, leafColor(overrides, state.species))
     return
   }
 
@@ -187,18 +224,18 @@ function paintAll(
     if (node.parentId === null) continue
     const parent = byId.get(node.parentId)
     if (!parent) continue
-    const w = Math.max(1, node.thickness * (overrides.thicknessMult ?? 1) * (width / WORLD_WIDTH) * 0.9)
-    g.moveTo(parent.x * sx, parent.y * sy)
-      .lineTo(node.x * sx, node.y * sy)
+    const w = Math.max(1, node.thickness * (overrides.thicknessMult ?? 1) * s * 0.9)
+    g.moveTo(ox + parent.x * s, oy + parent.y * s)
+      .lineTo(ox + node.x * s, oy + node.y * s)
       .stroke({ width: w, color, alpha: branchAlpha(node.thickness, canopy.maxThickness) })
   }
 
   for (const node of state.nodes) {
-    if (!node.isTip || node.y >= GROUND_Y - 10) continue
-    paintLeaf(g, state, node.x * sx, node.y * sy, sx, overrides, 1)
+    if (!node.isTip || node.y >= GROUND_Y - 4) continue
+    paintLeaf(g, state, ox + node.x * s, oy + node.y * s, s, overrides, 1)
   }
 
-  paintPoints(g, state, sx, sy)
+  paintPoints(g, state, s, ox, oy, overrides)
 }
 
 export function drawTree(
@@ -239,8 +276,7 @@ export function startTreeAnimation(
 ): () => void {
   const overrides = getVisualOverrides(mutations)
   const canopy = getSpeciesCanopy(state.species)
-  const sx = width / WORLD_WIDTH
-  const sy = height / WORLD_HEIGHT
+  const { s, ox, oy } = viewTransform(width, height)
   const color = trunkColor(overrides, state.species)
   const mult = overrides.thicknessMult ?? 1
   const g = new Graphics()
@@ -258,12 +294,32 @@ export function startTreeAnimation(
   }
 
   const byId = new Map(state.nodes.map(n => [n.id, n]))
+  // Depth stagger: trunk first, canopy last (progress offset by depth).
+  const depthCache = new Map<number, number>()
+  const depthOf = (id: number): number => {
+    const cached = depthCache.get(id)
+    if (cached !== undefined) return cached
+    let d = 0
+    let cur = byId.get(id)
+    const seen = new Set<number>()
+    while (cur && cur.parentId !== null && !seen.has(cur.id)) {
+      seen.add(cur.id)
+      const parent = byId.get(cur.parentId)
+      if (!parent) break
+      d++
+      cur = parent
+      if (d > state.nodes.length) break
+    }
+    depthCache.set(id, d)
+    return d
+  }
+  const maxDepth = Math.max(1, ...segments.map((sg) => depthOf(sg.childId)))
   const paint = () => {
     g.clear()
   paintGround(g, width, height)
 
   if (state.nodes.length <= 1) {
-    paintSeed(g, sx, sy, color, leafColor(overrides, state.species))
+    paintSeed(g, s, ox, oy, color, leafColor(overrides, state.species))
     return
   }
 
@@ -274,20 +330,24 @@ export function startTreeAnimation(
       const parent = byId.get(seg.parentId)
       const child = byId.get(seg.childId)
       if (!parent || !child) continue
-      const p = Math.min(seg.progress, 1)
-      const px = parent.x + (child.x - parent.x) * p
-      const py = parent.y + (child.y - parent.y) * p
-      const w = Math.max(1, child.thickness * mult * (width / WORLD_WIDTH) * 0.9)
-      g.moveTo(parent.x * sx, parent.y * sy)
-        .lineTo(px * sx, py * sy)
+      // Stagger + ease-out so growth sweeps outward instead of popping.
+      const stagger = (depthOf(seg.childId) / maxDepth) * 0.35
+      const raw = Math.min(1, Math.max(0, (seg.progress - stagger) / (1 - stagger)))
+      if (raw <= 0) continue
+      const eased = 1 - (1 - raw) * (1 - raw)
+      const px = parent.x + (child.x - parent.x) * eased
+      const py = parent.y + (child.y - parent.y) * eased
+      const w = Math.max(1, child.thickness * mult * s * 0.9)
+      g.moveTo(ox + parent.x * s, oy + parent.y * s)
+        .lineTo(ox + px * s, oy + py * s)
         .stroke({ width: w, color, alpha: branchAlpha(child.thickness, canopy.maxThickness) })
 
-      if (child.isTip && p >= 1 && child.y < GROUND_Y - 10) {
-        paintLeaf(g, state, child.x * sx, child.y * sy, sx, overrides, 1)
+      if (child.isTip && eased >= 1 && child.y < GROUND_Y - 4) {
+        paintLeaf(g, state, ox + child.x * s, oy + child.y * s, s, overrides, Math.min(1, raw * 1.5))
       }
     }
 
-    paintPoints(g, state, sx, sy)
+    paintPoints(g, state, s, ox, oy, overrides)
   }
 
   paint()

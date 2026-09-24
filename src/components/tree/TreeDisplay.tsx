@@ -5,9 +5,12 @@ import { useQiStore } from '../../store/qiStore'
 import { useRebirthStore } from '../../store/rebirthStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthStore'
 import { calculateTreeStage, calculateTotalQiToCap, getTreeStageName } from '../../engine/cultivation'
-import { drawTree, startTreeAnimation } from '../../engine/tree-renderer'
+import { drawTree, getTreeColors, startTreeAnimation } from '../../engine/tree-renderer'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
-import { SPECIES } from '../../lib/species'
+
+function cssColor(hex: number): string {
+  return `#${hex.toString(16).padStart(6, '0')}`
+}
 
 function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -21,11 +24,16 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     const s = canvas.width / 100
 
-    const species = SPECIES.find((sp) => sp.id === entry.species)
-    const trunkColor = species?.id === 'cherry_blossom' || species?.id === 'sakura' ? '#4A2C1A' : '#5C3A1E'
+    const { trunk, leaf } = getTreeColors(entry.species, [])
+    const trunkColor = cssColor(trunk)
+    const leafColor = cssColor(leaf)
     // Positional lookup survives duplicate/missing ids (sanitize reindexes).
     const byId = new Map(entry.nodes.map((node, idx) => [node.id ?? idx, node] as const))
     const byPos = new Map(entry.nodes.map((node, idx) => [idx, node] as const))
+    const hasChild = new Set<number>()
+    for (const n of entry.nodes) {
+      if (n.parentId !== null) hasChild.add(n.parentId)
+    }
 
     for (const [idx, n] of entry.nodes.entries()) {
       if (n.parentId === null) continue
@@ -37,6 +45,16 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
       ctx.moveTo(p.x * s, p.y * s)
       ctx.lineTo(n.x * s, n.y * s)
       ctx.stroke()
+    }
+    // Leaf dots on tips so thumbnails match the live canopy palette.
+    for (const n of entry.nodes) {
+      if (hasChild.has(n.id) || n.y >= 84) continue
+      ctx.fillStyle = leafColor
+      ctx.globalAlpha = 0.85
+      ctx.beginPath()
+      ctx.arc(n.x * s, n.y * s, Math.max(1.2, 1.8 * s), 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = 1
     }
   }, [entry])
 
@@ -207,7 +225,7 @@ export function TreeDisplay() {
 
   return (
     <div ref={containerRef} className="w-full h-full flex flex-col">
-      <div ref={canvasRef} className="flex-1 w-full min-h-0" role="img" aria-label={`Spirit tree, ${getTreeStageName(stage)}, ${pctToCap}% to cap`} />
+      <div ref={canvasRef} className="flex-1 w-full min-h-0" role="img" aria-label={`Spirit tree, ${currentSpecies}, ${getTreeStageName(stage)}, ${pctToCap}% to cap${currentMutations.length > 0 ? `, mutations: ${currentMutations.map((m) => m.name).join(', ')}` : ''}`} />
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
         <p className="text-lg font-semibold text-stone-200">{getTreeStageName(stage)}</p>
         <p className="text-sm text-stone-500">
