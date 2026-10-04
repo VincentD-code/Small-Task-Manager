@@ -16,6 +16,20 @@ interface VisualOverrides {
 
 const NO_OVERRIDES: VisualOverrides = {}
 
+/**
+ * Taskwood styling: how much of each layer stays visible. FULL renders the
+ * normal grove tree; TASKWOOD fades bark to a ghost so the tree reads as
+ * made of its completed-task fruits (leaves dimmed, fruits full).
+ */
+export interface WoodStyle {
+  wood: number
+  leaf: number
+  fruit: number
+}
+
+export const FULL_STYLE: WoodStyle = { wood: 1, leaf: 1, fruit: 1 }
+export const TASKWOOD_STYLE: WoodStyle = { wood: 0.12, leaf: 0.35, fruit: 1 }
+
 const TRUNK_COLORS: Record<string, number> = {
   grove: 0x5C3A1E,
   oak: 0x5C3A1E,
@@ -127,6 +141,7 @@ function paintRoots(
   width: number,
   height: number,
   overrides: VisualOverrides,
+  woodAlpha = 1,
 ): void {
   const canopy = getSpeciesCanopy(state.species)
   if (state.growthStage < 3 || canopy.rootCount <= 0) return
@@ -154,7 +169,7 @@ function paintRoots(
     const w = Math.max(1, canopy.maxThickness * 0.45 * mult * s * 0.9 * growthT)
     g.moveTo(baseX, baseY)
       .quadraticCurveTo(baseX + (endX - baseX) * 0.5, baseY + (endY - baseY) * 0.35, endX, endY)
-      .stroke({ width: w, color, alpha: 0.7 })
+      .stroke({ width: w, color, alpha: 0.7 * woodAlpha })
   }
 }
 
@@ -232,8 +247,10 @@ export function paintFoliage(
   alpha: number,
   timeSec: number | null,
   revealed?: Set<number>,
+  style: WoodStyle = FULL_STYLE,
 ): void {
   const family = leafFamilyFor(marks.species)
+  const leafAlpha = alpha * style.leaf
   const swaying = timeSec !== null
   const swayFor = (tipId: number, order: number): { dx: number; dy: number } =>
     swaying ? swayOffset(tipId, marks.seed, order, timeSec as number) : { dx: 0, dy: 0 }
@@ -252,7 +269,7 @@ export function paintFoliage(
     const ty = oy + tip.y * s
     if (marks.showGlow) {
       const haloR = Math.max(3, leaflets[0].len * s * 1.1)
-      g.circle(tx, ty, haloR).fill({ color: marks.glow, alpha: alpha * 0.12 })
+      g.circle(tx, ty, haloR).fill({ color: marks.glow, alpha: leafAlpha * 0.12 })
     }
     for (const m of leaflets) {
       // Cheap ambient occlusion: older inner wood reads darker than outer
@@ -270,10 +287,10 @@ export function paintFoliage(
       const by = cy - dy * (L / 2)
       g.moveTo(tx, ty)
         .lineTo(bx, by)
-        .stroke({ width: Math.max(1, 0.3 * s), color: shadeColor(marks.leaf, 0.7), alpha: alpha * 0.8 })
+        .stroke({ width: Math.max(1, 0.3 * s), color: shadeColor(marks.leaf, 0.7), alpha: leafAlpha * 0.8 })
       if (family === 'blossom') {
-        g.circle(cx, cy, L * 0.45).fill({ color, alpha: alpha * 0.9 })
-        g.circle(cx - L * 0.25, cy - L * 0.2, L * 0.22).fill({ color: 0xffffff, alpha: alpha * 0.5 })
+        g.circle(cx, cy, L * 0.45).fill({ color, alpha: leafAlpha * 0.9 })
+        g.circle(cx - L * 0.25, cy - L * 0.2, L * 0.22).fill({ color: 0xffffff, alpha: leafAlpha * 0.5 })
         continue
       }
       // Pointed-oval leaflet: base, two shoulders, tip.
@@ -284,11 +301,11 @@ export function paintFoliage(
         bx + dx * L * 0.35 + nx * (W / 2), by + dy * L * 0.35 + ny * (W / 2),
         bx + dx * L, by + dy * L,
         bx + dx * L * 0.35 - nx * (W / 2), by + dy * L * 0.35 - ny * (W / 2),
-      ]).fill({ color, alpha: alpha * 0.85 })
+      ]).fill({ color, alpha: leafAlpha * 0.85 })
       // Midrib.
       g.moveTo(bx, by)
         .lineTo(bx + dx * L, by + dy * L)
-        .stroke({ width: Math.max(1, 0.22 * s), color: shadeColor(marks.leaf, 0.65), alpha: alpha * 0.7 })
+        .stroke({ width: Math.max(1, 0.22 * s), color: shadeColor(marks.leaf, 0.65), alpha: leafAlpha * 0.7 })
     }
   }
   // Weeping strands (sway amplified at the hanging end).
@@ -303,13 +320,13 @@ export function paintFoliage(
     const qy = cy + (ey - cy) * 0.6
     g.moveTo(cx, cy)
       .quadraticCurveTo(qx, qy, ex, ey)
-      .stroke({ width: Math.max(1, 0.8 * s), color: shadeColor(marks.leaf, 0.8), alpha: alpha * 0.75 })
+      .stroke({ width: Math.max(1, 0.8 * s), color: shadeColor(marks.leaf, 0.8), alpha: leafAlpha * 0.75 })
     for (const t of [0.35, 0.65, 0.95]) {
       const u = 1 - t
       const dx = u * u * cx + 2 * u * t * qx + t * t * ex
       const dy = u * u * cy + 2 * u * t * qy + t * t * ey
       g.ellipse(dx, dy, Math.max(1, 1.1 * s) * 0.6, Math.max(1, 1.1 * s) * 1.2)
-        .fill({ color: marks.leaf, alpha: alpha * 0.8 })
+        .fill({ color: marks.leaf, alpha: leafAlpha * 0.8 })
     }
   }
   // Adornments (heavy fruit sways least).
@@ -319,23 +336,23 @@ export function paintFoliage(
     const cy = oy + (m.y + sw.dy * 0.5) * s
     if (m.kind === 'blossom') {
       const r = Math.max(1.6, 1.5 * s)
-      g.circle(cx - r * 0.55, cy, r * 0.62).fill({ color: m.color, alpha: 0.9 })
-      g.circle(cx + r * 0.55, cy, r * 0.62).fill({ color: m.color, alpha: 0.9 })
-      g.circle(cx, cy - r * 0.55, r * 0.62).fill({ color: m.color, alpha: 0.9 })
-      g.circle(cx, cy, r * 0.42).fill({ color: 0xffffff, alpha: 0.85 })
+      g.circle(cx - r * 0.55, cy, r * 0.62).fill({ color: m.color, alpha: leafAlpha * 0.9 })
+      g.circle(cx + r * 0.55, cy, r * 0.62).fill({ color: m.color, alpha: leafAlpha * 0.9 })
+      g.circle(cx, cy - r * 0.55, r * 0.62).fill({ color: m.color, alpha: leafAlpha * 0.9 })
+      g.circle(cx, cy, r * 0.42).fill({ color: 0xffffff, alpha: leafAlpha * 0.85 })
     } else if (m.kind === 'berry') {
       const r = Math.max(1.4, 1.3 * s)
-      g.circle(cx, cy, r).fill({ color: m.color, alpha: 0.95 })
-      g.circle(cx - r * 0.3, cy - r * 0.3, r * 0.35).fill({ color: 0xffffff, alpha: 0.6 })
+      g.circle(cx, cy, r).fill({ color: m.color, alpha: leafAlpha * 0.95 })
+      g.circle(cx - r * 0.3, cy - r * 0.3, r * 0.35).fill({ color: 0xffffff, alpha: leafAlpha * 0.6 })
     } else {
       // samara: paired winged seed — stem + two wings.
       const w = Math.max(1.6, 1.7 * s)
-      g.moveTo(cx, cy).lineTo(cx, cy - w).stroke({ width: Math.max(1, 0.5 * s), color: m.color, alpha: 0.8 })
-      g.ellipse(cx - w * 0.45, cy - w * 0.9, w * 0.5, w * 0.28).fill({ color: m.color, alpha: 0.85 })
-      g.ellipse(cx + w * 0.45, cy - w * 0.9, w * 0.5, w * 0.28).fill({ color: m.color, alpha: 0.85 })
+      g.moveTo(cx, cy).lineTo(cx, cy - w).stroke({ width: Math.max(1, 0.5 * s), color: m.color, alpha: leafAlpha * 0.8 })
+      g.ellipse(cx - w * 0.45, cy - w * 0.9, w * 0.5, w * 0.28).fill({ color: m.color, alpha: leafAlpha * 0.85 })
+      g.ellipse(cx + w * 0.45, cy - w * 0.9, w * 0.5, w * 0.28).fill({ color: m.color, alpha: leafAlpha * 0.85 })
     }
   }
-  paintTaskFruits(g, marks, s, ox, oy, alpha, swaying ? (timeSec as number) : null, revealed)
+  paintTaskFruits(g, marks, s, ox, oy, alpha * style.fruit, swaying ? (timeSec as number) : null, revealed)
 }
 
 /**
@@ -506,6 +523,7 @@ function paintBarkAndCollars(
   color: number,
   mult: number,
   revealed?: Set<number>,
+  woodAlpha = 1,
 ): void {
   const dark = shadeColor(color, 0.55)
   const forks = forkNodeIds(state.nodes)
@@ -521,13 +539,13 @@ function paintBarkAndCollars(
     // Fissure along the segment center.
     g.moveTo(ox + parent.x * s, oy + parent.y * s)
       .lineTo(ox + node.x * s, oy + node.y * s)
-      .stroke({ width: Math.max(1, baseW * 0.28), color: dark, alpha: 0.35 })
+      .stroke({ width: Math.max(1, baseW * 0.28), color: dark, alpha: 0.35 * woodAlpha })
     // Collar where this segment leaves a forking parent (once per fork).
     if (forks.has(parent.id) && !collared.has(parent.id)) {
       collared.add(parent.id)
       const r = Math.max(1.5, baseW * 0.55)
       g.ellipse(ox + parent.x * s, oy + parent.y * s, r, r * 0.75)
-        .fill({ color, alpha: 0.85 })
+        .fill({ color, alpha: 0.85 * woodAlpha })
     }
   }
 }
@@ -543,6 +561,7 @@ function paintAll(
   fruits: FruitMark[] = [],
   width: number,
   height: number,
+  style: WoodStyle = FULL_STYLE,
 ): void {
   const overrides = NO_OVERRIDES
   const canopy = getSpeciesCanopy(state.species)
@@ -557,7 +576,7 @@ function paintAll(
     return
   }
 
-  paintRoots(g, state, width, height, overrides)
+  paintRoots(g, state, width, height, overrides, style.wood)
 
   const byId = new Map(state.nodes.map(n => [n.id, n]))
   const mult = overrides.thicknessMult ?? 1
@@ -566,7 +585,7 @@ function paintAll(
     if (node.parentId === null) continue
     const parent = byId.get(node.parentId)
     if (!parent) continue
-    const alpha = branchAlpha(node.thickness, canopy.maxThickness)
+    const alpha = branchAlpha(node.thickness, canopy.maxThickness) * style.wood
     // Bottle-trunk swell on baobab order-0 segments.
     const profile = parent.order === 0 && node.order === 0
       ? trunkProfileMult(state.species, (parent.y + node.y) / 2)
@@ -596,9 +615,9 @@ function paintAll(
       .stroke({ width: w, color, alpha })
   }
 
-  paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult)
+  paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult, undefined, style.wood)
 
-  paintFoliage(g, getFoliageMarks(state, fruits), s, ox, oy, 1, null)
+  paintFoliage(g, getFoliageMarks(state, fruits), s, ox, oy, 1, null, undefined, style)
 
   paintCulmJoints(g, state, s, ox, oy, color, mult)
 
@@ -616,6 +635,7 @@ function paintStructureOnly(
   _fruits: FruitMark[] = [],
   width: number,
   height: number,
+  style: WoodStyle = FULL_STYLE,
 ): void {
   const overrides = NO_OVERRIDES
   const canopy = getSpeciesCanopy(state.species)
@@ -629,7 +649,7 @@ function paintStructureOnly(
     return
   }
 
-  paintRoots(g, state, width, height, overrides)
+  paintRoots(g, state, width, height, overrides, style.wood)
 
   const byId = new Map(state.nodes.map(n => [n.id, n]))
   const mult = overrides.thicknessMult ?? 1
@@ -638,7 +658,7 @@ function paintStructureOnly(
     if (node.parentId === null) continue
     const parent = byId.get(node.parentId)
     if (!parent) continue
-    const alpha = branchAlpha(node.thickness, canopy.maxThickness)
+    const alpha = branchAlpha(node.thickness, canopy.maxThickness) * style.wood
     const profile = parent.order === 0 && node.order === 0
       ? trunkProfileMult(state.species, (parent.y + node.y) / 2)
       : 1
@@ -667,7 +687,7 @@ function paintStructureOnly(
       .stroke({ width: w, color, alpha })
   }
 
-  paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult)
+  paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult, undefined, style.wood)
   paintCulmJoints(g, state, s, ox, oy, color, mult)
   paintPoints(g, state, s, ox, oy, overrides)
 }
@@ -678,10 +698,11 @@ export function drawTree(
   height: number,
   state: TreeGrowthState,
   fruits: FruitMark[] = [],
+  style: WoodStyle = FULL_STYLE,
 ): () => void {
   const g = new Graphics()
   container.addChild(g)
-  paintAll(g, state, fruits, width, height)
+  paintAll(g, state, fruits, width, height, style)
   return () => {
     try {
       if (container.children.includes(g as never)) container.removeChild(g)
@@ -714,13 +735,14 @@ export function startFoliageWind(
   height: number,
   state: TreeGrowthState,
   fruits: FruitMark[] = [],
+  style: WoodStyle = FULL_STYLE,
 ): () => void {
   const g = new Graphics()
   container.addChild(g)
   const { s, ox, oy } = viewTransform(width, height)
   const marks = getFoliageMarks(state, fruits)
   if (prefersReducedMotion() || !isWindEnabled()) {
-    paintFoliage(g, marks, s, ox, oy, 1, null)
+    paintFoliage(g, marks, s, ox, oy, 1, null, undefined, style)
     return () => detachGraphic(container, g)
   }
   let time = ((state.seed % 1000) / 1000) * Math.PI * 2
@@ -728,9 +750,9 @@ export function startFoliageWind(
     const dt = Math.min(4, Math.max(0.1, ticker?.deltaTime ?? 1)) / 60
     time += dt
     g.clear()
-    paintFoliage(g, marks, s, ox, oy, 1, time)
+    paintFoliage(g, marks, s, ox, oy, 1, time, undefined, style)
   }
-  paintFoliage(g, marks, s, ox, oy, 1, time)
+  paintFoliage(g, marks, s, ox, oy, 1, time, undefined, style)
   app.ticker.add(tick)
   return () => {
     try {
@@ -753,11 +775,12 @@ export function drawWindTree(
   height: number,
   state: TreeGrowthState,
   fruits: FruitMark[] = [],
+  style: WoodStyle = FULL_STYLE,
 ): () => void {
   const g = new Graphics()
   container.addChild(g)
-  paintStructureOnly(g, state, fruits, width, height)
-  const cleanupWind = startFoliageWind(app, container, width, height, state, fruits)
+  paintStructureOnly(g, state, fruits, width, height, style)
+  const cleanupWind = startFoliageWind(app, container, width, height, state, fruits, style)
   return () => {
     try {
       cleanupWind()
@@ -783,6 +806,7 @@ export function startTreeAnimation(
   state: TreeGrowthState,
   fruits: FruitMark[] = [],
   revealFromId: number,
+  style: WoodStyle = FULL_STYLE,
 ): () => void {
   const overrides = NO_OVERRIDES
   const canopy = getSpeciesCanopy(state.species)
@@ -835,7 +859,7 @@ export function startTreeAnimation(
     return
   }
 
-  paintRoots(g, state, width, height, overrides)
+  paintRoots(g, state, width, height, overrides, style.wood)
 
   const revealed = new Set<number>()
   for (const seg of segments) {
@@ -850,7 +874,7 @@ export function startTreeAnimation(
       const eased = 1 - (1 - raw) * (1 - raw)
       const px = parent.x + (child.x - parent.x) * eased
       const py = parent.y + (child.y - parent.y) * eased
-      const alpha = branchAlpha(child.thickness, canopy.maxThickness)
+      const alpha = branchAlpha(child.thickness, canopy.maxThickness) * style.wood
       const profile = parent.order === 0 && child.order === 0
         ? trunkProfileMult(state.species, (parent.y + child.y) / 2)
         : 1
@@ -882,10 +906,10 @@ export function startTreeAnimation(
       if (eased >= 1) revealed.add(seg.childId)
     }
 
-    paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult, revealed)
+    paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult, revealed, style.wood)
 
     paintCulmJoints(g, state, s, ox, oy, color, mult, revealed)
-    paintFoliage(g, foliageMarks, s, ox, oy, 1, time, revealed)
+    paintFoliage(g, foliageMarks, s, ox, oy, 1, time, revealed, style)
 
     paintPoints(g, state, s, ox, oy, overrides)
   }

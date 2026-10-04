@@ -106,3 +106,30 @@ function hexFromHue(hue: number): number {
     Math.round(ch(h - 1 / 3) * 255)
   )
 }
+
+/**
+ * Nearest fruit to a world-space point (for tap-to-inspect). Hit radius is
+ * the fruit's own size plus a flat padding so swaying fruits and touch
+ * pointers stay tappable against the rest pose. Pure; screen→world mapping
+ * lives with the caller (viewTransform inverse). Returns null on a miss.
+ */
+export function nearestFruitMark(
+  marks: FruitMark[],
+  worldX: number,
+  worldY: number,
+  scale = 1,
+): FruitMark | null {
+  if (!Number.isFinite(worldX) || !Number.isFinite(worldY)) return null
+  const s = Number.isFinite(scale) && scale > 0 ? scale : 1
+  let best: FruitMark | null = null
+  let bestDist = Infinity
+  for (const m of marks) {
+    const radius = (m.size + 1.4) * s
+    const d = Math.hypot(m.x - worldX, m.y - worldY)
+    if (d <= radius && d < bestDist) {
+      best = m
+      bestDist = d
+    }
+  }
+  return best
+}

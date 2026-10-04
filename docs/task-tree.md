@@ -65,6 +65,22 @@ fruit snapshot to the Grove (past seasons render as 2D thumbnails with
 their fruits) and plants a fresh seed. Generation only bumps when a grown
 tree was actually archived — seed-stage rollovers don't inflate it.
 
+## Inspecting fruits
+
+Tap any fruit on the live tree (or one of the recent-fruit chips below it)
+to see the task name, difficulty, and completion date. Tap elsewhere,
+press Escape, or tap ✕ to dismiss. Hit-testing is pure math
+(`nearestFruitMark`) against the fruit's rest pose with a touch-friendly
+padded radius.
+
+## Taskwood view
+
+The **Taskwood** toggle fades bark to a ghost (12%), dims leaves (35%),
+and keeps fruits at full strength — the tree reads as made of its
+completed tasks. The choice persists in localStorage (`task-tree-taskwood`)
+and repaints live, including growth animation and foliage wind. Grove
+archive thumbnails always render full memorial trees.
+
 ## The tree
 
 One universal grove tree (seeded space-colonization, `src/engine/tree-growth.ts`),

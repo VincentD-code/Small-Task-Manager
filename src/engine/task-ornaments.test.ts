@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deriveFruitMarks, targetStageForFruitCount, FRUITS_PER_STAGE } from './task-ornaments'
+import { deriveFruitMarks, nearestFruitMark, targetStageForFruitCount, FRUITS_PER_STAGE } from './task-ornaments'
 
 const NODES = [
   { id: 0, x: 50, y: 88, isTip: false, parentId: null },
@@ -48,5 +48,37 @@ describe('deriveFruitMarks', () => {
     const marks = deriveFruitMarks(NODES, 7, fruits)
     const positions = new Set(marks.map((m) => `${m.x.toFixed(3)},${m.y.toFixed(3)}`))
     expect(positions.size).toBe(6)
+  })
+})
+
+describe('nearestFruitMark', () => {
+  const marks = deriveFruitMarks(NODES, 7, [fruit('a:1', 1), fruit('b:2', 10)])
+
+  it('hits the fruit center and its padded radius', () => {
+    const target = marks[0]
+    expect(nearestFruitMark(marks, target.x, target.y)?.fruitId).toBe(target.fruitId)
+    expect(nearestFruitMark(marks, target.x + target.size, target.y)?.fruitId).toBe(target.fruitId)
+  })
+
+  it('misses far-away points and non-finite input', () => {
+    expect(nearestFruitMark(marks, -100, -100)).toBeNull()
+    expect(nearestFruitMark(marks, NaN, 0)).toBeNull()
+    expect(nearestFruitMark([], 50, 50)).toBeNull()
+  })
+
+  it('picks the nearer fruit when radii overlap', () => {
+    const close = [
+      { fruitId: 'x', x: 50, y: 50, color: 0, size: 1.5, shape: 'dot' as const, glow: false },
+      { fruitId: 'y', x: 51, y: 50, color: 0, size: 1.5, shape: 'dot' as const, glow: false },
+    ]
+    expect(nearestFruitMark(close, 50.2, 50)?.fruitId).toBe('x')
+    expect(nearestFruitMark(close, 50.8, 50)?.fruitId).toBe('y')
+  })
+
+  it('scales the hit radius', () => {
+    const target = marks[0]
+    const far = { x: target.x + (target.size + 1.4) * 2 + 0.5, y: target.y }
+    expect(nearestFruitMark([target], far.x, far.y)).toBeNull()
+    expect(nearestFruitMark([target], far.x, far.y, 3)?.fruitId).toBe(target.fruitId)
   })
 })

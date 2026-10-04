@@ -21,6 +21,17 @@ bumps when a grown tree was actually archived.
 - Deleting a completed task keeps its fruit.
 - Every 5 fruits grow the canopy one stage (Seed → World Tree, 50 fruits).
 
+## Fruit Inspection
+
+Tap a fruit on the live tree (or a recent-fruit chip) for its task name,
+difficulty, and completion date. Dismiss by tapping elsewhere, Escape, or ✕.
+
+## Taskwood View
+
+A persisted toggle fades bark to 12% and leaves to 35% while fruits stay
+full — the tree reads as made of completed tasks. Growth animation, wind,
+and particles all follow the style.
+
 ## Render Spikes (Dev)
 
 - Tapered branch strips toggle (`spirit-bonsai-branch-mesh` in localStorage).

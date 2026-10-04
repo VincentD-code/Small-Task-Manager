@@ -3,11 +3,14 @@ import {
   branchAlpha,
   canopyShade,
   forkNodeIds,
+  FULL_STYLE,
   getFoliageMarks,
   getTreeColors,
   isWindEnabled,
+  paintFoliage,
   paintTaskFruits,
   swayOffset,
+  TASKWOOD_STYLE,
   viewTransform,
 } from './tree-renderer'
 import { createNewTree, advanceTreeToStage } from './tree-growth'
@@ -131,5 +134,27 @@ describe('getFoliageMarks', () => {
     const { s, ox, oy } = viewTransform(400, 400)
     expect(() => paintTaskFruits(g, marks, s, ox, oy, 1, null)).not.toThrow()
     g.destroy()
+  })
+
+  it('paints the full foliage pass under the Taskwood style', () => {
+    const tree = advanceTreeToStage(createNewTree('grove', 7), 4, 5).state
+    const fruits = deriveFruitMarks(tree.nodes, tree.seed, [{ id: 't1:2026-01-01', difficulty: 9 }])
+    const marks = getFoliageMarks(tree, fruits)
+    const g = new Graphics()
+    const { s, ox, oy } = viewTransform(400, 400)
+    expect(() => paintFoliage(g, marks, s, ox, oy, 1, 1.5, undefined, TASKWOOD_STYLE)).not.toThrow()
+    expect(() => paintFoliage(g, marks, s, ox, oy, 1, null, undefined, FULL_STYLE)).not.toThrow()
+    g.destroy()
+  })
+})
+
+describe('wood styles', () => {
+  it('FULL shows everything; TASKWOOD fades wood and leaves, keeps fruits', () => {
+    expect(FULL_STYLE).toEqual({ wood: 1, leaf: 1, fruit: 1 })
+    expect(TASKWOOD_STYLE.wood).toBeGreaterThan(0)
+    expect(TASKWOOD_STYLE.wood).toBeLessThan(1)
+    expect(TASKWOOD_STYLE.leaf).toBeGreaterThan(0)
+    expect(TASKWOOD_STYLE.leaf).toBeLessThan(1)
+    expect(TASKWOOD_STYLE.fruit).toBe(1)
   })
 })

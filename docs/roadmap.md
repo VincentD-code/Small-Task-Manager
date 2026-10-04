@@ -19,13 +19,13 @@
 - [x] Canopy growth: 5 fruits per stage, 0-10, monotonic
 - [x] Manual seasons + Grove archive with fruit snapshots
 - [x] Single universal grove tree (legacy species ids still render)
-- [ ] Taskwood view (fade bark, show only the fruit structure)
+- [x] Fruit tooltips on the live tree (tap a fruit → task name/difficulty/date)
+- [x] Taskwood view (fade bark, fruits carry the tree)
 - [ ] More grove species (the archived 14 are candidates)
 
 ## Phase 3 — Depth
 - [ ] Achievements
 - [ ] Statistics (fruits per week, hardest tasks, season summaries)
-- [ ] Fruit tooltips on the live tree (tap a fruit → task name/date)
 - [ ] Audio and polish
 
 ## Phase 4 — Online Features (Optional)

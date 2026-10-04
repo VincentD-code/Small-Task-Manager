@@ -2,13 +2,13 @@ import { useMemo, useRef, useEffect, useState } from 'react'
 import { Application, Container } from 'pixi.js'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthStore'
-import { deriveFruitMarks, targetStageForFruitCount, FRUITS_PER_STAGE } from '../../engine/task-ornaments'
+import { deriveFruitMarks, nearestFruitMark, targetStageForFruitCount, FRUITS_PER_STAGE } from '../../engine/task-ornaments'
 import { deriveLeafClusters, GROVE_SPECIES, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
-import { drawWindTree, getTreeColors, startTreeAnimation, viewTransform } from '../../engine/tree-renderer'
+import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/tree-particles'
 import { startParticleLayer } from '../../engine/tree-particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
-import { fullSpectrum } from '../../lib/difficulty-spectrum'
+import { fullSpectrum, spectrumFor } from '../../lib/difficulty-spectrum'
 
 function cssColor(hex: number): string {
   return `#${hex.toString(16).padStart(6, '0')}`
@@ -92,6 +92,17 @@ const STAGE_NAMES = [
   'Mature Tree', 'Ancient Tree', 'Glowing Tree', 'Transcendent Tree', 'World Tree',
 ]
 
+/** Persisted Taskwood view flag (faded bark, fruits carry the tree). */
+const TASKWOOD_KEY = 'task-tree-taskwood'
+
+function readTaskwoodFlag(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(TASKWOOD_KEY) === 'on'
+  } catch {
+    return false
+  }
+}
+
 export function TreeDisplay() {
   const fruits = useFruitStore((s) => s.fruits)
   const archive = useTreeGrowthStore((s) => s.archive)
@@ -103,6 +114,9 @@ export function TreeDisplay() {
   const [ready, setReady] = useState(false)
   const [viewport, setViewport] = useState({ w: 400, h: 400 })
   const [seasonDone, setSeasonDone] = useState<string | null>(null)
+  const [inspectedId, setInspectedId] = useState<string | null>(null)
+  const [taskwood, setTaskwood] = useState(readTaskwoodFlag)
+  const style = taskwood ? TASKWOOD_STYLE : FULL_STYLE
 
   const canopyStage = useTreeGrowthStore((s) => s.tree?.growthStage ?? null)
   const targetStage = targetStageForFruitCount(fruits.length)
@@ -207,9 +221,9 @@ export function TreeDisplay() {
 
     let cleanup: () => void
     if (revealFromId > 0) {
-      cleanup = startTreeAnimation(app, treeContainer, width, height, tree, marks, revealFromId)
+      cleanup = startTreeAnimation(app, treeContainer, width, height, tree, marks, revealFromId, style)
     } else {
-      cleanup = drawWindTree(app, treeContainer, width, height, tree, marks)
+      cleanup = drawWindTree(app, treeContainer, width, height, tree, marks, style)
     }
 
     const colors = getTreeColors(tree.species)
@@ -278,7 +292,7 @@ export function TreeDisplay() {
         // already destroyed
       }
     }
-  }, [ready, targetStage, fruits.length, viewport.w, viewport.h])
+  }, [ready, targetStage, fruits.length, style, viewport.w, viewport.h])
 
   useEffect(() => {
     return () => {
@@ -290,6 +304,16 @@ export function TreeDisplay() {
       }
     }
   }, [])
+
+  const handleTaskwoodToggle = () => {
+    const next = !taskwood
+    setTaskwood(next)
+    try {
+      localStorage.setItem(TASKWOOD_KEY, next ? 'on' : 'off')
+    } catch {
+      // persistence best-effort; the view still toggles
+    }
+  }
 
   const handleNewSeason = () => {
     try {
@@ -303,10 +327,33 @@ export function TreeDisplay() {
   }
 
   const recentFruits = useMemo(() => [...fruits].slice(-8).reverse(), [fruits])
+  const inspected = inspectedId ? (fruits.find((f) => f.id === inspectedId) ?? null) : null
+
+  const handleCanvasPointer = (e: React.PointerEvent) => {
+    const host = canvasRef.current
+    if (!host || fruitMarks.length === 0) return
+    const rect = host.getBoundingClientRect()
+    const w = Math.max(100, Math.floor(rect.width))
+    const h = Math.max(100, Math.floor(rect.height))
+    if (w <= 0 || h <= 0) return
+    const t = viewTransform(w, h)
+    const hit = nearestFruitMark(fruitMarks, (e.clientX - rect.left - t.ox) / t.s, (e.clientY - rect.top - t.oy) / t.s)
+    setInspectedId(hit ? hit.fruitId : null)
+  }
 
   return (
     <div ref={containerRef} className="w-full h-full flex flex-col">
-      <div ref={canvasRef} className="flex-1 w-full min-h-0" role="img" aria-label={`Task tree, canopy stage ${canopyStage ?? 0}, ${fruits.length} fruits rooted`} />
+      <div
+        ref={canvasRef}
+        className={`flex-1 w-full min-h-0 ${fruitMarks.length > 0 ? 'cursor-pointer' : ''}`}
+        role="img"
+        aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage ?? 0}, ${fruits.length} fruits rooted${fruitMarks.length > 0 ? '. Tap a fruit to inspect it' : ''}`}
+        onPointerDown={handleCanvasPointer}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setInspectedId(null)
+        }}
+        tabIndex={0}
+      />
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
         <p className="text-lg font-semibold text-stone-200">{STAGE_NAMES[Math.min(10, Math.max(0, canopyStage ?? 0))]}</p>
         <p className="text-xs text-stone-500">
@@ -327,28 +374,81 @@ export function TreeDisplay() {
           ))}
         </div>
 
+        {inspected && (
+          <div role="status" className="mt-2 mx-auto max-w-sm rounded-lg border border-stone-700 bg-stone-800/70 px-3 py-2 text-left">
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="inline-block w-3 h-3 rounded-full flex-shrink-0"
+                style={{ background: spectrumFor(inspected.difficulty).css }}
+              />
+              <span className="font-medium text-stone-200 truncate">{inspected.taskName}</span>
+              <button
+                onClick={() => setInspectedId(null)}
+                aria-label="Dismiss fruit details"
+                className="ml-auto text-stone-500 hover:text-stone-300 text-sm px-1"
+              >
+                <span aria-hidden="true">✕</span>
+              </button>
+            </div>
+            <p className="mt-0.5 text-xs text-stone-400">
+              D{inspected.difficulty} · {spectrumFor(inspected.difficulty).name} ·{' '}
+              {new Date(inspected.completedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+            </p>
+          </div>
+        )}
+
         {recentFruits.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5 justify-center">
             {recentFruits.map((f) => (
-              <span key={f.id} className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-stone-700 text-stone-300" title={`${f.taskName} · D${f.difficulty}`}>
+              <button
+                key={f.id}
+                onClick={() => setInspectedId((prev) => (prev === f.id ? null : f.id))}
+                aria-pressed={inspectedId === f.id}
+                aria-label={`Inspect fruit: ${f.taskName}, difficulty ${f.difficulty}`}
+                className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border transition-colors ${
+                  inspectedId === f.id
+                    ? 'bg-stone-600 text-stone-100 border-stone-500'
+                    : 'bg-stone-700 text-stone-300 border-transparent hover:border-stone-500'
+                }`}
+                title={`${f.taskName} · D${f.difficulty}`}
+              >
                 <span aria-hidden="true" className="inline-block w-2 h-2 rounded-full" style={{ background: fullSpectrum()[f.difficulty - 1].css }} />
                 {f.taskName}
-              </span>
+              </button>
             ))}
           </div>
         )}
 
-        <button
-          onClick={handleNewSeason}
-          className="mt-2 text-xs px-3 py-1.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors"
-        >
-          Start new season (archive to Grove)
-        </button>
+        <div className="mt-2 flex flex-wrap gap-2 justify-center">
+          <button
+            onClick={handleTaskwoodToggle}
+            aria-pressed={taskwood}
+            aria-label="Toggle Taskwood view: fade the bark so fruits carry the tree"
+            title="Taskwood: bark fades to a ghost, fruits carry the tree"
+            className={`text-xs px-3 py-1.5 rounded border transition-colors ${
+              taskwood
+                ? 'bg-emerald-800 text-emerald-100 border-emerald-700'
+                : 'bg-stone-800 hover:bg-stone-700 text-stone-300 border-stone-700'
+            }`}
+          >
+            {taskwood ? 'Taskwood ✓' : 'Taskwood'}
+          </button>
+          <button
+            onClick={handleNewSeason}
+            className="text-xs px-3 py-1.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors"
+          >
+            Start new season (archive to Grove)
+          </button>
+        </div>
         {seasonDone && (
           <p role="status" className="mt-1 text-xs text-emerald-400">{seasonDone}</p>
         )}
         {fruitMarks.length === 0 && fruits.length > 0 && (
           <p className="mt-1 text-xs text-stone-500">Fruits appear once branches grow.</p>
+        )}
+        {taskwood && fruits.length === 0 && (
+          <p className="mt-1 text-xs text-stone-500">Complete tasks to grow fruits — Taskwood shows the fruit structure.</p>
         )}
       </div>
 
