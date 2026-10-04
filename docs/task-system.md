@@ -45,7 +45,8 @@ Study Physics
 The player chooses a difficulty from 1-10, shown as rainbow swatches in
 the task form. Difficulty sets the fruit's hue, size, and shape
 (red → magenta, dot → leaf → diamond → star, small → large, D9-10 glow),
-so harder tasks visibly diversify the tree.
+so harder tasks visibly diversify the tree — and its growth weight
+(1–10 pts, linear): a D5 grows as much as five D1s.
 
 | Difficulty | Name | Example |
 |---|---|---|
@@ -84,8 +85,8 @@ Completing a task roots exactly one fruit:
 
 - Un-completing removes that task's latest fruit (branches stay grown).
 - Deleting a completed task keeps its fruit (the garden remembers).
-- Every fruit grows the canopy one stage (0-10); see
-  [Task Tree](task-tree.md).
+- Every fruit adds growth points toward the next canopy stage (0-10,
+  quadratic thresholds); see [Task Tree](task-tree.md).
 
 ---
 

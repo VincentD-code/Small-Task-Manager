@@ -3,7 +3,8 @@ import { useTaskStore } from '../../store/taskStore'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore } from '../../store/treeGrowthStore'
 import { GROVE_SPECIES } from '../../engine/tree-growth'
-import { targetStageForFruitCount } from '../../engine/task-ornaments'
+import { growthPointsFor, targetStageForFruits } from '../../engine/task-ornaments'
+import { spectrumFor } from '../../lib/difficulty-spectrum'
 import { BRANCH_MESH_FLAG } from '../../engine/branch-mesh'
 import { WIND_FLAG } from '../../engine/tree-renderer'
 import type { Difficulty } from '../../types'
@@ -57,10 +58,11 @@ function simulateTaskCompletion(difficulty: number): string {
     difficulty: task.difficulty,
     completedAt: completed?.completedAt ?? new Date().toISOString(),
   })
-  const count = useFruitStore.getState().fruits.length
-  const stage = targetStageForFruitCount(count)
+  const fruits = useFruitStore.getState().fruits
+  const points = growthPointsFor(fruits)
+  const stage = targetStageForFruits(fruits)
   if (stage > 0) useTreeGrowthStore.getState().advance(GROVE_SPECIES, stage)
-  return `Rooted D${difficulty} (${count} fruits, stage ${stage})`
+  return `Rooted D${difficulty} (+${spectrumFor(task.difficulty).growth} pts, total ${points} pts, stage ${stage})`
 }
 
 export function DevPanel() {
@@ -81,7 +83,7 @@ export function DevPanel() {
       </p>
 
       <div className="bg-stone-800/40 border border-stone-700 rounded-lg p-4 text-xs text-stone-400 font-mono space-y-1">
-        <div>fruits {fruits.length} · canopy {tree?.growthStage ?? '—'} · nodes {tree?.nodes.length ?? 0} · season {generation + 1}</div>
+        <div>fruits {fruits.length} · points {growthPointsFor(fruits)} · canopy {tree?.growthStage ?? '—'} · nodes {tree?.nodes.length ?? 0} · season {generation + 1}</div>
       </div>
 
       <DevSection title="Tasks">

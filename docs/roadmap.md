@@ -21,7 +21,8 @@
 ## Phase 2 — Task Tree (current)
 - [x] Rainbow difficulty spectrum (1-10, hue/size/shape/glow)
 - [x] Fruits: one per completion, honest un-complete, garden remembers deletes
-- [x] Canopy growth: 1 fruit per stage, 0-10, monotonic
+- [x] Canopy growth scaling: difficulty weights (1–10 pts) + quadratic
+  diminishing thresholds (World Tree at 100 pts)
 - [x] Manual seasons + Grove archive with fruit snapshots
 - [x] Single universal grove tree (legacy species ids still render)
 - [x] Fruit tooltips on the live tree (tap a fruit → task name/difficulty/date)

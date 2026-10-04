@@ -21,8 +21,10 @@ Repeat — the Grove fills with past seasons
 The player creates real-life tasks, each with a difficulty from a rainbow
 spectrum (1 Seed-red … 10 Radiant-magenta). Completing a task roots one
 fruit on the tree, rendered hanging from the branches in the task's color.
-Fruits are the progress: every fruit grows the canopy one stage, so 10
-completions raise a World Tree. Past that, fruits keep accumulating —
+Fruits are the progress: every fruit adds its difficulty in growth points,
+and canopy stage follows total points against quadratic thresholds —
+World Tree costs 100 pts (~100 D1s, ~20 D5s, ~10 D10s; mixed use lands
+around 25–40 completions). Past that, fruits keep accumulating —
 a denser, more diverse tree — and seasons remain the long game.
 
 Growth is event-driven (task completion nudges the tree) plus a load-time
@@ -32,22 +34,32 @@ fruit, never the branches.
 
 ## Rainbow difficulty
 
-| D | Name | Hue | Shape | Size | Glow |
-|---|---|---|---|---|---|
-| 1 | Seed | red 0° | dot | small | — |
-| 2 | Sprout | orange 25° | dot | small | — |
-| 3 | Shoot | yellow 50° | dot | small | — |
-| 4 | Leaf | green 110° | leaf | medium | — |
-| 5 | Jade | teal 165° | leaf | medium | — |
-| 6 | Stream | cyan 190° | leaf | medium | — |
-| 7 | Ocean | blue 215° | diamond | large | — |
-| 8 | Dusk | indigo 250° | diamond | large | — |
-| 9 | Violet | violet 275° | star | larger | glow |
-| 10 | Radiant | magenta 310° | star | largest | glow |
+| D | Name | Hue | Shape | Size | Glow | Growth |
+|---|---|---|---|---|---|---|
+| 1 | Seed | red 0° | dot | small | — | 1 pt |
+| 2 | Sprout | orange 25° | dot | small | — | 2 pts |
+| 3 | Shoot | yellow 50° | dot | small | — | 3 pts |
+| 4 | Leaf | green 110° | leaf | medium | — | 4 pts |
+| 5 | Jade | teal 165° | leaf | medium | — | 5 pts |
+| 6 | Stream | cyan 190° | leaf | medium | — | 6 pts |
+| 7 | Ocean | blue 215° | diamond | large | — | 7 pts |
+| 8 | Dusk | indigo 250° | diamond | large | — | 8 pts |
+| 9 | Violet | violet 275° | star | larger | glow | 9 pts |
+| 10 | Radiant | magenta 310° | star | largest | glow | 10 pts |
 
 Color is never the only encoding: size and shape also grow with
-difficulty, and D9–10 fruits get a halo. See
+difficulty, and D9–10 fruits get a halo. Growth weight is linear —
+a D5 grows as much as five D1s — and independent of visuals. See
 `src/lib/difficulty-spectrum.ts`.
+
+## Growth scaling
+
+Canopy stage *s* needs *s²* cumulative growth points (1, 4, 9, …, 100):
+diminishing returns, so early stages fly and late stages slow down. Any
+first task completes the Sprout (minimum weight 1 ≥ threshold 1); a debut
+D10 lands at stage 3. The footer shows live progress (`8 pts — 1 pt to
+stage 3 — a D1 finishes it`). Un-completing drops points but the canopy
+never shrinks — only the fruit goes.
 
 ## Fruits
 
@@ -80,7 +92,7 @@ The **Taskwood** toggle fades bark to a ghost (12%), dims leaves (35%),
 and keeps fruits at full strength — the tree reads as made of its
 completed tasks. The choice persists in localStorage (`task-tree-taskwood`)
 and repaints live, including growth animation and foliage wind. Grove
-archive thumbnails always render full memorial trees.
+archive thumbnails follow the flag (ghost wood, dim leaves, full fruits).
 
 ## The tree
 

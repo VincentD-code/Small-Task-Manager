@@ -4,14 +4,15 @@ import { dueLabel, isOverdue, pendingReminders, REMINDER_POLL_MS, sortByDue } fr
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore } from '../../store/treeGrowthStore'
 import { GROVE_SPECIES, SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
-import { targetStageForFruitCount } from '../../engine/task-ornaments'
+import { targetStageForFruits } from '../../engine/task-ornaments'
+import type { TaskFruit } from '../../engine/task-ornaments'
 import { hueToHex, spectrumFor } from '../../lib/difficulty-spectrum'
 import { dispatchCompletionBurst } from '../../engine/tree-particles'
 import { TaskForm } from './TaskForm'
 
-function growTreeForFruitCount(count: number): void {
+function growTreeForFruits(fruits: Pick<TaskFruit, 'difficulty'>[]): void {
   try {
-    const stage = targetStageForFruitCount(count)
+    const stage = targetStageForFruits(fruits)
     if (stage <= 0) return
     const trees = useTreeGrowthStore.getState()
     if (trees.tree && trees.tree.species === GROVE_SPECIES && trees.tree.growthStage >= stage) return
@@ -85,7 +86,7 @@ export function TaskList() {
         completedAt,
       })
       rooted = useFruitStore.getState().fruits.length > before
-      growTreeForFruitCount(useFruitStore.getState().fruits.length)
+      growTreeForFruits(useFruitStore.getState().fruits)
     } catch {
       // never break completion on fruit/growth issues
     }
@@ -98,7 +99,7 @@ export function TaskList() {
     // Hard tasks burst in their own spectrum color; a finished World Tree
     // always celebrates.
     if (spec.glow) dispatchCompletionBurst([hueToHex(spec.hue), 0xffffff])
-    else if (targetStageForFruitCount(useFruitStore.getState().fruits.length) >= 10) dispatchCompletionBurst()
+    else if (targetStageForFruits(useFruitStore.getState().fruits) >= 10) dispatchCompletionBurst()
     setTimeout(() => setLastFruit(null), 3000)
   }
 

@@ -2,9 +2,9 @@
 
 Complete real-life tasks to grow a living tree. Every completion roots a
 rainbow fruit on the branches — its color, size, and shape set by the
-task's difficulty — and every fruit grows the canopy one stage, from
-Seed to World Tree. When the season is done, archive the tree to the
-Grove and start fresh.
+task's difficulty — and every fruit adds growth points toward the next
+canopy stage, from Seed to World Tree. When the season is done, archive
+the tree to the Grove and start fresh.
 
 ## Core loop
 
@@ -15,7 +15,7 @@ Complete Tasks
     ↓
 A fruit roots on the tree (color/size/shape = difficulty)
     ↓
-Every fruit → canopy grows one stage (0-10, World Tree at 10)
+Every fruit → growth points toward the next canopy stage (0-10, World Tree at 100 pts)
     ↓
 Start a new season (manual)
     ↓

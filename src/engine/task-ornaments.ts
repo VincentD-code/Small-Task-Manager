@@ -29,15 +29,56 @@ export interface FruitMark {
   glow: boolean
 }
 
-/** Completed fruits needed per canopy stage. 10 fruits = World Tree. */
-export const FRUITS_PER_STAGE = 1
-
+/** Diminishing thresholds: canopy stage s needs s² cumulative growth points
+ * (1, 4, 9, …, 100). Early stages fly — any first task completes the
+ * Sprout — while World Tree costs 100 pts (~100 D1s, ~20 D5s, ~10 D10s). */
 export const MAX_TREE_STAGE = 10
 
-/** Canopy stage for a fruit count (monotonic; the tree never shrinks). */
-export function targetStageForFruitCount(count: number): TreeStage {
-  if (!Number.isFinite(count) || count <= 0) return 0
-  return Math.min(MAX_TREE_STAGE, Math.floor(count / FRUITS_PER_STAGE)) as TreeStage
+export function pointsForStage(stage: number): number {
+  const s = Math.min(MAX_TREE_STAGE, Math.max(0, Math.floor(stage) || 0))
+  return s * s
+}
+
+/** Total canopy growth points across completed fruits. */
+export function growthPointsFor(fruits: Pick<TaskFruit, 'difficulty'>[]): number {
+  let total = 0
+  for (const f of fruits) total += spectrumFor(f.difficulty).growth
+  return total
+}
+
+/**
+ * Canopy stage for completed fruits (monotonic; the tree never shrinks):
+ * the highest stage whose quadratic threshold the points reach, capped
+ * at World Tree.
+ */
+export function targetStageForFruits(fruits: Pick<TaskFruit, 'difficulty'>[]): TreeStage {
+  const points = growthPointsFor(fruits)
+  if (!Number.isFinite(points) || points <= 0) return 0
+  let stage = 0
+  while (stage < MAX_TREE_STAGE && pointsForStage(stage + 1) <= points) stage++
+  return stage as TreeStage
+}
+
+/**
+ * Growth points still needed for the next canopy stage (0 at World Tree).
+ * Powers the "X pts to stage N" progress text.
+ */
+export function pointsToNextStage(fruits: Pick<TaskFruit, 'difficulty'>[]): number {
+  const stage = targetStageForFruits(fruits)
+  if (stage >= MAX_TREE_STAGE) return 0
+  return Math.max(0, pointsForStage(stage + 1) - growthPointsFor(fruits))
+}
+
+/**
+ * Easiest difficulty whose single completion covers `points` (null when even
+ * a D10 falls short — several hard tasks needed). Powers the progress hint.
+ */
+export function minDifficultyForPoints(points: number): Difficulty | null {
+  if (!Number.isFinite(points) || points <= 0) return 1
+  for (let d = 1; d <= 10; d++) {
+    if (spectrumFor(d as Difficulty).growth >= points) return d as Difficulty
+  }
+  return null
 }
 
 function hashStr(s: string): number {

@@ -5,7 +5,7 @@ import { useMemo, useRef, useEffect, useState } from 'react'
 import { Application, Container } from 'pixi.js'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthStore'
-import { deriveFruitMarks, nearestFruitMark, targetStageForFruitCount, FRUITS_PER_STAGE } from '../../engine/task-ornaments'
+import { deriveFruitMarks, growthPointsFor, minDifficultyForPoints, nearestFruitMark, pointsToNextStage, targetStageForFruits } from '../../engine/task-ornaments'
 import { deriveAdornments, deriveLeafClusters, deriveStrands, GROVE_SPECIES, GROUND_Y, leafFamilyFor, TRUNK_X } from '../../engine/tree-growth'
 import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/tree-particles'
@@ -159,8 +159,10 @@ export function TreeDisplay() {
   const style = taskwood ? TASKWOOD_STYLE : FULL_STYLE
 
   const canopyStage = useTreeGrowthStore((s) => s.tree?.growthStage ?? null)
-  const targetStage = targetStageForFruitCount(fruits.length)
-  const nextAt = (targetStage + 1) * FRUITS_PER_STAGE
+  const points = growthPointsFor(fruits)
+  const targetStage = targetStageForFruits(fruits)
+  const deficit = pointsToNextStage(fruits)
+  const finisher = targetStage >= 10 ? null : minDifficultyForPoints(deficit)
 
   const treeForMarks = useTreeGrowthStore((s) => s.tree)
   const fruitMarks = useMemo(() => {
@@ -247,7 +249,7 @@ export function TreeDisplay() {
     const prevMaxId = store.tree ? store.tree.nodes.reduce((m, n) => Math.max(m, n.id), -1) : -1
 
     // Load-time catch-up backstop (growth is otherwise event-driven from
-    // task completion): grow the grove to the fruit-count stage.
+    // task completion): grow the grove to the difficulty-weighted stage.
     const upToDate =
       useTreeGrowthStore.getState().tree?.species === GROVE_SPECIES &&
       (useTreeGrowthStore.getState().tree?.growthStage ?? -1) >= targetStage
@@ -372,7 +374,7 @@ export function TreeDisplay() {
         // already destroyed
       }
     }
-  }, [ready, targetStage, fruits.length, style, viewport.w, viewport.h])
+  }, [ready, targetStage, fruits, style, viewport.w, viewport.h])
 
   useEffect(() => {
     return () => {
@@ -437,7 +439,7 @@ export function TreeDisplay() {
         ref={canvasRef}
         className={`flex-1 w-full min-h-0 ${fruitMarks.length > 0 ? 'cursor-pointer' : ''}`}
         role="img"
-        aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage ?? 0}, ${fruits.length} fruits rooted${fruitMarks.length > 0 ? '. Tap a fruit to inspect it' : ''}`}
+        aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage ?? 0}, ${points} growth points, ${fruits.length} fruits rooted${fruitMarks.length > 0 ? '. Tap a fruit to inspect it' : ''}`}
         onPointerDown={handleCanvasPointer}
         onKeyDown={(e) => {
           if (e.key === 'Escape') setInspectedId(null)
@@ -454,12 +456,12 @@ export function TreeDisplay() {
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
         <p className="text-lg font-semibold text-stone-200">{STAGE_NAMES[Math.min(10, Math.max(0, canopyStage ?? 0))]}</p>
         <p className="text-xs text-stone-500">
-          Canopy {canopyStage ?? '—'} · {fruits.length} fruits rooted · Season {generation + 1}
+          Canopy {canopyStage ?? '—'} · {points} pts · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'} · Season {generation + 1}
         </p>
         <p className="text-sm text-stone-500">
           {targetStage >= 10
             ? 'World Tree — fully grown'
-            : `${nextAt - fruits.length} more ${nextAt - fruits.length === 1 ? 'fruit' : 'fruits'} to stage ${targetStage + 1}`}
+            : `${deficit} ${deficit === 1 ? 'pt' : 'pts'} to stage ${targetStage + 1}${finisher === null ? ' — hardest tasks finish it' : ` — a D${finisher} finishes it`}`}
         </p>
 
         <div className="mt-2 flex gap-1 justify-start flex-nowrap overflow-x-auto max-w-full px-1" aria-label="Difficulty spectrum legend">
