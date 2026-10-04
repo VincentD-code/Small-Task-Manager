@@ -35,10 +35,14 @@ const MAX_POINTS = 4000
 // Legit grown trees hold hundreds of nodes; cap tampered saves before the
 // O(nodes × points) growth loop.
 const MAX_NODES = 5000
+// Past seasons kept in the Grove.
+const MAX_ARCHIVE = 12
 
 export function sanitizeTree(raw: unknown): TreeGrowthState | null {
   const r = asRecord(raw)
   if (!Array.isArray(r.nodes) || !Array.isArray(r.points)) return null
+  // Refuse payloads from a newer inner-tree schema instead of misreading them.
+  if (typeof r.version === 'number' && r.version > TREE_SCHEMA_VERSION) return null
   const species = sanitizeSpecies(r.species)
   const seenIds = new Set<number>()
   const rawNodes = (r.nodes as unknown[])
@@ -249,8 +253,6 @@ interface TreeGrowthStore {
   clear: () => void
 }
 
-const MAX_ARCHIVE = 12
-
 export const useTreeGrowthStore = create<TreeGrowthStore>()(
   persist(
     (set, get) => ({
@@ -263,7 +265,9 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
         const safeTarget = Math.max(0, Math.min(MAX_GROWTH_STAGE, Math.floor(Number.isFinite(targetStage) ? targetStage : 0)))
         const { tree, archive, generation } = get()
         // Species switch must not silently drop a grown tree: archive it so it
-        // reaches the Grove instead of being dropped.
+        // reaches the Grove instead of being dropped. No fruit snapshot here
+        // (legacy/dev-only path — live growth never switches species);
+        // seasons via archiveAndReset are the fruit-preserving path.
         if (tree && tree.species !== safeSpecies && tree.nodes.length > 1) {
           const nextArchive = [
             {

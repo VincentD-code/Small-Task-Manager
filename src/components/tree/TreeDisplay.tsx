@@ -3,18 +3,19 @@ import { Application, Container } from 'pixi.js'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthStore'
 import { deriveFruitMarks, nearestFruitMark, targetStageForFruitCount, FRUITS_PER_STAGE } from '../../engine/task-ornaments'
-import { deriveLeafClusters, GROVE_SPECIES, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
+import { deriveAdornments, deriveLeafClusters, deriveStrands, GROVE_SPECIES, GROUND_Y, leafFamilyFor, TRUNK_X } from '../../engine/tree-growth'
 import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/tree-particles'
 import { startParticleLayer } from '../../engine/tree-particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
 import { fullSpectrum, spectrumFor } from '../../lib/difficulty-spectrum'
+import { readTaskwoodFlag, TASKWOOD_KEY } from '../../lib/flags'
 
 function cssColor(hex: number): string {
   return `#${hex.toString(16).padStart(6, '0')}`
 }
 
-function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
+function ArchiveThumb({ entry, taskwood }: { entry: ArchivedTree; taskwood: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -25,6 +26,9 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     const s = canvas.width / 100
+    // Thumbnails follow the live Taskwood flag: ghost wood, dim leaves.
+    const woodAlpha = taskwood ? 0.12 : 1
+    const leafAlpha = taskwood ? 0.35 : 1
 
     const { trunk, leaf } = getTreeColors(entry.species)
     const trunkColor = cssColor(trunk)
@@ -36,6 +40,7 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
       if (n.parentId !== null) hasChild.add(n.parentId)
     }
 
+    ctx.globalAlpha = woodAlpha
     for (const [idx, n] of entry.nodes.entries()) {
       if (n.parentId === null) continue
       const p = byId.get(n.parentId) ?? byPos.get(n.parentId) ?? byPos.get(idx - 1)
@@ -47,6 +52,7 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
       ctx.lineTo(n.x * s, n.y * s)
       ctx.stroke()
     }
+    ctx.globalAlpha = 1
     const leafNodes = entry.nodes.map((n) => ({
       id: n.id,
       parentId: n.parentId,
@@ -54,11 +60,49 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
       y: n.y,
       isTip: !hasChild.has(n.id),
     }))
+    const family = leafFamilyFor(entry.species)
     for (const m of deriveLeafClusters(leafNodes, entry.seed, entry.finalGrowthStage, entry.species)) {
       ctx.fillStyle = leafColor
-      ctx.globalAlpha = 0.85
+      ctx.globalAlpha = 0.85 * leafAlpha
       ctx.beginPath()
-      ctx.ellipse(m.x * s, m.y * s, Math.max(1, (m.wid / 2) * s), Math.max(1, (m.len / 2) * s), m.angle, 0, Math.PI * 2)
+      if (family === 'blossom') {
+        // Petal rosette like the live renderer (not a plain ellipse), so
+        // flowering archives (sakura/cherry/lotus) read correctly.
+        const r = Math.max(1.2, m.len * 0.45 * s)
+        ctx.arc(m.x * s - r * 0.25, m.y * s - r * 0.2, r * 0.62, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#ffffff'
+        ctx.globalAlpha = 0.5 * leafAlpha
+        ctx.beginPath()
+        ctx.arc(m.x * s, m.y * s, r * 0.42, 0, Math.PI * 2)
+        ctx.fill()
+      } else {
+        ctx.ellipse(m.x * s, m.y * s, Math.max(1, (m.wid / 2) * s), Math.max(1, (m.len / 2) * s), m.angle, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+    }
+    // Weeping strands for legacy willow archives (live parity).
+    if (entry.species === 'willow') {
+      ctx.strokeStyle = leafColor
+      ctx.globalAlpha = 0.7 * leafAlpha
+      ctx.lineWidth = Math.max(1, 0.8 * s)
+      for (const m of deriveStrands(leafNodes, entry.seed, entry.finalGrowthStage, entry.species)) {
+        const ex = (m.x + m.sway) * s
+        const ey = Math.min(88 * s, (m.y + m.len) * s)
+        ctx.beginPath()
+        ctx.moveTo(m.x * s, m.y * s)
+        ctx.quadraticCurveTo(m.x * s + (ex - m.x * s) * 0.2, m.y * s + (ey - m.y * s) * 0.6, ex, ey)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = 1
+    }
+    // Blossoms/berries/samara for legacy fruiting archives (live parity).
+    for (const m of deriveAdornments(entry.nodes, entry.seed, entry.finalGrowthStage, entry.species)) {
+      ctx.fillStyle = cssColor(m.color)
+      ctx.globalAlpha = 0.9 * leafAlpha
+      ctx.beginPath()
+      ctx.arc(m.x * s, m.y * s, Math.max(1.1, 1.2 * s), 0, Math.PI * 2)
       ctx.fill()
       ctx.globalAlpha = 1
     }
@@ -75,7 +119,7 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
       ctx.fill()
       ctx.globalAlpha = 1
     }
-  }, [entry])
+  }, [entry, taskwood])
 
   return (
     <canvas
@@ -92,17 +136,6 @@ const STAGE_NAMES = [
   'Mature Tree', 'Ancient Tree', 'Glowing Tree', 'Transcendent Tree', 'World Tree',
 ]
 
-/** Persisted Taskwood view flag (faded bark, fruits carry the tree). */
-const TASKWOOD_KEY = 'task-tree-taskwood'
-
-function readTaskwoodFlag(): boolean {
-  try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(TASKWOOD_KEY) === 'on'
-  } catch {
-    return false
-  }
-}
-
 export function TreeDisplay() {
   const fruits = useFruitStore((s) => s.fruits)
   const archive = useTreeGrowthStore((s) => s.archive)
@@ -111,6 +144,9 @@ export function TreeDisplay() {
   const containerRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
   const initializedRef = useRef(false)
+  /** Max node id already revealed on screen (drives growth animation). */
+  const revealedUpToRef = useRef<number | null>(null)
+  const seasonTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [ready, setReady] = useState(false)
   const [viewport, setViewport] = useState({ w: 400, h: 400 })
   const [seasonDone, setSeasonDone] = useState<string | null>(null)
@@ -139,9 +175,10 @@ export function TreeDisplay() {
     el.innerHTML = ''
 
     let destroyed = false
-    const container = containerRef.current
-    const width = container?.clientWidth ?? 400
-    const height = container?.clientHeight ?? 400
+    // Measure the canvas host itself (not the outer column): the footer
+    // below it would otherwise stretch the tree and skew tap-to-inspect.
+    const width = el?.clientWidth ?? 400
+    const height = el?.clientHeight ?? 400
 
     const app = new Application()
     const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1
@@ -162,15 +199,15 @@ export function TreeDisplay() {
 
     const ro = new ResizeObserver(() => {
       const a = appRef.current
-      if (destroyed) return
-      const w = container?.clientWidth ?? 400
-      const h = container?.clientHeight ?? 400
+      if (destroyed || !el) return
+      const w = el.clientWidth ?? 400
+      const h = el.clientHeight ?? 400
       if (w > 0 && h > 0) {
         a?.renderer.resize(w, h)
         setViewport((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
       }
     })
-    if (container) ro.observe(container)
+    if (el) ro.observe(el)
 
     return () => {
       destroyed = true
@@ -181,8 +218,9 @@ export function TreeDisplay() {
   useEffect(() => {
     if (!appRef.current || !ready) return
     const app = appRef.current
-    const liveW = containerRef.current?.clientWidth
-    const liveH = containerRef.current?.clientHeight
+    const host = canvasRef.current
+    const liveW = host?.clientWidth
+    const liveH = host?.clientHeight
     const cssWidth = (liveW && liveW > 0 ? liveW : app.canvas.clientWidth) || app.renderer.width / (app.renderer.resolution || 1)
     const cssHeight = (liveH && liveH > 0 ? liveH : app.canvas.clientHeight) || app.renderer.height / (app.renderer.resolution || 1)
     const width = Math.max(100, Math.floor(cssWidth))
@@ -213,27 +251,49 @@ export function TreeDisplay() {
       tree.seed,
       useFruitStore.getState().fruits.map((f) => ({ id: f.id, difficulty: f.difficulty })),
     )
-    const revealFromId = !initializedRef.current ? 0 : prevMaxId + 1
+    // Reveal bookkeeping: animate only genuinely new nodes. TaskList may
+    // have already advanced the tree before this effect runs — the ref
+    // remembers what is on screen, so completions always animate and
+    // resizes/style toggles fall back to the live (wind) view.
+    const maxId = tree.nodes.reduce((m, n) => Math.max(m, n.id), -1)
+    let revealFromId: number
+    let animate: boolean
+    if (!initializedRef.current) {
+      revealFromId = 0
+      animate = false
+    } else if (revealedUpToRef.current !== null && maxId < revealedUpToRef.current) {
+      // Fresh tree (new season): replay the growth sweep.
+      revealFromId = 0
+      animate = true
+    } else {
+      revealFromId = (revealedUpToRef.current ?? prevMaxId) + 1
+      animate = tree.nodes.some((n) => n.id >= revealFromId)
+    }
     initializedRef.current = true
+    revealedUpToRef.current = maxId
 
     const treeContainer = new Container()
     app.stage.addChild(treeContainer)
 
     let cleanup: () => void
-    if (revealFromId > 0) {
+    if (animate) {
       cleanup = startTreeAnimation(app, treeContainer, width, height, tree, marks, revealFromId, style)
     } else {
       cleanup = drawWindTree(app, treeContainer, width, height, tree, marks, style)
     }
 
     const colors = getTreeColors(tree.species)
-    const cleanupParticles = startParticleLayer(app, treeContainer, {
+    // Own overlay container: the breeze rotates treeContainer, and ambient
+    // motes must not swing with it.
+    const fxContainer = new Container()
+    app.stage.addChild(fxContainer)
+    const cleanupParticles = startParticleLayer(app, fxContainer, {
       width,
       height,
       growthStage: tree.growthStage,
       palette: { glow: colors.glow, leaf: colors.leaf },
       seed: tree.seed,
-      initialBurst: false,
+      initialBurst: animate,
     })
 
     let cleanupBreeze: (() => void) | undefined
@@ -291,6 +351,16 @@ export function TreeDisplay() {
       } catch {
         // already destroyed
       }
+      try {
+        if (app.stage.children.includes(fxContainer as never)) app.stage.removeChild(fxContainer)
+      } catch {
+        // stage already destroyed
+      }
+      try {
+        fxContainer.destroy({ children: true })
+      } catch {
+        // already destroyed
+      }
     }
   }, [ready, targetStage, fruits.length, style, viewport.w, viewport.h])
 
@@ -302,8 +372,17 @@ export function TreeDisplay() {
         setReady(false)
         initializedRef.current = false
       }
+      if (seasonTimerRef.current) {
+        clearTimeout(seasonTimerRef.current)
+        seasonTimerRef.current = null
+      }
     }
   }, [])
+
+  // Drop inspection when its fruit is gone (un-complete / new season).
+  useEffect(() => {
+    if (inspectedId && !fruits.some((f) => f.id === inspectedId)) setInspectedId(null)
+  }, [fruits, inspectedId])
 
   const handleTaskwoodToggle = () => {
     const next = !taskwood
@@ -320,7 +399,8 @@ export function TreeDisplay() {
       useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits)
       useFruitStore.getState().clear()
       setSeasonDone(`Season ${generation + 1} archived to the Grove.`)
-      setTimeout(() => setSeasonDone(null), 4000)
+      if (seasonTimerRef.current) clearTimeout(seasonTimerRef.current)
+      seasonTimerRef.current = setTimeout(() => setSeasonDone(null), 4000)
     } catch {
       // archiving must never break the UI
     }
@@ -365,7 +445,7 @@ export function TreeDisplay() {
             : `${Math.max(0, nextAt - fruits.length)} more fruits to stage ${targetStage + 1} (${FRUITS_PER_STAGE} per stage)`}
         </p>
 
-        <div className="mt-2 flex flex-wrap gap-1 justify-center" aria-label="Difficulty spectrum legend">
+        <div className="mt-2 flex gap-1 justify-start flex-nowrap overflow-x-auto max-w-full px-1" aria-label="Difficulty spectrum legend">
           {fullSpectrum().map((s) => (
             <span key={s.difficulty} className="inline-flex items-center gap-1 text-[10px] text-stone-400">
               <span aria-hidden="true" className="inline-block w-2 h-2 rounded-full" style={{ background: s.css }} />
@@ -458,7 +538,7 @@ export function TreeDisplay() {
           <div className="flex gap-3 overflow-x-auto pb-1">
             {archive.map((entry) => (
               <div key={`${entry.seed}-${entry.archivedAt}`} className="flex-shrink-0 w-24">
-                <ArchiveThumb entry={entry} />
+                <ArchiveThumb entry={entry} taskwood={taskwood} />
                 <div className="mt-1 text-[10px] text-stone-500 text-center leading-tight">
                   <div>Season {entry.generation + 1}</div>
                   <div>Stage {entry.finalGrowthStage} · {(entry.fruits ?? []).length} fruits</div>

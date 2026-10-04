@@ -66,7 +66,7 @@ This approach gives potentially **thousands of unique trees** without creating t
   main limbs; canopy AO darkens older inner wood. Wind is two layers: a
   GPU-cheap container breeze plus per-tip-phase foliage sway (leaves, strands,
   adornments) on a cached derivation — branches never repaint for wind.
-  Reduced-motion and the `spirit-bonsai-wind` flag fall back to static.
+  Reduced-motion and the `task-tree-wind` flag fall back to static.
 - One universal grove tree (legacy species envelopes still render old
   archives). The canopy table has room for new species later; bamboo's
   jointed-culm mode, baobab's bottle-trunk swell, and willow's hanging

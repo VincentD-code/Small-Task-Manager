@@ -5,11 +5,16 @@
 > `docs/archive/cultivation/` and the `archive/cultivation-system` branch
 > (`spirit-bonsai-final` tag). It can be revived as a standalone game. The
 > app is now a task-grown tree: completed tasks root rainbow fruits.
+>
+> **Web-only (2026-10):** the Tauri desktop shell was removed (tray,
+> autostart, updater, native notifications). Task Tree is a static Vite
+> build + PWA manifest; reminders poll in the foreground.
 
 ## Phase 1 — Foundation
 - [x] Task creation and editing
 - [x] Daily/repeating tasks (minimal daily reset; weekly/monthly recur next-day)
 - [x] Streak tracking
+- [x] Due dates, overdue styling, web reminders (foreground poller)
 - [x] Local database (localStorage, versioned persist + backup/restore)
 - [x] Basic UI
 
@@ -25,7 +30,7 @@
 
 ## Phase 3 — Depth
 - [ ] Achievements
-- [ ] Statistics (fruits per week, hardest tasks, season summaries)
+- [ ] Statistics (fruits per week, hardest tasks, season summaries) — deferred
 - [ ] Audio and polish
 
 ## Phase 4 — Online Features (Optional)

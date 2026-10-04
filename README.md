@@ -24,8 +24,8 @@ Tree + fruits archive to the Grove; a fresh seed is planted
 Repeat — the Grove fills with past seasons
 ```
 
-See [`task-tree`](task-tree.md) for the full loop,
-[`task-system`](task-system.md) for tasks and streaks.
+See [`task-tree`](docs/task-tree.md) for the full loop,
+[`task-system`](docs/task-system.md) for tasks, streaks, and reminders.
 
 ## Quick start
 
@@ -42,13 +42,14 @@ npm run build      # tsc -b && vite build
 
 A **Dev** tab (simulated task completions, tree/stage controls) appears
 automatically in dev builds (`npm run dev`). In production builds, opt in
-from the devtools console with `localStorage.setItem('spirit-bonsai-dev','1')`
+from the devtools console with `localStorage.setItem('task-tree-dev','1')`
 + reload.
 
 ## Project structure
 
 - `src/types/` — domain types (`Task`, `TaskUpdate`, `TreeStage`)
-- `src/lib/` — `difficulty-spectrum` (rainbow 1-10 mapping)
+- `src/lib/` — `difficulty-spectrum` (rainbow 1-10 mapping), `task-dates`
+  (due/reminder helpers), `flags` (persisted view flags)
 - `src/engine/` — procedural tree growth (seeded space-colonization) +
   Pixi.js renderer + `task-ornaments` (fruit derivation, growth curve)
 - `src/store/` — 3 versioned `zustand/persist` stores: tasks, tree growth,
@@ -65,14 +66,19 @@ Local-first: all progress persists in `localStorage` under versioned keys
 (`task-store`, `tree-growth-store`, `fruit-store`, currently v4 with
 `migrate` + `partialize`). Export/import a JSON backup from the header
 before resetting. Legacy cultivation keys from older installs are cleared
-on reset.
+on reset. UI pref keys (`task-tree-tab`, `task-tree-taskwood`,
+`task-tree-dev`, `task-tree-wind`, `task-tree-particles`,
+`task-tree-branch-mesh`) are local-only; pre-rebrand `spirit-bonsai-*`
+keys are read once as fallback, then migrated.
 
-## Desktop (Windows)
+## Hosting (web-only)
 
-Native app via Tauri 2 (`src-tauri/`): NSIS installer, tray icon, startup
-toggle, notifications, single-instance, signed auto-updates. Setup, terminal
-troubleshooting, and the release process are documented in
-[`docs/desktop-app.md`](docs/desktop-app.md).
+Task Tree is a static Vite build (`npm run build` → `dist/`): serve it
+from any static host. Installability comes from the PWA manifest
+(`public/manifest.webmanifest` — "Add to Home Screen"). Reminders and the
+reminder poller run only while the tab is open; there is no background
+process, tray icon, or auto-updater (the former Tauri shell was removed —
+see the `archive/cultivation-system` branch era docs for history).
 
 ## Docs
 

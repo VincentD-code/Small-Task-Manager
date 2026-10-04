@@ -2,7 +2,10 @@
 
 ## Platform Strategy
 
-Desktop-first, mobile later. Desktop is ideal for task management during work/study and allows faster iteration. A mobile companion app can follow once core gameplay is polished.
+Web-first. Task Tree is a static Vite build served from any static host;
+installability comes from the PWA manifest ("Add to Home Screen"). No
+desktop shell, background process, or auto-updater — the former Tauri app
+was removed. Reminders poll in the foreground while the tab is open.
 
 ---
 
@@ -16,21 +19,18 @@ Desktop-first, mobile later. Desktop is ideal for task management during work/st
 
 ### State Management
 
-The app has two distinct state layers:
-
-- **Server/API state**: Handled by **React Query** (future cloud sync)
-- **Local game state**: Handled by **Zustand** — this covers tasks, task fruits, tree growth, and streak data. These are all interconnected local values that React Query is not designed for.
+Local-first with **Zustand 5** (`zustand/persist`, versioned `localStorage`
+keys + `migrate` + `partialize`): tasks, task fruits, tree growth, streaks.
+JSON backup export/import lives in the app header. A future cloud sync
+would add a server/API layer then — none exists today.
 
 ---
 
-## Desktop App
+## Distribution
 
-| Option | Pros | Cons |
-|---|---|---|
-| Electron | Ecosystem, simplicity | Larger installer, more RAM |
-| **Tauri** (recommended) | **Small installer, low RAM, good performance** | Smaller ecosystem |
-
-Tauri remains the recommended choice. It handles WebGL and canvas rendering without issue, so the procedural tree system runs smoothly.
+Static hosting of `dist/` (any static host) + `public/manifest.webmanifest`
+for installability. CI runs lint, typecheck, tests, and build on web
+runners only.
 
 ---
 
@@ -50,7 +50,7 @@ The core visual feature — a living, growing tree with rainbow task fruits, par
 
 | Layer | Tool |
 |---|---|
-| UI animations (menus, modals, transitions) | Framer Motion |
+| UI animations (menus, modals, transitions) | CSS + Tailwind transitions |
 | Canvas animations (tree growth, fruit glow, particles) | PixiJS built-in ticker |
 
 ---
@@ -68,20 +68,19 @@ When cloud sync or multiplayer features are desired later:
 
 ## Database
 
-For local storage:
+Local-first, no server:
 
-| Option | Notes |
-|---|---|
-| **SQLite** (recommended) | Robust, reliable, fits relational data well. Accessed via `tauri-plugin-sql` or `better-sqlite3` as a Tauri sidecar. |
-| IndexedDB | Web-first alternative, less suitable for the complex relational queries the game logic requires. |
+- **Today:** versioned `localStorage` via `zustand/persist`
+  (`task-store`, `tree-growth-store`, `fruit-store`, schema v4) + JSON
+  backup export/import in the header.
+- **If it outgrows localStorage:** IndexedDB (via `idb` or Dexie) —
+  same document shape, no sidecar needed.
 
 ### Data model grows to include:
 - Tasks (categories, difficulty, streaks, subtasks)
 - Task fruits (one per completion: task ref, difficulty, timestamp)
 - Tree data (nodes, attraction points, growth stage, season)
 - Grove archive (past seasons with fruit snapshots, capped at 12)
-
-All of this fits naturally into SQLite relational tables.
 
 ---
 
@@ -104,9 +103,9 @@ The game logic is the most important thing to test: fruit derivation, growth-cur
 | Tool | Purpose |
 |---|---|
 | **Vitest** | Unit testing core game logic (fast, Vite-native) |
-| React Testing Library | Component tests if needed later |
+| React Testing Library | Component tests (tooltip wiring, Taskwood flag) |
 
-Game logic functions (fruit derivation, growth stages, season archiving) should be pure functions extracted from React components so they can be unit-tested in isolation.
+Game logic functions (fruit derivation, growth stages, season archiving, due/reminder helpers) should be pure functions extracted from React components so they can be unit-tested in isolation. `vitest.config.ts` needs a `setupFiles` entry for `jest-dom` before component assertions grow.
 
 ---
 
@@ -114,11 +113,11 @@ Game logic functions (fruit derivation, growth stages, season archiving) should 
 
 ```
 TypeScript + React + Tailwind
-├── State: Zustand (game state) + React Query (future API)
+├── State: Zustand 5 (persist, localStorage, schema v4)
 ├── Rendering: PixiJS (procedural tree & particles)
-├── Animation: Framer Motion (UI) + PixiJS ticker (canvas)
-├── Desktop: Tauri
-├── Database: SQLite (tauri-plugin-sql)
-├── Scheduler: Custom tick system
+├── Animation: CSS/Tailwind (UI) + PixiJS ticker (canvas)
+├── Distribution: static host + PWA manifest
+├── Database: localStorage today, IndexedDB if it outgrows it
+├── Scheduler: foreground interval pollers (reminders, repeats)
 └── Testing: Vitest (logic) + React Testing Library (components)
 ```

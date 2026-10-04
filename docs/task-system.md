@@ -12,8 +12,9 @@ Each task contains:
 - Estimated Time
 
 ### Scheduling
-- Due Date
-- Reminder
+- Due Date (shown as a chip; overdue in red; tasks sort soonest-first)
+- Reminder (foreground toast while the tab is open; stale (>24h) reminders
+  never fire; each fires once per session)
 - (Legacy `deadline` field is deprecated in favor of due date and migrated automatically)
 
 ### Repeat Options

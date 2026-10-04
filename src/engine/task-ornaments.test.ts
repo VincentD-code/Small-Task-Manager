@@ -68,8 +68,8 @@ describe('nearestFruitMark', () => {
 
   it('picks the nearer fruit when radii overlap', () => {
     const close = [
-      { fruitId: 'x', x: 50, y: 50, color: 0, size: 1.5, shape: 'dot' as const, glow: false },
-      { fruitId: 'y', x: 51, y: 50, color: 0, size: 1.5, shape: 'dot' as const, glow: false },
+      { fruitId: 'x', tipId: 1, x: 50, y: 50, color: 0, size: 1.5, shape: 'dot' as const, glow: false },
+      { fruitId: 'y', tipId: 2, x: 51, y: 50, color: 0, size: 1.5, shape: 'dot' as const, glow: false },
     ]
     expect(nearestFruitMark(close, 50.2, 50)?.fruitId).toBe('x')
     expect(nearestFruitMark(close, 50.8, 50)?.fruitId).toBe('y')
@@ -80,5 +80,15 @@ describe('nearestFruitMark', () => {
     const far = { x: target.x + (target.size + 1.4) * 2 + 0.5, y: target.y }
     expect(nearestFruitMark([target], far.x, far.y)).toBeNull()
     expect(nearestFruitMark([target], far.x, far.y, 3)?.fruitId).toBe(target.fruitId)
+  })
+
+  it('keeps fruits inside the world and above the soil', () => {
+    const fruits = Array.from({ length: 40 }, (_, i) => fruit(`f:${i}`, ((i % 10) + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10))
+    for (const m of deriveFruitMarks(NODES, 7, fruits)) {
+      expect(m.x).toBeGreaterThanOrEqual(0)
+      expect(m.x).toBeLessThanOrEqual(100)
+      expect(m.y).toBeLessThan(88)
+      expect(Number.isInteger(m.tipId)).toBe(true)
+    }
   })
 })

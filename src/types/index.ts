@@ -34,8 +34,11 @@ export interface Task {
   createdAt: string
 }
 
-/** Safe update payload — id/createdAt are immutable. */
-export type TaskUpdate = Partial<Omit<Task, 'id' | 'createdAt'>>
+/** Safe update payload — id/createdAt/completion state are immutable here
+ * (completion flows through toggleTask, enforced again at runtime). */
+export type TaskUpdate = Partial<
+  Omit<Task, 'id' | 'createdAt' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay'>
+>
 
 export interface Subtask {
   id: string

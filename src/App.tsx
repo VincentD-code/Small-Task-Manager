@@ -1,12 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { TaskList } from './components/tasks/TaskList'
-import {
-  checkForAppUpdate,
-  installAppUpdate,
-  isAutostartEnabled,
-  isDesktop,
-  setAutostartEnabled,
-} from './lib/desktop'
+import { STORE_SCHEMA_VERSION } from './store/persist'
 import { isDevMode } from './lib/devmode'
 import { DevPanel } from './components/dev/DevPanel'
 
@@ -47,16 +41,17 @@ function importBackup(file: File): Promise<void> {
     if (!parsed || typeof parsed.stores !== 'object' || !parsed.stores) throw new Error('Invalid backup file')
     if (parsed.app !== undefined && parsed.app !== 'task-tree' && parsed.app !== 'spirit-bonsai') throw new Error('Not a Task Tree backup')
     if (parsed.version !== undefined && parsed.version !== 1) throw new Error(`Unsupported backup version: ${parsed.version}`)
+    const stores = parsed.stores
     // Pre-validate per-store schema versions BEFORE writing anything: a newer
     // backup into this older app must abort atomically, never half-restore.
-    const BACKUP_SCHEMA_VERSION = 4
+    // Single source of truth: the shared persist schema version.
     const tooNew: string[] = []
     for (const k of STORE_KEYS) {
-      const v = parsed.stores[k]
+      const v = stores[k]
       if (typeof v !== 'string') continue
       try {
         const inner = JSON.parse(v) as { version?: unknown }
-        if (typeof inner.version === 'number' && Number.isFinite(inner.version) && inner.version > BACKUP_SCHEMA_VERSION) {
+        if (typeof inner.version === 'number' && Number.isFinite(inner.version) && inner.version > STORE_SCHEMA_VERSION) {
           tooNew.push(k)
         }
       } catch {
@@ -64,7 +59,7 @@ function importBackup(file: File): Promise<void> {
       }
     }
     if (tooNew.length > 0) {
-      throw new Error(`Backup is from a newer app version (stores: ${tooNew.join(', ')}). Update the app first — restore aborted, nothing was changed.`)
+      throw new Error(`Backup is from a newer app version (stores: ${tooNew.join(', ')}). Reload to fetch the newest version, then restore — nothing was changed.`)
     }
     // Snapshot for rollback: quota failures mid-write roll back to the exact
     // prior state instead of leaving a half-restored mix.
@@ -77,17 +72,27 @@ function importBackup(file: File): Promise<void> {
       }
     }
     const failures: string[] = []
-    let restored = 0
+    // Keys the backup actually carries. Absent keys are cleared (not kept):
+    // e.g. a pre-fruit backup has tasks+tree but no fruit-store — keeping the
+    // current fruits would desync completions from the tree.
+    const present = STORE_KEYS.filter((k) => typeof stores[k] === 'string')
+    if (present.length === 0) throw new Error('Backup contained no usable store data.')
     for (const k of STORE_KEYS) {
-      const v = parsed.stores[k]
-      if (v === undefined || v === null) continue
+      const v = stores[k]
+      if (v === undefined || v === null) {
+        try {
+          localStorage.removeItem(k)
+        } catch {
+          failures.push(k)
+        }
+        continue
+      }
       if (typeof v !== 'string') {
         failures.push(k)
         continue
       }
       try {
         localStorage.setItem(k, v)
-        restored++
       } catch {
         failures.push(k)
       }
@@ -103,7 +108,6 @@ function importBackup(file: File): Promise<void> {
       }
       throw new Error(`Restore failed for: ${failures.join(', ')} (storage quota?) — rolled back, nothing was changed.`)
     }
-    if (restored === 0) throw new Error('Backup contained no usable store data.')
   })
 }
 
@@ -112,7 +116,14 @@ function wipeAllProgress(): void {
     'cultivation-store', 'qi-store', 'rebirth-store', 'enlightenment-store',
     'event-store', 'collection-store',
   ]
-  for (const k of [...STORE_KEYS, ...LEGACY_KEYS]) {
+  // UI prefs (current + pre-rebrand) so Reset truly starts clean.
+  const PREF_KEYS = [
+    TAB_KEY, LEGACY_TAB_KEY, 'task-tree-taskwood', 'task-tree-dev',
+    'task-tree-wind', 'task-tree-particles', 'task-tree-branch-mesh',
+    'spirit-bonsai-dev', 'spirit-bonsai-wind',
+    'spirit-bonsai-particles', 'spirit-bonsai-branch-mesh',
+  ]
+  for (const k of [...STORE_KEYS, ...LEGACY_KEYS, ...PREF_KEYS]) {
     try {
       localStorage.removeItem(k)
     } catch {
@@ -128,11 +139,12 @@ const TreeDisplay = lazy(() =>
 type Tab = 'tasks' | 'tree' | 'dev'
 
 const TAB_KEY = 'task-tree-tab'
-const UPDATE_DISMISS_KEY = 'task-tree-update-dismissed'
+/** Pre-rebrand tab pref; read once as fallback, then dropped. */
+const LEGACY_TAB_KEY = 'spirit-bonsai-tab'
 
 function initialTab(): Tab {
   try {
-    const v = localStorage.getItem(TAB_KEY)
+    const v = localStorage.getItem(TAB_KEY) ?? localStorage.getItem(LEGACY_TAB_KEY)
     if (v === 'tasks' || v === 'tree') return v
     // A persisted dev tab in a non-dev session falls back to tasks.
     if (v === 'dev' && isDevMode()) return v
@@ -145,10 +157,6 @@ function initialTab(): Tab {
 function App() {
   const [tab, setTab] = useState<Tab>(initialTab)
   const [showReset, setShowReset] = useState(false)
-  const [showSettings, setShowSettings] = useState(false)
-  const [autostartOn, setAutostartOn] = useState<boolean | null>(null)
-  const [updateVersion, setUpdateVersion] = useState<string | null>(null)
-  const [updateError, setUpdateError] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
   const [backupMsg, setBackupMsg] = useState<string | null>(null)
   const [resetBackedUp, setResetBackedUp] = useState(false)
@@ -163,37 +171,6 @@ function App() {
       // ignore
     }
   }, [tab])
-
-  // One update check per launch (desktop only); "Later" persists per version.
-  useEffect(() => {
-    if (!isDesktop()) return
-    let cancelled = false
-    void checkForAppUpdate().then((status) => {
-      if (cancelled || !status.available || !status.version) return
-      try {
-        if (localStorage.getItem(UPDATE_DISMISS_KEY) === status.version) return
-      } catch {
-        // ignore
-      }
-      setUpdateVersion(status.version)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  // Load the startup toggle when the settings dialog opens.
-  useEffect(() => {
-    if (!showSettings || !isDesktop()) return
-    let cancelled = false
-    setAutostartOn(null)
-    void isAutostartEnabled().then((on) => {
-      if (!cancelled) setAutostartOn(on)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [showSettings])
 
   useEffect(() => {
     if (!showReset) return
@@ -229,27 +206,6 @@ function App() {
       .catch((err) => setImportError(err instanceof Error ? err.message : 'Import failed'))
   }
 
-  const handleDismissUpdate = () => {
-    try {
-      if (updateVersion) localStorage.setItem(UPDATE_DISMISS_KEY, updateVersion)
-    } catch {
-      // ignore
-    }
-    setUpdateVersion(null)
-  }
-
-  const handleAutostartToggle = (on: boolean) => {
-    setAutostartOn(on)
-    void setAutostartEnabled(on).catch(() => setAutostartOn(!on))
-  }
-
-  const handleInstallUpdate = () => {
-    setUpdateError(null)
-    void installAppUpdate().catch((err) =>
-      setUpdateError(err instanceof Error ? err.message : 'Update failed'),
-    )
-  }
-
   const showDev = isDevMode()
   const tabs: { id: Tab; label: string }[] = [
     { id: 'tasks', label: 'Tasks' },
@@ -273,13 +229,6 @@ function App() {
             <p className="text-sm text-stone-500">Complete tasks. Grow your tree.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => setShowSettings(true)}
-              aria-label="Open settings"
-              className="text-xs px-3 py-1.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors"
-            >
-              Settings
-            </button>
             <button
               onClick={handleExportBackup}
               aria-label="Export progress backup as JSON"
@@ -320,90 +269,7 @@ function App() {
         {backupMsg && (
           <p role="status" className="mt-2 text-xs text-emerald-400">{backupMsg}</p>
         )}
-        {updateVersion && (
-          <div className="mt-2 flex items-center gap-3 rounded border border-emerald-700/50 bg-emerald-900/30 px-3 py-2 text-xs text-emerald-200">
-            <span>Update v{updateVersion} available.</span>
-            <button
-              onClick={handleInstallUpdate}
-              className="rounded bg-emerald-700 px-2.5 py-1 font-medium text-white hover:bg-emerald-600 transition-colors"
-            >
-              Install & relaunch
-            </button>
-            <button
-              onClick={handleDismissUpdate}
-              aria-label="Dismiss update"
-              className="text-emerald-400 hover:text-emerald-200"
-            >
-              Later
-            </button>
-          </div>
-        )}
-        {updateError && (
-          <p role="alert" className="mt-2 text-xs text-red-400">{updateError}</p>
-        )}
       </header>
-
-      {showSettings && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="settings-title"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setShowSettings(false)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setShowSettings(false)
-          }}
-        >
-          <div className="bg-stone-900 border border-stone-700 rounded-xl max-w-md w-full p-6 space-y-4">
-            <h2 id="settings-title" className="text-lg font-semibold text-stone-100">Settings</h2>
-
-            <div className="flex items-center justify-between gap-4 rounded border border-stone-700 bg-stone-800/40 px-3 py-2.5">
-              <div>
-                <p className="text-sm text-stone-200">Launch on startup</p>
-                <p className="text-xs text-stone-500">
-                  {isDesktop()
-                    ? 'Start Task Tree when Windows starts.'
-                    : 'Available in the installed desktop app.'}
-                </p>
-              </div>
-              <button
-                role="switch"
-                aria-checked={autostartOn === true}
-                aria-label="Launch on startup"
-                disabled={!isDesktop() || autostartOn === null}
-                onClick={() => handleAutostartToggle(!(autostartOn === true))}
-                className={`relative h-6 w-11 flex-shrink-0 rounded-full transition-colors disabled:opacity-40 ${
-                  autostartOn ? 'bg-emerald-600' : 'bg-stone-600'
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
-                    autostartOn ? 'left-[22px]' : 'left-0.5'
-                  }`}
-                />
-              </button>
-            </div>
-
-            {isDesktop() && (
-              <p className="text-xs text-stone-500">
-                Closing the window minimizes to the system tray so reminders
-                keep running. Quit from the tray menu.
-              </p>
-            )}
-
-            <div className="flex justify-end">
-              <button
-                onClick={() => setShowSettings(false)}
-                className="px-4 py-2.5 rounded font-medium bg-stone-700 hover:bg-stone-600 text-stone-300 transition-colors"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {showReset && (
         <div

@@ -73,16 +73,11 @@ function utcDayDiff(fromKey: string, toKey: string): number {
 }
 
 /** Next streak value if this task were completed today (pure, for previews). */
-export function previewNextStreak(t: Pick<Task, 'streakCount' | 'lastStreakDay' | 'completedAt'>, todayKey: string, grace: number): number {
+export function previewNextStreak(t: Pick<Task, 'streakCount' | 'lastStreakDay' | 'completedAt'>, todayKey: string): number {
   const lastKey = t.lastStreakDay ?? toDayKey(t.completedAt)
   if (lastKey === todayKey) return t.streakCount
-  if (lastKey !== null && utcDayDiff(lastKey, todayKey) <= 1 + grace) return t.streakCount + 1
+  if (lastKey !== null && utcDayDiff(lastKey, todayKey) <= 1) return t.streakCount + 1
   return 1
-}
-
-/** Grace days for streak continuation. The task tree has no grace sources. */
-export function getEffectiveGraceDays(): number {
-  return 0
 }
 
 interface TaskStore {
@@ -92,7 +87,6 @@ interface TaskStore {
   removeTask: (id: string) => void
   updateTask: (id: string, updates: TaskUpdate) => void
   toggleSubtask: (taskId: string, subtaskId: string) => void
-  getCompletedToday: () => number
   /** Reset repeating tasks completed on a previous day so they recur. */
   checkRepeatingTasks: () => void
 }
@@ -133,7 +127,6 @@ export const useTaskStore = create<TaskStore>()(
       },
 
       toggleTask: (id) => {
-        const grace = getEffectiveGraceDays()
         set((state) => ({
           tasks: state.tasks.map((t) => {
             if (t.id !== id) return t
@@ -144,7 +137,7 @@ export const useTaskStore = create<TaskStore>()(
               return { ...t, isCompleted: false, completedAt: null }
             }
             const todayKey = new Date().toISOString().slice(0, 10)
-            const streakCount = previewNextStreak(t, todayKey, grace)
+            const streakCount = previewNextStreak(t, todayKey)
             return { ...t, isCompleted: true, completedAt: now, streakCount, lastStreakDay: todayKey }
           }),
         }))
@@ -183,11 +176,6 @@ export const useTaskStore = create<TaskStore>()(
             }
           }),
         }))
-      },
-
-      getCompletedToday: () => {
-        const today = new Date().toISOString().slice(0, 10)
-        return get().tasks.filter((t) => toDayKey(t.completedAt) === today).length
       },
 
       checkRepeatingTasks: () => {

@@ -139,4 +139,10 @@ describe('sanitizeTree hardening', () => {
     expect(clean).not.toBeNull()
     expect(clean!.nodes.length).toBeLessThanOrEqual(5000)
   })
+
+  it('refuses payloads from a newer inner-tree schema', () => {
+    const base = createNewTree('grove', 7)
+    expect(sanitizeTree({ ...base, version: 999 })).toBeNull()
+    expect(sanitizeTree({ ...base, version: 1 })).not.toBeNull()
+  })
 })

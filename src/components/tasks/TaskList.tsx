@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
-import { previewNextStreak, useTaskStore } from '../../store/taskStore'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTaskStore } from '../../store/taskStore'
+import { dueLabel, isOverdue, pendingReminders, REMINDER_POLL_MS, sortByDue } from '../../lib/task-dates'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore } from '../../store/treeGrowthStore'
 import { GROVE_SPECIES, SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
 import { targetStageForFruitCount } from '../../engine/task-ornaments'
-import { spectrumFor } from '../../lib/difficulty-spectrum'
+import { hueToHex, spectrumFor } from '../../lib/difficulty-spectrum'
 import { dispatchCompletionBurst } from '../../engine/tree-particles'
 import { TaskForm } from './TaskForm'
 
@@ -29,13 +30,34 @@ export function TaskList() {
   const checkRepeatingTasks = useTaskStore((s) => s.checkRepeatingTasks)
   const [showForm, setShowForm] = useState(false)
   const [lastFruit, setLastFruit] = useState<{ name: string; difficulty: number } | null>(null)
+  const [reminder, setReminder] = useState<string | null>(null)
+  const firedRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     checkRepeatingTasks()
   }, [checkRepeatingTasks])
 
+  // Foreground reminder poller: web timers die with the tab, so reminders
+  // fire only while open. Stale (>24h) reminders never fire; each fires once
+  // per session (in-memory set — no schema change).
+  useEffect(() => {
+    const check = () => {
+      const due = pendingReminders(useTaskStore.getState().tasks, Date.now(), firedRef.current)
+      if (due.length === 0) return
+      for (const t of due) firedRef.current.add(t.id)
+      setReminder(due.length === 1 ? due[0].name : `${due.length} tasks need you`)
+      setTimeout(() => setReminder(null), 5000)
+    }
+    check()
+    const id = setInterval(check, REMINDER_POLL_MS)
+    return () => clearInterval(id)
+  }, [])
+
   const handleToggle = (id: string) => {
-    const task = tasks.find((t) => t.id === id)
+    // Fresh read (not the render closure): rapid double-clicks before
+    // re-render must see the first toggle's result, or the second call
+    // takes the wrong branch and strands a ghost fruit.
+    const task = useTaskStore.getState().tasks.find((t) => t.id === id)
     if (!task) return
 
     if (task.isCompleted) {
@@ -50,9 +72,6 @@ export function TaskList() {
       return
     }
 
-    const todayKey = new Date().toISOString().slice(0, 10)
-    const nextStreak = previewNextStreak(task, todayKey, 0)
-    void nextStreak
     toggleTask(id)
     const completed = useTaskStore.getState().tasks.find((t) => t.id === id)
     const completedAt = completed?.completedAt ?? new Date().toISOString()
@@ -70,11 +89,14 @@ export function TaskList() {
 
     const spec = spectrumFor(task.difficulty)
     setLastFruit({ name: task.name, difficulty: task.difficulty })
-    if (spec.glow) dispatchCompletionBurst()
+    // Hard tasks burst in their own spectrum color; a finished World Tree
+    // always celebrates.
+    if (spec.glow) dispatchCompletionBurst([hueToHex(spec.hue), 0xffffff])
+    else if (targetStageForFruitCount(useFruitStore.getState().fruits.length) >= 10) dispatchCompletionBurst()
     setTimeout(() => setLastFruit(null), 3000)
   }
 
-  const activeTasks = useMemo(() => tasks.filter((t) => !t.isCompleted), [tasks])
+  const activeTasks = useMemo(() => sortByDue(tasks.filter((t) => !t.isCompleted)), [tasks])
   const completedTasks = useMemo(() => tasks.filter((t) => t.isCompleted), [tasks])
 
   return (
@@ -87,6 +109,13 @@ export function TaskList() {
             style={{ background: spectrumFor(lastFruit.difficulty).css }}
           />
           {lastFruit.name} rooted on the tree
+        </div>
+      )}
+
+      {reminder && (
+        <div role="alert" className="rounded-lg border border-amber-700/60 bg-amber-900/30 px-4 py-3 text-amber-200">
+          Reminder: {reminder}
+          <span className="block text-xs text-amber-400/70">Reminders fire while this tab is open.</span>
         </div>
       )}
 
@@ -139,6 +168,15 @@ export function TaskList() {
                   {task.streakCount > 1 && (
                     <span className="text-xs px-2 py-0.5 rounded bg-amber-900/40 text-amber-300" title="Consecutive-day streak">
                       {task.streakCount} day streak
+                    </span>
+                  )}
+                  {dueLabel(task) && (
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded ${
+                        isOverdue(task) ? 'bg-red-900/60 text-red-300 font-medium' : 'bg-stone-700 text-stone-400'
+                      }`}
+                    >
+                      {dueLabel(task)}
                     </span>
                   )}
                 </div>

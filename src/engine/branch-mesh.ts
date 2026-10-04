@@ -6,6 +6,7 @@
  * base→tip (Weber & Penn nTaper=1 cone) with a root flare at the trunk base.
  * Deterministic — curvature derives from the turn angle, never RNG.
  */
+import { readFlag } from '../lib/flags'
 
 export interface StripVertex {
   x: number
@@ -19,14 +20,13 @@ export const STRIP_SUBDIVISIONS = 3
 export const ROOT_FLARE = 1.35
 
 /** LocalStorage escape hatch; hoisted so tests never touch storage. */
-export const BRANCH_MESH_FLAG = 'spirit-bonsai-branch-mesh'
+export const BRANCH_MESH_FLAG = 'task-tree-branch-mesh'
+/** Pre-rebrand key; read once as fallback, then migrated away. */
+const LEGACY_BRANCH_MESH_FLAG = 'spirit-bonsai-branch-mesh'
 
 export function isBranchMeshEnabled(storage?: { getItem: (k: string) => string | null }): boolean {
   try {
-    const get = storage
-      ? () => storage.getItem(BRANCH_MESH_FLAG)
-      : () => (typeof localStorage !== 'undefined' ? localStorage.getItem(BRANCH_MESH_FLAG) : null)
-    return get() !== 'off'
+    return readFlag(BRANCH_MESH_FLAG, LEGACY_BRANCH_MESH_FLAG, storage ?? undefined) !== 'off'
   } catch {
     return true
   }

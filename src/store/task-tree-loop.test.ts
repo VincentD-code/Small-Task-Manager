@@ -60,4 +60,41 @@ describe('task-tree loop', () => {
     expect(state.tree!.growthStage).toBe(0)
     expect(useFruitStore.getState().fruits.length).toBe(0)
   })
+
+  it('clearing fruits before the season archives an empty snapshot (order locked)', () => {
+    const store = useFruitStore.getState()
+    for (let i = 0; i < FRUITS_PER_STAGE; i++) {
+      store.addFruit({ taskId: `t${i}`, taskName: `T${i}`, difficulty: 9, completedAt: `2026-01-0${i + 1}T00:00:00.000Z` })
+    }
+    useTreeGrowthStore.getState().advance(GROVE_SPECIES, 1, SCA_STEPS_PER_GROWTH)
+    // Wrong order: clear first, then archive — the snapshot is empty.
+    useFruitStore.getState().clear()
+    useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits)
+    expect(useTreeGrowthStore.getState().archive[0].fruits).toEqual([])
+  })
+
+  it('a seed-stage season rollover archives nothing and keeps the season', () => {
+    useTreeGrowthStore.getState().advance(GROVE_SPECIES, 0, SCA_STEPS_PER_GROWTH)
+    useTreeGrowthStore.getState().startNewSeason([])
+    const state = useTreeGrowthStore.getState()
+    expect(state.archive).toEqual([])
+    expect(state.generation).toBe(0)
+  })
+
+  it('the Grove keeps at most 12 seasons', () => {
+    for (let s = 0; s < 14; s++) {
+      useFruitStore.getState().addFruit({
+        taskId: `s${s}`,
+        taskName: `S${s}`,
+        difficulty: 5,
+        completedAt: `2026-01-${String(s + 1).padStart(2, '0')}T00:00:00.000Z`,
+      })
+      useTreeGrowthStore.getState().advance(GROVE_SPECIES, 1, SCA_STEPS_PER_GROWTH)
+      useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits)
+      useFruitStore.getState().clear()
+    }
+    const state = useTreeGrowthStore.getState()
+    expect(state.archive.length).toBe(12)
+    expect(state.generation).toBe(14)
+  })
 })

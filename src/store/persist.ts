@@ -30,11 +30,6 @@ export function localStorageJSON() {
   return createJSONStorage(() => memoryStorage())
 }
 
-/** Probe for tests: clears the shared in-memory fallback. */
-export function clearMemoryStorage(): void {
-  sharedMemoryStore?.clear()
-}
-
 export function asRecord(v: unknown): Record<string, unknown> {
   return typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {}
 }
@@ -47,11 +42,6 @@ export function toFiniteNumber(v: unknown, fallback: number): number {
 /** Integer clamp with fallback for non-finite input. */
 export function clampInt(v: unknown, min: number, max: number, fallback: number): number {
   return Math.min(max, Math.max(min, Math.floor(toFiniteNumber(v, fallback))))
-}
-
-/** True for finite numbers >= 0 (usable as a currency/amount delta). */
-export function isValidAmount(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v) && v >= 0
 }
 
 /**

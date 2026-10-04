@@ -1,0 +1,47 @@
+/** Shared localStorage flag helpers with one-release legacy-key migration. */
+
+/** Persisted Taskwood view flag (faded bark, fruits carry the tree). */
+export const TASKWOOD_KEY = 'task-tree-taskwood'
+
+export function readTaskwoodFlag(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(TASKWOOD_KEY) === 'on'
+  } catch {
+    return false
+  }
+}
+
+export interface FlagStorage {
+  getItem: (k: string) => string | null
+  setItem?: (k: string, v: string) => void
+  removeItem?: (k: string) => void
+}
+
+/**
+ * Read `currentKey`, falling back to `legacyKey`. On a legacy hit through
+ * real localStorage, the value is adopted under the new key and the legacy
+ * key removed (one-release migration). Custom storages (tests) read the
+ * current key only — no migration side effects there.
+ */
+export function readFlag(currentKey: string, legacyKey: string, storage?: FlagStorage): string | null {
+  try {
+    const get = storage
+      ? (k: string) => storage.getItem(k)
+      : (k: string) => (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : null)
+    const cur = get(currentKey)
+    if (cur !== null) return cur
+    const leg = get(legacyKey)
+    if (leg === null) return null
+    if (!storage && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(currentKey, leg)
+        localStorage.removeItem(legacyKey)
+      } catch {
+        // migration best-effort; the read still succeeds
+      }
+    }
+    return leg
+  } catch {
+    return null
+  }
+}

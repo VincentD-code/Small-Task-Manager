@@ -32,7 +32,18 @@ A persisted toggle fades bark to 12% and leaves to 35% while fruits stay
 full — the tree reads as made of completed tasks. Growth animation, wind,
 and particles all follow the style.
 
-## Render Spikes (Dev)
+## Reminders (Web)
 
-- Tapered branch strips toggle (`spirit-bonsai-branch-mesh` in localStorage).
-- Foliage wind toggle (`spirit-bonsai-wind` in localStorage).
+Due dates render as chips (overdue in red); tasks sort soonest-first. A
+foreground poller fires reminder toasts while the tab is open — stale
+(>24h) reminders never fire, each fires once per session. No background
+process: closing the tab stops reminders.
+
+## Render Flags (Dev)
+
+- Tapered branch strips toggle (`task-tree-branch-mesh` in localStorage).
+- Foliage wind toggle (`task-tree-wind` in localStorage).
+- Particle layer toggle (`task-tree-particles` in localStorage, default on).
+
+All flags live under `task-tree-*`; pre-rebrand `spirit-bonsai-*` keys are
+read once as fallback, then migrated (see `src/lib/flags.ts`).

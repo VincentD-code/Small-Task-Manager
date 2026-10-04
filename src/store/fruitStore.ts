@@ -43,6 +43,9 @@ export const useFruitStore = create<FruitStore>()(
 
       addFruit: (fruit) => {
         const id = fruit.id ?? fruitIdFor(fruit.taskId, fruit.completedAt)
+        // Idempotent per completion id. Same-ms re-completion is safe: the
+        // un-complete in between removes the fruit and frees the id, so a
+        // present id always means a duplicate delivery — drop it.
         if (get().fruits.some((f) => f.id === id)) return
         const clean: TaskFruit = {
           id,
@@ -56,9 +59,17 @@ export const useFruitStore = create<FruitStore>()(
 
       removeLatestForTask: (taskId) => {
         const fruits = get().fruits
+        // Latest by (completedAt, id) — array position can't be trusted
+        // after restores, backdates, or out-of-order completions.
         let latestIdx = -1
+        let latestKey = ''
         for (let i = 0; i < fruits.length; i++) {
-          if (fruits[i].taskId === taskId) latestIdx = i
+          if (fruits[i].taskId !== taskId) continue
+          const key = `${fruits[i].completedAt}|${fruits[i].id}`
+          if (latestIdx === -1 || key > latestKey) {
+            latestIdx = i
+            latestKey = key
+          }
         }
         if (latestIdx === -1) return
         set({ fruits: fruits.filter((_, i) => i !== latestIdx) })

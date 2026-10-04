@@ -26,8 +26,8 @@ completions raise a World Tree.
 
 Growth is event-driven (task completion nudges the tree) plus a load-time
 catch-up backstop — never the render loop. Growth is monotonic: the tree
-never shrinks. Un-completing a task removes its fruit (honest state) but
-keeps the branches.
+never shrinks, so un-completing below a stage boundary only removes the
+fruit, never the branches.
 
 ## Rainbow difficulty
 

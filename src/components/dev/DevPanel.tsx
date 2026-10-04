@@ -4,6 +4,8 @@ import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore } from '../../store/treeGrowthStore'
 import { GROVE_SPECIES } from '../../engine/tree-growth'
 import { targetStageForFruitCount } from '../../engine/task-ornaments'
+import { BRANCH_MESH_FLAG } from '../../engine/branch-mesh'
+import { WIND_FLAG } from '../../engine/tree-renderer'
 import type { Difficulty } from '../../types'
 
 function DevSection({ title, children }: { title: string; children: React.ReactNode }) {
@@ -95,8 +97,19 @@ export function DevPanel() {
               if (!iso) return iso
               return new Date(new Date(iso).getTime() - 86400000).toISOString()
             }
+            const dayKey = (iso: string | null) => {
+              const d = day(iso)
+              return d ? d.slice(0, 10) : d
+            }
             useTaskStore.setState((s) => ({
-              tasks: s.tasks.map((t) => ({ ...t, completedAt: day(t.completedAt) })),
+              // Shift both timestamps so streak-continuation testing matches
+              // the real path (toggleTask reads lastStreakDay, not just
+              // completedAt). Fruits keep their dates (garden history).
+              tasks: s.tasks.map((t) => ({
+                ...t,
+                completedAt: day(t.completedAt),
+                lastStreakDay: dayKey(t.lastStreakDay ?? t.completedAt),
+              })),
             }))
             say('Completions backdated 1 day (streak-continuation testing)')
           }}
@@ -153,8 +166,8 @@ export function DevPanel() {
           label="Toggle tapered branch strips (reloads)"
           onClick={() => {
             try {
-              const cur = localStorage.getItem('spirit-bonsai-branch-mesh')
-              localStorage.setItem('spirit-bonsai-branch-mesh', cur === 'off' ? 'on' : 'off')
+              const cur = localStorage.getItem(BRANCH_MESH_FLAG)
+              localStorage.setItem(BRANCH_MESH_FLAG, cur === 'off' ? 'on' : 'off')
             } catch {
               // ignore
             }
@@ -167,8 +180,8 @@ export function DevPanel() {
           label="Toggle foliage wind (takes effect on next tree paint)"
           onClick={() => {
             try {
-              const cur = localStorage.getItem('spirit-bonsai-wind')
-              localStorage.setItem('spirit-bonsai-wind', cur === 'off' ? 'on' : 'off')
+              const cur = localStorage.getItem(WIND_FLAG)
+              localStorage.setItem(WIND_FLAG, cur === 'off' ? 'on' : 'off')
               say(`Foliage wind ${cur === 'off' ? 'enabled' : 'disabled'}`)
             } catch {
               // ignore

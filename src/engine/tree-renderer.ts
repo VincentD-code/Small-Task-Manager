@@ -1,9 +1,10 @@
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
-import type { AdornmentMark, LeafClusterMark, StrandMark, TreeGrowthState } from './tree-growth'
+import type { AdornmentMark, GrowthNode, LeafClusterMark, StrandMark, TreeGrowthState } from './tree-growth'
 import { deriveAdornments, deriveLeafClusters, deriveStrands, getSpeciesCanopy, GROUND_Y, leafFamilyFor, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
 import { prefersReducedMotion } from './tree-particles'
 import { isBranchMeshEnabled, stripForSegment } from './branch-mesh'
+import { readFlag } from '../lib/flags'
 import type { FruitMark } from './task-ornaments'
 
 interface VisualOverrides {
@@ -20,6 +21,7 @@ const NO_OVERRIDES: VisualOverrides = {}
  * Taskwood styling: how much of each layer stays visible. FULL renders the
  * normal grove tree; TASKWOOD fades bark to a ghost so the tree reads as
  * made of its completed-task fruits (leaves dimmed, fruits full).
+ * Ground + seed stay full in both: they are stage, not wood.
  */
 export interface WoodStyle {
   wood: number
@@ -124,6 +126,7 @@ function paintPoints(
   ox: number,
   oy: number,
   overrides: VisualOverrides,
+  alphaMult = 1,
 ): void {
   // Leaf-tinted potential halo instead of white dust; skip when dense.
   if (state.points.length > 600) return
@@ -131,7 +134,7 @@ function paintPoints(
   for (const p of state.points) {
     if (!p.alive || p.type !== 'crown') continue
     g.circle(ox + p.x * s, oy + p.y * s, Math.max(0.5, 0.55 * s))
-      .fill({ color, alpha: 0.08 })
+      .fill({ color, alpha: 0.08 * alphaMult })
   }
 }
 
@@ -190,14 +193,13 @@ export function swayOffset(tipId: number, seed: number, order: number, timeSec: 
 }
 
 /** LocalStorage escape hatch for the foliage-wind ticker. */
-export const WIND_FLAG = 'spirit-bonsai-wind'
+export const WIND_FLAG = 'task-tree-wind'
+/** Pre-rebrand key; read once as fallback, then migrated away. */
+const LEGACY_WIND_FLAG = 'spirit-bonsai-wind'
 
 export function isWindEnabled(storage?: { getItem: (k: string) => string | null }): boolean {
   try {
-    const get = storage
-      ? () => storage.getItem(WIND_FLAG)
-      : () => (typeof localStorage !== 'undefined' ? localStorage.getItem(WIND_FLAG) : null)
-    return get() !== 'off'
+    return readFlag(WIND_FLAG, LEGACY_WIND_FLAG, storage ?? undefined) !== 'off'
   } catch {
     return true
   }
@@ -370,11 +372,23 @@ export function paintTaskFruits(
   timeSec: number | null,
   revealed?: Set<number>,
 ): void {
-  for (const m of marks.fruits) {
-    void revealed
-    const sw = timeSec !== null ? swayOffset(m.fruitId.length * 131, marks.seed, 2, timeSec) : { dx: 0, dy: 0 }
+  // Back-to-front: higher (smaller y) fruits paint first so rear fruits
+  // don't pop over front foliage.
+  const ordered = [...marks.fruits].sort((a, b) => a.y - b.y)
+  for (const m of ordered) {
+    if (revealed && !revealed.has(m.tipId)) continue
+    // Sway from the host tip's phase so each fruit dances with its branch
+    // instead of in lockstep with same-length ids.
+    const sw = timeSec !== null ? swayOffset(m.tipId, marks.seed, 2, timeSec) : { dx: 0, dy: 0 }
     const cx = ox + (m.x + sw.dx * 0.6) * s
     const cy = oy + (m.y + sw.dy * 0.6) * s
+    // Stem: a petiole-like attachment so offset fruits don't float.
+    const tip = marks.tipPos.get(m.tipId)
+    if (tip) {
+      g.moveTo(ox + tip.x * s, oy + tip.y * s)
+        .lineTo(cx, cy)
+        .stroke({ width: Math.max(1, 0.3 * s), color: shadeColor(m.color, 0.7), alpha: alpha * 0.6 })
+    }
     const r = Math.max(1.6, m.size * s)
     if (m.glow) {
       g.circle(cx, cy, r * 1.9).fill({ color: m.color, alpha: alpha * 0.22 })
@@ -405,6 +419,14 @@ function paintSeed(
   const baseY = oy + GROUND_Y * s
   g.ellipse(ox + TRUNK_X * s, baseY, r, r * 0.7).fill({ color, alpha: 0.9 })
   g.ellipse(ox + TRUNK_X * s, baseY, r * 0.3, r * 0.2).fill({ color: leaf, alpha: 0.4 })
+  // Ghost sprout: a first-run promise of the tree (stage grows real branches).
+  const sx = ox + TRUNK_X * s
+  const topY = baseY - r * 2.2
+  g.moveTo(sx, baseY - r * 0.5)
+    .quadraticCurveTo(sx + r * 0.2, baseY - r * 1.4, sx, topY)
+    .stroke({ width: Math.max(1, 0.8 * s), color: leaf, alpha: 0.5 })
+  g.ellipse(sx - r * 0.55, topY + r * 0.3, r * 0.5, r * 0.28).fill({ color: leaf, alpha: 0.45 })
+  g.ellipse(sx + r * 0.55, topY + r * 0.1, r * 0.5, r * 0.28).fill({ color: leaf, alpha: 0.45 })
 }
 
 export function branchAlpha(thickness: number, maxThickness: number): number {
@@ -440,6 +462,7 @@ function paintCulmJoints(
   trunk: number,
   mult: number,
   revealed?: Set<number>,
+  woodAlpha = 1,
 ): void {
   if (state.species !== 'bamboo') return
   const dark = shadeColor(trunk, 0.65)
@@ -447,7 +470,7 @@ function paintCulmJoints(
     if (n.order !== 0 || n.parentId === null) continue
     if (revealed && !revealed.has(n.id)) continue
     const w = Math.max(2, n.thickness * mult * s * 0.9)
-    g.rect(ox + n.x * s - w / 2, oy + n.y * s - 1, w, 2).fill({ color: dark, alpha: 0.9 })
+    g.rect(ox + n.x * s - w / 2, oy + n.y * s - 1, w, 2).fill({ color: dark, alpha: 0.9 * woodAlpha })
   }
 }
 
@@ -555,31 +578,23 @@ export function getTreeColors(species: string, _ignored?: unknown): { trunk: num
   return { trunk: trunkColor(overrides, species), leaf: leafColor(overrides, species), glow: glowColor(overrides, species) }
 }
 
-function paintAll(
+/**
+ * Shared skeleton pass (branches + bark/collars) for the full and
+ * structure-only painters. The growth animation keeps its own partial-segment
+ * loop and calls the bark painter directly.
+ */
+function paintBranches(
   g: Graphics,
   state: TreeGrowthState,
-  fruits: FruitMark[] = [],
-  width: number,
-  height: number,
-  style: WoodStyle = FULL_STYLE,
+  s: number,
+  ox: number,
+  oy: number,
+  color: number,
+  mult: number,
+  style: WoodStyle,
 ): void {
-  const overrides = NO_OVERRIDES
   const canopy = getSpeciesCanopy(state.species)
-  const { s, ox, oy } = viewTransform(width, height)
-  const color = trunkColor(overrides, state.species)
-
-  paintGround(g, width, height)
-
-  // Seed fallback for any ungrown/stalled single-node tree, not just stage 0.
-  if (state.nodes.length <= 1) {
-    paintSeed(g, s, ox, oy, color, leafColor(overrides, state.species))
-    return
-  }
-
-  paintRoots(g, state, width, height, overrides, style.wood)
-
-  const byId = new Map(state.nodes.map(n => [n.id, n]))
-  const mult = overrides.thicknessMult ?? 1
+  const byId = new Map(state.nodes.map((n) => [n.id, n] as [number, GrowthNode]))
   const meshOn = isBranchMeshEnabled()
   for (const node of state.nodes) {
     if (node.parentId === null) continue
@@ -616,12 +631,38 @@ function paintAll(
   }
 
   paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult, undefined, style.wood)
+}
+
+function paintAll(
+  g: Graphics,
+  state: TreeGrowthState,
+  fruits: FruitMark[] = [],
+  width: number,
+  height: number,
+  style: WoodStyle = FULL_STYLE,
+): void {
+  const overrides = NO_OVERRIDES
+  const { s, ox, oy } = viewTransform(width, height)
+  const color = trunkColor(overrides, state.species)
+
+  paintGround(g, width, height)
+
+  // Seed fallback for any ungrown/stalled single-node tree, not just stage 0.
+  if (state.nodes.length <= 1) {
+    paintSeed(g, s, ox, oy, color, leafColor(overrides, state.species))
+    return
+  }
+
+  paintRoots(g, state, width, height, overrides, style.wood)
+
+  const mult = overrides.thicknessMult ?? 1
+  paintBranches(g, state, s, ox, oy, color, mult, style)
 
   paintFoliage(g, getFoliageMarks(state, fruits), s, ox, oy, 1, null, undefined, style)
 
-  paintCulmJoints(g, state, s, ox, oy, color, mult)
+  paintCulmJoints(g, state, s, ox, oy, color, mult, undefined, style.wood)
 
-  paintPoints(g, state, s, ox, oy, overrides)
+  paintPoints(g, state, s, ox, oy, overrides, style.leaf)
 }
 
 /**
@@ -638,7 +679,6 @@ function paintStructureOnly(
   style: WoodStyle = FULL_STYLE,
 ): void {
   const overrides = NO_OVERRIDES
-  const canopy = getSpeciesCanopy(state.species)
   const { s, ox, oy } = viewTransform(width, height)
   const color = trunkColor(overrides, state.species)
 
@@ -651,45 +691,11 @@ function paintStructureOnly(
 
   paintRoots(g, state, width, height, overrides, style.wood)
 
-  const byId = new Map(state.nodes.map(n => [n.id, n]))
   const mult = overrides.thicknessMult ?? 1
-  const meshOn = isBranchMeshEnabled()
-  for (const node of state.nodes) {
-    if (node.parentId === null) continue
-    const parent = byId.get(node.parentId)
-    if (!parent) continue
-    const alpha = branchAlpha(node.thickness, canopy.maxThickness) * style.wood
-    const profile = parent.order === 0 && node.order === 0
-      ? trunkProfileMult(state.species, (parent.y + node.y) / 2)
-      : 1
-    if (meshOn) {
-      const grand = parent.parentId !== null ? byId.get(parent.parentId) : undefined
-      const { baseW, tipW } = screenBranchWidths(parent.thickness, node.thickness, mult, s)
-      paintBranchSegment(
-        g,
-        grand ? ox + grand.x * s : null,
-        grand ? oy + grand.y * s : null,
-        ox + parent.x * s,
-        oy + parent.y * s,
-        ox + node.x * s,
-        oy + node.y * s,
-        baseW * profile,
-        tipW * profile,
-        parent.parentId === null,
-        color,
-        alpha,
-      )
-      continue
-    }
-    const w = Math.max(1, node.thickness * mult * s * 0.9) * profile
-    g.moveTo(ox + parent.x * s, oy + parent.y * s)
-      .lineTo(ox + node.x * s, oy + node.y * s)
-      .stroke({ width: w, color, alpha })
-  }
+  paintBranches(g, state, s, ox, oy, color, mult, style)
 
-  paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult, undefined, style.wood)
-  paintCulmJoints(g, state, s, ox, oy, color, mult)
-  paintPoints(g, state, s, ox, oy, overrides)
+  paintCulmJoints(g, state, s, ox, oy, color, mult, undefined, style.wood)
+  paintPoints(g, state, s, ox, oy, overrides, style.leaf)
 }
 
 export function drawTree(
@@ -908,10 +914,10 @@ export function startTreeAnimation(
 
     paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult, revealed, style.wood)
 
-    paintCulmJoints(g, state, s, ox, oy, color, mult, revealed)
+    paintCulmJoints(g, state, s, ox, oy, color, mult, revealed, style.wood)
     paintFoliage(g, foliageMarks, s, ox, oy, 1, time, revealed, style)
 
-    paintPoints(g, state, s, ox, oy, overrides)
+    paintPoints(g, state, s, ox, oy, overrides, style.leaf)
   }
 
   let time = ((state.seed % 1000) / 1000) * Math.PI * 2

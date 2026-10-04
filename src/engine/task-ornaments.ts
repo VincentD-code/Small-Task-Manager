@@ -1,5 +1,5 @@
-import type { Difficulty } from '../types'
-import { spectrumFor } from '../lib/difficulty-spectrum'
+import type { Difficulty, TreeStage } from '../types'
+import { hueToHex, spectrumFor } from '../lib/difficulty-spectrum'
 import { GROUND_Y } from './tree-growth'
 
 /**
@@ -19,6 +19,8 @@ export interface TaskFruit {
 
 export interface FruitMark {
   fruitId: string
+  /** Host branch tip (for reveal-gating + sway phase). */
+  tipId: number
   x: number
   y: number
   color: number
@@ -33,9 +35,9 @@ export const FRUITS_PER_STAGE = 5
 export const MAX_TREE_STAGE = 10
 
 /** Canopy stage for a fruit count (monotonic; the tree never shrinks). */
-export function targetStageForFruitCount(count: number): number {
+export function targetStageForFruitCount(count: number): TreeStage {
   if (!Number.isFinite(count) || count <= 0) return 0
-  return Math.min(MAX_TREE_STAGE, Math.floor(count / FRUITS_PER_STAGE))
+  return Math.min(MAX_TREE_STAGE, Math.floor(count / FRUITS_PER_STAGE)) as TreeStage
 }
 
 function hashStr(s: string): number {
@@ -72,39 +74,21 @@ export function deriveFruitMarks(
     const ring = Math.floor(i / tips.length)
     const gap = 1.2 + ring * 1.6
     const spec = spectrumFor(fruit.difficulty)
+    // Clamp into the world: fringe tips + ring gaps must not push fruits
+    // under the soil or off the canvas edges.
+    const x = Math.min(100, Math.max(0, tip.x + Math.cos(angle) * gap))
+    const y = Math.min(GROUND_Y - 1, Math.max(0, tip.y + Math.sin(angle) * gap * 0.7))
     return {
       fruitId: fruit.id,
-      x: tip.x + Math.cos(angle) * gap,
-      y: tip.y + Math.sin(angle) * gap * 0.7,
-      color: hexFromHue(spec.hue),
+      tipId: tip.id,
+      x,
+      y,
+      color: hueToHex(spec.hue),
       size: spec.size,
       shape: spec.shape,
       glow: spec.glow,
     }
   })
-}
-
-/** HSL(hue, 85%, 58%) → 24-bit hex (matches hueToHex in the spectrum lib). */
-function hexFromHue(hue: number): number {
-  const h = (((hue % 360) + 360) % 360) / 360
-  const s = 0.85
-  const l = 0.58
-  const q = l < 0.5 ? l * (1 + s) : l + s - l * s
-  const p = 2 * l - q
-  const ch = (t: number): number => {
-    let tt = t
-    if (tt < 0) tt += 1
-    if (tt > 1) tt -= 1
-    if (tt < 1 / 6) return p + (q - p) * 6 * tt
-    if (tt < 1 / 2) return q
-    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6
-    return p
-  }
-  return (
-    (Math.round(ch(h + 1 / 3) * 255) << 16) |
-    (Math.round(ch(h) * 255) << 8) |
-    Math.round(ch(h - 1 / 3) * 255)
-  )
 }
 
 /**

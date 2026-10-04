@@ -6,12 +6,15 @@
  *
  * Zero per-frame allocation: fixed pool, in-place integration, one Graphics
  * redraw per tick. Respects `prefers-reduced-motion` (static glow frame) and
- * the `spirit-bonsai-particles` opt-out flag.
+ * the `task-tree-particles` opt-out flag.
  */
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
+import { readFlag } from '../lib/flags'
 
-export const PARTICLE_FLAG_KEY = 'spirit-bonsai-particles'
+export const PARTICLE_FLAG_KEY = 'task-tree-particles'
+/** Pre-rebrand key; read once as fallback, then migrated away. */
+const LEGACY_PARTICLE_FLAG_KEY = 'spirit-bonsai-particles'
 export const COMPLETION_BURST_EVENT = 'task-tree:completion-burst'
 /** @deprecated Pre-pivot name for COMPLETION_BURST_EVENT. */
 export const BREAKTHROUGH_EVENT = COMPLETION_BURST_EVENT
@@ -19,11 +22,11 @@ export const MAX_PARTICLES = 220
 
 export function areParticlesEnabled(): boolean {
   try {
-    if (typeof localStorage !== 'undefined' && localStorage.getItem(PARTICLE_FLAG_KEY) === 'off') return false
+    return readFlag(PARTICLE_FLAG_KEY, LEGACY_PARTICLE_FLAG_KEY) !== 'off'
   } catch {
     // ignore storage issues: default on
+    return true
   }
-  return true
 }
 
 export function prefersReducedMotion(): boolean {
@@ -161,7 +164,9 @@ export class ParticleLayer {
 
   /** Advance simulation by dt seconds; draws into the owned Graphics. */
   update(dt: number): void {
-    if (dt > 2) {
+    // Slow-frame tripwire (dt is seconds here: 60fps ≈ 0.0167, so anything
+    // past 0.05 is a real hitch). Sustained hitches halve the spawn rate.
+    if (dt > 0.05) {
       this.slowFrames++
       if (this.slowFrames >= 60 && !this.degraded) this.degraded = true
     } else {
@@ -234,8 +239,12 @@ export function startParticleLayer(
     }
   }
 
-  const onCompletionBurst = () => {
-    layer.burst(opts.width / 2, opts.height * 0.4, 80, [opts.palette.glow, opts.palette.leaf, 0xffffff])
+  const onCompletionBurst = (e: Event) => {
+    const detail = (e as CustomEvent).detail as { colors?: number[] } | undefined
+    const colors = Array.isArray(detail?.colors) && detail.colors.length > 0
+      ? detail.colors
+      : [opts.palette.glow, opts.palette.leaf, 0xffffff]
+    layer.burst(opts.width / 2, opts.height * 0.4, 80, colors)
   }
   window.addEventListener(COMPLETION_BURST_EVENT, onCompletionBurst)
 
@@ -265,9 +274,9 @@ export function startParticleLayer(
   }
 }
 
-export function dispatchCompletionBurst(): void {
+export function dispatchCompletionBurst(colors?: number[]): void {
   try {
-    window.dispatchEvent(new CustomEvent(COMPLETION_BURST_EVENT))
+    window.dispatchEvent(new CustomEvent(COMPLETION_BURST_EVENT, { detail: colors ? { colors } : undefined }))
   } catch {
     // non-DOM environment (tests): ignore
   }
