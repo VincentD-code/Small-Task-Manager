@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Difficulty, RepeatType } from '../../types'
+import { fullSpectrum } from '../../lib/difficulty-spectrum'
 
 function newSubtaskId(): string {
   try {
@@ -78,32 +79,51 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="task-difficulty" className="block text-sm font-medium text-stone-300">Difficulty (1-10)</label>
-          <select
-            id="task-difficulty"
-            value={difficulty}
-            onChange={(e) => setDifficulty(Number(e.target.value) as Difficulty)}
-            className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
-          >
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
+      <div>
+        <span id="task-difficulty-label" className="block text-sm font-medium text-stone-300">
+          Difficulty — the fruit your tree grows
+        </span>
+        <div role="radiogroup" aria-labelledby="task-difficulty-label" className="mt-2 flex flex-wrap gap-1.5">
+          {fullSpectrum().map((s) => {
+            const selected = difficulty === s.difficulty
+            return (
+              <button
+                key={s.difficulty}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={`Difficulty ${s.difficulty}: ${s.name}`}
+                title={`D${s.difficulty} · ${s.name}`}
+                onClick={() => setDifficulty(s.difficulty)}
+                className={`flex items-center gap-1.5 px-2 py-1.5 rounded-full border text-xs transition-all ${
+                  selected
+                    ? 'border-white text-white'
+                    : 'border-stone-700 text-stone-400 hover:border-stone-500'
+                }`}
+                style={selected ? { background: s.css, color: '#09090b' } : undefined}
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-3 h-3 rounded-full"
+                  style={{ background: s.css }}
+                />
+                {s.difficulty} {s.name}
+              </button>
+            )
+          })}
         </div>
+      </div>
 
-        <div>
-          <label htmlFor="task-category" className="block text-sm font-medium text-stone-300">Category</label>
-          <input
-            id="task-category"
-            type="text"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
-            placeholder="Work, Study, Health..."
-          />
-        </div>
+      <div>
+        <label htmlFor="task-category" className="block text-sm font-medium text-stone-300">Category</label>
+        <input
+          id="task-category"
+          type="text"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+          placeholder="Work, Study, Health..."
+        />
       </div>
 
       <div>

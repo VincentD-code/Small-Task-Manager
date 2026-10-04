@@ -32,9 +32,9 @@ Peaceful. Minimal. Soft.
 Rather than drawing every tree by hand, trees are built with a **procedural growth system**:
 
 1. Store branch nodes and their connections
-2. Use growth rules to extend branches over time
-3. Attach leaves, flowers, and fruit based on species and mutation
-4. Apply color palettes and particle effects for different mutations
+2. Use growth rules to extend branches as tasks complete
+3. Attach leaves plus one rainbow fruit per completed task (hue/size/shape = difficulty)
+4. Apply glow halos and particle effects for the hardest tasks (D9-10)
 
 This approach gives potentially **thousands of unique trees** without creating thousands of art assets.
 
@@ -67,7 +67,7 @@ This approach gives potentially **thousands of unique trees** without creating t
   GPU-cheap container breeze plus per-tip-phase foliage sway (leaves, strands,
   adornments) on a cached derivation — branches never repaint for wind.
   Reduced-motion and the `spirit-bonsai-wind` flag fall back to static.
-- Species architectures: bamboo grows jointed vertical culms with side
-  branches (own growth mode, no SCA blob) and joint rings; baobab gets a
-  bottle-trunk swell on order-0 segments; willow hangs deterministic strands
-  from branch tips (Pixi + thumbnails).
+- One universal grove tree (legacy species envelopes still render old
+  archives). The canopy table has room for new species later; bamboo's
+  jointed-culm mode, baobab's bottle-trunk swell, and willow's hanging
+  strands remain in the engine for future species.

@@ -99,8 +99,13 @@ export const SCA_STEPS_PER_GROWTH = 8
 
 const NONE_ADORN: SpeciesAdornment = { kind: 'none', density: 0, color: 0xffffff }
 
+/** The single universal task-tree. Legacy species ids stay valid so old
+ * archives still render; new growth always uses GROVE_SPECIES. Extra
+ * species can be re-added here later (see archive/cultivation-system). */
+export const GROVE_SPECIES = 'grove'
+
 const SPECIES_CANOPY: Record<string, SpeciesCanopy> = {
-  oak: { crown: { cx: 50, cy: 30, rx: 30, ry: 22 }, lobes: [{ cx: 38, cy: 32, rx: 18, ry: 15 }, { cx: 50, cy: 26, rx: 20, ry: 18 }, { cx: 62, cy: 32, rx: 18, ry: 15 }], influenceRadius: 30, killRadius: 4, segmentLength: 3.5, sunlightBias: 0.35, jitter: 0.15, architecture: 'colonize', apical: 0.4, maxThickness: 6, thicknessScale: 0.8, crownPoints: 320, replenish: 45, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 14, adornment: NONE_ADORN },
+  grove: { crown: { cx: 50, cy: 30, rx: 30, ry: 22 }, lobes: [{ cx: 38, cy: 32, rx: 18, ry: 15 }, { cx: 50, cy: 26, rx: 20, ry: 18 }, { cx: 62, cy: 32, rx: 18, ry: 15 }], influenceRadius: 30, killRadius: 4, segmentLength: 3.5, sunlightBias: 0.35, jitter: 0.15, architecture: 'colonize', apical: 0.4, maxThickness: 6, thicknessScale: 0.8, crownPoints: 320, replenish: 45, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 14, adornment: NONE_ADORN },
   willow: { crown: { cx: 50, cy: 33, rx: 37, ry: 26 }, lobes: [{ cx: 50, cy: 28, rx: 30, ry: 20 }, { cx: 50, cy: 40, rx: 34, ry: 16 }], influenceRadius: 32, killRadius: 4, segmentLength: 3.2, sunlightBias: -0.2, jitter: 0.18, architecture: 'colonize', apical: 0.5, maxThickness: 5, thicknessScale: 0.8, crownPoints: 340, replenish: 50, trunkGuideTop: 42, rootCount: 4, rootDepth: 7, rootSpread: 18, adornment: NONE_ADORN },
   cherry_blossom: { crown: { cx: 50, cy: 29, rx: 30, ry: 21 }, lobes: [{ cx: 39, cy: 31, rx: 17, ry: 14 }, { cx: 50, cy: 25, rx: 19, ry: 16 }, { cx: 61, cy: 31, rx: 17, ry: 14 }], influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.32, jitter: 0.16, architecture: 'colonize', apical: 0.5, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, replenish: 45, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.5, color: 0xf4a4b8 } },
   pine: { crown: { cx: 50, cy: 22, rx: 13, ry: 26 }, lobes: [{ cx: 50, cy: 40, rx: 16, ry: 10 }, { cx: 50, cy: 28, rx: 13, ry: 10 }, { cx: 50, cy: 16, rx: 9, ry: 10 }], influenceRadius: 26, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.5, jitter: 0.12, architecture: 'colonize', apical: 0.9, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, replenish: 40, trunkGuideTop: 28, rootCount: 3, rootDepth: 6, rootSpread: 10, adornment: NONE_ADORN },
@@ -117,7 +122,7 @@ const SPECIES_CANOPY: Record<string, SpeciesCanopy> = {
 }
 
 export function getSpeciesCanopy(species: string): SpeciesCanopy {
-  return SPECIES_CANOPY[species] ?? SPECIES_CANOPY.oak
+  return SPECIES_CANOPY[species] ?? SPECIES_CANOPY[GROVE_SPECIES]
 }
 
 export function makeSeed(): number {

@@ -1,15 +1,14 @@
 import { useMemo, useRef, useEffect, useState } from 'react'
 import { Application, Container } from 'pixi.js'
-import { useCultivationStore } from '../../store/cultivationStore'
-import { useQiStore } from '../../store/qiStore'
-import { useRebirthStore } from '../../store/rebirthStore'
+import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthStore'
-import { calculateTreeStage, calculateTotalQiToCap, getTreeStageName } from '../../engine/cultivation'
-import { deriveAdornments, deriveLeafClusters, deriveStrands, leafFamilyFor, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
+import { deriveFruitMarks, targetStageForFruitCount, FRUITS_PER_STAGE } from '../../engine/task-ornaments'
+import { deriveLeafClusters, GROVE_SPECIES, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
 import { drawWindTree, getTreeColors, startTreeAnimation, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/tree-particles'
 import { startParticleLayer } from '../../engine/tree-particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
+import { fullSpectrum } from '../../lib/difficulty-spectrum'
 
 function cssColor(hex: number): string {
   return `#${hex.toString(16).padStart(6, '0')}`
@@ -27,10 +26,9 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     const s = canvas.width / 100
 
-    const { trunk, leaf } = getTreeColors(entry.species, [])
+    const { trunk, leaf } = getTreeColors(entry.species)
     const trunkColor = cssColor(trunk)
     const leafColor = cssColor(leaf)
-    // Positional lookup survives duplicate/missing ids (sanitize reindexes).
     const byId = new Map(entry.nodes.map((node, idx) => [node.id ?? idx, node] as const))
     const byPos = new Map(entry.nodes.map((node, idx) => [idx, node] as const))
     const hasChild = new Set<number>()
@@ -49,8 +47,6 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
       ctx.lineTo(n.x * s, n.y * s)
       ctx.stroke()
     }
-    // Leaf clusters (same derivation as live): rotated leaflets with shade.
-    const family = leafFamilyFor(entry.species)
     const leafNodes = entry.nodes.map((n) => ({
       id: n.id,
       parentId: n.parentId,
@@ -62,60 +58,21 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
       ctx.fillStyle = leafColor
       ctx.globalAlpha = 0.85
       ctx.beginPath()
-      if (family === 'blossom') {
-        ctx.arc(m.x * s, m.y * s, Math.max(1.2, m.len * 0.45 * s), 0, Math.PI * 2)
-      } else {
-        ctx.ellipse(m.x * s, m.y * s, Math.max(1, (m.wid / 2) * s), Math.max(1, (m.len / 2) * s), m.angle, 0, Math.PI * 2)
-      }
+      ctx.ellipse(m.x * s, m.y * s, Math.max(1, (m.wid / 2) * s), Math.max(1, (m.len / 2) * s), m.angle, 0, Math.PI * 2)
       ctx.fill()
       ctx.globalAlpha = 1
     }
-    // Same pure derivation as the live renderer: weeping strands for willow.
-    if (entry.species === 'willow') {
-      ctx.strokeStyle = leafColor
-      ctx.globalAlpha = 0.7
-      ctx.lineWidth = Math.max(1, 0.8 * s)
-      for (const m of deriveStrands(entry.nodes, entry.seed, entry.finalGrowthStage, entry.species)) {
-        const cx = m.x * s
-        const cy = m.y * s
-        const ex = cx + m.sway * s
-        const ey = Math.min(88 * s, cy + m.len * s)
-        ctx.beginPath()
-        ctx.moveTo(cx, cy)
-        ctx.quadraticCurveTo(cx + (ex - cx) * 0.2, cy + (ey - cy) * 0.6, ex, ey)
-        ctx.stroke()
-        ctx.fillStyle = leafColor
-        for (const t of [0.5, 0.9]) {
-          ctx.beginPath()
-          ctx.arc(cx + (ex - cx) * t, cy + (ey - cy) * t, Math.max(1, 1.1 * s), 0, Math.PI * 2)
-          ctx.fill()
-        }
-        ctx.strokeStyle = leafColor
-      }
-      ctx.globalAlpha = 1
-    }
-    // Same pure derivation as the live renderer: blossoms/berries/fruit.
-    for (const m of deriveAdornments(entry.nodes, entry.seed, entry.finalGrowthStage, entry.species)) {
-      const cx = m.x * s
-      const cy = m.y * s
+    // Season fruits (same pure derivation as the live renderer).
+    for (const m of deriveFruitMarks(
+      leafNodes,
+      entry.seed,
+      (entry.fruits ?? []).map((f) => ({ id: f.id, difficulty: f.difficulty })),
+    )) {
       ctx.fillStyle = cssColor(m.color)
-      ctx.globalAlpha = 0.9
-      if (m.kind === 'blossom') {
-        const r = Math.max(1.2, 1.4 * s)
-        for (const [dx, dy] of [[-r * 0.55, 0], [r * 0.55, 0], [0, -r * 0.55]] as const) {
-          ctx.beginPath()
-          ctx.arc(cx + dx, cy + dy, r * 0.62, 0, Math.PI * 2)
-          ctx.fill()
-        }
-        ctx.fillStyle = '#ffffff'
-        ctx.beginPath()
-        ctx.arc(cx, cy, r * 0.42, 0, Math.PI * 2)
-        ctx.fill()
-      } else {
-        ctx.beginPath()
-        ctx.arc(cx, cy, Math.max(1.1, 1.2 * s), 0, Math.PI * 2)
-        ctx.fill()
-      }
+      ctx.globalAlpha = 0.95
+      ctx.beginPath()
+      ctx.arc(m.x * s, m.y * s, Math.max(1.2, m.size * s), 0, Math.PI * 2)
+      ctx.fill()
       ctx.globalAlpha = 1
     }
   }, [entry])
@@ -130,34 +87,36 @@ function ArchiveThumb({ entry }: { entry: ArchivedTree }) {
   )
 }
 
+const STAGE_NAMES = [
+  'Seed', 'Sprout', 'Sapling', 'Young Tree', 'Growing Tree', 'Maturing Tree',
+  'Mature Tree', 'Ancient Tree', 'Glowing Tree', 'Transcendent Tree', 'World Tree',
+]
+
 export function TreeDisplay() {
-  const cycleQi = useCultivationStore((s) => s.progress.cycleQi)
-  const currentCap = useCultivationStore((s) => s.progress.currentCap)
-  const inventory = useQiStore((s) => s.inventory)
-  const currentSpecies = useRebirthStore((s) => s.currentSpecies)
-  const currentMutations = useRebirthStore((s) => s.currentMutations)
+  const fruits = useFruitStore((s) => s.fruits)
   const archive = useTreeGrowthStore((s) => s.archive)
+  const generation = useTreeGrowthStore((s) => s.generation)
   const canvasRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
   const initializedRef = useRef(false)
-  const lastSpeciesRef = useRef(currentSpecies)
   const [ready, setReady] = useState(false)
   const [viewport, setViewport] = useState({ w: 400, h: 400 })
+  const [seasonDone, setSeasonDone] = useState<string | null>(null)
 
-  // Attunement (spirit progress from cycleQi) vs Canopy (actual grown geometry).
-  // They diverge whenever SCA stalls below the Qi-derived target — showing
-  // both makes the stall legible instead of a lying single label.
-  const stage = calculateTreeStage(cycleQi, currentCap)
   const canopyStage = useTreeGrowthStore((s) => s.tree?.growthStage ?? null)
-  const topQi = useMemo(
-    () =>
-      Object.entries(inventory)
-        .filter(([, v]) => v > 0)
-        .sort(([, a], [, b]) => b - a)
-        .slice(0, 3),
-    [inventory],
-  )
+  const targetStage = targetStageForFruitCount(fruits.length)
+  const nextAt = (targetStage + 1) * FRUITS_PER_STAGE
+
+  const treeForMarks = useTreeGrowthStore((s) => s.tree)
+  const fruitMarks = useMemo(() => {
+    if (!treeForMarks) return []
+    return deriveFruitMarks(
+      treeForMarks.nodes,
+      treeForMarks.seed,
+      fruits.map((f) => ({ id: f.id, difficulty: f.difficulty })),
+    )
+  }, [treeForMarks, fruits])
 
   useEffect(() => {
     if (!canvasRef.current || appRef.current) return
@@ -193,8 +152,6 @@ export function TreeDisplay() {
       const w = container?.clientWidth ?? 400
       const h = container?.clientHeight ?? 400
       if (w > 0 && h > 0) {
-        // Resize the renderer immediately and trigger a repaint via viewport
-        // state so the tree is redrawn at the new size (no stretching).
         a?.renderer.resize(w, h)
         setViewport((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
       }
@@ -210,8 +167,6 @@ export function TreeDisplay() {
   useEffect(() => {
     if (!appRef.current || !ready) return
     const app = appRef.current
-    // CSS pixel size — canvas.width/height are device px (resolution-scaled).
-    // Prefer live container size (updates on resize via viewport state).
     const liveW = containerRef.current?.clientWidth
     const liveH = containerRef.current?.clientHeight
     const cssWidth = (liveW && liveW > 0 ? liveW : app.canvas.clientWidth) || app.renderer.width / (app.renderer.resolution || 1)
@@ -227,23 +182,24 @@ export function TreeDisplay() {
     }
 
     const store = useTreeGrowthStore.getState()
-    // Max id (not node count) so non-sequential ids still animate correctly.
     const prevMaxId = store.tree ? store.tree.nodes.reduce((m, n) => Math.max(m, n.id), -1) : -1
-    const speciesChanged = lastSpeciesRef.current !== currentSpecies
-    lastSpeciesRef.current = currentSpecies
 
-    // Growth is event-driven from Qi writes (see requestTreeGrowth); this is a
-    // load-time catch-up backstop only (no Qi event fires on first mount).
-    // Species-switch archiving lives solely in the store's advance().
+    // Load-time catch-up backstop (growth is otherwise event-driven from
+    // task completion): grow the grove to the fruit-count stage.
     const upToDate =
-      useTreeGrowthStore.getState().tree?.species === currentSpecies &&
-      (useTreeGrowthStore.getState().tree?.growthStage ?? -1) >= stage
-    if (!upToDate) store.advance(currentSpecies, stage, SCA_STEPS_PER_GROWTH)
+      useTreeGrowthStore.getState().tree?.species === GROVE_SPECIES &&
+      (useTreeGrowthStore.getState().tree?.growthStage ?? -1) >= targetStage
+    if (!upToDate && targetStage > 0) store.advance(GROVE_SPECIES, targetStage, SCA_STEPS_PER_GROWTH)
+    else if (!useTreeGrowthStore.getState().tree) store.advance(GROVE_SPECIES, 0, SCA_STEPS_PER_GROWTH)
     const tree = useTreeGrowthStore.getState().tree
     if (!tree) return
 
-    const revealFromId = !initializedRef.current || speciesChanged ? 0 : prevMaxId + 1
-    const isFirstMount = !initializedRef.current
+    const marks = deriveFruitMarks(
+      tree.nodes,
+      tree.seed,
+      useFruitStore.getState().fruits.map((f) => ({ id: f.id, difficulty: f.difficulty })),
+    )
+    const revealFromId = !initializedRef.current ? 0 : prevMaxId + 1
     initializedRef.current = true
 
     const treeContainer = new Container()
@@ -251,26 +207,21 @@ export function TreeDisplay() {
 
     let cleanup: () => void
     if (revealFromId > 0) {
-      cleanup = startTreeAnimation(app, treeContainer, width, height, tree, currentMutations, revealFromId)
+      cleanup = startTreeAnimation(app, treeContainer, width, height, tree, marks, revealFromId)
     } else {
-      // Settled tree: static structure plus a live foliage-wind layer.
-      cleanup = drawWindTree(app, treeContainer, width, height, tree, currentMutations)
+      cleanup = drawWindTree(app, treeContainer, width, height, tree, marks)
     }
 
-    // Ambient Qi motes above the branches; shimmer when mutations changed.
-    const colors = getTreeColors(tree.species, currentMutations)
+    const colors = getTreeColors(tree.species)
     const cleanupParticles = startParticleLayer(app, treeContainer, {
       width,
       height,
       growthStage: tree.growthStage,
       palette: { glow: colors.glow, leaf: colors.leaf },
       seed: tree.seed,
-      initialBurst: !isFirstMount && currentMutations.length > 0,
+      initialBurst: false,
     })
 
-    // Breeze: GPU-cheap wind as a tiny rotation about the trunk base (no
-    // repaint cost — the transform is composited). Skipped for reduced
-    // motion; amplitude scales with canopy size.
     let cleanupBreeze: (() => void) | undefined
     if (!prefersReducedMotion() && tree.nodes.length > 1) {
       try {
@@ -327,7 +278,7 @@ export function TreeDisplay() {
         // already destroyed
       }
     }
-  }, [ready, stage, currentSpecies, currentMutations, viewport.w, viewport.h])
+  }, [ready, targetStage, fruits.length, viewport.w, viewport.h])
 
   useEffect(() => {
     return () => {
@@ -340,62 +291,77 @@ export function TreeDisplay() {
     }
   }, [])
 
-  const pctToCap = Math.min(100, Math.round((cycleQi / Math.max(1, calculateTotalQiToCap(currentCap))) * 100))
+  const handleNewSeason = () => {
+    try {
+      useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits)
+      useFruitStore.getState().clear()
+      setSeasonDone(`Season ${generation + 1} archived to the Grove.`)
+      setTimeout(() => setSeasonDone(null), 4000)
+    } catch {
+      // archiving must never break the UI
+    }
+  }
+
+  const recentFruits = useMemo(() => [...fruits].slice(-8).reverse(), [fruits])
 
   return (
     <div ref={containerRef} className="w-full h-full flex flex-col">
-      <div ref={canvasRef} className="flex-1 w-full min-h-0" role="img" aria-label={`Spirit tree, ${currentSpecies}, attunement ${getTreeStageName(stage)}${canopyStage !== null ? `, canopy stage ${canopyStage}` : ''}, ${pctToCap}% to cap${currentMutations.length > 0 ? `, mutations: ${currentMutations.map((m) => m.name).join(', ')}` : ''}`} />
+      <div ref={canvasRef} className="flex-1 w-full min-h-0" role="img" aria-label={`Task tree, canopy stage ${canopyStage ?? 0}, ${fruits.length} fruits rooted`} />
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
-        <p className="text-lg font-semibold text-stone-200">{getTreeStageName(stage)}</p>
-        <p className="text-xs text-stone-500" title="Attunement is spirit progress from Qi; canopy is how far the branches actually grew">
-          Attunement {stage} · Canopy {canopyStage !== null ? canopyStage : '—'}
+        <p className="text-lg font-semibold text-stone-200">{STAGE_NAMES[Math.min(10, Math.max(0, canopyStage ?? 0))]}</p>
+        <p className="text-xs text-stone-500">
+          Canopy {canopyStage ?? '—'} · {fruits.length} fruits rooted · Season {generation + 1}
         </p>
         <p className="text-sm text-stone-500">
-          {pctToCap}% to cap
+          {targetStage >= 10
+            ? 'World Tree — fully grown'
+            : `${Math.max(0, nextAt - fruits.length)} more fruits to stage ${targetStage + 1} (${FRUITS_PER_STAGE} per stage)`}
         </p>
 
-        {currentMutations.length > 0 && (
-          <div className="mt-1 space-y-1">
-            {currentMutations.map((m) => (
-              <div key={m.id} className="flex items-center justify-center gap-2 text-xs">
-                <span className={`px-1.5 py-0.5 rounded font-medium ${
-                  m.tier === 'mythic' ? 'bg-red-900/60 text-red-300' :
-                  m.tier === 'legendary' ? 'bg-amber-900/60 text-amber-300' :
-                  m.tier === 'rare' ? 'bg-sky-900/60 text-sky-300' :
-                  m.tier === 'uncommon' ? 'bg-green-900/60 text-green-300' :
-                  'bg-stone-700 text-stone-300'
-                }`}>
-                  {m.tier}
-                </span>
-                <span className="text-stone-300 font-medium">{m.name}</span>
-                <span className="text-stone-500">{m.description}</span>
-              </div>
+        <div className="mt-2 flex flex-wrap gap-1 justify-center" aria-label="Difficulty spectrum legend">
+          {fullSpectrum().map((s) => (
+            <span key={s.difficulty} className="inline-flex items-center gap-1 text-[10px] text-stone-400">
+              <span aria-hidden="true" className="inline-block w-2 h-2 rounded-full" style={{ background: s.css }} />
+              {s.difficulty}
+            </span>
+          ))}
+        </div>
+
+        {recentFruits.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5 justify-center">
+            {recentFruits.map((f) => (
+              <span key={f.id} className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-stone-700 text-stone-300" title={`${f.taskName} · D${f.difficulty}`}>
+                <span aria-hidden="true" className="inline-block w-2 h-2 rounded-full" style={{ background: fullSpectrum()[f.difficulty - 1].css }} />
+                {f.taskName}
+              </span>
             ))}
           </div>
         )}
 
-        {topQi.length > 0 && (
-          <div className="mt-1 flex gap-2 justify-center">
-            {topQi.map(([type]) => (
-              <span key={type} className="text-xs px-2 py-0.5 rounded-full bg-stone-700 text-stone-300">
-                {type}
-              </span>
-            ))}
-          </div>
+        <button
+          onClick={handleNewSeason}
+          className="mt-2 text-xs px-3 py-1.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors"
+        >
+          Start new season (archive to Grove)
+        </button>
+        {seasonDone && (
+          <p role="status" className="mt-1 text-xs text-emerald-400">{seasonDone}</p>
+        )}
+        {fruitMarks.length === 0 && fruits.length > 0 && (
+          <p className="mt-1 text-xs text-stone-500">Fruits appear once branches grow.</p>
         )}
       </div>
 
       {archive.length > 0 && (
         <div className="px-4 py-3 border-t border-stone-800 bg-stone-950/60">
-          <p className="text-xs font-semibold text-stone-400 mb-2">Spirit Garden</p>
+          <p className="text-xs font-semibold text-stone-400 mb-2">Grove — past seasons</p>
           <div className="flex gap-3 overflow-x-auto pb-1">
             {archive.map((entry) => (
               <div key={`${entry.seed}-${entry.archivedAt}`} className="flex-shrink-0 w-24">
                 <ArchiveThumb entry={entry} />
                 <div className="mt-1 text-[10px] text-stone-500 text-center leading-tight">
-                  <div>Gen {entry.generation}</div>
-                  <div>Stage {entry.finalGrowthStage}</div>
-                  <div className="truncate">#{entry.seed.toString(16).slice(0, 6)}</div>
+                  <div>Season {entry.generation + 1}</div>
+                  <div>Stage {entry.finalGrowthStage} · {(entry.fruits ?? []).length} fruits</div>
                 </div>
               </div>
             ))}

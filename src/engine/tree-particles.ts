@@ -1,7 +1,8 @@
 /**
- * Pooled Pixi particle layer for the spirit tree: ambient Qi motes, a
- * breakthrough burst, and a mutation shimmer. Presentational only — the
- * growth sim stays deterministic (separate LCG, never touches rngCursor).
+ * Pooled Pixi particle layer for the task tree: ambient motes, a
+ * completion burst (hard tasks), and a seasonal shimmer. Presentational
+ * only — the growth sim stays deterministic (separate LCG, never touches
+ * rngCursor).
  *
  * Zero per-frame allocation: fixed pool, in-place integration, one Graphics
  * redraw per tick. Respects `prefers-reduced-motion` (static glow frame) and
@@ -11,7 +12,9 @@ import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
 
 export const PARTICLE_FLAG_KEY = 'spirit-bonsai-particles'
-export const BREAKTHROUGH_EVENT = 'spirit-bonsai:breakthrough'
+export const COMPLETION_BURST_EVENT = 'task-tree:completion-burst'
+/** @deprecated Pre-pivot name for COMPLETION_BURST_EVENT. */
+export const BREAKTHROUGH_EVENT = COMPLETION_BURST_EVENT
 export const MAX_PARTICLES = 220
 
 export function areParticlesEnabled(): boolean {
@@ -66,7 +69,7 @@ export interface ParticleLayerOptions {
   growthStage: number
   palette: ParticlePalette
   seed?: number
-  /** Shimmer once on mount (e.g. mutations just changed). */
+  /** Shimmer once on mount (e.g. a new season just started). */
   initialBurst?: boolean
 }
 
@@ -88,7 +91,7 @@ export class ParticleLayer {
   }
 
   get spawnRate(): number {
-    // Ambient Qi motes scale with growth; stage 0 seed gets a whisper.
+    // Ambient motes scale with growth; stage 0 seed gets a whisper.
     const base = 2 + this.opts.growthStage * 2.2
     return this.degraded ? base * 0.5 : base
   }
@@ -116,7 +119,7 @@ export class ParticleLayer {
     this.opts.height = height
   }
 
-  /** One-shot radial burst in screen px (breakthrough / mutation shimmer). */
+  /** One-shot radial burst in screen px (hard-task completion shimmer). */
   burst(x: number, y: number, count: number, colors: number[], speed = 90): void {
     let spawned = 0
     for (const p of this.pool) {
@@ -207,7 +210,7 @@ export interface ParticleHandle {
 
 /**
  * Attach a particle layer to a Pixi container, driven by the app ticker.
- * Listens for BREAKTHROUGH_EVENT bursts. Returns cleanup.
+ * Listens for COMPLETION_BURST_EVENT bursts. Returns cleanup.
  */
 export function startParticleLayer(
   app: Application,
@@ -231,10 +234,10 @@ export function startParticleLayer(
     }
   }
 
-  const onBreakthrough = () => {
+  const onCompletionBurst = () => {
     layer.burst(opts.width / 2, opts.height * 0.4, 80, [opts.palette.glow, opts.palette.leaf, 0xffffff])
   }
-  window.addEventListener(BREAKTHROUGH_EVENT, onBreakthrough)
+  window.addEventListener(COMPLETION_BURST_EVENT, onCompletionBurst)
 
   if (opts.initialBurst) {
     layer.burst(opts.width / 2, opts.height * 0.45, 24, [opts.palette.glow, opts.palette.leaf], 55)
@@ -247,7 +250,7 @@ export function startParticleLayer(
   app.ticker.add(tick)
 
   return () => {
-    window.removeEventListener(BREAKTHROUGH_EVENT, onBreakthrough)
+    window.removeEventListener(COMPLETION_BURST_EVENT, onCompletionBurst)
     try {
       app.ticker?.remove(tick)
     } catch {
@@ -262,10 +265,13 @@ export function startParticleLayer(
   }
 }
 
-export function dispatchBreakthroughBurst(): void {
+export function dispatchCompletionBurst(): void {
   try {
-    window.dispatchEvent(new CustomEvent(BREAKTHROUGH_EVENT))
+    window.dispatchEvent(new CustomEvent(COMPLETION_BURST_EVENT))
   } catch {
     // non-DOM environment (tests): ignore
   }
 }
+
+/** @deprecated Pre-pivot name for dispatchCompletionBurst. */
+export const dispatchBreakthroughBurst = dispatchCompletionBurst

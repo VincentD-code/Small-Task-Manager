@@ -4,10 +4,20 @@ import type { AdornmentMark, LeafClusterMark, StrandMark, TreeGrowthState } from
 import { deriveAdornments, deriveLeafClusters, deriveStrands, getSpeciesCanopy, GROUND_Y, leafFamilyFor, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
 import { prefersReducedMotion } from './tree-particles'
 import { isBranchMeshEnabled, stripForSegment } from './branch-mesh'
-import { getVisualOverrides, type VisualOverrides } from '../lib/mutation-visuals'
-import type { Mutation } from '../types'
+import type { FruitMark } from './task-ornaments'
+
+interface VisualOverrides {
+  trunkColor?: number
+  leafColor?: number
+  glowColor?: number
+  thicknessMult?: number
+  showGlow?: boolean
+}
+
+const NO_OVERRIDES: VisualOverrides = {}
 
 const TRUNK_COLORS: Record<string, number> = {
+  grove: 0x5C3A1E,
   oak: 0x5C3A1E,
   willow: 0x6B4226,
   cherry_blossom: 0x4A2C1A,
@@ -25,6 +35,7 @@ const TRUNK_COLORS: Record<string, number> = {
 }
 
 const LEAF_COLORS: Record<string, number> = {
+  grove: 0x4A7C3F,
   oak: 0x4A7C3F,
   willow: 0x6B8F5E,
   cherry_blossom: 0xF4A4B8,
@@ -42,6 +53,7 @@ const LEAF_COLORS: Record<string, number> = {
 }
 
 const GLOW_COLORS: Record<string, number> = {
+  grove: 0x8BC77A,
   oak: 0x8BC77A,
   willow: 0xA8D49E,
   cherry_blossom: 0xFFD0D8,
@@ -71,7 +83,7 @@ function glowColor(overrides: VisualOverrides, species: string): number {
 }
 
 function shouldGlow(overrides: VisualOverrides, state: TreeGrowthState): boolean {
-  // Matches the "Glowing Tree" stage-8 name; mutations can force it earlier.
+  // Matches the "Glowing Tree" stage-8 name.
   return overrides.showGlow ?? state.growthStage >= 8
 }
 
@@ -180,6 +192,7 @@ export interface FoliageMarks {
   leaflets: LeafClusterMark[]
   strands: StrandMark[]
   adornments: AdornmentMark[]
+  fruits: FruitMark[]
   tipPos: Map<number, { x: number; y: number }>
   species: string
   seed: number
@@ -189,12 +202,13 @@ export interface FoliageMarks {
 }
 
 /** Cached per-tree foliage derivation (pure; computed once, painted often). */
-export function getFoliageMarks(state: TreeGrowthState, mutations: Mutation[]): FoliageMarks {
-  const overrides = getVisualOverrides(mutations)
+export function getFoliageMarks(state: TreeGrowthState, fruits: FruitMark[] = [], _ignored?: unknown): FoliageMarks {
+  const overrides = NO_OVERRIDES
   return {
     leaflets: deriveLeafClusters(state.nodes, state.seed, state.growthStage, state.species),
     strands: deriveStrands(state.nodes, state.seed, state.growthStage, state.species),
-    adornments: deriveAdornments(state.nodes, state.seed, state.growthStage, state.species, overrides.adornment),
+    adornments: deriveAdornments(state.nodes, state.seed, state.growthStage, state.species),
+    fruits,
     tipPos: new Map(state.nodes.map((n) => [n.id, n])),
     species: state.species,
     seed: state.seed,
@@ -280,7 +294,7 @@ export function paintFoliage(
   // Weeping strands (sway amplified at the hanging end).
   for (const m of marks.strands) {
     if (revealed && !revealed.has(m.tipId)) continue
-    const sw = swayFor(m.tipId, 3, timeSec ?? 0)
+    const sw = swayFor(m.tipId, 3)
     const cx = ox + m.x * s
     const cy = oy + m.y * s
     const ex = cx + (m.sway + sw.dx * 1.5) * s
@@ -319,6 +333,45 @@ export function paintFoliage(
       g.moveTo(cx, cy).lineTo(cx, cy - w).stroke({ width: Math.max(1, 0.5 * s), color: m.color, alpha: 0.8 })
       g.ellipse(cx - w * 0.45, cy - w * 0.9, w * 0.5, w * 0.28).fill({ color: m.color, alpha: 0.85 })
       g.ellipse(cx + w * 0.45, cy - w * 0.9, w * 0.5, w * 0.28).fill({ color: m.color, alpha: 0.85 })
+    }
+  }
+  paintTaskFruits(g, marks, s, ox, oy, alpha, swaying ? (timeSec as number) : null, revealed)
+}
+
+/**
+ * Completed tasks hanging from the branches. Dots = circles, leaves =
+ * pointed ovals, diamonds = rotated squares, stars = glow-backed circles.
+ * Gentle sway; filtered by the reveal set during growth animation.
+ */
+export function paintTaskFruits(
+  g: Graphics,
+  marks: FoliageMarks,
+  s: number,
+  ox: number,
+  oy: number,
+  alpha: number,
+  timeSec: number | null,
+  revealed?: Set<number>,
+): void {
+  for (const m of marks.fruits) {
+    void revealed
+    const sw = timeSec !== null ? swayOffset(m.fruitId.length * 131, marks.seed, 2, timeSec) : { dx: 0, dy: 0 }
+    const cx = ox + (m.x + sw.dx * 0.6) * s
+    const cy = oy + (m.y + sw.dy * 0.6) * s
+    const r = Math.max(1.6, m.size * s)
+    if (m.glow) {
+      g.circle(cx, cy, r * 1.9).fill({ color: m.color, alpha: alpha * 0.22 })
+    }
+    if (m.shape === 'leaf') {
+      g.ellipse(cx, cy, r * 0.62, r).fill({ color: m.color, alpha: alpha * 0.95 })
+      g.circle(cx - r * 0.2, cy - r * 0.25, r * 0.22).fill({ color: 0xffffff, alpha: alpha * 0.55 })
+    } else if (m.shape === 'diamond') {
+      g.poly([cx, cy - r, cx + r * 0.8, cy, cx, cy + r, cx - r * 0.8, cy]).fill({ color: m.color, alpha: alpha * 0.95 })
+      g.circle(cx - r * 0.2, cy - r * 0.25, r * 0.2).fill({ color: 0xffffff, alpha: alpha * 0.55 })
+    } else {
+      // dot + star share the round body; stars add the glow halo above.
+      g.circle(cx, cy, r).fill({ color: m.color, alpha: alpha * 0.95 })
+      g.circle(cx - r * 0.3, cy - r * 0.3, r * 0.32).fill({ color: 0xffffff, alpha: alpha * 0.6 })
     }
   }
 }
@@ -479,19 +532,19 @@ function paintBarkAndCollars(
   }
 }
 
-export function getTreeColors(species: string, mutations: Mutation[]): { trunk: number; leaf: number; glow: number } {
-  const overrides = getVisualOverrides(mutations)
+export function getTreeColors(species: string, _ignored?: unknown): { trunk: number; leaf: number; glow: number } {
+  const overrides = NO_OVERRIDES
   return { trunk: trunkColor(overrides, species), leaf: leafColor(overrides, species), glow: glowColor(overrides, species) }
 }
 
 function paintAll(
   g: Graphics,
   state: TreeGrowthState,
-  mutations: Mutation[],
+  fruits: FruitMark[] = [],
   width: number,
   height: number,
 ): void {
-  const overrides = getVisualOverrides(mutations)
+  const overrides = NO_OVERRIDES
   const canopy = getSpeciesCanopy(state.species)
   const { s, ox, oy } = viewTransform(width, height)
   const color = trunkColor(overrides, state.species)
@@ -545,7 +598,7 @@ function paintAll(
 
   paintBarkAndCollars(g, state, byId, s, ox, oy, color, mult)
 
-  paintFoliage(g, getFoliageMarks(state, mutations), s, ox, oy, 1, null)
+  paintFoliage(g, getFoliageMarks(state, fruits), s, ox, oy, 1, null)
 
   paintCulmJoints(g, state, s, ox, oy, color, mult)
 
@@ -560,11 +613,11 @@ function paintAll(
 function paintStructureOnly(
   g: Graphics,
   state: TreeGrowthState,
-  mutations: Mutation[],
+  _fruits: FruitMark[] = [],
   width: number,
   height: number,
 ): void {
-  const overrides = getVisualOverrides(mutations)
+  const overrides = NO_OVERRIDES
   const canopy = getSpeciesCanopy(state.species)
   const { s, ox, oy } = viewTransform(width, height)
   const color = trunkColor(overrides, state.species)
@@ -624,11 +677,11 @@ export function drawTree(
   width: number,
   height: number,
   state: TreeGrowthState,
-  mutations: Mutation[],
+  fruits: FruitMark[] = [],
 ): () => void {
   const g = new Graphics()
   container.addChild(g)
-  paintAll(g, state, mutations, width, height)
+  paintAll(g, state, fruits, width, height)
   return () => {
     try {
       if (container.children.includes(g as never)) container.removeChild(g)
@@ -660,12 +713,12 @@ export function startFoliageWind(
   width: number,
   height: number,
   state: TreeGrowthState,
-  mutations: Mutation[],
+  fruits: FruitMark[] = [],
 ): () => void {
   const g = new Graphics()
   container.addChild(g)
   const { s, ox, oy } = viewTransform(width, height)
-  const marks = getFoliageMarks(state, mutations)
+  const marks = getFoliageMarks(state, fruits)
   if (prefersReducedMotion() || !isWindEnabled()) {
     paintFoliage(g, marks, s, ox, oy, 1, null)
     return () => detachGraphic(container, g)
@@ -699,12 +752,12 @@ export function drawWindTree(
   width: number,
   height: number,
   state: TreeGrowthState,
-  mutations: Mutation[],
+  fruits: FruitMark[] = [],
 ): () => void {
   const g = new Graphics()
   container.addChild(g)
-  paintStructureOnly(g, state, mutations, width, height)
-  const cleanupWind = startFoliageWind(app, container, width, height, state, mutations)
+  paintStructureOnly(g, state, fruits, width, height)
+  const cleanupWind = startFoliageWind(app, container, width, height, state, fruits)
   return () => {
     try {
       cleanupWind()
@@ -728,10 +781,10 @@ export function startTreeAnimation(
   width: number,
   height: number,
   state: TreeGrowthState,
-  mutations: Mutation[],
+  fruits: FruitMark[] = [],
   revealFromId: number,
 ): () => void {
-  const overrides = getVisualOverrides(mutations)
+  const overrides = NO_OVERRIDES
   const canopy = getSpeciesCanopy(state.species)
   const { s, ox, oy } = viewTransform(width, height)
   const color = trunkColor(overrides, state.species)
@@ -752,7 +805,7 @@ export function startTreeAnimation(
 
   const byId = new Map(state.nodes.map(n => [n.id, n]))
   const meshOn = isBranchMeshEnabled()
-  const foliageMarks = getFoliageMarks(state, mutations)
+  const foliageMarks = getFoliageMarks(state, fruits)
   // Depth stagger: trunk first, canopy last (progress offset by depth).
   const depthCache = new Map<number, number>()
   const depthOf = (id: number): number => {

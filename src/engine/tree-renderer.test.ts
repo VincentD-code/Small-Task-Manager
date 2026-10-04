@@ -6,12 +6,13 @@ import {
   getFoliageMarks,
   getTreeColors,
   isWindEnabled,
+  paintTaskFruits,
   swayOffset,
   viewTransform,
 } from './tree-renderer'
-import { createNewTree } from './tree-growth'
-import { getVisualOverrides } from '../lib/mutation-visuals'
-import type { Mutation } from '../types'
+import { createNewTree, advanceTreeToStage } from './tree-growth'
+import { deriveFruitMarks } from './task-ornaments'
+import { Graphics } from 'pixi.js'
 
 describe('viewTransform', () => {
   it('uses uniform scale so wide panels do not stretch the tree', () => {
@@ -38,16 +39,15 @@ describe('branchAlpha', () => {
 })
 
 describe('getTreeColors', () => {
-  it('falls back to species palette for unknown mutations', () => {
-    const oak = getTreeColors('oak', [])
-    const unknown = getTreeColors('oak', [{ id: 'nope', name: 'Nope', tier: 'common', description: '' } as Mutation])
-    expect(unknown).toEqual(oak)
+  it('returns the grove palette', () => {
+    const grove = getTreeColors('grove')
+    expect(grove.trunk).toBeGreaterThan(0)
+    expect(grove.leaf).toBeGreaterThan(0)
+    expect(grove.glow).toBeGreaterThan(0)
   })
 
-  it('applies mutation overrides', () => {
-    const base = getTreeColors('oak', [])
-    const ember = getTreeColors('oak', [{ id: 'ember_core', name: 'Ember', tier: 'rare', description: '' } as Mutation])
-    expect(ember.leaf).not.toBe(base.leaf)
+  it('falls back to the grove palette for unknown species', () => {
+    expect(getTreeColors('nope')).toEqual(getTreeColors('grove'))
   })
 })
 
@@ -110,26 +110,26 @@ describe('isWindEnabled', () => {
 
 describe('getFoliageMarks', () => {
   it('derives cached foliage from a grown tree', () => {
-    const tree = createNewTree('oak', 42)
+    const tree = createNewTree('grove', 42)
     const marks = getFoliageMarks(tree, [])
-    expect(marks.species).toBe('oak')
+    expect(marks.species).toBe('grove')
     expect(marks.seed).toBe(42)
     // Seed-stage tree: no tips above ground, so empty groups (but valid).
     expect(marks.tipPos.size).toBe(1)
   })
-})
 
-describe('mutation visuals', () => {
-  it('whisperwind is no longer a visual no-op', () => {
-    const out = getVisualOverrides([{ id: 'whisperwind', name: 'W', tier: 'common', description: '' } as Mutation])
-    expect(Object.keys(out).length).toBeGreaterThan(0)
-  })
-
-  it('thickness multipliers compose', () => {
-    const out = getVisualOverrides([
-      { id: 'thorned_bark', name: 'T', tier: 'common', description: '' } as Mutation,
-      { id: 'timber_giant', name: 'G', tier: 'rare', description: '' } as Mutation,
+  it('carries task fruits through to the painter', () => {
+    const tree = advanceTreeToStage(createNewTree('grove', 7), 4, 5).state
+    const fruits = deriveFruitMarks(tree.nodes, tree.seed, [
+      { id: 't1:2026-01-01', difficulty: 3 },
+      { id: 't2:2026-01-02', difficulty: 10 },
     ])
-    expect(out.thicknessMult).toBeCloseTo(1.1 * 1.3, 10)
+    expect(fruits.length).toBe(2)
+    const marks = getFoliageMarks(tree, fruits)
+    expect(marks.fruits.length).toBe(2)
+    const g = new Graphics()
+    const { s, ox, oy } = viewTransform(400, 400)
+    expect(() => paintTaskFruits(g, marks, s, ox, oy, 1, null)).not.toThrow()
+    g.destroy()
   })
 })

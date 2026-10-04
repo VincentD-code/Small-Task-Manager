@@ -1,39 +1,34 @@
 # Development Roadmap
 
+> **Pivot (2026-10):** the cultivation game (Qi, realms, rebirth, mutations,
+> species, events, enlightenment, collections) was archived to
+> `docs/archive/cultivation/` and the `archive/cultivation-system` branch
+> (`spirit-bonsai-final` tag). It can be revived as a standalone game. The
+> app is now a task-grown tree: completed tasks root rainbow fruits.
+
 ## Phase 1 — Foundation
 - [x] Task creation and editing
 - [x] Daily/repeating tasks (minimal daily reset; weekly/monthly recur next-day)
-- [x] Streak tracking (with grace days)
-- [x] Qi rewards (+ pre-completion forecast)
+- [x] Streak tracking
 - [x] Local database (localStorage, versioned persist + backup/restore)
 - [x] Basic UI
 
-## Phase 2 — Cultivation
-- [x] Dantian system (with breakthrough overflow carry)
-- [x] Cultivation realms
-- [x] Breakthroughs
-- [x] Tree growth stages (TreeStage 0–10 → SCA growthStage 0–10, 1:1)
-- [x] Energy Quality (54 qi types with rarity)
-- [x] Qi Release (effective values shown)
-- [ ] Animated Qi effects (particles still roadmap-only)
+## Phase 2 — Task Tree (current)
+- [x] Rainbow difficulty spectrum (1-10, hue/size/shape/glow)
+- [x] Fruits: one per completion, honest un-complete, garden remembers deletes
+- [x] Canopy growth: 5 fruits per stage, 0-10, monotonic
+- [x] Manual seasons + Grove archive with fruit snapshots
+- [x] Single universal grove tree (legacy species ids still render)
+- [ ] Taskwood view (fade bark, show only the fruit structure)
+- [ ] More grove species (the archived 14 are candidates)
 
-## Phase 3 — Procedural Trees
-- [x] Species system (14 species)
-- [x] Branch growth algorithm (seeded space colonization + pipe model)
-- [x] Leaves and blossoms (per-species leaf shapes; derived blossoms/berries/samara on mature trees stage 4+, full at 6+; mutation flowers via moon_blossom/starfall/solar_flare)
-- [x] Non-linear mutation system (15 mutations; visuals: color/glow/thickness)
-- [x] Tree stats (species bonuses + floors)
-- [x] Rebirth system with Spirit Essence upgrades (with forfeiture warning)
-
-## Phase 4 — Depth
+## Phase 3 — Depth
 - [ ] Achievements
-- [x] Collections (incl. Qi Types)
-- [x] Daily events (with elemental Qi rewards)
-- [x] Insight System / Enlightenment points
-- [ ] Statistics
+- [ ] Statistics (fruits per week, hardest tasks, season summaries)
+- [ ] Fruit tooltips on the live tree (tap a fruit → task name/date)
 - [ ] Audio and polish
 
-## Phase 5 — Online Features (Optional)
+## Phase 4 — Online Features (Optional)
 - [ ] Cloud save
 - [ ] Multiple devices
 - [ ] Friends

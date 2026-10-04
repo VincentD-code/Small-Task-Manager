@@ -8,7 +8,7 @@ Each task contains:
 - Name
 - Description
 - Category
-- Difficulty (1-10)
+- Difficulty (1-10, rainbow spectrum — the fruit your tree grows)
 - Estimated Time
 
 ### Scheduling
@@ -22,6 +22,8 @@ Each task contains:
 - Weekly
 - Monthly
 - Every X Days
+
+Each repeat cycle that gets completed roots a **new fruit** on the tree.
 
 ### Subtasks
 
@@ -37,68 +39,57 @@ Study Physics
 
 ---
 
-## Task Difficulty
+## Task Difficulty (Rainbow Spectrum)
 
-The player chooses a difficulty from 1-10.
+The player chooses a difficulty from 1-10, shown as rainbow swatches in
+the task form. Difficulty sets the fruit's hue, size, and shape
+(red → magenta, dot → leaf → diamond → star, small → large, D9-10 glow),
+so harder tasks visibly diversify the tree.
 
-| Difficulty | Example |
-|---|---|
-| 1 | Drink Water |
-| 2 | Make Bed |
-| 3 | Brush Teeth |
-| 4 | Laundry |
-| 5 | 30 min Study |
-| 6 | Workout |
-| 7 | 2 hour Study |
-| 8 | Deep Cleaning |
-| 9 | Write Research Paper |
-| 10 | Major Personal Goal |
-
-Difficulty affects:
-- Base Qi range (higher difficulty = higher range)
-- Elemental Qi rarity weight (harder tasks can roll rarer types)
-- Bonus rewards
+| Difficulty | Name | Example |
+|---|---|---|
+| 1 | Seed | Drink Water |
+| 2 | Sprout | Make Bed |
+| 3 | Shoot | Brush Teeth |
+| 4 | Leaf | Laundry |
+| 5 | Jade | 30 min Study |
+| 6 | Stream | Workout |
+| 7 | Ocean | 2 hour Study |
+| 8 | Dusk | Deep Cleaning |
+| 9 | Violet | Write Research Paper |
+| 10 | Radiant | Major Personal Goal |
 
 ---
 
 ## Streak System
 
-Each task tracks a consecutive-day streak (UTC calendar days). Completing on a new day after the previous streak day extends it; completing again the same day or un-completing never inflates it. A gap longer than 1 + grace days resets it to 1 on the next completion. Grace days come from Streak Grace upgrades, species bonuses, and stored event days (one stored day burns per late completion).
+Each task tracks a consecutive-day streak (UTC calendar days). Completing on a new day after the previous streak day extends it; completing again the same day or un-completing never inflates it. A gap longer than 1 day resets it to 1 on the next completion.
 
-| Streak | Bonus |
+| Streak | Note |
 |---|---|
-| 1 day | 100% |
-| 5 days | 110% |
-| 15 days | 130% |
-| 30 days | 150% |
-| 100 days | 250% |
+| 1 day | Fresh |
+| 5 days | Warming up |
+| 15 days | Committed |
+| 30 days | Rooted |
+| 100 days | Legendary |
 
-High streaks additionally improve elemental Qi drop odds and high-tier drop weights (100-day streaks grant an extra rarity bonus tier).
+Streaks are shown as badges; they carry no currencies or grace sources.
 
 ---
 
-## Random Qi Reward
+## Completion → Fruit
 
-Instead of fixed rewards, Qi is randomized within a range per difficulty for a more exciting feel.
+Completing a task roots exactly one fruit:
 
-**Example — Difficulty 5:**
-- Base Range: 40-60 Qi
-- Results: 43, 58, 51, 46
-
-### Modifiers
-
-```
-QiPerTask = BaseValue × Difficulty × Streak × RealmBonus × (CurrentCap / 70) × QiAbsorption
-```
-
-Where **RealmBonus** scales with the player's current cultivation rank, **(CurrentCap / 70)** reduces rewards for low-cap trees, and **QiAbsorption** is the tree's upgraded stat multiplier.
-
-### Elemental Qi
-
-Each completed task also has a chance to grant one of 54 elemental Qi types (listed in [Energy Quality](cultivation-system.md#energy-quality)). The type is random, and the rarity tier depends on task difficulty and streaks — harder tasks can roll rarer types. Accumulated elemental Qi influences mutations on rebirth.
+- Un-completing removes that task's latest fruit (branches stay grown).
+- Deleting a completed task keeps its fruit (the garden remembers).
+- Every 5 fruits grow the canopy one stage (0-10); see
+  [Task Tree](task-tree.md).
 
 ---
 
 ## Balancing Philosophy
 
-Avoid punishing missed tasks too harshly. While streaks can reset, preserve some long-term progress so the app encourages consistency without making users feel they've "ruined" months of effort.
+Avoid punishing missed tasks too harshly. While streaks can reset, the tree
+never shrinks and fruits from deleted tasks persist, so the app encourages
+consistency without making users feel they've "ruined" months of effort.

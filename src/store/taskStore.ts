@@ -1,10 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Task, TaskUpdate } from '../types'
-import { getSpeciesBonus } from '../lib/species'
 import { STORE_SCHEMA_VERSION, asRecord, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
-import { useEventStore } from './eventStore'
-import { useRebirthStore } from './rebirthStore'
 
 function clampDifficulty(n: unknown): Task['difficulty'] {
   const d = Math.floor(toFiniteNumber(n, 1))
@@ -83,23 +80,9 @@ export function previewNextStreak(t: Pick<Task, 'streakCount' | 'lastStreakDay' 
   return 1
 }
 
-/** Effective grace days: upgrades + species bonus + stored event days, floored at 0. */
+/** Grace days for streak continuation. The task tree has no grace sources. */
 export function getEffectiveGraceDays(): number {
-  return effectiveGraceDays()
-}
-
-function effectiveGraceDays(): number {
-  try {
-    const rebirth = useRebirthStore.getState()
-    const events = useEventStore.getState()
-    const total =
-      rebirth.getStatLevel('streakGrace') +
-      getSpeciesBonus(rebirth.currentSpecies, 'streakGrace') +
-      (events.bonusGraceDays ?? 0)
-    return Math.max(0, Math.floor(total))
-  } catch {
-    return 0
-  }
+  return 0
 }
 
 interface TaskStore {
@@ -150,7 +133,7 @@ export const useTaskStore = create<TaskStore>()(
       },
 
       toggleTask: (id) => {
-        const grace = effectiveGraceDays()
+        const grace = getEffectiveGraceDays()
         set((state) => ({
           tasks: state.tasks.map((t) => {
             if (t.id !== id) return t
@@ -161,16 +144,7 @@ export const useTaskStore = create<TaskStore>()(
               return { ...t, isCompleted: false, completedAt: null }
             }
             const todayKey = new Date().toISOString().slice(0, 10)
-            const lastKey = t.lastStreakDay ?? toDayKey(t.completedAt)
             const streakCount = previewNextStreak(t, todayKey, grace)
-            if (lastKey !== null && lastKey !== todayKey && utcDayDiff(lastKey, todayKey) > 1) {
-              // A late completion burns one stored event grace day, if any.
-              try {
-                useEventStore.getState().consumeBonusGrace()
-              } catch {
-                // never break completion on event-store issues
-              }
-            }
             return { ...t, isCompleted: true, completedAt: now, streakCount, lastStreakDay: todayKey }
           }),
         }))
@@ -238,10 +212,10 @@ export const useTaskStore = create<TaskStore>()(
       partialize: (s) => ({ tasks: s.tasks }),
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
-        if (isNewerPersistedVersion(version)) return { tasks: [] } as TaskStore
+        if (isNewerPersistedVersion(version)) return { tasks: [] } as unknown as TaskStore
         const r = asRecord(persisted)
         const raw = Array.isArray(r.tasks) ? r.tasks : []
-        return { tasks: raw.map(sanitizeTask) } as TaskStore
+        return { tasks: raw.map(sanitizeTask) } as unknown as TaskStore
       },
     },
   ),

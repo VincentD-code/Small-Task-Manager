@@ -3,40 +3,30 @@ import { persist } from 'zustand/middleware'
 import {
   advanceTreeToStage,
   createNewTree,
-  getSpeciesCanopy,
+  GROVE_SPECIES,
   MAX_GROWTH_STAGE,
   SCA_STEPS_PER_GROWTH,
   type TreeGrowthState,
 } from '../engine/tree-growth'
-import { useCollectionStore } from './collectionStore'
-import { useRebirthStore } from './rebirthStore'
-
-/**
- * Mature archived trees unlock their reproductive collection: blossoms →
- * flowers, berries/samara → fruits. "Mature" means fully grown (most species
- * exhaust their attraction points around stage 5-7; only bamboo/redwood/
- * yggdrasil reach 10) or stage 8+. Never throws: archiving must not break on
- * collection-store issues.
- */
-function unlockReproductiveCollections(species: string, growthStage: number, isFullyGrown: boolean): void {
-  if (!(isFullyGrown || growthStage >= 8)) return
-  try {
-    const kind = getSpeciesCanopy(species).adornment.kind
-    const unlock = useCollectionStore.getState().unlock
-    if (kind === 'blossom') unlock('flowers', species)
-    else if (kind === 'berry' || kind === 'samara') unlock('fruits', species)
-  } catch {
-    // ignore — archiving must never fail
-  }
-}
-import { isValidSpeciesId } from '../lib/species'
+import type { TaskFruit } from '../engine/task-ornaments'
 import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
 /** Inner tree payload schema (distinct from the zustand persist version). */
 export const TREE_SCHEMA_VERSION = 1
 
+/**
+ * Legacy species ids (oak, willow, …) stay valid so pre-pivot saves and
+ * archives still render; new growth always uses GROVE_SPECIES.
+ */
+const LEGACY_SPECIES = new Set([
+  'oak', 'willow', 'cherry_blossom', 'pine', 'bamboo', 'maple', 'juniper',
+  'redwood', 'bonsai', 'ginseng', 'lotus', 'yggdrasil', 'baobab', 'sakura',
+])
+
 function sanitizeSpecies(id: unknown): string {
-  return typeof id === 'string' && isValidSpeciesId(id) ? id : 'oak'
+  if (id === GROVE_SPECIES) return GROVE_SPECIES
+  if (typeof id === 'string' && LEGACY_SPECIES.has(id)) return id
+  return GROVE_SPECIES
 }
 
 // Well above the largest legit pool (yggdrasil: 380 crown + trunk guides +
@@ -171,6 +161,25 @@ export function sanitizeTree(raw: unknown): TreeGrowthState | null {
   }
 }
 
+function sanitizeFruits(raw: unknown): TaskFruit[] {
+  if (!Array.isArray(raw)) return []
+  const out: TaskFruit[] = []
+  for (const e of raw.slice(0, 5000)) {
+    const r = asRecord(e)
+    if (typeof r.id !== 'string' || !r.id) continue
+    if (typeof r.taskId !== 'string' || !r.taskId) continue
+    const d = Math.floor(toFiniteNumber(r.difficulty, 1))
+    out.push({
+      id: r.id,
+      taskId: r.taskId,
+      taskName: typeof r.taskName === 'string' ? r.taskName : 'Untitled',
+      difficulty: (Math.min(10, Math.max(1, d)) || 1) as TaskFruit['difficulty'],
+      completedAt: typeof r.completedAt === 'string' ? r.completedAt : new Date().toISOString(),
+    })
+  }
+  return out
+}
+
 function sanitizeArchive(raw: unknown): ArchivedTree[] {
   if (!Array.isArray(raw)) return []
   const out: ArchivedTree[] = []
@@ -208,7 +217,7 @@ function sanitizeArchive(raw: unknown): ArchivedTree[] {
       seed: Math.floor(toFiniteNumber(r.seed, 0)) >>> 0,
       generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
       species: sanitizeSpecies(r.species),
-      mutations: Array.isArray(r.mutations) ? r.mutations.filter((m): m is string => typeof m === 'string') : [],
+      fruits: sanitizeFruits(r.fruits),
       nodes,
       finalGrowthStage: Math.min(MAX_GROWTH_STAGE, Math.max(0, Math.floor(toFiniteNumber(r.finalGrowthStage, 0)))),
       archivedAt: toFiniteNumber(r.archivedAt, Date.now()),
@@ -221,7 +230,8 @@ export interface ArchivedTree {
   seed: number
   generation: number
   species: string
-  mutations: string[]
+  /** Season's completed-task fruits (empty for pre-pivot archives). */
+  fruits: TaskFruit[]
   nodes: { id: number; parentId: number | null; x: number; y: number; thickness: number }[]
   finalGrowthStage: number
   archivedAt: number
@@ -232,7 +242,10 @@ interface TreeGrowthStore {
   archive: ArchivedTree[]
   generation: number
   advance: (species: string, targetStage: number, stepsPerStage?: number) => void
-  archiveAndReset: (newSpecies: string) => void
+  /** Manual season rollover: archive the grown tree + its fruits, plant fresh. */
+  archiveAndReset: (newSpecies?: string, fruits?: TaskFruit[]) => void
+  /** Alias with the seasonal name (same action). */
+  startNewSeason: (fruits?: TaskFruit[]) => void
   clear: () => void
 }
 
@@ -250,15 +263,14 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
         const safeTarget = Math.max(0, Math.min(MAX_GROWTH_STAGE, Math.floor(Number.isFinite(targetStage) ? targetStage : 0)))
         const { tree, archive, generation } = get()
         // Species switch must not silently drop a grown tree: archive it so it
-        // reaches the Spirit Garden (previously only TreeDisplay did this).
+        // reaches the Grove instead of being dropped.
         if (tree && tree.species !== safeSpecies && tree.nodes.length > 1) {
-          const mutations = useRebirthStore.getState().currentMutations
           const nextArchive = [
             {
               seed: tree.seed,
               generation,
               species: sanitizeSpecies(tree.species),
-              mutations: mutations.map((m) => `${m.id}:${m.tier}`),
+              fruits: [] as TaskFruit[],
               nodes: tree.nodes.map((n) => ({
                 id: n.id,
                 parentId: n.parentId,
@@ -273,7 +285,6 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
           ].slice(0, MAX_ARCHIVE)
           const base = createNewTree(safeSpecies)
           const grown = advanceTreeToStage(base, safeTarget, stepsPerStage)
-          unlockReproductiveCollections(tree.species, tree.growthStage, tree.isFullyGrown)
           set({ tree: grown.state, archive: nextArchive, generation: generation + 1 })
           return
         }
@@ -282,19 +293,18 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
         set({ tree: grown.state })
       },
 
-      archiveAndReset: (newSpecies) => {
+      archiveAndReset: (newSpecies = GROVE_SPECIES, fruits = []) => {
         const safeSpecies = sanitizeSpecies(newSpecies)
         const { tree, archive, generation } = get()
         const nextArchive = [...archive]
         let archived = false
 
         if (tree && tree.nodes.length > 1) {
-          const mutations = useRebirthStore.getState().currentMutations
           nextArchive.unshift({
             seed: tree.seed,
             generation,
             species: sanitizeSpecies(tree.species),
-            mutations: mutations.map((m) => `${m.id}:${m.tier}`),
+            fruits: sanitizeFruits(fruits),
             nodes: tree.nodes.map((n) => ({
               id: n.id,
               parentId: n.parentId,
@@ -307,12 +317,15 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
           })
           if (nextArchive.length > MAX_ARCHIVE) nextArchive.length = MAX_ARCHIVE
           archived = true
-          unlockReproductiveCollections(tree.species, tree.growthStage, tree.isFullyGrown)
         }
 
         // Only bump generation when something was actually archived; otherwise
-        // seed-stage species hops would inflate Gen numbers with no archive.
+        // seed-stage rollovers would inflate season numbers with no archive.
         set({ tree: createNewTree(safeSpecies), archive: nextArchive, generation: archived ? generation + 1 : generation })
+      },
+
+      startNewSeason: (fruits = []) => {
+        get().archiveAndReset(GROVE_SPECIES, fruits)
       },
 
       clear: () => set({ tree: null, archive: [], generation: 0 }),
@@ -327,13 +340,13 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       partialize: (s) => ({ tree: s.tree, archive: s.archive, generation: s.generation }),
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
-        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], generation: 0 } as TreeGrowthStore
+        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], generation: 0 } as unknown as TreeGrowthStore
         const r = asRecord(persisted)
         return {
           tree: r.tree ? sanitizeTree(r.tree) : null,
           archive: sanitizeArchive(r.archive),
           generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
-        } as TreeGrowthStore
+        } as unknown as TreeGrowthStore
       },
     },
   ),

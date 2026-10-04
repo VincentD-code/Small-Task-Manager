@@ -19,7 +19,7 @@ Desktop-first, mobile later. Desktop is ideal for task management during work/st
 The app has two distinct state layers:
 
 - **Server/API state**: Handled by **React Query** (future cloud sync)
-- **Local game state**: Handled by **Zustand** or **Jotai** — this covers the dantian, elemental qi inventory (54 types), tree stats, active mutations, rebirth progress, and streak data. These are all interconnected local values that React Query is not designed for.
+- **Local game state**: Handled by **Zustand** — this covers tasks, task fruits, tree growth, and streak data. These are all interconnected local values that React Query is not designed for.
 
 ---
 
@@ -36,22 +36,22 @@ Tauri remains the recommended choice. It handles WebGL and canvas rendering with
 
 ## Procedural Tree Rendering
 
-The core visual feature — a living, growing tree with mutations, particles, and glowing effects — requires more than DOM/CSS.
+The core visual feature — a living, growing tree with rainbow task fruits, particles, and glowing effects — requires more than DOM/CSS.
 
 | Option | Use Case |
 |---|---|
-| **PixiJS** (recommended) | 2D canvas, lightweight, mature library. Handles branch growth algorithm, leaf rendering, particle effects for qi types, and mutation visual overrides. |
+| **PixiJS** (recommended) | 2D canvas, lightweight, mature library. Handles branch growth animation, leaf rendering, fruit glow, and particle effects. |
 | Three.js | 3D rendering if desired, but adds significant complexity for what is primarily a 2D bonsai-style view. |
 | Raw Canvas API | Simpler but requires more manual work for particle systems and animation loops. |
 
-**PixiJS is the recommendation.** A small particle system module within PixiJS handles qi effects, breakthrough animations, and mutation transitions.
+**PixiJS is the recommendation.** A small particle system module within PixiJS handles completion bursts and ambient motes.
 
 ### Animation
 
 | Layer | Tool |
 |---|---|
 | UI animations (menus, modals, transitions) | Framer Motion |
-| Canvas animations (tree growth, qi particles, mutations) | PixiJS built-in ticker |
+| Canvas animations (tree growth, fruit glow, particles) | PixiJS built-in ticker |
 
 ---
 
@@ -77,12 +77,9 @@ For local storage:
 
 ### Data model grows to include:
 - Tasks (categories, difficulty, streaks, subtasks)
-- Cultivation progress (realm rank, sub-level, dantian capacity)
-- Elemental Qi inventory (54 types with accumulated amounts)
-- Tree data (species, active mutations, base stats, current cap)
-- Rebirth history (past trees, spirit essence earned and spent)
-- Stat upgrade levels (9 upgradeable tree stats)
-- Collection progress (species, mutations, qi types, achievements)
+- Task fruits (one per completion: task ref, difficulty, timestamp)
+- Tree data (nodes, attraction points, growth stage, season)
+- Grove archive (past seasons with fruit snapshots, capped at 12)
 
 All of this fits naturally into SQLite relational tables.
 
@@ -90,7 +87,7 @@ All of this fits naturally into SQLite relational tables.
 
 ## Game Loop / Scheduler
 
-Streak tracking, daily events, and timed tree progression do not need a full game engine. A lightweight **tick system** suffices:
+Streak tracking and event-driven tree progression do not need a full game engine. A lightweight **event system** suffices:
 
 - Check and update on app open
 - Run lightweight interval checks while the app is active
@@ -102,14 +99,14 @@ No external game loop library is needed.
 
 ## Testing
 
-The game logic is the most important thing to test: qi formulas, mutation roll probabilities, rebirth calculations, streak edge cases.
+The game logic is the most important thing to test: fruit derivation, growth-curve mapping, season archiving, streak edge cases.
 
 | Tool | Purpose |
 |---|---|
 | **Vitest** | Unit testing core game logic (fast, Vite-native) |
 | React Testing Library | Component tests if needed later |
 
-Game logic functions (formulas, roll systems, stat calculations) should be pure functions extracted from React components so they can be unit-tested in isolation.
+Game logic functions (fruit derivation, growth stages, season archiving) should be pure functions extracted from React components so they can be unit-tested in isolation.
 
 ---
 

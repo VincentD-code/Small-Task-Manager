@@ -1,30 +1,19 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { useCultivationStore } from './store/cultivationStore'
 import { TaskList } from './components/tasks/TaskList'
-import { Dashboard } from './components/dashboard/Dashboard'
-import { CollectionsPanel } from './components/collections/CollectionsPanel'
 import {
   checkForAppUpdate,
   installAppUpdate,
   isAutostartEnabled,
   isDesktop,
-  notifyDesktop,
   setAutostartEnabled,
 } from './lib/desktop'
-import { getQiGainMultiplier } from './store/enlightenmentStore'
-import { useEventStore } from './store/eventStore'
 import { isDevMode } from './lib/devmode'
 import { DevPanel } from './components/dev/DevPanel'
 
 const STORE_KEYS = [
   'task-store',
-  'cultivation-store',
-  'qi-store',
-  'rebirth-store',
-  'enlightenment-store',
-  'event-store',
-  'collection-store',
   'tree-growth-store',
+  'fruit-store',
 ]
 
 function exportBackup(): void {
@@ -36,12 +25,12 @@ function exportBackup(): void {
       data[k] = null
     }
   }
-  const blob = new Blob([JSON.stringify({ app: 'spirit-bonsai', version: 1, exportedAt: new Date().toISOString(), stores: data }, null, 2)], { type: 'application/json' })
+  const blob = new Blob([JSON.stringify({ app: 'task-tree', version: 1, exportedAt: new Date().toISOString(), stores: data }, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   // Timestamped filename avoids same-day collisions.
-  a.download = `spirit-bonsai-backup-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.json`
+  a.download = `task-tree-backup-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.json`
   document.body.appendChild(a)
   a.click()
   a.remove()
@@ -56,11 +45,11 @@ function importBackup(file: File): Promise<void> {
     if (text.length > MAX_BACKUP_BYTES) throw new Error('Backup file too large (>20MB)')
     const parsed = JSON.parse(text) as { app?: string; version?: number; stores?: Record<string, string | null> }
     if (!parsed || typeof parsed.stores !== 'object' || !parsed.stores) throw new Error('Invalid backup file')
-    if (parsed.app !== undefined && parsed.app !== 'spirit-bonsai') throw new Error('Not a Spirit Bonsai backup')
+    if (parsed.app !== undefined && parsed.app !== 'task-tree' && parsed.app !== 'spirit-bonsai') throw new Error('Not a Task Tree backup')
     if (parsed.version !== undefined && parsed.version !== 1) throw new Error(`Unsupported backup version: ${parsed.version}`)
     // Pre-validate per-store schema versions BEFORE writing anything: a newer
     // backup into this older app must abort atomically, never half-restore.
-    const BACKUP_SCHEMA_VERSION = 3
+    const BACKUP_SCHEMA_VERSION = 4
     const tooNew: string[] = []
     for (const k of STORE_KEYS) {
       const v = parsed.stores[k]
@@ -78,7 +67,7 @@ function importBackup(file: File): Promise<void> {
       throw new Error(`Backup is from a newer app version (stores: ${tooNew.join(', ')}). Update the app first — restore aborted, nothing was changed.`)
     }
     // Snapshot for rollback: quota failures mid-write roll back to the exact
-    // prior state instead of leaving a half-restored mix of lives.
+    // prior state instead of leaving a half-restored mix.
     const snapshot: Record<string, string | null> = {}
     for (const k of STORE_KEYS) {
       try {
@@ -119,7 +108,11 @@ function importBackup(file: File): Promise<void> {
 }
 
 function wipeAllProgress(): void {
-  for (const k of STORE_KEYS) {
+  const LEGACY_KEYS = [
+    'cultivation-store', 'qi-store', 'rebirth-store', 'enlightenment-store',
+    'event-store', 'collection-store',
+  ]
+  for (const k of [...STORE_KEYS, ...LEGACY_KEYS]) {
     try {
       localStorage.removeItem(k)
     } catch {
@@ -132,17 +125,15 @@ const TreeDisplay = lazy(() =>
   import('./components/tree/TreeDisplay').then((m) => ({ default: m.TreeDisplay })),
 )
 
-type Tab = 'tasks' | 'dashboard' | 'tree' | 'collections' | 'dev'
+type Tab = 'tasks' | 'tree' | 'dev'
 
-const PASSIVE_QI_PER_TICK = 0.1
-
-const TAB_KEY = 'spirit-bonsai-tab'
-const UPDATE_DISMISS_KEY = 'spirit-bonsai-update-dismissed'
+const TAB_KEY = 'task-tree-tab'
+const UPDATE_DISMISS_KEY = 'task-tree-update-dismissed'
 
 function initialTab(): Tab {
   try {
     const v = localStorage.getItem(TAB_KEY)
-    if (v === 'tasks' || v === 'dashboard' || v === 'tree' || v === 'collections') return v
+    if (v === 'tasks' || v === 'tree') return v
     // A persisted dev tab in a non-dev session falls back to tasks.
     if (v === 'dev' && isDevMode()) return v
   } catch {
@@ -163,49 +154,6 @@ function App() {
   const [resetBackedUp, setResetBackedUp] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const resetCancelRef = useRef<HTMLButtonElement>(null)
-  const wasFullRef = useRef<boolean | null>(null)
-  const dantianQi = useCultivationStore((s) => s.progress.dantianQi)
-  const dantianCapacity = useCultivationStore((s) => s.progress.dantianCapacity)
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      const { progress, addQi, addCycleQi } = useCultivationStore.getState()
-      const gain = PASSIVE_QI_PER_TICK * getQiGainMultiplier()
-      if (progress.dantianQi < progress.dantianCapacity) {
-        addQi(gain)
-      } else {
-        // Dantian full: keep tree/cycle progress moving instead of stalling.
-        addCycleQi(gain)
-      }
-    }, 1000)
-    return () => clearInterval(id)
-  }, [])
-
-  // Daily events rotate even for Tasks-only users (the panel also checks).
-  const checkDailyEvent = useEventStore((s) => s.checkDailyEvent)
-  const hasUnclaimedEvent = useEventStore((s) => s.currentEvent !== null && !s.currentEvent.resolved)
-  useEffect(() => {
-    checkDailyEvent()
-  }, [checkDailyEvent])
-
-  // Breakthrough-ready signal: native notification on desktop, in-app badge
-  // on web (notifyDesktop no-ops in browsers), including load-while-full.
-  const [breakthroughNudge, setBreakthroughNudge] = useState(false)
-  useEffect(() => {
-    const full = dantianCapacity > 0 && dantianQi >= dantianCapacity
-    if (wasFullRef.current === null) {
-      wasFullRef.current = full
-      if (full) setBreakthroughNudge(true)
-      return
-    }
-    if (full && !wasFullRef.current) {
-      void notifyDesktop('Breakthrough ready', 'Your dantian is full. Break through to the next realm.')
-      setBreakthroughNudge(true)
-    } else if (!full) {
-      setBreakthroughNudge(false)
-    }
-    wasFullRef.current = full
-  }, [dantianQi, dantianCapacity])
 
   // Persist the active tab so restore/reset reloads land back here.
   useEffect(() => {
@@ -305,9 +253,7 @@ function App() {
   const showDev = isDevMode()
   const tabs: { id: Tab; label: string }[] = [
     { id: 'tasks', label: 'Tasks' },
-    { id: 'dashboard', label: 'Dashboard' },
     { id: 'tree', label: 'Tree' },
-    { id: 'collections', label: 'Collections' },
     ...(showDev ? [{ id: 'dev' as Tab, label: 'Dev' }] : []),
   ]
 
@@ -317,14 +263,14 @@ function App() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-emerald-400">
-              Spirit Bonsai
+              Task Tree
               {showDev && (
                 <span className="ml-2 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-800 text-red-200" title="Developer mode: cheats enabled, state tainted for testing">
                   DEV
                 </span>
               )}
             </h1>
-            <p className="text-sm text-stone-500">Complete tasks. Cultivate your tree.</p>
+            <p className="text-sm text-stone-500">Complete tasks. Grow your tree.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -418,7 +364,7 @@ function App() {
                 <p className="text-sm text-stone-200">Launch on startup</p>
                 <p className="text-xs text-stone-500">
                   {isDesktop()
-                    ? 'Start Spirit Bonsai when Windows starts.'
+                    ? 'Start Task Tree when Windows starts.'
                     : 'Available in the installed desktop app.'}
                 </p>
               </div>
@@ -442,8 +388,8 @@ function App() {
 
             {isDesktop() && (
               <p className="text-xs text-stone-500">
-                Closing the window minimizes to the system tray so reminders and
-                passive Qi keep running. Quit from the tray menu.
+                Closing the window minimizes to the system tray so reminders
+                keep running. Quit from the tray menu.
               </p>
             )}
 
@@ -472,7 +418,7 @@ function App() {
           <div className="bg-stone-900 border border-stone-700 rounded-xl max-w-md w-full p-6 space-y-4">
             <h2 id="reset-title" className="text-lg font-semibold text-stone-100">Reset all progress?</h2>
             <p className="text-sm text-stone-400">
-              This deletes tasks, cultivation, Qi, rebirths and the tree on this device. It cannot be undone. Export a backup first if you might want it back.
+              This deletes tasks, fruits and the tree on this device. It cannot be undone. Export a backup first if you might want it back.
             </p>
             {resetBackedUp && (
               <p role="status" className="text-xs text-emerald-400">Backup downloaded just now — you can restore it later with Restore.</p>
@@ -536,12 +482,6 @@ function App() {
             }`}
           >
             {label}
-            {id === 'dashboard' && hasUnclaimedEvent && (
-              <span aria-label="Unclaimed daily event" className="absolute top-2 right-1 h-2 w-2 rounded-full bg-amber-400" />
-            )}
-            {id === 'tasks' && breakthroughNudge && (
-              <span aria-label="Breakthrough ready" className="absolute top-2 right-1 h-2 w-2 rounded-full bg-emerald-400" />
-            )}
           </button>
         ))}
       </nav>
@@ -556,12 +496,6 @@ function App() {
         <main className="flex-1 overflow-y-auto max-w-3xl mx-auto px-6 py-8">
           {tab === 'tasks' && (
             <div id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" tabIndex={0}><TaskList /></div>
-          )}
-          {tab === 'dashboard' && (
-            <div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" tabIndex={0}><Dashboard /></div>
-          )}
-          {tab === 'collections' && (
-            <div id="panel-collections" role="tabpanel" aria-labelledby="tab-collections" tabIndex={0}><CollectionsPanel /></div>
           )}
           {tab === 'dev' && showDev && (
             <div id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" tabIndex={0}><DevPanel /></div>
