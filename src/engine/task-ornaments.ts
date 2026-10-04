@@ -1,6 +1,6 @@
 import type { Difficulty, TreeStage } from '../types'
 import { hueToHex, spectrumFor } from '../lib/difficulty-spectrum'
-import { GROUND_Y } from './tree-growth'
+import { GROUND_Y, TRUNK_X } from './tree-growth'
 
 /**
  * A completed task hanging from the tree. One fruit per completion —
@@ -29,8 +29,8 @@ export interface FruitMark {
   glow: boolean
 }
 
-/** Completed fruits needed per canopy stage. 50 fruits = World Tree. */
-export const FRUITS_PER_STAGE = 5
+/** Completed fruits needed per canopy stage. 10 fruits = World Tree. */
+export const FRUITS_PER_STAGE = 1
 
 export const MAX_TREE_STAGE = 10
 
@@ -61,17 +61,17 @@ export function deriveFruitMarks(
   seed: number,
   fruits: Pick<TaskFruit, 'id' | 'difficulty'>[],
 ): FruitMark[] {
-  if (fruits.length === 0 || nodes.length <= 1) return []
-  const tips = nodes.filter(
-    (n) => n.isTip !== false && Number.isFinite(n.x) && Number.isFinite(n.y) && n.y < GROUND_Y - 4,
-  )
-  if (tips.length === 0) return []
+  if (fruits.length === 0) return []
   const ordered = [...fruits].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-  return ordered.map((fruit, i) => {
-    const tip = tips[i % tips.length]
+  const markFor = (
+    fruit: (typeof ordered)[number],
+    i: number,
+    tip: { id: number; x: number; y: number },
+    per: number,
+  ): FruitMark => {
     const h1 = hashStr(fruit.id) ^ (seed >>> 0)
-    const angle = ((h1 % 628) / 100) + (Math.floor(i / tips.length) % 8) * 0.785398
-    const ring = Math.floor(i / tips.length)
+    const angle = ((h1 % 628) / 100) + (Math.floor(i / per) % 8) * 0.785398
+    const ring = Math.floor(i / per)
     const gap = 1.2 + ring * 1.6
     const spec = spectrumFor(fruit.difficulty)
     // Clamp into the world: fringe tips + ring gaps must not push fruits
@@ -88,7 +88,17 @@ export function deriveFruitMarks(
       shape: spec.shape,
       glow: spec.glow,
     }
-  })
+  }
+  const tips = nodes.filter(
+    (n) => n.isTip !== false && Number.isFinite(n.x) && Number.isFinite(n.y) && n.y < GROUND_Y - 4,
+  )
+  if (tips.length > 0) {
+    return ordered.map((fruit, i) => markFor(fruit, i, tips[i % tips.length], tips.length))
+  }
+  // Seed (or tipless) tree: hang fruits around the trunk top so the very
+  // first completion is visible — a planted promise, not an empty screen.
+  const trunkTip = { id: nodes[0]?.id ?? 0, x: TRUNK_X, y: GROUND_Y - 16 }
+  return ordered.map((fruit, i) => markFor(fruit, i, trunkTip, 8))
 }
 
 /**

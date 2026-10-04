@@ -7,7 +7,7 @@ Complete Tasks
     ↓
 A fruit roots on the tree (hue/size/shape = difficulty)
     ↓
-Every 5 fruits → canopy grows one stage (Seed → World Tree)
+Every fruit → canopy grows one stage (Seed → World Tree, 10 fruits)
     ↓
 Start a new season (manual)
     ↓
@@ -21,8 +21,9 @@ Repeat — the Grove fills with past seasons
 The player creates real-life tasks, each with a difficulty from a rainbow
 spectrum (1 Seed-red … 10 Radiant-magenta). Completing a task roots one
 fruit on the tree, rendered hanging from the branches in the task's color.
-Fruits are the progress: every 5 fruits grow the canopy one stage, so 50
-completions raise a World Tree.
+Fruits are the progress: every fruit grows the canopy one stage, so 10
+completions raise a World Tree. Past that, fruits keep accumulating —
+a denser, more diverse tree — and seasons remain the long game.
 
 Growth is event-driven (task completion nudges the tree) plus a load-time
 catch-up backstop — never the render loop. Growth is monotonic: the tree

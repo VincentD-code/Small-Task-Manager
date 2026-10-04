@@ -15,7 +15,28 @@ describe('task-tree loop', () => {
     useTreeGrowthStore.setState({ tree: null, archive: [], generation: 0 })
   })
 
-  it('5 fruits grow the canopy one stage', () => {
+  it('every completion grows the canopy one stage up to World Tree', () => {
+    // Walkthrough: completions 1..11 through the real pipeline
+    // (fruit → target stage → advance), locking the 1:1 growth curve:
+    // every completion moves the canopy (never a silent one).
+    for (let i = 1; i <= 11; i++) {
+      useFruitStore.getState().addFruit({
+        taskId: `w${i}`,
+        taskName: `Walk ${i}`,
+        difficulty: ((i % 10) + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10,
+        completedAt: `2026-02-${String(i).padStart(2, '0')}T00:00:00.000Z`,
+      })
+      const count = useFruitStore.getState().fruits.length
+      expect(count).toBe(i)
+      const stage = targetStageForFruitCount(count)
+      expect(stage).toBe(Math.min(i, 10))
+      useTreeGrowthStore.getState().advance(GROVE_SPECIES, stage, SCA_STEPS_PER_GROWTH)
+      expect(useTreeGrowthStore.getState().tree?.growthStage).toBe(Math.min(i, 10))
+    }
+    expect(useTreeGrowthStore.getState().tree!.nodes.length).toBeGreaterThan(1)
+  })
+
+  it('1 fruit grows the canopy one stage', () => {
     for (let i = 0; i < FRUITS_PER_STAGE; i++) {
       useFruitStore.getState().addFruit({
         taskId: `t${i}`,

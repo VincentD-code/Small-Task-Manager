@@ -12,20 +12,31 @@ function fruit(id: string, difficulty = 5) {
 }
 
 describe('targetStageForFruitCount', () => {
-  it('needs FRUITS_PER_STAGE fruits per stage, capped at 10', () => {
+  it('grows one stage per fruit, capped at 10', () => {
     expect(targetStageForFruitCount(0)).toBe(0)
-    expect(targetStageForFruitCount(4)).toBe(0)
-    expect(targetStageForFruitCount(FRUITS_PER_STAGE)).toBe(1)
-    expect(targetStageForFruitCount(FRUITS_PER_STAGE * 10)).toBe(10)
+    expect(targetStageForFruitCount(1)).toBe(1)
+    expect(targetStageForFruitCount(5)).toBe(5)
+    expect(targetStageForFruitCount(10)).toBe(10)
     expect(targetStageForFruitCount(9999)).toBe(10)
     expect(targetStageForFruitCount(NaN)).toBe(0)
+    expect(FRUITS_PER_STAGE).toBe(1)
   })
 })
 
 describe('deriveFruitMarks', () => {
-  it('returns nothing without fruits or without a grown tree', () => {
+  it('returns nothing without fruits', () => {
     expect(deriveFruitMarks(NODES, 7, [])).toEqual([])
-    expect(deriveFruitMarks([{ id: 0, x: 50, y: 88 }], 7, [fruit('a')])).toEqual([])
+  })
+
+  it('hangs fruits around the trunk top on a seed tree', () => {
+    const marks = deriveFruitMarks([{ id: 0, x: 50, y: 88 }], 7, [fruit('a')])
+    expect(marks.length).toBe(1)
+    expect(marks[0].tipId).toBe(0)
+    // Above the soil, inside the world, near the trunk.
+    expect(marks[0].y).toBeLessThan(88)
+    expect(marks[0].x).toBeGreaterThanOrEqual(0)
+    expect(marks[0].x).toBeLessThanOrEqual(100)
+    expect(Math.abs(marks[0].x - 50)).toBeLessThan(10)
   })
 
   it('assigns one mark per fruit, deterministic', () => {

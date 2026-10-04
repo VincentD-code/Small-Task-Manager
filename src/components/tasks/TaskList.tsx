@@ -75,18 +75,24 @@ export function TaskList() {
     toggleTask(id)
     const completed = useTaskStore.getState().tasks.find((t) => t.id === id)
     const completedAt = completed?.completedAt ?? new Date().toISOString()
+    let rooted = false
     try {
+      const before = useFruitStore.getState().fruits.length
       useFruitStore.getState().addFruit({
         taskId: task.id,
         taskName: task.name,
         difficulty: task.difficulty,
         completedAt,
       })
+      rooted = useFruitStore.getState().fruits.length > before
       growTreeForFruitCount(useFruitStore.getState().fruits.length)
     } catch {
       // never break completion on fruit/growth issues
     }
 
+    // Celebrate only what actually rooted: the toast must never claim a
+    // fruit that a duplicate delivery or growth failure swallowed.
+    if (!rooted) return
     const spec = spectrumFor(task.difficulty)
     setLastFruit({ name: task.name, difficulty: task.difficulty })
     // Hard tasks burst in their own spectrum color; a finished World Tree

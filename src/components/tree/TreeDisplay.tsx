@@ -442,7 +442,7 @@ export function TreeDisplay() {
         <p className="text-sm text-stone-500">
           {targetStage >= 10
             ? 'World Tree — fully grown'
-            : `${Math.max(0, nextAt - fruits.length)} more fruits to stage ${targetStage + 1} (${FRUITS_PER_STAGE} per stage)`}
+            : `${nextAt - fruits.length} more ${nextAt - fruits.length === 1 ? 'fruit' : 'fruits'} to stage ${targetStage + 1}`}
         </p>
 
         <div className="mt-2 flex gap-1 justify-start flex-nowrap overflow-x-auto max-w-full px-1" aria-label="Difficulty spectrum legend">

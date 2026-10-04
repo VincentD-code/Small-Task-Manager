@@ -19,7 +19,7 @@ bumps when a grown tree was actually archived.
 - One fruit per completion; repeats root a new fruit every cycle.
 - Un-completing removes the task's latest fruit (branches stay grown).
 - Deleting a completed task keeps its fruit.
-- Every 5 fruits grow the canopy one stage (Seed → World Tree, 50 fruits).
+- Every fruit grows the canopy one stage (Seed → World Tree, 10 fruits).
 
 ## Fruit Inspection
 

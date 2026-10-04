@@ -84,7 +84,7 @@ Completing a task roots exactly one fruit:
 
 - Un-completing removes that task's latest fruit (branches stay grown).
 - Deleting a completed task keeps its fruit (the garden remembers).
-- Every 5 fruits grow the canopy one stage (0-10); see
+- Every fruit grows the canopy one stage (0-10); see
   [Task Tree](task-tree.md).
 
 ---

@@ -868,6 +868,11 @@ export function startTreeAnimation(
   paintRoots(g, state, width, height, overrides, style.wood)
 
   const revealed = new Set<number>()
+  // Roots are always revealed: seed-hung fruits (tipId = root id) must not
+  // vanish during a growth sweep.
+  for (const n of state.nodes) {
+    if (n.parentId === null) revealed.add(n.id)
+  }
   for (const seg of segments) {
       if (seg.progress <= 0) continue
       const parent = byId.get(seg.parentId)
