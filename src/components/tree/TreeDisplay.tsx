@@ -1,3 +1,6 @@
+// Eval-free Pixi path: required under the app's strict CSP
+// (script-src 'self', no unsafe-eval). Must run before any pixi.js import.
+import 'pixi.js/unsafe-eval'
 import { useMemo, useRef, useEffect, useState } from 'react'
 import { Application, Container } from 'pixi.js'
 import { useFruitStore } from '../../store/fruitStore'
@@ -148,6 +151,7 @@ export function TreeDisplay() {
   const revealedUpToRef = useRef<number | null>(null)
   const seasonTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [ready, setReady] = useState(false)
+  const [initError, setInitError] = useState(false)
   const [viewport, setViewport] = useState({ w: 400, h: 400 })
   const [seasonDone, setSeasonDone] = useState<string | null>(null)
   const [inspectedId, setInspectedId] = useState<string | null>(null)
@@ -195,6 +199,12 @@ export function TreeDisplay() {
       el.appendChild(app.canvas)
       appRef.current = app
       setReady(true)
+    }).catch((err) => {
+      if (destroyed) return
+      // Never fail silent: without this the canvas stays empty forever
+      // (e.g. the unsafe-eval CSP rejection) with no visible cause.
+      console.error('Tree view failed to initialize:', err)
+      setInitError(true)
     })
 
     const ro = new ResizeObserver(() => {
@@ -433,7 +443,14 @@ export function TreeDisplay() {
           if (e.key === 'Escape') setInspectedId(null)
         }}
         tabIndex={0}
-      />
+      >
+        {initError && !ready && (
+          <p className="py-8 px-4 text-center text-sm text-stone-500">
+            Tree view unavailable — graphics failed to start (see console).
+            Your tasks and fruits still save.
+          </p>
+        )}
+      </div>
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
         <p className="text-lg font-semibold text-stone-200">{STAGE_NAMES[Math.min(10, Math.max(0, canopyStage ?? 0))]}</p>
         <p className="text-xs text-stone-500">

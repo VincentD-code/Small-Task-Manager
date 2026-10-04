@@ -7,8 +7,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Task Tree — complete real-life tasks to grow a living tree. Every completion roots a rainbow fruit on the branches." />
     <!-- Enforcing CSP for the web build: same-origin only. Pixi needs
-         data:/blob: images; Tailwind needs 'unsafe-inline' styles. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" />
+         data:/blob: images; Tailwind needs 'unsafe-inline' styles.
+         (frame-ancestors is ignored in <meta>; only host headers enforce it.) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="theme-color" content="#0c0a09" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta property="og:title" content="Task Tree" />
