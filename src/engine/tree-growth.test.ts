@@ -5,13 +5,16 @@ import {
   advanceTreeToStage,
   clampCanopy,
   countAlivePoints,
+  countFoliageOps,
   deriveCanopyBlobs,
   deriveLeafClusters,
   deriveVines,
+  foliageRamp,
   getSpeciesCanopy,
   leafShapeFor,
   pickLobe,
   SeededRandom,
+  FOLIAGE_OP_BUDGET,
   MAX_CANOPY_BLOBS,
   MAX_LEAF_MARKS,
   MAX_VINES,
@@ -245,6 +248,42 @@ describe('foliage derivation', () => {
     expect(leafShapeFor('sakura')).toBe('round')
     expect(leafShapeFor('grove')).toBe('oval')
     expect(leafShapeFor('maple')).toBe('oval')
+  })
+
+  it('ramps foliage density with growth stage', () => {
+    expect(foliageRamp(0)).toBe(0)
+    expect(foliageRamp(1)).toBeLessThan(foliageRamp(2))
+    expect(foliageRamp(2)).toBeLessThan(foliageRamp(4))
+    expect(foliageRamp(4)).toBe(1)
+    expect(foliageRamp(10)).toBe(1)
+  })
+
+  it('grows foliage counts across stages within caps', () => {
+    let leaflets = 0
+    let blobs = 0
+    for (let stage = 1; stage <= MAX_GROWTH_STAGE; stage++) {
+      const tree = advanceTreeToStage(treeFor('grove', 7), stage, 5).state
+      leaflets = deriveLeafClusters(tree.nodes, tree.seed, tree.growthStage, tree.species).length
+      blobs = deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage, tree.species).length
+      expect(leaflets).toBeLessThanOrEqual(MAX_LEAF_MARKS)
+      expect(blobs).toBeLessThanOrEqual(MAX_CANOPY_BLOBS)
+    }
+    // A mature crown is substantially fuller than a sprout.
+    expect(leaflets).toBeGreaterThan(20)
+    expect(blobs).toBeGreaterThan(0)
+  })
+
+  it('stage-10 grove stays inside the paint-op budget', () => {
+    const tree = advanceTreeToStage(treeFor('grove', 7), 10, 5).state
+    const ops = countFoliageOps({
+      leaflets: deriveLeafClusters(tree.nodes, tree.seed, tree.growthStage, tree.species).length,
+      blobs: deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage, tree.species).length,
+      vines: deriveVines(tree.nodes, tree.seed, tree.growthStage).length,
+      strands: 0,
+      adornments: 0,
+      fruits: 8,
+    })
+    expect(ops).toBeLessThanOrEqual(FOLIAGE_OP_BUDGET)
   })
 
   it('canopy blobs guarantee crown volume and stay capped', () => {

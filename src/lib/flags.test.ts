@@ -48,3 +48,18 @@ describe('readLightDir', () => {
     expect(lightSignFor('left')).toBe(-1)
   })
 })
+
+describe('readLayerSolo', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('defaults to all and rejects unknown values', async () => {
+    const { readLayerSolo } = await import('./flags')
+    expect(readLayerSolo()).toBe('all')
+    localStorage.setItem('task-tree-layer-solo', 'xray')
+    expect(readLayerSolo()).toBe('all')
+    localStorage.setItem('task-tree-layer-solo', 'vines')
+    expect(readLayerSolo()).toBe('vines')
+  })
+})

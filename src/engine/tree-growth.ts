@@ -533,6 +533,35 @@ export interface VineMark {
 export const MAX_VINES = 16
 
 /**
+ * Estimated Pixi draw ops for one foliage repaint (petiole + fill + midrib
+ * per leaflet, cable + riders per vine/strand, multi-circle adornments).
+ * The wind ticker repaints foliage every frame, so this bounds per-frame
+ * cost. Pure for testing.
+ */
+export const FOLIAGE_OP_BUDGET = 6000
+
+export function countFoliageOps(marks: {
+  leaflets: number
+  blobs: number
+  vines: number
+  strands: number
+  adornments: number
+  fruits: number
+}): number {
+  return (
+    marks.leaflets * 3 +
+    marks.blobs +
+    marks.vines * 3 +
+    marks.strands * 4 +
+    marks.adornments * 3 +
+    marks.fruits * 3
+  )
+}
+
+/** Above this many leaflets the painter drops midribs (saves ~1 op each). */
+export const DENSE_LEAFLET_THRESHOLD = 800
+
+/**
  * Pure derivation of sagging vines — never persisted. Picks deterministic
  * pairs of branch vertices and hangs a sagging cable between them (clean-room
  * take on the TIC-80 vine idea). All species at stage 4+, low density;
@@ -1143,6 +1172,19 @@ export const LEAF_DENSITY = 0.8
 export const LEAVES_START_RATIO = 0.4
 
 /**
+ * Foliage density ramp by growth stage: seedlings read airy, the crown
+ * fills from stage 2 and reaches full density at stage 4+. Pure for
+ * testing. Every stage visibly rewards the tasks that grew it.
+ */
+export function foliageRamp(growthStage: number): number {
+  if (growthStage < 1) return 0
+  if (growthStage < 2) return 0.55
+  if (growthStage < 3) return 0.8
+  if (growthStage < 4) return 0.9
+  return 1
+}
+
+/**
  * Pure derivation of leaf clusters — never persisted. Each eligible tip
  * grows 3-6 leaflets arranged by golden-angle phyllotaxis around the tip,
  * plus along-branch fill: walking up to LEAF_CULL_DIST ancestors behind
@@ -1161,6 +1203,7 @@ export function deriveLeafClusters(
   if (growthStage < 1 || nodes.length <= 1) return []
   const family = leafFamilyFor(species)
   const leafSize = getSpeciesCanopy(species).leafSize ?? 1
+  const ramp = foliageRamp(growthStage)
   const byId = new Map<number, (typeof nodes)[number]>()
   const hasChild = new Set<number>()
   for (const n of nodes) {
@@ -1237,7 +1280,7 @@ export function deriveLeafClusters(
       if (!(cur.y < GROUND_Y - 4)) continue
       if (!Number.isFinite(cur.x) || !Number.isFinite(cur.y)) continue
       const ratio = depthOf(cur.id) / maxDepth
-      const density = LEAF_DENSITY * 0.75 * (ratio >= LEAVES_START_RATIO ? 1 : 0.45)
+      const density = LEAF_DENSITY * 0.75 * (ratio >= LEAVES_START_RATIO ? 1 : 0.45) * ramp
       if (adornmentHash(cur.id * 7919 + d, seed) >= density) continue
       const anchorOrder = Number.isInteger(cur.order) ? (cur.order as number) : order
       const count = 2 + Math.floor(adornmentHash(cur.id * 3 + d, seed) * 3)
@@ -1259,8 +1302,7 @@ export interface CanopyBlobMark {
 }
 
 /** Hard cap: blobs are filler; the leaflets carry the detail. */
-export const MAX_CANOPY_BLOBS = 140
-/** Top-puff fill tries around the trunk crown (TIC-80 fleaves style). */
+export const MAX_CANOPY_BLOBS = 140/** Top-puff fill tries around the trunk crown (TIC-80 fleaves style). */
 export const CANOPY_FILL_COUNT = 36
 export const CANOPY_FILL_RADIUS = 11
 
@@ -1281,6 +1323,7 @@ export function deriveCanopyBlobs(
   const clusterSize = canopy.clusterSize ?? 1
   const fillDensity = canopy.fillDensity ?? 1
   if (!(fillDensity > 0)) return []
+  const ramp = foliageRamp(growthStage)
   const byId = new Map<number, (typeof nodes)[number]>()
   const hasChild = new Set<number>()
   for (const n of nodes) {
@@ -1313,7 +1356,7 @@ export function deriveCanopyBlobs(
     if (!(n.y < GROUND_Y - 4)) continue
     if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
     if (depthOf(n.id) / maxDepth < LEAVES_START_RATIO) continue
-    if (adornmentHash(n.id * 911, seed) >= Math.min(1, 0.45 * fillDensity)) continue
+    if (adornmentHash(n.id * 911, seed) >= Math.min(1, 0.45 * fillDensity * ramp)) continue
     const rx = (2.6 + adornmentHash(n.id * 17, seed) * 2.1) * clusterSize
     marks.push({
       tipId: n.id,
@@ -1333,7 +1376,7 @@ export function deriveCanopyBlobs(
     if (!top || n.y < top.y) top = n
   }
   if (top) {
-    const tries = Math.round(CANOPY_FILL_COUNT * fillDensity)
+    const tries = Math.round(CANOPY_FILL_COUNT * fillDensity * (0.5 + 0.5 * ramp))
     for (let i = 0; i < tries && marks.length < MAX_CANOPY_BLOBS; i++) {
       if (adornmentHash(top.id * 101 + i, seed) >= Math.min(1, 0.6 * fillDensity)) continue
       const a = adornmentHash(top.id * 103 + i * 2, seed) * Math.PI * 2

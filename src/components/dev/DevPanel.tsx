@@ -7,6 +7,8 @@ import { growthPointsFor, targetStageForFruits } from '../../engine/task-ornamen
 import { spectrumFor } from '../../lib/difficulty-spectrum'
 import { BRANCH_MESH_FLAG } from '../../engine/branch-mesh'
 import { WIND_FLAG } from '../../engine/tree-renderer'
+import { countFoliageOps, deriveCanopyBlobs, deriveLeafClusters, deriveVines, FOLIAGE_OP_BUDGET } from '../../engine/tree-growth'
+import { LAYER_SOLO_KEY, LIGHT_KEY, readLayerSolo, type LayerSolo } from '../../lib/flags'
 import type { Difficulty } from '../../types'
 
 function DevSection({ title, children }: { title: string; children: React.ReactNode }) {
@@ -84,6 +86,17 @@ export function DevPanel() {
 
       <div className="bg-stone-800/40 border border-stone-700 rounded-lg p-4 text-xs text-stone-400 font-mono space-y-1">
         <div>fruits {fruits.length} · points {growthPointsFor(fruits)} · canopy {tree?.growthStage ?? '—'} · nodes {tree?.nodes.length ?? 0} · season {generation + 1}</div>
+        {tree && (
+          <div>
+            {(() => {
+              const leaflets = deriveLeafClusters(tree.nodes, tree.seed, tree.growthStage, tree.species).length
+              const blobs = deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage, tree.species).length
+              const vines = deriveVines(tree.nodes, tree.seed, tree.growthStage).length
+              const ops = countFoliageOps({ leaflets, blobs, vines, strands: 0, adornments: 0, fruits: 0 })
+              return `leaflets ${leaflets} · blobs ${blobs} · vines ${vines} · est. paint ops ~${ops} / budget ${FOLIAGE_OP_BUDGET}`
+            })()}
+          </div>
+        )}
       </div>
 
       <DevSection title="Tasks">
@@ -192,6 +205,38 @@ export function DevPanel() {
           }}
         >
           Toggle foliage wind
+        </DevButton>
+        <DevButton
+          label="Cycle foliage layer solo (reloads)"
+          onClick={() => {
+            try {
+              const order: LayerSolo[] = ['all', 'blobs', 'back', 'front', 'vines', 'fruits']
+              const cur = readLayerSolo()
+              const next = order[(order.indexOf(cur) + 1) % order.length]
+              localStorage.setItem(LAYER_SOLO_KEY, next)
+              say(`Layer solo → ${next}`)
+            } catch {
+              // ignore
+            }
+            location.reload()
+          }}
+        >
+          Cycle layer solo
+        </DevButton>
+        <DevButton
+          label="Flip light direction (reloads)"
+          onClick={() => {
+            try {
+              const cur = localStorage.getItem(LIGHT_KEY)
+              localStorage.setItem(LIGHT_KEY, cur === 'right' ? 'left' : 'right')
+              say(`Light → ${cur === 'right' ? 'left' : 'right'}`)
+            } catch {
+              // ignore
+            }
+            location.reload()
+          }}
+        >
+          Flip light
         </DevButton>
       </DevSection>
 

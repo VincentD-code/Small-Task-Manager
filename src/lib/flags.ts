@@ -31,6 +31,22 @@ export function lightSignFor(dir: LightDir): 1 | -1 {
   return dir === 'right' ? 1 : -1
 }
 
+/** Foliage layer solo for debugging (GenTree Separated mode as a lens). */
+export const LAYER_SOLO_KEY = 'task-tree-layer-solo'
+
+export type LayerSolo = 'all' | 'blobs' | 'back' | 'front' | 'vines' | 'fruits'
+
+const LAYER_SOLOS: LayerSolo[] = ['all', 'blobs', 'back', 'front', 'vines', 'fruits']
+
+export function readLayerSolo(): LayerSolo {
+  try {
+    const v = typeof localStorage !== 'undefined' ? localStorage.getItem(LAYER_SOLO_KEY) : null
+    return LAYER_SOLOS.includes(v as LayerSolo) ? (v as LayerSolo) : 'all'
+  } catch {
+    return 'all'
+  }
+}
+
 export interface FlagStorage {
   getItem: (k: string) => string | null
   setItem?: (k: string, v: string) => void

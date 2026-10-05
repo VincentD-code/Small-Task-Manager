@@ -187,6 +187,28 @@ describe('getFoliageMarks', () => {
     }
     g.destroy()
   })
+
+  it('isolates one foliage layer when soloed', () => {
+    const tree = advanceTreeToStage(createNewTree('grove', 7), 6, 5).state
+    const fruits = deriveFruitMarks(tree.nodes, tree.seed, [{ id: 't1:2026-01-01', difficulty: 9 }])
+    const full = getFoliageMarks(tree, fruits)
+    expect(full.leaflets.length).toBeGreaterThan(0)
+    expect(full.fruits.length).toBe(1)
+    localStorage.setItem('task-tree-layer-solo', 'back')
+    try {
+      const back = getFoliageMarks(tree, fruits)
+      expect(back.leaflets.length).toBeGreaterThan(0)
+      expect(back.leaflets.every((m) => m.layer === 0)).toBe(true)
+      expect(back.blobs).toEqual([])
+      expect(back.fruits).toEqual([])
+      const g = new Graphics()
+      const { s, ox, oy } = viewTransform(400, 400)
+      expect(() => paintFoliage(g, back, s, ox, oy, 1, null, undefined, FULL_STYLE)).not.toThrow()
+      g.destroy()
+    } finally {
+      localStorage.removeItem('task-tree-layer-solo')
+    }
+  })
 })
 
 describe('wood styles', () => {

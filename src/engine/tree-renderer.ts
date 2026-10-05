@@ -1,10 +1,10 @@
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
 import type { AdornmentMark, CanopyBlobMark, GrowthNode, LeafClusterMark, StrandMark, TreeGrowthState, VineMark } from './tree-growth'
-import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, getSpeciesCanopy, GROUND_Y, leafShapeFor, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
+import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, DENSE_LEAFLET_THRESHOLD, getSpeciesCanopy, GROUND_Y, leafShapeFor, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
 import { prefersReducedMotion } from './tree-particles'
 import { isBranchMeshEnabled, stripForSegment } from './branch-mesh'
-import { lightSignFor, readFlag, readLightDir } from '../lib/flags'
+import { lightSignFor, readFlag, readLayerSolo, readLightDir } from '../lib/flags'
 import type { FruitMark } from './task-ornaments'
 
 interface VisualOverrides {
@@ -209,13 +209,27 @@ export interface FoliageMarks {
 /** Cached per-tree foliage derivation (pure; computed once, painted often). */
 export function getFoliageMarks(state: TreeGrowthState, fruits: FruitMark[] = [], _ignored?: unknown): FoliageMarks {
   const overrides = NO_OVERRIDES
+  const solo = readLayerSolo()
+  const leaflets = deriveLeafClusters(state.nodes, state.seed, state.growthStage, state.species)
+  // Layer solo (debug lens): isolate one foliage layer, hide the rest.
+  const soloLeaflets = solo === 'back'
+    ? leaflets.filter((m) => m.layer === 0)
+    : solo === 'front'
+      ? leaflets.filter((m) => m.layer === 1)
+      : solo === 'all'
+        ? leaflets
+        : []
   return {
-    leaflets: deriveLeafClusters(state.nodes, state.seed, state.growthStage, state.species),
-    blobs: deriveCanopyBlobs(state.nodes, state.seed, state.growthStage, state.species),
-    vines: deriveVines(state.nodes, state.seed, state.growthStage),
-    strands: deriveStrands(state.nodes, state.seed, state.growthStage, state.species),
-    adornments: deriveAdornments(state.nodes, state.seed, state.growthStage, state.species),
-    fruits,
+    leaflets: soloLeaflets,
+    blobs: solo === 'all' || solo === 'blobs'
+      ? deriveCanopyBlobs(state.nodes, state.seed, state.growthStage, state.species)
+      : [],
+    vines: solo === 'all' || solo === 'vines'
+      ? deriveVines(state.nodes, state.seed, state.growthStage)
+      : [],
+    strands: solo === 'all' ? deriveStrands(state.nodes, state.seed, state.growthStage, state.species) : [],
+    adornments: solo === 'all' ? deriveAdornments(state.nodes, state.seed, state.growthStage, state.species) : [],
+    fruits: solo === 'all' || solo === 'fruits' ? fruits : [],
     lightSign: lightSignFor(readLightDir()),
     tipPos: new Map(state.nodes.map((n) => [n.id, n])),
     species: state.species,
@@ -243,6 +257,8 @@ export function paintFoliage(
   style: WoodStyle = FULL_STYLE,
 ): void {
   const shape = leafShapeFor(marks.species)
+  // Dense canopies skip midribs (saves ~1 op per leaflet under wind repaint).
+  const dense = marks.leaflets.length > DENSE_LEAFLET_THRESHOLD
   const leafAlpha = alpha * style.leaf
   const swaying = timeSec !== null
   const swayFor = (tipId: number, order: number): { dx: number; dy: number } =>
@@ -255,8 +271,7 @@ export function paintFoliage(
     if (list) list.push(m)
     else groups.set(m.tipId, [m])
   }
-  const paintLeaflet = (tx: number, ty: number, m: LeafClusterMark, dim: number): void => {
-    // Cheap ambient occlusion: older inner wood reads darker than outer
+  const paintLeaflet = (tx: number, ty: number, m: LeafClusterMark, dim: number): void => {    // Cheap ambient occlusion: older inner wood reads darker than outer
     // new growth, giving the canopy depth without lighting. Back layer
     // reads darker still (TIC-80 foreground/background split). Leaflets
     // facing the light read brighter (GenTree highlight direction).
@@ -293,10 +308,12 @@ export function paintFoliage(
         bx + dx * L, by + dy * L,
         bx + dy * (W / 2), by - dx * (W / 2),
       ]).fill({ color, alpha: leafAlpha * 0.85 * dim })
-      // Midrib.
-      g.moveTo(bx, by)
-        .lineTo(bx + dx * L, by + dy * L)
-        .stroke({ width: Math.max(1, 0.22 * s), color: shadeColor(marks.leaf, 0.65), alpha: leafAlpha * 0.7 * dim })
+      // Midrib (skipped in dense canopies: saves a stroke per leaflet).
+      if (!dense) {
+        g.moveTo(bx, by)
+          .lineTo(bx + dx * L, by + dy * L)
+          .stroke({ width: Math.max(1, 0.22 * s), color: shadeColor(marks.leaf, 0.65), alpha: leafAlpha * 0.7 * dim })
+      }
       return
     }
     // Pointed-oval leaflet: base, two shoulders, tip.
@@ -307,11 +324,13 @@ export function paintFoliage(
       bx + dx * L * 0.35 + nx * (W / 2), by + dy * L * 0.35 + ny * (W / 2),
       bx + dx * L, by + dy * L,
       bx + dx * L * 0.35 - nx * (W / 2), by + dy * L * 0.35 - ny * (W / 2),
-    ]).fill({ color, alpha: leafAlpha * 0.85 * dim })
-    // Midrib.
-    g.moveTo(bx, by)
-      .lineTo(bx + dx * L, by + dy * L)
-      .stroke({ width: Math.max(1, 0.22 * s), color: shadeColor(marks.leaf, 0.65), alpha: leafAlpha * 0.7 * dim })
+      ]).fill({ color, alpha: leafAlpha * 0.85 * dim })
+      // Midrib (skipped in dense canopies: saves a stroke per leaflet).
+      if (!dense) {
+        g.moveTo(bx, by)
+          .lineTo(bx + dx * L, by + dy * L)
+          .stroke({ width: Math.max(1, 0.22 * s), color: shadeColor(marks.leaf, 0.65), alpha: leafAlpha * 0.7 * dim })
+      }
   }
   // Canopy volume blobs first (back layer): soft filler under the leaflets.
   for (const b of marks.blobs ?? []) {
