@@ -128,14 +128,17 @@ function paintRoots(
   woodAlpha = 1,
 ): void {
   const canopy = getSpeciesCanopy(state.species)
-  if (state.growthStage < 3 || canopy.rootCount <= 0) return
+  if (state.growthStage < 1 || canopy.rootCount <= 0) return
 
   const { s, ox, oy } = viewTransform(width, height)
   const baseX = ox + TRUNK_X * s
   const baseY = oy + GROUND_Y * s
   const color = trunkColor(overrides, state.species)
-  // Progressive growth: roots emerge at stage 3 and reach full size ~stage 7.
-  const growthT = Math.min(1, Math.max(0.25, (state.growthStage - 2) / 5))
+  // Progressive growth: stub roots at stages 1-2 so seedlings sit IN the
+  // ground, full count from stage 3 reaching full size ~stage 7.
+  const young = state.growthStage < 3
+  const count = young ? Math.min(2, canopy.rootCount) : canopy.rootCount
+  const growthT = young ? 0.3 : Math.min(1, Math.max(0.25, (state.growthStage - 2) / 5))
   const mult = overrides.thicknessMult ?? 1
 
   let h = (((state.seed * 9301 + 49297) % 233280) + 233280) % 233280
@@ -144,8 +147,8 @@ function paintRoots(
     return h / 233280
   }
 
-  for (let i = 0; i < canopy.rootCount; i++) {
-    const spread = (i - (canopy.rootCount - 1) / 2) * (canopy.rootSpread / Math.max(1, canopy.rootCount)) * s
+  for (let i = 0; i < count; i++) {
+    const spread = (i - (count - 1) / 2) * (canopy.rootSpread / Math.max(1, count)) * s
     const len = (canopy.rootDepth + rng() * 4) * s * growthT
     const endX = baseX + spread * growthT + (rng() - 0.5) * len * 0.4
     const endY = baseY + (0.25 + rng() * 0.3) * len
@@ -588,6 +591,8 @@ function paintBarkAndCollars(
   woodAlpha = 1,
 ): void {
   const dark = shadeColor(color, 0.55)
+  const light = shadeColor(color, 1.3)
+  const lightSign = lightSignFor(readLightDir())
   const forks = forkNodeIds(state.nodes)
   const collared = new Set<number>()
   for (const node of state.nodes) {
@@ -598,10 +603,29 @@ function paintBarkAndCollars(
     const order = Number.isInteger(node.order) ? (node.order as number) : 3
     if (order > 1) continue
     const { baseW } = screenBranchWidths(parent.thickness, node.thickness, mult, s)
+    const px = ox + parent.x * s
+    const py = oy + parent.y * s
+    const nx = ox + node.x * s
+    const ny = oy + node.y * s
     // Fissure along the segment center.
-    g.moveTo(ox + parent.x * s, oy + parent.y * s)
-      .lineTo(ox + node.x * s, oy + node.y * s)
+    g.moveTo(px, py)
+      .lineTo(nx, ny)
       .stroke({ width: Math.max(1, baseW * 0.28), color: dark, alpha: 0.35 * woodAlpha })
+    // Bark grain: paired light/shadow lines flanking the trunk (order-0),
+    // highlight on the light side (GenTree bark texture, flip-aware).
+    if (order === 0) {
+      const dx = nx - px
+      const dy = ny - py
+      const len = Math.hypot(dx, dy) || 1
+      const oxff = (-dy / len) * baseW * 0.22
+      const oyff = (dx / len) * baseW * 0.22
+      g.moveTo(px + oxff * lightSign, py + oyff * lightSign)
+        .lineTo(nx + oxff * lightSign, ny + oyff * lightSign)
+        .stroke({ width: Math.max(1, baseW * 0.12), color: light, alpha: 0.28 * woodAlpha })
+      g.moveTo(px - oxff * lightSign, py - oyff * lightSign)
+        .lineTo(nx - oxff * lightSign, ny - oyff * lightSign)
+        .stroke({ width: Math.max(1, baseW * 0.12), color: dark, alpha: 0.3 * woodAlpha })
+    }
     // Collar where this segment leaves a forking parent (once per fork).
     if (forks.has(parent.id) && !collared.has(parent.id)) {
       collared.add(parent.id)

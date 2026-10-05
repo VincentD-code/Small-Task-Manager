@@ -13,8 +13,8 @@ export interface StripVertex {
   y: number
 }
 
-/** Subdivisions per skeleton segment (3 → 4 quads per branch). */
-export const STRIP_SUBDIVISIONS = 3
+/** Subdivisions per skeleton segment (5 centerline points → 4 quads). */
+export const STRIP_SUBDIVISIONS = 4
 
 /** Trunk-base flare multiplier for segments leaving the root node. */
 export const ROOT_FLARE = 1.35
@@ -69,9 +69,10 @@ export function curveControlPoint(
   const cross = (v1x * v2y - v1y * v2x) / (l1 * l2)
   const bend = Math.max(-1, Math.min(1, cross))
   // Perpendicular to the outgoing direction, scaled by turn sharpness.
+  // Stronger response (0.3) rounds visible kinks at branch joints.
   const nx = -v2y / l2
   const ny = v2x / l2
-  const k = 0.22 * Math.hypot(cx - px, cy - py) * bend
+  const k = 0.3 * Math.hypot(cx - px, cy - py) * bend
   return { x: mx + nx * k, y: my + ny * k }
 }
 
