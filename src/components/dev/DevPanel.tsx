@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTaskStore } from '../../store/taskStore'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore } from '../../store/treeGrowthStore'
-import { GROVE_SPECIES } from '../../engine/tree-growth'
+import { GROVE_SPECIES, exportCanopyPreset, importCanopyPreset, resetCustomCanopy } from '../../engine/tree-growth'
 import { growthPointsFor, targetStageForFruits } from '../../engine/task-ornaments'
 import { spectrumFor } from '../../lib/difficulty-spectrum'
 import { BRANCH_MESH_FLAG } from '../../engine/branch-mesh'
@@ -73,6 +73,8 @@ export function DevPanel() {
   const fruits = useFruitStore((s) => s.fruits)
   const [log, setLog] = useState<string[]>([])
   const [targetStage, setTargetStage] = useState(8)
+  const [species, setSpecies] = useState(GROVE_SPECIES)
+  const presetFileRef = useRef<HTMLInputElement>(null)
 
   const say = (msg: string) => setLog((prev) => [`${new Date().toLocaleTimeString()}: ${msg}`, ...prev].slice(0, 8))
 
@@ -146,11 +148,22 @@ export function DevPanel() {
             className="w-16 px-2 py-1 rounded bg-stone-800 border border-stone-700 text-stone-200"
           />
         </label>
+        <label className="text-xs text-stone-400 flex items-center gap-2">
+          Species
+          <input
+            type="text"
+            value={species}
+            onChange={(e) => setSpecies(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24))}
+            aria-label="Tree species id"
+            className="w-28 px-2 py-1 rounded bg-stone-800 border border-stone-700 text-stone-200"
+          />
+        </label>
         <DevButton
-          label={`Grow grove to stage ${targetStage}`}
+          label={`Grow ${species} to stage ${targetStage}`}
           onClick={() => {
-            useTreeGrowthStore.getState().advance(GROVE_SPECIES, targetStage)
-            say(`Tree → stage ${targetStage}`)
+            const id = species.trim() === '' ? GROVE_SPECIES : species
+            useTreeGrowthStore.getState().advance(id, targetStage)
+            say(`Tree (${id}) → stage ${targetStage}`)
           }}
         >
           Grow to stage
@@ -158,8 +171,9 @@ export function DevPanel() {
         <DevButton
           label="Grow to fully grown"
           onClick={() => {
-            useTreeGrowthStore.getState().advance(GROVE_SPECIES, 10)
-            say('Tree → fully grown')
+            const id = species.trim() === '' ? GROVE_SPECIES : species
+            useTreeGrowthStore.getState().advance(id, 10)
+            say(`Tree (${id}) → fully grown`)
           }}
         >
           Max tree
@@ -173,6 +187,64 @@ export function DevPanel() {
           }}
         >
           New season
+        </DevButton>
+        <DevButton
+          label="Export this species canopy as a preset file"
+          onClick={() => {
+            try {
+              const id = species.trim() === '' ? GROVE_SPECIES : species
+              const blob = new Blob([exportCanopyPreset(id)], { type: 'application/json' })
+              const url = URL.createObjectURL(blob)
+              const a = document.createElement('a')
+              a.href = url
+              a.download = `${id}.canopy.json`
+              document.body.appendChild(a)
+              a.click()
+              a.remove()
+              setTimeout(() => URL.revokeObjectURL(url), 1000)
+              say(`Exported ${id}.canopy.json`)
+            } catch (err) {
+              say(`Export failed: ${err instanceof Error ? err.message : 'unknown'}`)
+            }
+          }}
+        >
+          Export preset
+        </DevButton>
+        <DevButton
+          label="Import a canopy preset file"
+          onClick={() => presetFileRef.current?.click()}
+        >
+          Import preset
+        </DevButton>
+        <input
+          ref={presetFileRef}
+          type="file"
+          accept="application/json"
+          className="hidden"
+          aria-label="Choose canopy preset file"
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ''
+            if (!file) return
+            file.text().then((text) => {
+              try {
+                const id = importCanopyPreset(text)
+                setSpecies(id)
+                say(`Imported preset → ${id}`)
+              } catch (err) {
+                say(`Import failed: ${err instanceof Error ? err.message : 'unknown'}`)
+              }
+            }).catch(() => say('Import failed: unreadable file'))
+          }}
+        />
+        <DevButton
+          label="Reset this species to its built-in canopy"
+          onClick={() => {
+            const id = species.trim() === '' ? GROVE_SPECIES : species
+            say(resetCustomCanopy(id) ? `Reset ${id} to built-in` : `${id} has no custom row`)
+          }}
+        >
+          Reset preset
         </DevButton>
       </DevSection>
 

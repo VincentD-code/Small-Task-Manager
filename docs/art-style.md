@@ -58,10 +58,24 @@ This approach gives potentially **thousands of unique trees** without creating t
   via targeted trunk rebuild. Roots emerge at stage 3, full size ~stage 7.
 - Rendering (`tree-renderer.ts` + `branch-mesh.ts`): tapered curved strips
   with root flare instead of uniform strokes (flag-gated spike).
+  Species taper (`taperStart/taperEnd`), bark grain lines flanking the
+  trunk (highlight follows the light flag), and seedling stub roots from
+  stage 1. Smoother arcs via subdivided strips with stronger turn response.
 - Foliage is recursive clusters, not tip dots: golden-angle leaflets with
   petioles, midribs, and per-leaf shading in four families (needle, lance,
   blossom, broadleaf), one soft halo per tip when glowing. Same derivation
   feeds live rendering, growth animation (reveal-gated), and thumbnails.
+- Canopy volume (see `docs/canopy-params.md`): along-branch fill up to 3
+  ancestors behind each tip with an outer-growth density gate, soft blob
+  filler plus a guaranteed top puff, back/front depth layers, sagging
+  vines between branch points, and leaf-shape silhouettes per family
+  (needle, triangle, five-petal rosette, pointed oval). Density ramps
+  explicitly with stage (`foliageRamp`: seedlings airy, full from stage 4).
+  Directional light (`task-tree-light`, Tree-tab toggle) mirrors every
+  specular and biases leaflet facing shade. Paint-op budget (6000) with
+  automatic midrib dropout past 800 leaflets; layer-solo debug lens in
+  DevPanel. Canopy rows are versioned presets with import/export,
+  guardrail clamping, and custom species support.
 - Bark and depth without textures: fissure lines + fork collars on trunk and
   main limbs; canopy AO darkens older inner wood. Wind is two layers: a
   GPU-cheap container breeze plus per-tip-phase foliage sway (leaves, strands,

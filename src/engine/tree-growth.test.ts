@@ -9,10 +9,15 @@ import {
   deriveCanopyBlobs,
   deriveLeafClusters,
   deriveVines,
+  exportCanopyPreset,
   foliageRamp,
   getSpeciesCanopy,
+  importCanopyPreset,
   leafShapeFor,
+  listCustomCanopies,
   pickLobe,
+  registerCustomCanopy,
+  resetCustomCanopy,
   SeededRandom,
   FOLIAGE_OP_BUDGET,
   MAX_CANOPY_BLOBS,
@@ -285,6 +290,55 @@ describe('foliage derivation', () => {
     })
     expect(ops).toBeLessThanOrEqual(FOLIAGE_OP_BUDGET)
   })
+})
+
+describe('canopy presets', () => {
+  it('exports and re-imports a species row', () => {
+    const text = exportCanopyPreset('pine')
+    const parsed = JSON.parse(text) as { app: string; version: number; species: string }
+    expect(parsed.app).toBe('task-tree-canopy')
+    expect(parsed.species).toBe('pine')
+    resetCustomCanopy('pine')
+    expect(listCustomCanopies()).not.toContain('pine')
+    expect(importCanopyPreset(text)).toBe('pine')
+    expect(listCustomCanopies()).toContain('pine')
+    resetCustomCanopy('pine')
+    expect(listCustomCanopies()).not.toContain('pine')
+  })
+
+  it('rejects corrupt presets without applying anything', () => {
+    for (const bad of [
+      'not json',
+      JSON.stringify({ app: 'other', version: 1, species: 'pine', canopy: {} }),
+      JSON.stringify({ app: 'task-tree-canopy', version: 999, species: 'pine', canopy: {} }),
+      JSON.stringify({ app: 'task-tree-canopy', version: 1, species: 'NOPE!!', canopy: {} }),
+      JSON.stringify({ app: 'task-tree-canopy', version: 1, species: 'pine' }),
+    ]) {
+      expect(() => importCanopyPreset(bad)).toThrow()
+    }
+    expect(listCustomCanopies()).not.toContain('pine')
+  })
+
+  it('registers and clamps a brand-new species that still grows', () => {
+    const base = getSpeciesCanopy('grove')
+    registerCustomCanopy('testwood', { ...base, crownPoints: -50, leafSize: 99 })
+    try {
+      expect(getSpeciesCanopy('testwood').crownPoints).toBeGreaterThanOrEqual(0)
+      const grown = advanceTreeToStage(createNewTree('testwood', 5), 4, 5)
+      expect(grown.state.nodes.length).toBeGreaterThan(1)
+      expect(deriveLeafClusters(grown.state.nodes, grown.state.seed, grown.state.growthStage, 'testwood').length)
+        .toBeGreaterThan(0)
+    } finally {
+      resetCustomCanopy('testwood')
+    }
+  })
+
+  it('rejects invalid species ids', () => {
+    const base = getSpeciesCanopy('grove')
+    expect(() => registerCustomCanopy('NOPE!!', base)).toThrow()
+    expect(resetCustomCanopy('never-registered')).toBe(false)
+  })
+})
 
   it('canopy blobs guarantee crown volume and stay capped', () => {
     const tree = advanceTreeToStage(treeFor('grove', 7), 6, 5).state
@@ -305,7 +359,6 @@ describe('foliage derivation', () => {
       expect(Math.hypot(v.x1 - v.x2, v.y1 - v.y2)).toBeLessThanOrEqual(30)
     }
   })
-})
 
 describe('canopy guardrails and distribution', () => {
   it('clamps corrupt rows to safe ranges', () => {
