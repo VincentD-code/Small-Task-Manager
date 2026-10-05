@@ -434,10 +434,10 @@ export function TreeDisplay() {
   }
 
   return (
-    <div ref={containerRef} className="w-full h-full flex flex-col">
+    <div ref={containerRef} className="w-full flex flex-col gap-2">
       <div
         ref={canvasRef}
-        className={`flex-1 w-full min-h-0 ${fruitMarks.length > 0 ? 'cursor-pointer' : ''}`}
+        className={`w-full shrink-0 h-[55vh] min-h-[360px] max-h-[620px] rounded-xl overflow-hidden border border-stone-800 ${fruitMarks.length > 0 ? 'cursor-pointer' : ''}`}
         role="img"
         aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage ?? 0}, ${points} growth points, ${fruits.length} fruits rooted${fruitMarks.length > 0 ? '. Tap a fruit to inspect it' : ''}`}
         onPointerDown={handleCanvasPointer}

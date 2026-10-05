@@ -353,7 +353,7 @@ function App() {
       </nav>
 
       {tab === 'tree' ? (
-        <main id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" tabIndex={0} className="flex-1 px-6 overflow-hidden">
+        <main id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" tabIndex={0} className="flex-1 overflow-y-auto px-6 py-4">
           <Suspense fallback={<p className="py-8 text-center text-sm text-stone-500">Loading tree…</p>}>
             <TreeDisplay />
           </Suspense>
