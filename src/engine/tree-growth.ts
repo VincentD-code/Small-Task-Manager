@@ -1097,6 +1097,17 @@ export function countAlivePoints(state: TreeGrowthState): number {
 
 export type LeafFamily = 'needle' | 'lance' | 'blossom' | 'broadleaf'
 
+/** Leaflet silhouette per family (GenTree Leaf Type). Pure for testing. */
+export type LeafShape = 'needle' | 'oval' | 'tri' | 'round'
+
+export function leafShapeFor(species: string): LeafShape {
+  const family = leafFamilyFor(species)
+  if (family === 'needle') return 'needle'
+  if (family === 'lance') return 'tri'
+  if (family === 'blossom') return 'round'
+  return 'oval'
+}
+
 /** Leaf family per species (runtime leaf painters key off this). */
 export function leafFamilyFor(species: string): LeafFamily {
   if (species === 'pine' || species === 'redwood' || species === 'juniper') return 'needle'

@@ -176,6 +176,17 @@ describe('getFoliageMarks', () => {
     expect(() => paintTaskFruits(g, right, s, ox, oy, 1, null)).not.toThrow()
     g.destroy()
   })
+
+  it('paints every leaf silhouette family', () => {
+    const g = new Graphics()
+    const { s, ox, oy } = viewTransform(400, 400)
+    for (const species of ['pine', 'willow', 'sakura', 'grove'] as const) {
+      const tree = advanceTreeToStage(createNewTree(species, 11), 6, 5).state
+      const marks = getFoliageMarks(tree, [])
+      expect(() => paintFoliage(g, marks, s, ox, oy, 1, null, undefined, FULL_STYLE)).not.toThrow()
+    }
+    g.destroy()
+  })
 })
 
 describe('wood styles', () => {

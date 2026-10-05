@@ -1,7 +1,7 @@
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
 import type { AdornmentMark, CanopyBlobMark, GrowthNode, LeafClusterMark, StrandMark, TreeGrowthState, VineMark } from './tree-growth'
-import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, getSpeciesCanopy, GROUND_Y, leafFamilyFor, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
+import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, getSpeciesCanopy, GROUND_Y, leafShapeFor, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
 import { prefersReducedMotion } from './tree-particles'
 import { isBranchMeshEnabled, stripForSegment } from './branch-mesh'
 import { lightSignFor, readFlag, readLightDir } from '../lib/flags'
@@ -242,7 +242,7 @@ export function paintFoliage(
   revealed?: Set<number>,
   style: WoodStyle = FULL_STYLE,
 ): void {
-  const family = leafFamilyFor(marks.species)
+  const shape = leafShapeFor(marks.species)
   const leafAlpha = alpha * style.leaf
   const swaying = timeSec !== null
   const swayFor = (tipId: number, order: number): { dx: number; dy: number } =>
@@ -276,9 +276,27 @@ export function paintFoliage(
     g.moveTo(tx, ty)
       .lineTo(bx, by)
       .stroke({ width: Math.max(1, 0.3 * s), color: shadeColor(marks.leaf, 0.7), alpha: leafAlpha * 0.8 * dim })
-    if (family === 'blossom') {
-      g.circle(cx, cy, L * 0.45).fill({ color, alpha: leafAlpha * 0.9 * dim })
-      g.circle(cx + marks.lightSign * L * 0.25, cy - L * 0.2, L * 0.22).fill({ color: 0xffffff, alpha: leafAlpha * 0.5 * dim })
+    if (shape === 'round') {
+      // Five-petal rosette with a notched center (flowering families).
+      for (let p = 0; p < 5; p++) {
+        const pa = (p / 5) * Math.PI * 2 + m.angle
+        g.circle(cx + Math.cos(pa) * L * 0.3, cy + Math.sin(pa) * L * 0.3, L * 0.3)
+          .fill({ color, alpha: leafAlpha * 0.9 * dim })
+      }
+      g.circle(cx + marks.lightSign * L * 0.1, cy - L * 0.08, L * 0.2).fill({ color: 0xffffff, alpha: leafAlpha * 0.55 * dim })
+      return
+    }
+    if (shape === 'tri') {
+      // Sleek tapered leaf: wide base collapsing to the tip (willow/bamboo).
+      g.poly([
+        bx - dy * (W / 2), by + dx * (W / 2),
+        bx + dx * L, by + dy * L,
+        bx + dy * (W / 2), by - dx * (W / 2),
+      ]).fill({ color, alpha: leafAlpha * 0.85 * dim })
+      // Midrib.
+      g.moveTo(bx, by)
+        .lineTo(bx + dx * L, by + dy * L)
+        .stroke({ width: Math.max(1, 0.22 * s), color: shadeColor(marks.leaf, 0.65), alpha: leafAlpha * 0.7 * dim })
       return
     }
     // Pointed-oval leaflet: base, two shoulders, tip.

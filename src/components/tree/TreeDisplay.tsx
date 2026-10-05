@@ -6,7 +6,7 @@ import { Application, Container } from 'pixi.js'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthStore'
 import { deriveFruitMarks, growthPointsFor, minDifficultyForPoints, nearestFruitMark, pointsToNextStage, targetStageForFruits } from '../../engine/task-ornaments'
-import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, GROVE_SPECIES, GROUND_Y, leafFamilyFor, TRUNK_X } from '../../engine/tree-growth'
+import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, GROVE_SPECIES, GROUND_Y, leafShapeFor, TRUNK_X } from '../../engine/tree-growth'
 import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/tree-particles'
 import { startParticleLayer } from '../../engine/tree-particles'
@@ -63,7 +63,7 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
       y: n.y,
       isTip: !hasChild.has(n.id),
     }))
-    const family = leafFamilyFor(entry.species)
+    const shape = leafShapeFor(entry.species)
     // Canopy volume blobs under the leaflets (live parity, back layer).
     ctx.fillStyle = leafColor
     for (const b of deriveCanopyBlobs(leafNodes, entry.seed, entry.finalGrowthStage, entry.species)) {
@@ -77,16 +77,30 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
       ctx.fillStyle = leafColor
       ctx.globalAlpha = (m.layer === 0 ? 0.7 : 0.85) * leafAlpha
       ctx.beginPath()
-      if (family === 'blossom') {
-        // Petal rosette like the live renderer (not a plain ellipse), so
-        // flowering archives (sakura/cherry/lotus) read correctly.
+      if (shape === 'round') {
+        // Five-petal rosette like the live renderer, so flowering
+        // archives (sakura/cherry/lotus) read correctly.
         const r = Math.max(1.2, m.len * 0.45 * s)
-        ctx.arc(m.x * s + lightSign * r * 0.25, m.y * s - r * 0.2, r * 0.62, 0, Math.PI * 2)
+        for (let p = 0; p < 5; p++) {
+          const pa = (p / 5) * Math.PI * 2 + m.angle
+          ctx.moveTo(m.x * s + r * 0.62 + Math.cos(pa) * r * 0.3, m.y * s + Math.sin(pa) * r * 0.3)
+          ctx.arc(m.x * s + Math.cos(pa) * r * 0.3, m.y * s + Math.sin(pa) * r * 0.3, r * 0.3, 0, Math.PI * 2)
+        }
         ctx.fill()
         ctx.fillStyle = '#ffffff'
-        ctx.globalAlpha = 0.5 * leafAlpha
+        ctx.globalAlpha = 0.55 * leafAlpha
         ctx.beginPath()
-        ctx.arc(m.x * s, m.y * s, r * 0.42, 0, Math.PI * 2)
+        ctx.arc(m.x * s + lightSign * r * 0.1, m.y * s - r * 0.08, r * 0.2, 0, Math.PI * 2)
+        ctx.fill()
+      } else if (shape === 'tri') {
+        const dx = Math.cos(m.angle)
+        const dy = Math.sin(m.angle)
+        const L = Math.max(1, m.len * s)
+        const W = Math.max(1, (m.wid / 2) * s)
+        ctx.moveTo(m.x * s - dy * W, m.y * s + dx * W)
+        ctx.lineTo(m.x * s + dx * L, m.y * s + dy * L)
+        ctx.lineTo(m.x * s + dy * W, m.y * s - dx * W)
+        ctx.closePath()
         ctx.fill()
       } else {
         ctx.ellipse(m.x * s, m.y * s, Math.max(1, (m.wid / 2) * s), Math.max(1, (m.len / 2) * s), m.angle, 0, Math.PI * 2)

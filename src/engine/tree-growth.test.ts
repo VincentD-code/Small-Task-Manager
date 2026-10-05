@@ -9,6 +9,7 @@ import {
   deriveLeafClusters,
   deriveVines,
   getSpeciesCanopy,
+  leafShapeFor,
   pickLobe,
   SeededRandom,
   MAX_CANOPY_BLOBS,
@@ -235,6 +236,15 @@ describe('foliage derivation', () => {
     expect(deriveLeafClusters(tree.nodes, tree.seed, tree.growthStage, tree.species)).toEqual(
       deriveLeafClusters(tree.nodes, tree.seed, tree.growthStage, tree.species),
     )
+  })
+
+  it('maps families to distinct leaf silhouettes', () => {
+    expect(leafShapeFor('pine')).toBe('needle')
+    expect(leafShapeFor('willow')).toBe('tri')
+    expect(leafShapeFor('bamboo')).toBe('tri')
+    expect(leafShapeFor('sakura')).toBe('round')
+    expect(leafShapeFor('grove')).toBe('oval')
+    expect(leafShapeFor('maple')).toBe('oval')
   })
 
   it('canopy blobs guarantee crown volume and stay capped', () => {
