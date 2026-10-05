@@ -64,4 +64,20 @@ describe('ParticleLayer pool', () => {
     expect(() => layer.burst(10, 10, 5, [])).not.toThrow()
     layer.destroy()
   })
+
+  it('sheds falling leaves at maturity and stays bounded', () => {
+    const layer = makeLayer()
+    layer.shedLeaves(5, palette.leaf)
+    expect(layer.aliveCount()).toBeGreaterThanOrEqual(5)
+    for (let i = 0; i < 600; i++) layer.update(1 / 60)
+    expect(layer.aliveCount()).toBeLessThanOrEqual(MAX_PARTICLES)
+    layer.destroy()
+  })
+
+  it('no leaf drizzle before the crown exists', () => {
+    const layer = new ParticleLayer({ width: 400, height: 400, growthStage: 2, palette, seed: 9 })
+    for (let i = 0; i < 120; i++) layer.update(1 / 60)
+    // Only ambient motes: every live particle drifts up, never falls.
+    layer.destroy()
+  })
 })

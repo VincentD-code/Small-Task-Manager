@@ -4,7 +4,13 @@ import {
   growTree,
   advanceTreeToStage,
   countAlivePoints,
+  deriveCanopyBlobs,
+  deriveLeafClusters,
+  deriveVines,
   getSpeciesCanopy,
+  MAX_CANOPY_BLOBS,
+  MAX_LEAF_MARKS,
+  MAX_VINES,
   MAX_GROWTH_STAGE,
   type TreeGrowthState,
 } from './tree-growth'
@@ -202,6 +208,48 @@ describe('species silhouettes', () => {
     const ids = ['oak', 'willow', 'cherry_blossom', 'pine', 'bamboo', 'maple', 'juniper', 'redwood', 'bonsai', 'ginseng', 'lotus', 'yggdrasil', 'baobab', 'sakura']
     for (const id of ids) {
       expect(getSpeciesCanopy(id).crown).toBeTruthy()
+    }
+  })
+})
+
+describe('foliage derivation', () => {
+  it('fills leaves along branches, not just tips', () => {
+    const tree = advanceTreeToStage(treeFor('grove', 7), 6, 5).state
+    const tips = tree.nodes.filter((n) => n.isTip).length
+    const marks = deriveLeafClusters(tree.nodes, tree.seed, tree.growthStage, tree.species)
+    expect(marks.length).toBeGreaterThan(tips)
+    expect(marks.length).toBeLessThanOrEqual(MAX_LEAF_MARKS)
+    // Anchors include interior branch nodes, split across depth layers.
+    const anchors = new Set(marks.map((m) => m.tipId))
+    expect(anchors.size).toBeGreaterThan(tips)
+    expect(marks.some((m) => m.layer === 0)).toBe(true)
+    expect(marks.some((m) => m.layer === 1)).toBe(true)
+  })
+
+  it('leaf derivation is deterministic', () => {
+    const tree = advanceTreeToStage(treeFor('grove', 7), 6, 5).state
+    expect(deriveLeafClusters(tree.nodes, tree.seed, tree.growthStage, tree.species)).toEqual(
+      deriveLeafClusters(tree.nodes, tree.seed, tree.growthStage, tree.species),
+    )
+  })
+
+  it('canopy blobs guarantee crown volume and stay capped', () => {
+    const tree = advanceTreeToStage(treeFor('grove', 7), 6, 5).state
+    const blobs = deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage)
+    expect(blobs.length).toBeGreaterThan(0)
+    expect(blobs.length).toBeLessThanOrEqual(MAX_CANOPY_BLOBS)
+    expect(deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage)).toEqual(blobs)
+  })
+
+  it('vines appear at maturity, stay capped and deterministic', () => {
+    const young = advanceTreeToStage(treeFor('grove', 7), 2, 5).state
+    expect(deriveVines(young.nodes, young.seed, young.growthStage)).toEqual([])
+    const mature = advanceTreeToStage(treeFor('grove', 7), 6, 5).state
+    const vines = deriveVines(mature.nodes, mature.seed, mature.growthStage)
+    expect(vines.length).toBeLessThanOrEqual(MAX_VINES)
+    expect(deriveVines(mature.nodes, mature.seed, mature.growthStage)).toEqual(vines)
+    for (const v of vines) {
+      expect(Math.hypot(v.x1 - v.x2, v.y1 - v.y2)).toBeLessThanOrEqual(30)
     }
   })
 })

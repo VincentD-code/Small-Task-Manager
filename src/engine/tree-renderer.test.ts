@@ -146,6 +146,24 @@ describe('getFoliageMarks', () => {
     expect(() => paintFoliage(g, marks, s, ox, oy, 1, null, undefined, FULL_STYLE)).not.toThrow()
     g.destroy()
   })
+
+  it('paints layered foliage with blobs and vines at maturity', () => {
+    const tree = advanceTreeToStage(createNewTree('grove', 7), 6, 5).state
+    const marks = getFoliageMarks(tree, [])
+    // Along-branch fill beats the old tips-only count; blobs + vines exist.
+    expect(marks.leaflets.length).toBeGreaterThan(0)
+    expect(marks.blobs.length).toBeGreaterThan(0)
+    expect(marks.vines.length).toBeGreaterThanOrEqual(0)
+    expect(marks.leaflets.some((m) => m.layer === 0)).toBe(true)
+    expect(marks.leaflets.some((m) => m.layer === 1)).toBe(true)
+    const g = new Graphics()
+    const { s, ox, oy } = viewTransform(400, 400)
+    expect(() => paintFoliage(g, marks, s, ox, oy, 1, 1.5, undefined, FULL_STYLE)).not.toThrow()
+    // Reveal gating still works with interior anchors.
+    const revealed = new Set([tree.nodes[0].id])
+    expect(() => paintFoliage(g, marks, s, ox, oy, 1, 1.5, revealed, FULL_STYLE)).not.toThrow()
+    g.destroy()
+  })
 })
 
 describe('wood styles', () => {

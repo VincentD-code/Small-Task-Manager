@@ -1,7 +1,7 @@
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
-import type { AdornmentMark, GrowthNode, LeafClusterMark, StrandMark, TreeGrowthState } from './tree-growth'
-import { deriveAdornments, deriveLeafClusters, deriveStrands, getSpeciesCanopy, GROUND_Y, leafFamilyFor, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
+import type { AdornmentMark, CanopyBlobMark, GrowthNode, LeafClusterMark, StrandMark, TreeGrowthState, VineMark } from './tree-growth'
+import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, getSpeciesCanopy, GROUND_Y, leafFamilyFor, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
 import { prefersReducedMotion } from './tree-particles'
 import { isBranchMeshEnabled, stripForSegment } from './branch-mesh'
 import { readFlag } from '../lib/flags'
@@ -188,6 +188,8 @@ export function isWindEnabled(storage?: { getItem: (k: string) => string | null 
 
 export interface FoliageMarks {
   leaflets: LeafClusterMark[]
+  blobs: CanopyBlobMark[]
+  vines: VineMark[]
   strands: StrandMark[]
   adornments: AdornmentMark[]
   fruits: FruitMark[]
@@ -204,6 +206,8 @@ export function getFoliageMarks(state: TreeGrowthState, fruits: FruitMark[] = []
   const overrides = NO_OVERRIDES
   return {
     leaflets: deriveLeafClusters(state.nodes, state.seed, state.growthStage, state.species),
+    blobs: deriveCanopyBlobs(state.nodes, state.seed, state.growthStage),
+    vines: deriveVines(state.nodes, state.seed, state.growthStage),
     strands: deriveStrands(state.nodes, state.seed, state.growthStage, state.species),
     adornments: deriveAdornments(state.nodes, state.seed, state.growthStage, state.species),
     fruits,
@@ -237,13 +241,71 @@ export function paintFoliage(
   const swaying = timeSec !== null
   const swayFor = (tipId: number, order: number): { dx: number; dy: number } =>
     swaying ? swayOffset(tipId, marks.seed, order, timeSec as number) : { dx: 0, dy: 0 }
-  // Group leaflets by tip so halos and petioles render once per cluster.
+  // Group leaflets by anchor so halos and petioles render once per cluster.
   const groups = new Map<number, LeafClusterMark[]>()
   for (const m of marks.leaflets) {
     if (revealed && !revealed.has(m.tipId)) continue
     const list = groups.get(m.tipId)
     if (list) list.push(m)
     else groups.set(m.tipId, [m])
+  }
+  const paintLeaflet = (tx: number, ty: number, m: LeafClusterMark, dim: number): void => {
+    // Cheap ambient occlusion: older inner wood reads darker than outer
+    // new growth, giving the canopy depth without lighting. Back layer
+    // reads darker still (TIC-80 foreground/background split).
+    const backDim = m.layer === 0 ? 0.82 : 1
+    const color = shadeColor(marks.leaf, m.shade * canopyShade(m.order) * backDim)
+    const sw = swayFor(m.tipId, m.order)
+    const cx = ox + (m.x + sw.dx) * s
+    const cy = oy + (m.y + sw.dy) * s
+    const dx = Math.cos(m.angle)
+    const dy = Math.sin(m.angle)
+    const L = Math.max(1.5, m.len * s)
+    const W = Math.max(1, m.wid * s)
+    // Petiole: static anchor node to swaying leaflet base (stretches).
+    const bx = cx - dx * (L / 2)
+    const by = cy - dy * (L / 2)
+    g.moveTo(tx, ty)
+      .lineTo(bx, by)
+      .stroke({ width: Math.max(1, 0.3 * s), color: shadeColor(marks.leaf, 0.7), alpha: leafAlpha * 0.8 * dim })
+    if (family === 'blossom') {
+      g.circle(cx, cy, L * 0.45).fill({ color, alpha: leafAlpha * 0.9 * dim })
+      g.circle(cx - L * 0.25, cy - L * 0.2, L * 0.22).fill({ color: 0xffffff, alpha: leafAlpha * 0.5 * dim })
+      return
+    }
+    // Pointed-oval leaflet: base, two shoulders, tip.
+    const nx = -dy
+    const ny = dx
+    g.poly([
+      bx, by,
+      bx + dx * L * 0.35 + nx * (W / 2), by + dy * L * 0.35 + ny * (W / 2),
+      bx + dx * L, by + dy * L,
+      bx + dx * L * 0.35 - nx * (W / 2), by + dy * L * 0.35 - ny * (W / 2),
+    ]).fill({ color, alpha: leafAlpha * 0.85 * dim })
+    // Midrib.
+    g.moveTo(bx, by)
+      .lineTo(bx + dx * L, by + dy * L)
+      .stroke({ width: Math.max(1, 0.22 * s), color: shadeColor(marks.leaf, 0.65), alpha: leafAlpha * 0.7 * dim })
+  }
+  // Canopy volume blobs first (back layer): soft filler under the leaflets.
+  for (const b of marks.blobs ?? []) {
+    if (revealed && !revealed.has(b.tipId)) continue
+    const sw = swayFor(b.tipId, 2)
+    const cx = ox + (b.x + sw.dx * 0.6) * s
+    const cy = oy + (b.y + sw.dy * 0.6) * s
+    g.ellipse(cx, cy, Math.max(1.5, b.rx * s), Math.max(1.2, b.ry * s))
+      .fill({ color: shadeColor(marks.leaf, b.shade), alpha: leafAlpha * 0.32 })
+  }
+  // Back layer, then glow + front layer so foreground leaves pop.
+  for (const [tipId, leaflets] of groups) {
+    const tip = marks.tipPos.get(tipId)
+    if (!tip) continue
+    const tx = ox + tip.x * s
+    const ty = oy + tip.y * s
+    for (const m of leaflets) {
+      if (m.layer !== 0) continue
+      paintLeaflet(tx, ty, m, 0.85)
+    }
   }
   for (const [tipId, leaflets] of groups) {
     const tip = marks.tipPos.get(tipId)
@@ -255,40 +317,8 @@ export function paintFoliage(
       g.circle(tx, ty, haloR).fill({ color: marks.glow, alpha: leafAlpha * 0.12 })
     }
     for (const m of leaflets) {
-      // Cheap ambient occlusion: older inner wood reads darker than outer
-      // new growth, giving the canopy depth without lighting.
-      const color = shadeColor(marks.leaf, m.shade * canopyShade(m.order))
-      const sw = swayFor(m.tipId, m.order)
-      const cx = ox + (m.x + sw.dx) * s
-      const cy = oy + (m.y + sw.dy) * s
-      const dx = Math.cos(m.angle)
-      const dy = Math.sin(m.angle)
-      const L = Math.max(1.5, m.len * s)
-      const W = Math.max(1, m.wid * s)
-      // Petiole: static tip node to swaying leaflet base (stretches).
-      const bx = cx - dx * (L / 2)
-      const by = cy - dy * (L / 2)
-      g.moveTo(tx, ty)
-        .lineTo(bx, by)
-        .stroke({ width: Math.max(1, 0.3 * s), color: shadeColor(marks.leaf, 0.7), alpha: leafAlpha * 0.8 })
-      if (family === 'blossom') {
-        g.circle(cx, cy, L * 0.45).fill({ color, alpha: leafAlpha * 0.9 })
-        g.circle(cx - L * 0.25, cy - L * 0.2, L * 0.22).fill({ color: 0xffffff, alpha: leafAlpha * 0.5 })
-        continue
-      }
-      // Pointed-oval leaflet: base, two shoulders, tip.
-      const nx = -dy
-      const ny = dx
-      g.poly([
-        bx, by,
-        bx + dx * L * 0.35 + nx * (W / 2), by + dy * L * 0.35 + ny * (W / 2),
-        bx + dx * L, by + dy * L,
-        bx + dx * L * 0.35 - nx * (W / 2), by + dy * L * 0.35 - ny * (W / 2),
-      ]).fill({ color, alpha: leafAlpha * 0.85 })
-      // Midrib.
-      g.moveTo(bx, by)
-        .lineTo(bx + dx * L, by + dy * L)
-        .stroke({ width: Math.max(1, 0.22 * s), color: shadeColor(marks.leaf, 0.65), alpha: leafAlpha * 0.7 })
+      if (m.layer !== 1) continue
+      paintLeaflet(tx, ty, m, 1)
     }
   }
   // Weeping strands (sway amplified at the hanging end).
@@ -309,6 +339,28 @@ export function paintFoliage(
       const dx = u * u * cx + 2 * u * t * qx + t * t * ex
       const dy = u * u * cy + 2 * u * t * qy + t * t * ey
       g.ellipse(dx, dy, Math.max(1, 1.1 * s) * 0.6, Math.max(1, 1.1 * s) * 1.2)
+        .fill({ color: marks.leaf, alpha: leafAlpha * 0.8 })
+    }
+  }
+  // Sagging vines between branch points (sway with the anchor tip).
+  for (const v of marks.vines ?? []) {
+    if (revealed && !revealed.has(v.tipId)) continue
+    const sw = swayFor(v.tipId, 2)
+    const x1 = ox + (v.x1 + sw.dx * 0.7) * s
+    const y1 = oy + (v.y1 + sw.dy * 0.7) * s
+    const x2 = ox + (v.x2 + sw.dx * 0.7) * s
+    const y2 = oy + (v.y2 + sw.dy * 0.7) * s
+    const mx = (x1 + x2) / 2
+    const my = (y1 + y2) / 2 + v.sag * s
+    g.moveTo(x1, y1)
+      .quadraticCurveTo(mx, my, x2, y2)
+      .stroke({ width: Math.max(1, 0.45 * s), color: shadeColor(marks.leaf, 0.75), alpha: leafAlpha * 0.7 })
+    // Two small leaves riding the cable.
+    for (const t of [0.35, 0.7]) {
+      const u = 1 - t
+      const dx = u * u * x1 + 2 * u * t * mx + t * t * x2
+      const dy = u * u * y1 + 2 * u * t * my + t * t * y2
+      g.ellipse(dx, dy, Math.max(1, 0.9 * s) * 0.6, Math.max(1, 0.9 * s) * 1.1)
         .fill({ color: marks.leaf, alpha: leafAlpha * 0.8 })
     }
   }

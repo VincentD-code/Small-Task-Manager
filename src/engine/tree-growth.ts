@@ -435,6 +435,57 @@ export function deriveStrands(
   return marks
 }
 
+/** Sagging vine between two branch points (TIC-80 draw_cable style). */
+export interface VineMark {
+  tipId: number
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  sag: number
+}
+
+/** Hard cap: vines are accents, never a curtain. */
+export const MAX_VINES = 16
+
+/**
+ * Pure derivation of sagging vines — never persisted. Picks deterministic
+ * pairs of branch vertices and hangs a sagging cable between them (clean-room
+ * take on the TIC-80 vine idea). All species at stage 4+, low density;
+ * willow keeps its signature vertical strands separately. Deterministic in
+ * (seed); same tree always yields the same vines.
+ */
+export function deriveVines(
+  nodes: { id: number; parentId: number | null; x: number; y: number; isTip?: boolean; order?: number }[],
+  seed: number,
+  growthStage: number,
+): VineMark[] {
+  if (growthStage < 4 || nodes.length < 8) return []
+  const verts = nodes.filter(
+    (n) => Number.isFinite(n.x) && Number.isFinite(n.y) && n.y < GROUND_Y - 4 && n.parentId !== null,
+  )
+  if (verts.length < 2) return []
+  const want = Math.min(MAX_VINES, 2 + Math.floor(nodes.length / 30))
+  const marks: VineMark[] = []
+  for (let attempt = 0; attempt < want * 8 && marks.length < want; attempt++) {
+    if (adornmentHash(seed * 7 + attempt * 13, seed + attempt) >= 0.35) continue
+    const a = verts[Math.floor(adornmentHash(attempt * 31 + 1, seed) * verts.length)]!
+    const b = verts[Math.floor(adornmentHash(attempt * 37 + 5, seed + 7919) * verts.length)]!
+    if (a.id === b.id) continue
+    const dist = Math.hypot(a.x - b.x, a.y - b.y)
+    if (!(dist > 4) || dist > 30) continue
+    marks.push({
+      tipId: a.id,
+      x1: a.x,
+      y1: a.y,
+      x2: b.x,
+      y2: b.y,
+      sag: 3 + adornmentHash(attempt * 41 + 9, seed + 104729) * 6,
+    })
+  }
+  return marks
+}
+
 /** Cap on direct twig additions per growth call. */
 export const MAX_TWIGS_PER_GROWTH = 60
 
@@ -983,16 +1034,28 @@ export interface LeafClusterMark {
   /** Per-leaflet shade multiplier (0.85-1.15) for canopy depth. */
   shade: number
   order: number
+  /** Depth layer: 0 = background canopy, 1 = foreground (TIC-80 style). */
+  layer: 0 | 1
 }
 
 /** Hard cap: clusters are decorative; never let them dominate the frame. */
-export const MAX_LEAF_MARKS = 400
+export const MAX_LEAF_MARKS = 1100
+/** Along-branch fill: how many ancestors behind each tip may sprout leaves. */
+export const LEAF_CULL_DIST = 3
+/** Per-anchor leaf emission chance (TIC-80 leaf-density style). */
+export const LEAF_DENSITY = 0.8
+/** Branches below this depth ratio grow sparse (Godot leaves_start_ratio). */
+export const LEAVES_START_RATIO = 0.4
 
 /**
  * Pure derivation of leaf clusters — never persisted. Each eligible tip
  * grows 3-6 leaflets arranged by golden-angle phyllotaxis around the tip,
- * each with a petiole gap, facing, size, and shade. Deterministic in
- * (nodeId, seed). Shared by the Pixi renderer and the 2D thumbnails.
+ * plus along-branch fill: walking up to LEAF_CULL_DIST ancestors behind
+ * each tip (TIC-80 leaf-cull style) so branches read full instead of bare.
+ * Outer growth (depth ratio above LEAVES_START_RATIO, Godot-style) gets
+ * full density; inner wood stays airy. Split into back/front layers for
+ * canopy depth. Deterministic in (nodeId, seed). Shared by the Pixi
+ * renderer and the 2D thumbnails.
  */
 export function deriveLeafClusters(
   nodes: { id: number; parentId: number | null; x: number; y: number; isTip?: boolean; order?: number }[],
@@ -1002,36 +1065,183 @@ export function deriveLeafClusters(
 ): LeafClusterMark[] {
   if (growthStage < 1 || nodes.length <= 1) return []
   const family = leafFamilyFor(species)
+  const byId = new Map<number, (typeof nodes)[number]>()
   const hasChild = new Set<number>()
   for (const n of nodes) {
+    byId.set(n.id, n)
     if (n.parentId !== null) hasChild.add(n.parentId)
   }
+  // Depth per node (root = 0), memoized parent walk.
+  const depthCache = new Map<number, number>()
+  const depthOf = (id: number): number => {
+    const hit = depthCache.get(id)
+    if (hit !== undefined) return hit
+    let d = 0
+    let cur = byId.get(id)
+    const seen = new Set<number>()
+    while (cur && cur.parentId !== null && !seen.has(cur.id)) {
+      seen.add(cur.id)
+      const parent = byId.get(cur.parentId)
+      if (!parent) break
+      d++
+      cur = parent
+      if (d > nodes.length) break
+    }
+    depthCache.set(id, d)
+    return d
+  }
+  let maxDepth = 1
+  for (const n of nodes) maxDepth = Math.max(maxDepth, depthOf(n.id))
+  const pushLeaflets = (
+    marks: LeafClusterMark[],
+    anchor: (typeof nodes)[number],
+    order: number,
+    count: number,
+    sizeMult: number,
+  ): void => {
+    const baseAngle = adornmentHash(anchor.id * 7 + 3, seed) * Math.PI * 2
+    const sizeScale = (family === 'needle' ? 1.25 : 1) * (order >= 3 ? 0.85 : 1) * sizeMult
+    for (let k = 0; k < count; k++) {
+      const angle = baseAngle + k * 2.39996 + (adornmentHash(anchor.id * 13 + k, seed) - 0.5) * 0.5
+      const len = (2.2 + adornmentHash(anchor.id * 29 + k, seed) * 1.6) * sizeScale
+      const wid = family === 'needle' ? len * 0.28 : family === 'lance' ? len * 0.45 : len * 0.7
+      // Petiole gap: leaflet center sits past the anchor along its facing.
+      const gap = 0.8 + len * 0.45
+      marks.push({
+        tipId: anchor.id,
+        x: anchor.x + Math.cos(angle) * gap,
+        y: anchor.y + Math.sin(angle) * gap,
+        angle,
+        len,
+        wid,
+        shade: 0.85 + adornmentHash(anchor.id * 57 + k, seed) * 0.3,
+        order,
+        layer: adornmentHash(anchor.id * 131 + k, seed) < 0.5 ? 0 : 1,
+      })
+      if (marks.length >= MAX_LEAF_MARKS) return
+    }
+  };
   const marks: LeafClusterMark[] = []
   for (const n of nodes) {
     if (n.isTip === false || hasChild.has(n.id)) continue
     if (!(n.y < GROUND_Y - 4)) continue
     if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
     const order = Number.isInteger(n.order) ? (n.order as number) : 2
-    const count = 3 + Math.floor(adornmentHash(n.id * 3 + 1, seed) * 4)
-    const baseAngle = adornmentHash(n.id * 7 + 3, seed) * Math.PI * 2
-    const sizeScale = (family === 'needle' ? 1.25 : 1) * (order >= 3 ? 0.85 : 1)
-    for (let k = 0; k < count; k++) {
-      const angle = baseAngle + k * 2.39996 + (adornmentHash(n.id * 13 + k, seed) - 0.5) * 0.5
-      const len = (2.2 + adornmentHash(n.id * 29 + k, seed) * 1.6) * sizeScale
-      const wid = family === 'needle' ? len * 0.28 : family === 'lance' ? len * 0.45 : len * 0.7
-      // Petiole gap: leaflet center sits past the tip along its facing.
-      const gap = 0.8 + len * 0.45
-      marks.push({
-        tipId: n.id,
-        x: n.x + Math.cos(angle) * gap,
-        y: n.y + Math.sin(angle) * gap,
-        angle,
-        len,
-        wid,
-        shade: 0.85 + adornmentHash(n.id * 57 + k, seed) * 0.3,
-        order,
-      })
+    // Tip cluster (fullest).
+    const tipCount = 3 + Math.floor(adornmentHash(n.id * 3 + 1, seed) * 4)
+    pushLeaflets(marks, n, order, tipCount, 1)
+    if (marks.length >= MAX_LEAF_MARKS) return marks
+    // Along-branch fill: walk ancestors behind the tip.
+    let cur = n
+    for (let d = 1; d <= LEAF_CULL_DIST; d++) {
+      if (cur.parentId === null) break
+      const parent = byId.get(cur.parentId)
+      if (!parent) break
+      cur = parent
+      if (!(cur.y < GROUND_Y - 4)) continue
+      if (!Number.isFinite(cur.x) || !Number.isFinite(cur.y)) continue
+      const ratio = depthOf(cur.id) / maxDepth
+      const density = LEAF_DENSITY * 0.75 * (ratio >= LEAVES_START_RATIO ? 1 : 0.45)
+      if (adornmentHash(cur.id * 7919 + d, seed) >= density) continue
+      const anchorOrder = Number.isInteger(cur.order) ? (cur.order as number) : order
+      const count = 2 + Math.floor(adornmentHash(cur.id * 3 + d, seed) * 3)
+      pushLeaflets(marks, cur, anchorOrder, count, 0.9)
       if (marks.length >= MAX_LEAF_MARKS) return marks
+    }
+  }
+  return marks
+}
+
+/** Soft canopy volume blob (renders under leaflets in the back layer). */
+export interface CanopyBlobMark {
+  tipId: number
+  x: number
+  y: number
+  rx: number
+  ry: number
+  shade: number
+}
+
+/** Hard cap: blobs are filler; the leaflets carry the detail. */
+export const MAX_CANOPY_BLOBS = 140
+/** Top-puff fill tries around the trunk crown (TIC-80 fleaves style). */
+export const CANOPY_FILL_COUNT = 36
+export const CANOPY_FILL_RADIUS = 11
+
+/**
+ * Pure derivation of canopy volume — never persisted. One noise-style blob
+ * per outer tip (Godot leaves_radius style) plus a guaranteed top puff of
+ * tries around the trunk crown so the canopy never reads empty even when
+ * the skeleton stalls. Deterministic in (nodeId, seed).
+ */
+export function deriveCanopyBlobs(
+  nodes: { id: number; parentId: number | null; x: number; y: number; isTip?: boolean; order?: number }[],
+  seed: number,
+  growthStage: number,
+): CanopyBlobMark[] {
+  if (growthStage < 2 || nodes.length <= 1) return []
+  const byId = new Map<number, (typeof nodes)[number]>()
+  const hasChild = new Set<number>()
+  for (const n of nodes) {
+    byId.set(n.id, n)
+    if (n.parentId !== null) hasChild.add(n.parentId)
+  }
+  const depthCache = new Map<number, number>()
+  const depthOf = (id: number): number => {
+    const hit = depthCache.get(id)
+    if (hit !== undefined) return hit
+    let d = 0
+    let cur = byId.get(id)
+    const seen = new Set<number>()
+    while (cur && cur.parentId !== null && !seen.has(cur.id)) {
+      seen.add(cur.id)
+      const parent = byId.get(cur.parentId)
+      if (!parent) break
+      d++
+      cur = parent
+      if (d > nodes.length) break
+    }
+    depthCache.set(id, d)
+    return d
+  }
+  let maxDepth = 1
+  for (const n of nodes) maxDepth = Math.max(maxDepth, depthOf(n.id))
+  const marks: CanopyBlobMark[] = []
+  for (const n of nodes) {
+    if (n.isTip === false || hasChild.has(n.id)) continue
+    if (!(n.y < GROUND_Y - 4)) continue
+    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
+    if (depthOf(n.id) / maxDepth < LEAVES_START_RATIO) continue
+    if (adornmentHash(n.id * 911, seed) >= 0.45) continue
+    const rx = 2.6 + adornmentHash(n.id * 17, seed) * 2.1
+    marks.push({
+      tipId: n.id,
+      x: n.x + (adornmentHash(n.id * 23, seed) - 0.5) * 3,
+      y: n.y + (adornmentHash(n.id * 37, seed) - 0.5) * 3,
+      rx,
+      ry: rx * 0.72,
+      shade: 0.72 + adornmentHash(n.id * 61, seed) * 0.2,
+    })
+    if (marks.length >= MAX_CANOPY_BLOBS) return marks
+  }
+  // Top puff: guaranteed crown volume around the leader.
+  let top: (typeof nodes)[number] | null = null
+  for (const n of nodes) {
+    if (Math.abs(n.x - TRUNK_X) > 8) continue
+    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
+    if (!top || n.y < top.y) top = n
+  }
+  if (top) {
+    for (let i = 0; i < CANOPY_FILL_COUNT && marks.length < MAX_CANOPY_BLOBS; i++) {
+      if (adornmentHash(top.id * 101 + i, seed) >= 0.6) continue
+      const a = adornmentHash(top.id * 103 + i * 2, seed) * Math.PI * 2
+      const r = Math.sqrt(adornmentHash(top.id * 107 + i * 3, seed)) * CANOPY_FILL_RADIUS
+      const x = top.x + Math.cos(a) * r
+      const y = top.y - 4 + Math.sin(a) * r * 0.7
+      if (!(y < GROUND_Y - 4)) continue
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue
+      const rx = 2.2 + adornmentHash(top.id * 109 + i, seed) * 1.8
+      marks.push({ tipId: top.id, x, y, rx, ry: rx * 0.72, shade: 0.7 + adornmentHash(top.id * 113 + i, seed) * 0.2 })
     }
   }
   return marks

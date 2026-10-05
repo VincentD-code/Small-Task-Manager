@@ -64,6 +64,9 @@ interface PooledParticle {
   size: number
   color: number
   alpha: number
+  /** Falling leaves drift down with sway; ambient motes float up. */
+  falling?: boolean
+  phase?: number
 }
 
 export interface ParticleLayerOptions {
@@ -80,6 +83,7 @@ export class ParticleLayer {
   private pool: PooledParticle[] = []
   private rng: () => number
   private acc = 0
+  private leafAcc = 0
   private slowFrames = 0
   private degraded = false
   private opts: ParticleLayerOptions
@@ -140,6 +144,30 @@ export class ParticleLayer {
       p.size = 1.2 + this.rng() * 2.2
       p.color = colors[Math.floor(this.rng() * colors.length)] ?? colors[0] ?? 0xffffff
       p.alpha = 0.9
+      p.falling = false
+      spawned++
+    }
+  }
+
+  /** Falling leaf drizzle from the canopy (Godot falling-leaves style). */
+  shedLeaves(count: number, color: number): void {
+    let spawned = 0
+    for (const p of this.pool) {
+      if (spawned >= count) break
+      if (p.alive) continue
+      const { width, height } = this.opts
+      p.alive = true
+      p.x = width * (0.2 + this.rng() * 0.6)
+      p.y = height * (0.1 + this.rng() * 0.3)
+      p.vx = (this.rng() - 0.5) * 22
+      p.vy = 22 + this.rng() * 26
+      p.maxLife = 3 + this.rng() * 2
+      p.life = p.maxLife
+      p.size = 1.5 + this.rng() * 1.2
+      p.color = color
+      p.alpha = 0.75
+      p.falling = true
+      p.phase = this.rng() * Math.PI * 2
       spawned++
     }
   }
@@ -158,6 +186,7 @@ export class ParticleLayer {
       p.size = 0.8 + this.rng() * 1.6
       p.color = this.rng() < 0.7 ? palette.glow : palette.leaf
       p.alpha = 0.35 + this.rng() * 0.3
+      p.falling = false
       return
     }
   }
@@ -178,20 +207,35 @@ export class ParticleLayer {
       this.acc -= 1
       this.spawnAmbient()
     }
+    // Canopy leaf-fall drizzle once the crown exists (stage 4+).
+    if (this.opts.growthStage >= 4 && !this.degraded) {
+      this.leafAcc += clamped * 0.8
+      if (this.leafAcc >= 1) {
+        this.leafAcc = 0
+        this.shedLeaves(1, this.opts.palette.leaf)
+      }
+    }
     const g = this.g
     g.clear()
+    let time = 0
     for (const p of this.pool) {
       if (!p.alive) continue
       p.life -= clamped
       if (p.life <= 0) {
         p.alive = false
+        p.falling = false
         continue
       }
-      p.x += p.vx * clamped
+      time += 0.0001
+      p.x += p.vx * clamped + (p.falling ? Math.sin(p.life * 4 + (p.phase ?? 0)) * 14 * clamped : 0)
       p.y += p.vy * clamped
-      p.vy -= 4 * clamped // gentle buoyancy
+      p.vy += (p.falling ? 6 : -4) * clamped // leaves settle down, motes float
       const t = p.life / p.maxLife
-      g.circle(p.x, p.y, p.size).fill({ color: p.color, alpha: p.alpha * t })
+      if (p.falling) {
+        g.ellipse(p.x, p.y, p.size * 0.62, p.size).fill({ color: p.color, alpha: p.alpha * t })
+      } else {
+        g.circle(p.x, p.y, p.size).fill({ color: p.color, alpha: p.alpha * t })
+      }
     }
   }
 

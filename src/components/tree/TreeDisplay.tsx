@@ -6,7 +6,7 @@ import { Application, Container } from 'pixi.js'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthStore'
 import { deriveFruitMarks, growthPointsFor, minDifficultyForPoints, nearestFruitMark, pointsToNextStage, targetStageForFruits } from '../../engine/task-ornaments'
-import { deriveAdornments, deriveLeafClusters, deriveStrands, GROVE_SPECIES, GROUND_Y, leafFamilyFor, TRUNK_X } from '../../engine/tree-growth'
+import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, GROVE_SPECIES, GROUND_Y, leafFamilyFor, TRUNK_X } from '../../engine/tree-growth'
 import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/tree-particles'
 import { startParticleLayer } from '../../engine/tree-particles'
@@ -64,9 +64,18 @@ function ArchiveThumb({ entry, taskwood }: { entry: ArchivedTree; taskwood: bool
       isTip: !hasChild.has(n.id),
     }))
     const family = leafFamilyFor(entry.species)
+    // Canopy volume blobs under the leaflets (live parity, back layer).
+    ctx.fillStyle = leafColor
+    for (const b of deriveCanopyBlobs(leafNodes, entry.seed, entry.finalGrowthStage)) {
+      ctx.globalAlpha = 0.32 * leafAlpha
+      ctx.beginPath()
+      ctx.ellipse(b.x * s, b.y * s, Math.max(1, b.rx * s), Math.max(1, b.ry * s), 0, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
     for (const m of deriveLeafClusters(leafNodes, entry.seed, entry.finalGrowthStage, entry.species)) {
       ctx.fillStyle = leafColor
-      ctx.globalAlpha = 0.85 * leafAlpha
+      ctx.globalAlpha = (m.layer === 0 ? 0.7 : 0.85) * leafAlpha
       ctx.beginPath()
       if (family === 'blossom') {
         // Petal rosette like the live renderer (not a plain ellipse), so
@@ -85,6 +94,19 @@ function ArchiveThumb({ entry, taskwood }: { entry: ArchivedTree; taskwood: bool
       }
       ctx.globalAlpha = 1
     }
+    // Sagging vines (live parity, all species at stage 4+).
+    ctx.strokeStyle = leafColor
+    ctx.globalAlpha = 0.7 * leafAlpha
+    ctx.lineWidth = Math.max(1, 0.45 * s)
+    for (const v of deriveVines(leafNodes, entry.seed, entry.finalGrowthStage)) {
+      const mx = ((v.x1 + v.x2) / 2) * s
+      const my = ((v.y1 + v.y2) / 2 + v.sag) * s
+      ctx.beginPath()
+      ctx.moveTo(v.x1 * s, v.y1 * s)
+      ctx.quadraticCurveTo(mx, my, v.x2 * s, v.y2 * s)
+      ctx.stroke()
+    }
+    ctx.globalAlpha = 1
     // Weeping strands for legacy willow archives (live parity).
     if (entry.species === 'willow') {
       ctx.strokeStyle = leafColor
