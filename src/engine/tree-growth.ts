@@ -54,6 +54,9 @@ export interface CrownLobe {
 
 export type GrowthArchitecture = 'colonize' | 'culms'
 
+/** Where branches attach inside the crown envelope. */
+export type BranchDistribution = 'even' | 'topHeavy' | 'random'
+
 export interface SpeciesCanopy {
   crown: { cx: number; cy: number; rx: number; ry: number }
   /**
@@ -88,6 +91,21 @@ export interface SpeciesCanopy {
   rootDepth: number
   rootSpread: number
   adornment: SpeciesAdornment
+  /**
+   * Branch base→tip width multipliers (GenTree Thickness Start/End).
+   * Tapered cone when end < start; columnar when equal. Optional —
+   * defaults 1.0 / 0.55 keep legacy rows unchanged.
+   */
+  taperStart?: number
+  taperEnd?: number
+  /** Canopy blob radius multiplier (GenTree Cluster Size). Default 1. */
+  clusterSize?: number
+  /** Leaflet length multiplier (GenTree Leaf Size). Default 1. */
+  leafSize?: number
+  /** Blob/top-puff emission multiplier (GenTree Leaf Density). Default 1. */
+  fillDensity?: number
+  /** Where branches attach (GenTree Distribution). Default 'even'. */
+  distribution?: BranchDistribution
 }
 
 export const WORLD_WIDTH = 100
@@ -106,23 +124,73 @@ export const GROVE_SPECIES = 'grove'
 
 const SPECIES_CANOPY: Record<string, SpeciesCanopy> = {
   grove: { crown: { cx: 50, cy: 30, rx: 30, ry: 22 }, lobes: [{ cx: 38, cy: 32, rx: 18, ry: 15 }, { cx: 50, cy: 26, rx: 20, ry: 18 }, { cx: 62, cy: 32, rx: 18, ry: 15 }], influenceRadius: 30, killRadius: 4, segmentLength: 3.5, sunlightBias: 0.35, jitter: 0.15, architecture: 'colonize', apical: 0.4, maxThickness: 6, thicknessScale: 0.8, crownPoints: 320, replenish: 45, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 14, adornment: NONE_ADORN },
-  willow: { crown: { cx: 50, cy: 33, rx: 37, ry: 26 }, lobes: [{ cx: 50, cy: 28, rx: 30, ry: 20 }, { cx: 50, cy: 40, rx: 34, ry: 16 }], influenceRadius: 32, killRadius: 4, segmentLength: 3.2, sunlightBias: -0.2, jitter: 0.18, architecture: 'colonize', apical: 0.5, maxThickness: 5, thicknessScale: 0.8, crownPoints: 340, replenish: 50, trunkGuideTop: 42, rootCount: 4, rootDepth: 7, rootSpread: 18, adornment: NONE_ADORN },
+  willow: { crown: { cx: 50, cy: 33, rx: 37, ry: 26 }, lobes: [{ cx: 50, cy: 28, rx: 30, ry: 20 }, { cx: 50, cy: 40, rx: 34, ry: 16 }], influenceRadius: 32, killRadius: 4, segmentLength: 3.2, sunlightBias: -0.2, jitter: 0.18, architecture: 'colonize', apical: 0.5, maxThickness: 5, thicknessScale: 0.8, crownPoints: 340, replenish: 50, trunkGuideTop: 42, rootCount: 4, rootDepth: 7, rootSpread: 18, clusterSize: 1.1, leafSize: 1.1, distribution: 'random', adornment: NONE_ADORN },
   cherry_blossom: { crown: { cx: 50, cy: 29, rx: 30, ry: 21 }, lobes: [{ cx: 39, cy: 31, rx: 17, ry: 14 }, { cx: 50, cy: 25, rx: 19, ry: 16 }, { cx: 61, cy: 31, rx: 17, ry: 14 }], influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.32, jitter: 0.16, architecture: 'colonize', apical: 0.5, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, replenish: 45, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.5, color: 0xf4a4b8 } },
-  pine: { crown: { cx: 50, cy: 22, rx: 13, ry: 26 }, lobes: [{ cx: 50, cy: 40, rx: 16, ry: 10 }, { cx: 50, cy: 28, rx: 13, ry: 10 }, { cx: 50, cy: 16, rx: 9, ry: 10 }], influenceRadius: 26, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.5, jitter: 0.12, architecture: 'colonize', apical: 0.9, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, replenish: 40, trunkGuideTop: 28, rootCount: 3, rootDepth: 6, rootSpread: 10, adornment: NONE_ADORN },
+  pine: { crown: { cx: 50, cy: 22, rx: 13, ry: 26 }, lobes: [{ cx: 50, cy: 40, rx: 16, ry: 10 }, { cx: 50, cy: 28, rx: 13, ry: 10 }, { cx: 50, cy: 16, rx: 9, ry: 10 }], influenceRadius: 26, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.5, jitter: 0.12, architecture: 'colonize', apical: 0.9, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, replenish: 40, trunkGuideTop: 28, rootCount: 3, rootDepth: 6, rootSpread: 10, taperEnd: 0.45, clusterSize: 0.85, leafSize: 0.9, distribution: 'topHeavy', adornment: NONE_ADORN },
   bamboo: { crown: { cx: 50, cy: 25, rx: 5, ry: 30 }, lobes: [{ cx: 50, cy: 25, rx: 5, ry: 30 }], influenceRadius: 24, killRadius: 3, segmentLength: 4, sunlightBias: 0.85, jitter: 0.05, architecture: 'culms', apical: 0.8, maxThickness: 3, thicknessScale: 0.6, crownPoints: 120, replenish: 20, trunkGuideTop: 18, rootCount: 2, rootDepth: 4, rootSpread: 6, adornment: { kind: 'samara', density: 0.15, color: 0xd8c890 } },
-  maple: { crown: { cx: 50, cy: 31, rx: 34, ry: 24 }, lobes: [{ cx: 36, cy: 33, rx: 19, ry: 16 }, { cx: 50, cy: 26, rx: 21, ry: 18 }, { cx: 64, cy: 33, rx: 19, ry: 16 }], influenceRadius: 32, killRadius: 4, segmentLength: 3.6, sunlightBias: 0.3, jitter: 0.2, architecture: 'colonize', apical: 0.4, maxThickness: 6, thicknessScale: 0.8, crownPoints: 330, replenish: 45, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 15, adornment: { kind: 'samara', density: 0.3, color: 0xe08a4a } },
+  maple: { crown: { cx: 50, cy: 31, rx: 34, ry: 24 }, lobes: [{ cx: 36, cy: 33, rx: 19, ry: 16 }, { cx: 50, cy: 26, rx: 21, ry: 18 }, { cx: 64, cy: 33, rx: 19, ry: 16 }], influenceRadius: 32, killRadius: 4, segmentLength: 3.6, sunlightBias: 0.3, jitter: 0.2, architecture: 'colonize', apical: 0.4, maxThickness: 6, thicknessScale: 0.8, crownPoints: 330, replenish: 45, trunkGuideTop: 38, rootCount: 4, rootDepth: 8, rootSpread: 15, clusterSize: 1.1, adornment: { kind: 'samara', density: 0.3, color: 0xe08a4a } },
   juniper: { crown: { cx: 50, cy: 35, rx: 24, ry: 16 }, lobes: [{ cx: 40, cy: 36, rx: 15, ry: 11 }, { cx: 60, cy: 36, rx: 15, ry: 11 }], influenceRadius: 26, killRadius: 4, segmentLength: 3, sunlightBias: 0.22, jitter: 0.28, architecture: 'colonize', apical: 0.6, maxThickness: 5, thicknessScale: 0.7, crownPoints: 260, replenish: 35, trunkGuideTop: 44, rootCount: 3, rootDepth: 7, rootSpread: 12, adornment: { kind: 'berry', density: 0.35, color: 0x4a5aa8 } },
-  redwood: { crown: { cx: 50, cy: 17, rx: 15, ry: 30 }, lobes: [{ cx: 50, cy: 38, rx: 18, ry: 10 }, { cx: 50, cy: 26, rx: 14, ry: 10 }, { cx: 50, cy: 14, rx: 10, ry: 9 }], influenceRadius: 28, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.45, jitter: 0.1, architecture: 'colonize', apical: 0.9, maxThickness: 7, thicknessScale: 0.85, crownPoints: 300, replenish: 45, trunkGuideTop: 24, rootCount: 3, rootDepth: 6, rootSpread: 11, adornment: NONE_ADORN },
+  redwood: { crown: { cx: 50, cy: 17, rx: 15, ry: 30 }, lobes: [{ cx: 50, cy: 38, rx: 18, ry: 10 }, { cx: 50, cy: 26, rx: 14, ry: 10 }, { cx: 50, cy: 14, rx: 10, ry: 9 }], influenceRadius: 28, killRadius: 3.5, segmentLength: 3, sunlightBias: 0.45, jitter: 0.1, architecture: 'colonize', apical: 0.9, maxThickness: 7, thicknessScale: 0.85, crownPoints: 300, replenish: 45, trunkGuideTop: 24, rootCount: 3, rootDepth: 6, rootSpread: 11, taperStart: 1.1, taperEnd: 0.5, clusterSize: 0.9, distribution: 'topHeavy', adornment: NONE_ADORN },
   bonsai: { crown: { cx: 50, cy: 36, rx: 18, ry: 12 }, lobes: [{ cx: 43, cy: 37, rx: 11, ry: 8 }, { cx: 57, cy: 37, rx: 11, ry: 8 }], influenceRadius: 22, killRadius: 4, segmentLength: 2.6, sunlightBias: 0.3, jitter: 0.18, architecture: 'colonize', apical: 0.5, maxThickness: 4, thicknessScale: 0.7, crownPoints: 220, replenish: 30, trunkGuideTop: 48, rootCount: 3, rootDepth: 5, rootSpread: 10, adornment: { kind: 'blossom', density: 0.25, color: 0xe8b8c8 } },
   ginseng: { crown: { cx: 50, cy: 34, rx: 20, ry: 13 }, lobes: [{ cx: 42, cy: 35, rx: 12, ry: 9 }, { cx: 58, cy: 35, rx: 12, ry: 9 }], influenceRadius: 24, killRadius: 4, segmentLength: 2.8, sunlightBias: 0.3, jitter: 0.2, architecture: 'colonize', apical: 0.5, maxThickness: 5, thicknessScale: 0.75, crownPoints: 240, replenish: 32, trunkGuideTop: 46, rootCount: 5, rootDepth: 9, rootSpread: 14, adornment: { kind: 'berry', density: 0.5, color: 0xc83a3a } },
   lotus: { crown: { cx: 50, cy: 27, rx: 24, ry: 19 }, lobes: [{ cx: 40, cy: 29, rx: 14, ry: 12 }, { cx: 60, cy: 29, rx: 14, ry: 12 }], influenceRadius: 28, killRadius: 4, segmentLength: 3.2, sunlightBias: 0.5, jitter: 0.14, architecture: 'colonize', apical: 0.5, maxThickness: 5, thicknessScale: 0.75, crownPoints: 300, replenish: 40, trunkGuideTop: 34, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.6, color: 0xf5c8d8 } },
   yggdrasil: { crown: { cx: 50, cy: 23, rx: 40, ry: 30 }, lobes: [{ cx: 30, cy: 26, rx: 20, ry: 18 }, { cx: 50, cy: 18, rx: 22, ry: 20 }, { cx: 70, cy: 26, rx: 20, ry: 18 }, { cx: 50, cy: 34, rx: 24, ry: 14 }], influenceRadius: 38, killRadius: 4.5, segmentLength: 3.8, sunlightBias: 0.4, jitter: 0.16, architecture: 'colonize', apical: 0.6, maxThickness: 7, thicknessScale: 0.9, crownPoints: 380, replenish: 60, trunkGuideTop: 30, rootCount: 5, rootDepth: 10, rootSpread: 18, adornment: { kind: 'blossom', density: 0.2, color: 0xffd880 } },
-  baobab: { crown: { cx: 50, cy: 37, rx: 38, ry: 12 }, lobes: [{ cx: 32, cy: 37, rx: 20, ry: 9 }, { cx: 68, cy: 37, rx: 20, ry: 9 }], influenceRadius: 30, killRadius: 4.5, segmentLength: 3, sunlightBias: 0.25, jitter: 0.16, architecture: 'colonize', apical: 0.4, maxThickness: 7, thicknessScale: 0.9, crownPoints: 320, replenish: 45, trunkGuideTop: 46, rootCount: 5, rootDepth: 8, rootSpread: 20, adornment: { kind: 'blossom', density: 0.15, color: 0xf5f0e6 } },
-  sakura: { crown: { cx: 50, cy: 29, rx: 32, ry: 21 }, lobes: [{ cx: 39, cy: 31, rx: 18, ry: 14 }, { cx: 50, cy: 25, rx: 20, ry: 16 }, { cx: 61, cy: 31, rx: 18, ry: 14 }], influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.3, jitter: 0.18, architecture: 'colonize', apical: 0.5, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, replenish: 45, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12, adornment: { kind: 'blossom', density: 0.55, color: 0xffb7c5 } },
+  baobab: { crown: { cx: 50, cy: 37, rx: 38, ry: 12 }, lobes: [{ cx: 32, cy: 37, rx: 20, ry: 9 }, { cx: 68, cy: 37, rx: 20, ry: 9 }], influenceRadius: 30, killRadius: 4.5, segmentLength: 3, sunlightBias: 0.25, jitter: 0.16, architecture: 'colonize', apical: 0.4, maxThickness: 7, thicknessScale: 0.9, crownPoints: 320, replenish: 45, trunkGuideTop: 46, rootCount: 5, rootDepth: 8, rootSpread: 20, taperStart: 1.2, taperEnd: 0.9, clusterSize: 0.9, adornment: { kind: 'blossom', density: 0.15, color: 0xf5f0e6 } },
+  sakura: { crown: { cx: 50, cy: 29, rx: 32, ry: 21 }, lobes: [{ cx: 39, cy: 31, rx: 18, ry: 14 }, { cx: 50, cy: 25, rx: 20, ry: 16 }, { cx: 61, cy: 31, rx: 18, ry: 14 }], influenceRadius: 30, killRadius: 4, segmentLength: 3.4, sunlightBias: 0.3, jitter: 0.18, architecture: 'colonize', apical: 0.5, maxThickness: 5, thicknessScale: 0.75, crownPoints: 330, replenish: 45, trunkGuideTop: 38, rootCount: 3, rootDepth: 6, rootSpread: 12, fillDensity: 1.15, adornment: { kind: 'blossom', density: 0.55, color: 0xffb7c5 } },
 }
 
 export function getSpeciesCanopy(species: string): SpeciesCanopy {
-  return SPECIES_CANOPY[species] ?? SPECIES_CANOPY[GROVE_SPECIES]
+  return clampCanopy(SPECIES_CANOPY[species] ?? SPECIES_CANOPY[GROVE_SPECIES])
+}
+
+/**
+ * Guardrail-clamp a canopy row (TIC-80 min/max per knob): every number is
+ * finited, densities live in 0..1, counts are integers >= 0, envelopes keep
+ * positive radii. Corrupt/imported rows degrade to safe defaults instead of
+ * stalling the sim. Pure for testing.
+ */
+export function clampCanopy(canopy: SpeciesCanopy): SpeciesCanopy {
+  const num = (v: unknown, fallback: number, min: number, max: number): number => {
+    const n = typeof v === 'number' ? v : fallback
+    if (!Number.isFinite(n)) return fallback
+    return Math.min(max, Math.max(min, n))
+  };
+  const fixLobe = (l: CrownLobe): CrownLobe => ({
+    cx: num(l?.cx, 50, 0, WORLD_WIDTH),
+    cy: num(l?.cy, 30, 0, GROUND_Y),
+    rx: num(l?.rx, 10, 1, WORLD_WIDTH),
+    ry: num(l?.ry, 10, 1, GROUND_Y),
+  });
+  const lobes = Array.isArray(canopy.lobes) && canopy.lobes.length > 0
+    ? canopy.lobes.map(fixLobe)
+    : [fixLobe(canopy.crown)];
+  const dist = canopy.distribution
+  return {
+    ...canopy,
+    crown: fixLobe(canopy.crown),
+    lobes,
+    architecture: canopy.architecture === 'culms' ? 'culms' : 'colonize',
+    influenceRadius: num(canopy.influenceRadius, 28, 1, 60),
+    killRadius: num(canopy.killRadius, 4, 0.5, 20),
+    segmentLength: num(canopy.segmentLength, 3.2, 0.5, 12),
+    sunlightBias: num(canopy.sunlightBias, 0.3, -1, 1),
+    jitter: num(canopy.jitter, 0.15, 0, 1),
+    apical: num(canopy.apical, 0.5, 0, 1),
+    maxThickness: num(canopy.maxThickness, 5, 1, 20),
+    thicknessScale: num(canopy.thicknessScale, 0.8, 0.1, 3),
+    crownPoints: Math.max(0, Math.floor(num(canopy.crownPoints, 300, 0, 2000))),
+    replenish: Math.max(0, Math.floor(num(canopy.replenish, 40, 0, 500))),
+    trunkGuideTop: num(canopy.trunkGuideTop, 38, 0, GROUND_Y),
+    rootCount: Math.max(0, Math.floor(num(canopy.rootCount, 3, 0, 12))),
+    rootDepth: num(canopy.rootDepth, 7, 0, 30),
+    rootSpread: num(canopy.rootSpread, 12, 0, 60),
+    taperStart: num(canopy.taperStart, 1.0, 0.2, 2),
+    taperEnd: num(canopy.taperEnd, 0.55, 0.1, 2),
+    clusterSize: num(canopy.clusterSize, 1, 0.4, 2),
+    leafSize: num(canopy.leafSize, 1, 0.4, 2.5),
+    fillDensity: num(canopy.fillDensity, 1, 0, 2.5),
+    distribution: dist === 'topHeavy' || dist === 'random' ? dist : 'even',
+  }
 }
 
 export function makeSeed(): number {
@@ -172,13 +240,28 @@ function canopyLobes(canopy: SpeciesCanopy): CrownLobe[] {
   return canopy.lobes.length > 0 ? canopy.lobes : [{ ...canopy.crown }]
 }
 
-/** Pick a lobe weighted by ellipse area (rx*ry). */
-function pickLobe(rng: SeededRandom, lobes: CrownLobe[]): CrownLobe {
+/** Pick a lobe weighted by ellipse area (rx*ry), shaped by distribution. */
+export function pickLobe(
+  rng: SeededRandom,
+  lobes: CrownLobe[],
+  distribution: BranchDistribution = 'even',
+): CrownLobe {
+  if (lobes.length === 0) throw new Error('pickLobe needs at least one lobe')
+  if (distribution === 'random' || lobes.length === 1) {
+    return lobes[Math.floor(rng.next() * lobes.length)] ?? lobes[0]
+  }
+  let weight = (l: CrownLobe): number => Math.max(0.01, l.rx * l.ry)
+  if (distribution === 'topHeavy') {
+    const top = Math.min(...lobes.map((l) => l.cy))
+    const bottom = Math.max(...lobes.map((l) => l.cy))
+    const span = Math.max(1, bottom - top)
+    weight = (l) => Math.max(0.01, l.rx * l.ry) * (1 + 1.2 * (1 - (l.cy - top) / span))
+  }
   let total = 0
-  for (const l of lobes) total += Math.max(0.01, l.rx * l.ry)
+  for (const l of lobes) total += weight(l)
   let roll = rng.next() * total
   for (const l of lobes) {
-    roll -= Math.max(0.01, l.rx * l.ry)
+    roll -= weight(l)
     if (roll <= 0) return l
   }
   return lobes[lobes.length - 1]
@@ -211,11 +294,12 @@ function generateAttractionPoints(rng: SeededRandom, canopy: SpeciesCanopy): Att
   }
 
   const lobes = canopyLobes(canopy)
+  const dist = canopy.distribution ?? 'even'
   let generated = 0
   let guard = 0
   while (generated < canopy.crownPoints && guard < canopy.crownPoints * 20) {
     guard++
-    const s = sampleLobe(rng, pickLobe(rng, lobes))
+    const s = sampleLobe(rng, pickLobe(rng, lobes, dist))
     if (!s) continue
     points.push({ x: s.x, y: s.y, alive: true, type: 'crown' })
     generated++
@@ -267,11 +351,11 @@ function replenishPoints(
   while (points.length < want && guard < want * 20 + 10) {
     guard++
     if (rng.next() < 0.5) {
-      const s = sampleLobe(rng, pickLobe(rng, lobes))
+      const s = sampleLobe(rng, pickLobe(rng, lobes, canopy.distribution ?? 'even'))
       if (!s) continue
       points.push({ x: s.x, y: s.y, alive: true, type: 'crown' })
     } else {
-      const lobe = pickLobe(rng, lobes)
+      const lobe = pickLobe(rng, lobes, canopy.distribution ?? 'even')
       const theta = rng.next() * 2 * Math.PI
       const rr = 1.0 + rng.next() * 0.12
       const px = lobe.cx + Math.cos(theta) * lobe.rx * rr
@@ -1065,6 +1149,7 @@ export function deriveLeafClusters(
 ): LeafClusterMark[] {
   if (growthStage < 1 || nodes.length <= 1) return []
   const family = leafFamilyFor(species)
+  const leafSize = getSpeciesCanopy(species).leafSize ?? 1
   const byId = new Map<number, (typeof nodes)[number]>()
   const hasChild = new Set<number>()
   for (const n of nodes) {
@@ -1100,7 +1185,7 @@ export function deriveLeafClusters(
     sizeMult: number,
   ): void => {
     const baseAngle = adornmentHash(anchor.id * 7 + 3, seed) * Math.PI * 2
-    const sizeScale = (family === 'needle' ? 1.25 : 1) * (order >= 3 ? 0.85 : 1) * sizeMult
+    const sizeScale = (family === 'needle' ? 1.25 : 1) * (order >= 3 ? 0.85 : 1) * sizeMult * leafSize
     for (let k = 0; k < count; k++) {
       const angle = baseAngle + k * 2.39996 + (adornmentHash(anchor.id * 13 + k, seed) - 0.5) * 0.5
       const len = (2.2 + adornmentHash(anchor.id * 29 + k, seed) * 1.6) * sizeScale
@@ -1178,8 +1263,13 @@ export function deriveCanopyBlobs(
   nodes: { id: number; parentId: number | null; x: number; y: number; isTip?: boolean; order?: number }[],
   seed: number,
   growthStage: number,
+  species = GROVE_SPECIES,
 ): CanopyBlobMark[] {
   if (growthStage < 2 || nodes.length <= 1) return []
+  const canopy = getSpeciesCanopy(species)
+  const clusterSize = canopy.clusterSize ?? 1
+  const fillDensity = canopy.fillDensity ?? 1
+  if (!(fillDensity > 0)) return []
   const byId = new Map<number, (typeof nodes)[number]>()
   const hasChild = new Set<number>()
   for (const n of nodes) {
@@ -1212,8 +1302,8 @@ export function deriveCanopyBlobs(
     if (!(n.y < GROUND_Y - 4)) continue
     if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
     if (depthOf(n.id) / maxDepth < LEAVES_START_RATIO) continue
-    if (adornmentHash(n.id * 911, seed) >= 0.45) continue
-    const rx = 2.6 + adornmentHash(n.id * 17, seed) * 2.1
+    if (adornmentHash(n.id * 911, seed) >= Math.min(1, 0.45 * fillDensity)) continue
+    const rx = (2.6 + adornmentHash(n.id * 17, seed) * 2.1) * clusterSize
     marks.push({
       tipId: n.id,
       x: n.x + (adornmentHash(n.id * 23, seed) - 0.5) * 3,
@@ -1232,15 +1322,16 @@ export function deriveCanopyBlobs(
     if (!top || n.y < top.y) top = n
   }
   if (top) {
-    for (let i = 0; i < CANOPY_FILL_COUNT && marks.length < MAX_CANOPY_BLOBS; i++) {
-      if (adornmentHash(top.id * 101 + i, seed) >= 0.6) continue
+    const tries = Math.round(CANOPY_FILL_COUNT * fillDensity)
+    for (let i = 0; i < tries && marks.length < MAX_CANOPY_BLOBS; i++) {
+      if (adornmentHash(top.id * 101 + i, seed) >= Math.min(1, 0.6 * fillDensity)) continue
       const a = adornmentHash(top.id * 103 + i * 2, seed) * Math.PI * 2
       const r = Math.sqrt(adornmentHash(top.id * 107 + i * 3, seed)) * CANOPY_FILL_RADIUS
       const x = top.x + Math.cos(a) * r
       const y = top.y - 4 + Math.sin(a) * r * 0.7
       if (!(y < GROUND_Y - 4)) continue
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue
-      const rx = 2.2 + adornmentHash(top.id * 109 + i, seed) * 1.8
+      const rx = (2.2 + adornmentHash(top.id * 109 + i, seed) * 1.8) * clusterSize
       marks.push({ tipId: top.id, x, y, rx, ry: rx * 0.72, shade: 0.7 + adornmentHash(top.id * 113 + i, seed) * 0.2 })
     }
   }

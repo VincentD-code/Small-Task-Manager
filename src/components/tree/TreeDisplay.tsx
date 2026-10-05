@@ -66,7 +66,7 @@ function ArchiveThumb({ entry, taskwood }: { entry: ArchivedTree; taskwood: bool
     const family = leafFamilyFor(entry.species)
     // Canopy volume blobs under the leaflets (live parity, back layer).
     ctx.fillStyle = leafColor
-    for (const b of deriveCanopyBlobs(leafNodes, entry.seed, entry.finalGrowthStage)) {
+    for (const b of deriveCanopyBlobs(leafNodes, entry.seed, entry.finalGrowthStage, entry.species)) {
       ctx.globalAlpha = 0.32 * leafAlpha
       ctx.beginPath()
       ctx.ellipse(b.x * s, b.y * s, Math.max(1, b.rx * s), Math.max(1, b.ry * s), 0, 0, Math.PI * 2)

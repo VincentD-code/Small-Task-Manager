@@ -3,15 +3,19 @@ import {
   createNewTree,
   growTree,
   advanceTreeToStage,
+  clampCanopy,
   countAlivePoints,
   deriveCanopyBlobs,
   deriveLeafClusters,
   deriveVines,
   getSpeciesCanopy,
+  pickLobe,
+  SeededRandom,
   MAX_CANOPY_BLOBS,
   MAX_LEAF_MARKS,
   MAX_VINES,
   MAX_GROWTH_STAGE,
+  type SpeciesCanopy,
   type TreeGrowthState,
 } from './tree-growth'
 
@@ -251,5 +255,92 @@ describe('foliage derivation', () => {
     for (const v of vines) {
       expect(Math.hypot(v.x1 - v.x2, v.y1 - v.y2)).toBeLessThanOrEqual(30)
     }
+  })
+})
+
+describe('canopy guardrails and distribution', () => {
+  it('clamps corrupt rows to safe ranges', () => {
+    const base = getSpeciesCanopy('grove')
+    const bad = {
+      ...base,
+      crown: { cx: 9999, cy: -5, rx: 0, ry: -3 },
+      lobes: [],
+      influenceRadius: -4,
+      killRadius: NaN,
+      segmentLength: Infinity,
+      apical: 5,
+      crownPoints: -10.7,
+      replenish: 1.9,
+      rootCount: -2,
+      taperStart: 99,
+      clusterSize: 0,
+      leafSize: -1,
+      fillDensity: 99,
+      distribution: 'sideways',
+    } as unknown as SpeciesCanopy
+    const fixed = clampCanopy(bad)
+    expect(fixed.crown.rx).toBeGreaterThan(0)
+    expect(fixed.crown.ry).toBeGreaterThan(0)
+    expect(fixed.lobes.length).toBeGreaterThan(0)
+    expect(fixed.influenceRadius).toBeGreaterThan(0)
+    expect(fixed.killRadius).toBeGreaterThan(0)
+    expect(fixed.apical).toBeLessThanOrEqual(1)
+    expect(Number.isInteger(fixed.crownPoints)).toBe(true)
+    expect(fixed.distribution).toBe('even')
+    expect(fixed.fillDensity).toBeLessThanOrEqual(2.5)
+  })
+
+  it('every built-in species row validates in range', () => {
+    const ids = ['grove', 'willow', 'cherry_blossom', 'pine', 'bamboo', 'maple', 'juniper', 'redwood', 'bonsai', 'ginseng', 'lotus', 'yggdrasil', 'baobab', 'sakura']
+    for (const id of ids) {
+      const c = getSpeciesCanopy(id)
+      expect(c.crown.rx).toBeGreaterThan(0)
+      expect(c.lobes.length).toBeGreaterThan(0)
+      expect(c.taperStart).toBeGreaterThan(0)
+      expect(c.clusterSize).toBeGreaterThan(0)
+      expect(c.leafSize).toBeGreaterThan(0)
+      expect((c.fillDensity ?? 1)).toBeGreaterThanOrEqual(0)
+      expect(['even', 'topHeavy', 'random']).toContain(c.distribution)
+    }
+  })
+
+  it('topHeavy prefers upper lobes, random ignores area', () => {
+    const lobes = [
+      { cx: 50, cy: 10, rx: 10, ry: 10 },
+      { cx: 50, cy: 40, rx: 14, ry: 14 },
+    ]
+    const countUpper = (mode: 'even' | 'topHeavy' | 'random'): number => {
+      const rng = new SeededRandom(1234)
+      let n = 0
+      for (let i = 0; i < 200; i++) {
+        if (pickLobe(rng, lobes, mode).cy === 10) n++
+      }
+      return n
+    }
+    // Same stream: topHeavy must favor the upper lobe more than area
+    // weighting alone does.
+    expect(countUpper('topHeavy')).toBeGreaterThan(countUpper('even'))
+    // Uniform: small lobe wins ~half regardless of area.
+    const uniform = countUpper('random')
+    expect(uniform).toBeGreaterThan(60)
+    expect(uniform).toBeLessThan(140)
+  })
+
+  it('fuzzed canopy rows still terminate growth quickly', () => {
+    const base = getSpeciesCanopy('grove')
+    const start = Date.now()
+    for (let i = 0; i < 5; i++) {
+      void clampCanopy({
+        ...base,
+        influenceRadius: 1 + (i % 7),
+        killRadius: 0.5 + (i % 3),
+        jitter: (i % 10) / 10,
+        crownPoints: 50 + i * 37,
+        distribution: (['even', 'topHeavy', 'random'] as const)[i % 3],
+      })
+      const grown = advanceTreeToStage(createNewTree('grove', 1000 + i), 4, 5)
+      expect(grown.state.growthStage).toBeLessThanOrEqual(4)
+    }
+    expect(Date.now() - start).toBeLessThan(15000)
   })
 })

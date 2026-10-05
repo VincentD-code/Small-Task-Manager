@@ -206,7 +206,7 @@ export function getFoliageMarks(state: TreeGrowthState, fruits: FruitMark[] = []
   const overrides = NO_OVERRIDES
   return {
     leaflets: deriveLeafClusters(state.nodes, state.seed, state.growthStage, state.species),
-    blobs: deriveCanopyBlobs(state.nodes, state.seed, state.growthStage),
+    blobs: deriveCanopyBlobs(state.nodes, state.seed, state.growthStage, state.species),
     vines: deriveVines(state.nodes, state.seed, state.growthStage),
     strands: deriveStrands(state.nodes, state.seed, state.growthStage, state.species),
     adornments: deriveAdornments(state.nodes, state.seed, state.growthStage, state.species),
@@ -534,10 +534,11 @@ function screenBranchWidths(
   nodeThickness: number,
   mult: number,
   s: number,
+  taper: { start: number; end: number } = { start: 1, end: 1 },
 ): { baseW: number; tipW: number } {
   return {
-    baseW: Math.max(1, parentThickness * mult * s * 0.9),
-    tipW: Math.max(1, nodeThickness * mult * s * 0.9),
+    baseW: Math.max(1, parentThickness * mult * s * 0.9) * taper.start,
+    tipW: Math.max(1, nodeThickness * mult * s * 0.9) * taper.end,
   }
 }
 
@@ -627,6 +628,7 @@ function paintBranches(
   style: WoodStyle,
 ): void {
   const canopy = getSpeciesCanopy(state.species)
+  const taper = { start: canopy.taperStart ?? 1, end: canopy.taperEnd ?? 0.55 }
   const byId = new Map(state.nodes.map((n) => [n.id, n] as [number, GrowthNode]))
   const meshOn = isBranchMeshEnabled()
   for (const node of state.nodes) {
@@ -640,7 +642,7 @@ function paintBranches(
       : 1
     if (meshOn) {
       const grand = parent.parentId !== null ? byId.get(parent.parentId) : undefined
-      const { baseW, tipW } = screenBranchWidths(parent.thickness, node.thickness, mult, s)
+      const { baseW, tipW } = screenBranchWidths(parent.thickness, node.thickness, mult, s, taper)
       paintBranchSegment(
         g,
         grand ? ox + grand.x * s : null,
@@ -657,7 +659,7 @@ function paintBranches(
       )
       continue
     }
-    const w = Math.max(1, node.thickness * mult * s * 0.9) * profile
+    const w = Math.max(1, node.thickness * mult * s * 0.9) * profile * ((taper.start + taper.end) / 2)
     g.moveTo(ox + parent.x * s, oy + parent.y * s)
       .lineTo(ox + node.x * s, oy + node.y * s)
       .stroke({ width: w, color, alpha })
@@ -920,7 +922,10 @@ export function startTreeAnimation(
         : 1
       if (meshOn) {
         const grand = parent.parentId !== null ? byId.get(parent.parentId) : undefined
-        const { baseW, tipW } = screenBranchWidths(parent.thickness, child.thickness, mult, s)
+        const { baseW, tipW } = screenBranchWidths(parent.thickness, child.thickness, mult, s, {
+          start: canopy.taperStart ?? 1,
+          end: canopy.taperEnd ?? 0.55,
+        })
         // Partial growth tapers toward the moving tip.
         paintBranchSegment(
           g,
@@ -938,6 +943,7 @@ export function startTreeAnimation(
         )
       } else {
         const w = Math.max(1, child.thickness * mult * s * 0.9) * profile
+          * (((canopy.taperStart ?? 1) + (canopy.taperEnd ?? 0.55)) / 2)
         g.moveTo(ox + parent.x * s, oy + parent.y * s)
           .lineTo(ox + px * s, oy + py * s)
           .stroke({ width: w, color, alpha })
