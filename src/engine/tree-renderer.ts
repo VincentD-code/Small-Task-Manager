@@ -119,25 +119,6 @@ function paintGround(g: Graphics, width: number, height: number): void {
   g.rect(ox, gy + stripH * 0.55, WORLD_WIDTH * s, stripH * 0.45).fill({ color: 0x1d150f, alpha: 0.85 })
 }
 
-function paintPoints(
-  g: Graphics,
-  state: TreeGrowthState,
-  s: number,
-  ox: number,
-  oy: number,
-  overrides: VisualOverrides,
-  alphaMult = 1,
-): void {
-  // Leaf-tinted potential halo instead of white dust; skip when dense.
-  if (state.points.length > 600) return
-  const color = leafColor(overrides, state.species)
-  for (const p of state.points) {
-    if (!p.alive || p.type !== 'crown') continue
-    g.circle(ox + p.x * s, oy + p.y * s, Math.max(0.5, 0.55 * s))
-      .fill({ color, alpha: 0.08 * alphaMult })
-  }
-}
-
 function paintRoots(
   g: Graphics,
   state: TreeGrowthState,
@@ -661,13 +642,10 @@ function paintAll(
   paintFoliage(g, getFoliageMarks(state, fruits), s, ox, oy, 1, null, undefined, style)
 
   paintCulmJoints(g, state, s, ox, oy, color, mult, undefined, style.wood)
-
-  paintPoints(g, state, s, ox, oy, overrides, style.leaf)
 }
 
 /**
- * Structure layer only (ground, seed, roots, branches, bark, joints,
- * potential halo) — drawn once. Foliage lives in its own layer so wind can
+ * Structure layer only (ground, seed, roots, branches, bark, joints) — drawn once. Foliage lives in its own layer so wind can
  * move it without repainting the skeleton. Used by drawWindTree.
  */
 function paintStructureOnly(
@@ -695,7 +673,6 @@ function paintStructureOnly(
   paintBranches(g, state, s, ox, oy, color, mult, style)
 
   paintCulmJoints(g, state, s, ox, oy, color, mult, undefined, style.wood)
-  paintPoints(g, state, s, ox, oy, overrides, style.leaf)
 }
 
 export function drawTree(
@@ -921,8 +898,6 @@ export function startTreeAnimation(
 
     paintCulmJoints(g, state, s, ox, oy, color, mult, revealed, style.wood)
     paintFoliage(g, foliageMarks, s, ox, oy, 1, time, revealed, style)
-
-    paintPoints(g, state, s, ox, oy, overrides, style.leaf)
   }
 
   let time = ((state.seed % 1000) / 1000) * Math.PI * 2
