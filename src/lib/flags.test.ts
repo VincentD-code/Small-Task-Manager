@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { readFlag } from './flags'
+import { LIGHT_KEY, lightSignFor, readFlag, readLightDir } from './flags'
 
 describe('readFlag', () => {
   beforeEach(() => {
@@ -27,5 +27,24 @@ describe('readFlag', () => {
     const storage = { getItem: (k: string) => (k === 'spirit-bonsai-x' ? 'off' : null) }
     expect(readFlag('task-tree-x', 'spirit-bonsai-x', storage)).toBe('off')
     expect(localStorage.getItem('task-tree-x')).toBeNull()
+  })
+})
+
+describe('readLightDir', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('defaults to left and ignores corrupt values', () => {
+    expect(readLightDir()).toBe('left')
+    localStorage.setItem(LIGHT_KEY, 'up')
+    expect(readLightDir()).toBe('left')
+  })
+
+  it('reads right and maps to the specular sign', () => {
+    localStorage.setItem(LIGHT_KEY, 'right')
+    expect(readLightDir()).toBe('right')
+    expect(lightSignFor('right')).toBe(1)
+    expect(lightSignFor('left')).toBe(-1)
   })
 })

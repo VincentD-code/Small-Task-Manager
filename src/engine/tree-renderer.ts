@@ -4,7 +4,7 @@ import type { AdornmentMark, CanopyBlobMark, GrowthNode, LeafClusterMark, Strand
 import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, getSpeciesCanopy, GROUND_Y, leafFamilyFor, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
 import { prefersReducedMotion } from './tree-particles'
 import { isBranchMeshEnabled, stripForSegment } from './branch-mesh'
-import { readFlag } from '../lib/flags'
+import { lightSignFor, readFlag, readLightDir } from '../lib/flags'
 import type { FruitMark } from './task-ornaments'
 
 interface VisualOverrides {
@@ -199,6 +199,8 @@ export interface FoliageMarks {
   leaf: number
   glow: number
   showGlow: boolean
+  /** Specular side: -1 light from left, +1 from right (flag-persisted). */
+  lightSign: 1 | -1
 }
 
 /** Cached per-tree foliage derivation (pure; computed once, painted often). */
@@ -211,6 +213,7 @@ export function getFoliageMarks(state: TreeGrowthState, fruits: FruitMark[] = []
     strands: deriveStrands(state.nodes, state.seed, state.growthStage, state.species),
     adornments: deriveAdornments(state.nodes, state.seed, state.growthStage, state.species),
     fruits,
+    lightSign: lightSignFor(readLightDir()),
     tipPos: new Map(state.nodes.map((n) => [n.id, n])),
     species: state.species,
     seed: state.seed,
@@ -252,9 +255,11 @@ export function paintFoliage(
   const paintLeaflet = (tx: number, ty: number, m: LeafClusterMark, dim: number): void => {
     // Cheap ambient occlusion: older inner wood reads darker than outer
     // new growth, giving the canopy depth without lighting. Back layer
-    // reads darker still (TIC-80 foreground/background split).
+    // reads darker still (TIC-80 foreground/background split). Leaflets
+    // facing the light read brighter (GenTree highlight direction).
     const backDim = m.layer === 0 ? 0.82 : 1
-    const color = shadeColor(marks.leaf, m.shade * canopyShade(m.order) * backDim)
+    const facing = 1 + marks.lightSign * Math.cos(m.angle) * 0.06
+    const color = shadeColor(marks.leaf, m.shade * canopyShade(m.order) * backDim * facing)
     const sw = swayFor(m.tipId, m.order)
     const cx = ox + (m.x + sw.dx) * s
     const cy = oy + (m.y + sw.dy) * s
@@ -270,7 +275,7 @@ export function paintFoliage(
       .stroke({ width: Math.max(1, 0.3 * s), color: shadeColor(marks.leaf, 0.7), alpha: leafAlpha * 0.8 * dim })
     if (family === 'blossom') {
       g.circle(cx, cy, L * 0.45).fill({ color, alpha: leafAlpha * 0.9 * dim })
-      g.circle(cx - L * 0.25, cy - L * 0.2, L * 0.22).fill({ color: 0xffffff, alpha: leafAlpha * 0.5 * dim })
+      g.circle(cx + marks.lightSign * L * 0.25, cy - L * 0.2, L * 0.22).fill({ color: 0xffffff, alpha: leafAlpha * 0.5 * dim })
       return
     }
     // Pointed-oval leaflet: base, two shoulders, tip.
@@ -378,7 +383,7 @@ export function paintFoliage(
     } else if (m.kind === 'berry') {
       const r = Math.max(1.4, 1.3 * s)
       g.circle(cx, cy, r).fill({ color: m.color, alpha: leafAlpha * 0.95 })
-      g.circle(cx - r * 0.3, cy - r * 0.3, r * 0.35).fill({ color: 0xffffff, alpha: leafAlpha * 0.6 })
+      g.circle(cx + marks.lightSign * r * 0.3, cy - r * 0.3, r * 0.35).fill({ color: 0xffffff, alpha: leafAlpha * 0.6 })
     } else {
       // samara: paired winged seed — stem + two wings.
       const w = Math.max(1.6, 1.7 * s)
@@ -428,14 +433,14 @@ export function paintTaskFruits(
     }
     if (m.shape === 'leaf') {
       g.ellipse(cx, cy, r * 0.62, r).fill({ color: m.color, alpha: alpha * 0.95 })
-      g.circle(cx - r * 0.2, cy - r * 0.25, r * 0.22).fill({ color: 0xffffff, alpha: alpha * 0.55 })
+      g.circle(cx + marks.lightSign * r * 0.2, cy - r * 0.25, r * 0.22).fill({ color: 0xffffff, alpha: alpha * 0.55 })
     } else if (m.shape === 'diamond') {
       g.poly([cx, cy - r, cx + r * 0.8, cy, cx, cy + r, cx - r * 0.8, cy]).fill({ color: m.color, alpha: alpha * 0.95 })
-      g.circle(cx - r * 0.2, cy - r * 0.25, r * 0.2).fill({ color: 0xffffff, alpha: alpha * 0.55 })
+      g.circle(cx + marks.lightSign * r * 0.2, cy - r * 0.25, r * 0.2).fill({ color: 0xffffff, alpha: alpha * 0.55 })
     } else {
       // dot + star share the round body; stars add the glow halo above.
       g.circle(cx, cy, r).fill({ color: m.color, alpha: alpha * 0.95 })
-      g.circle(cx - r * 0.3, cy - r * 0.3, r * 0.32).fill({ color: 0xffffff, alpha: alpha * 0.6 })
+      g.circle(cx + marks.lightSign * r * 0.3, cy - r * 0.3, r * 0.32).fill({ color: 0xffffff, alpha: alpha * 0.6 })
     }
   }
 }

@@ -12,13 +12,13 @@ import { prefersReducedMotion } from '../../engine/tree-particles'
 import { startParticleLayer } from '../../engine/tree-particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
 import { fullSpectrum, spectrumFor } from '../../lib/difficulty-spectrum'
-import { readTaskwoodFlag, TASKWOOD_KEY } from '../../lib/flags'
+import { readLightDir, readTaskwoodFlag, LIGHT_KEY, TASKWOOD_KEY } from '../../lib/flags'
 
 function cssColor(hex: number): string {
   return `#${hex.toString(16).padStart(6, '0')}`
 }
 
-function ArchiveThumb({ entry, taskwood }: { entry: ArchivedTree; taskwood: boolean }) {
+function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; taskwood: boolean; lightSign: 1 | -1 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -81,7 +81,7 @@ function ArchiveThumb({ entry, taskwood }: { entry: ArchivedTree; taskwood: bool
         // Petal rosette like the live renderer (not a plain ellipse), so
         // flowering archives (sakura/cherry/lotus) read correctly.
         const r = Math.max(1.2, m.len * 0.45 * s)
-        ctx.arc(m.x * s - r * 0.25, m.y * s - r * 0.2, r * 0.62, 0, Math.PI * 2)
+        ctx.arc(m.x * s + lightSign * r * 0.25, m.y * s - r * 0.2, r * 0.62, 0, Math.PI * 2)
         ctx.fill()
         ctx.fillStyle = '#ffffff'
         ctx.globalAlpha = 0.5 * leafAlpha
@@ -144,7 +144,7 @@ function ArchiveThumb({ entry, taskwood }: { entry: ArchivedTree; taskwood: bool
       ctx.fill()
       ctx.globalAlpha = 1
     }
-  }, [entry, taskwood])
+  }, [entry, taskwood, lightSign])
 
   return (
     <canvas
@@ -178,6 +178,7 @@ export function TreeDisplay() {
   const [seasonDone, setSeasonDone] = useState<string | null>(null)
   const [inspectedId, setInspectedId] = useState<string | null>(null)
   const [taskwood, setTaskwood] = useState(readTaskwoodFlag)
+  const [lightRight, setLightRight] = useState(() => readLightDir() === 'right')
   const style = taskwood ? TASKWOOD_STYLE : FULL_STYLE
 
   const canopyStage = useTreeGrowthStore((s) => s.tree?.growthStage ?? null)
@@ -396,7 +397,7 @@ export function TreeDisplay() {
         // already destroyed
       }
     }
-  }, [ready, targetStage, fruits, style, viewport.w, viewport.h])
+  }, [ready, targetStage, fruits, style, lightRight, viewport.w, viewport.h])
 
   useEffect(() => {
     return () => {
@@ -423,6 +424,16 @@ export function TreeDisplay() {
     setTaskwood(next)
     try {
       localStorage.setItem(TASKWOOD_KEY, next ? 'on' : 'off')
+    } catch {
+      // persistence best-effort; the view still toggles
+    }
+  }
+
+  const handleLightToggle = () => {
+    const next = !lightRight
+    setLightRight(next)
+    try {
+      localStorage.setItem(LIGHT_KEY, next ? 'right' : 'left')
     } catch {
       // persistence best-effort; the view still toggles
     }
@@ -556,6 +567,19 @@ export function TreeDisplay() {
             {taskwood ? 'Taskwood ✓' : 'Taskwood'}
           </button>
           <button
+            onClick={handleLightToggle}
+            aria-pressed={lightRight}
+            aria-label="Flip the light direction for leaf and fruit highlights"
+            title="Flip light: highlights fall from the left or right"
+            className={`text-xs px-3 py-1.5 rounded border transition-colors ${
+              lightRight
+                ? 'bg-emerald-800 text-emerald-100 border-emerald-700'
+                : 'bg-stone-800 hover:bg-stone-700 text-stone-300 border-stone-700'
+            }`}
+          >
+            {lightRight ? 'Light →' : '← Light'}
+          </button>
+          <button
             onClick={handleNewSeason}
             className="text-xs px-3 py-1.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors"
           >
@@ -579,7 +603,7 @@ export function TreeDisplay() {
           <div className="flex gap-3 overflow-x-auto pb-1">
             {archive.map((entry) => (
               <div key={`${entry.seed}-${entry.archivedAt}`} className="flex-shrink-0 w-24">
-                <ArchiveThumb entry={entry} taskwood={taskwood} />
+                <ArchiveThumb entry={entry} taskwood={taskwood} lightSign={lightRight ? 1 : -1} />
                 <div className="mt-1 text-[10px] text-stone-500 text-center leading-tight">
                   <div>Season {entry.generation + 1}</div>
                   <div>Stage {entry.finalGrowthStage} · {(entry.fruits ?? []).length} fruits</div>

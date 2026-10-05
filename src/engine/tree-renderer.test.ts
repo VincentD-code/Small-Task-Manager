@@ -164,6 +164,18 @@ describe('getFoliageMarks', () => {
     expect(() => paintFoliage(g, marks, s, ox, oy, 1, 1.5, revealed, FULL_STYLE)).not.toThrow()
     g.destroy()
   })
+
+  it('paints highlights from either light side', () => {
+    const tree = advanceTreeToStage(createNewTree('grove', 7), 6, 5).state
+    const left = { ...getFoliageMarks(tree, []), lightSign: -1 as const }
+    const right = { ...getFoliageMarks(tree, []), lightSign: 1 as const }
+    const g = new Graphics()
+    const { s, ox, oy } = viewTransform(400, 400)
+    expect(() => paintFoliage(g, left, s, ox, oy, 1, null, undefined, FULL_STYLE)).not.toThrow()
+    expect(() => paintFoliage(g, right, s, ox, oy, 1, null, undefined, FULL_STYLE)).not.toThrow()
+    expect(() => paintTaskFruits(g, right, s, ox, oy, 1, null)).not.toThrow()
+    g.destroy()
+  })
 })
 
 describe('wood styles', () => {

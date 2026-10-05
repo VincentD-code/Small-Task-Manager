@@ -11,6 +11,26 @@ export function readTaskwoodFlag(): boolean {
   }
 }
 
+/** Persisted light direction for specular highlights (`'left'` default). */
+export const LIGHT_KEY = 'task-tree-light'
+
+export type LightDir = 'left' | 'right'
+
+export function readLightDir(): LightDir {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(LIGHT_KEY) === 'right'
+      ? 'right'
+      : 'left'
+  } catch {
+    return 'left'
+  }
+}
+
+/** +1 when light comes from the right, -1 from the left. Pure for testing. */
+export function lightSignFor(dir: LightDir): 1 | -1 {
+  return dir === 'right' ? 1 : -1
+}
+
 export interface FlagStorage {
   getItem: (k: string) => string | null
   setItem?: (k: string, v: string) => void
