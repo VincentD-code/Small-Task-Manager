@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { dueLabel, isOverdue, pendingReminders, sortByDue, REMINDER_STALE_MS } from './task-dates'
+import { dateGroup, dueLabel, isOverdue, pendingReminders, sortByDue, sortByManual, REMINDER_STALE_MS } from './task-dates'
+
+/** ISO of local midnight ± days — timezone-safe due-date fixtures. */
+function isoLocalMidnight(offsetDays: number): string {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() + offsetDays)
+  return d.toISOString()
+}
 
 const NOW = new Date('2026-10-04T12:00:00Z').getTime()
 
@@ -21,6 +29,7 @@ function task(over: object) {
     streakCount: 0,
     lastStreakDay: null,
     createdAt: '2026-10-01T00:00:00.000Z',
+    order: 0,
     ...over,
   }
 }
@@ -46,6 +55,30 @@ describe('sortByDue', () => {
     const b = task({ id: 'b', dueDate: '2026-10-02T00:00:00Z', createdAt: '2026-10-03T00:00:00Z' })
     const c = task({ id: 'c', dueDate: null, createdAt: '2026-10-02T00:00:00Z' })
     expect(sortByDue([a, b, c]).map((t) => t.id)).toEqual(['b', 'a', 'c'])
+  })
+})
+
+describe('sortByManual', () => {
+  it('orders by order asc, ties by creation', () => {
+    const a = task({ id: 'a', order: 2, createdAt: '2026-10-01T00:00:00Z' })
+    const b = task({ id: 'b', order: 0, createdAt: '2026-10-03T00:00:00Z' })
+    const c = task({ id: 'c', order: 0, createdAt: '2026-10-02T00:00:00Z' })
+    expect(sortByManual([a, b, c]).map((t) => t.id)).toEqual(['c', 'b', 'a'])
+  })
+})
+
+describe('dateGroup', () => {
+  it('buckets by local calendar day: past / today / future / none', () => {
+    expect(dateGroup(task({ dueDate: isoLocalMidnight(-1) }))).toBe('overdue')
+    expect(dateGroup(task({ dueDate: isoLocalMidnight(-30) }))).toBe('overdue')
+    expect(dateGroup(task({ dueDate: isoLocalMidnight(0) }))).toBe('today')
+    expect(dateGroup(task({ dueDate: isoLocalMidnight(1) }))).toBe('upcoming')
+    expect(dateGroup(task({ dueDate: isoLocalMidnight(30) }))).toBe('upcoming')
+    expect(dateGroup(task({ dueDate: null }))).toBe('nodate')
+  })
+
+  it('treats invalid dates as undated', () => {
+    expect(dateGroup(task({ dueDate: 'not-a-date' }))).toBe('nodate')
   })
 })
 

@@ -1,0 +1,314 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Task } from '../../types'
+import { useTaskStore } from '../../store/taskStore'
+import { dueLabel, isOverdue } from '../../lib/task-dates'
+import { spectrumFor } from '../../lib/difficulty-spectrum'
+import { TaskFields, fieldsToUpdateInput, taskToFields, type TaskFieldsValue } from './TaskFields'
+
+interface TaskRowProps {
+  task: Task
+  onToggle: (id: string) => void
+  /** Manual-sort affordances. Absent when due-date sort is active. */
+  reorderable?: boolean
+  isDropTarget?: boolean
+  canMoveUp?: boolean
+  canMoveDown?: boolean
+  onMoveUp?: () => void
+  onMoveDown?: () => void
+  onDragStartTask?: (e: React.DragEvent) => void
+  onDragEndTask?: () => void
+  onDragOverTask?: (e: React.DragEvent) => void
+  onDropTask?: (e: React.DragEvent) => void
+}
+
+/**
+ * One active task row: checkbox, click-to-edit title, badges, subtasks,
+ * chevron expander (full details via the shared TaskFields block), and an
+ * always-visible ⋯ menu. The old hover-only ✕ is gone — touch and keyboard
+ * users get the same actions. In manual sort mode a drag grip + Move up/down
+ * menu items expose reordering (drag for pointer, menu/arrows for keyboard).
+ */
+export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onDragStartTask, onDragEndTask, onDragOverTask, onDropTask }: TaskRowProps) {
+  const updateTask = useTaskStore((s) => s.updateTask)
+  const removeTask = useTaskStore((s) => s.removeTask)
+  const toggleSubtask = useTaskStore((s) => s.toggleSubtask)
+
+  const [editingTitle, setEditingTitle] = useState(false)
+  const [titleDraft, setTitleDraft] = useState(task.name)
+  const [expanded, setExpanded] = useState(false)
+  const [fields, setFields] = useState<TaskFieldsValue | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const spec = spectrumFor(task.difficulty)
+
+  // Close the ⋯ menu on outside click / Escape.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
+
+  const startTitleEdit = () => {
+    setTitleDraft(task.name)
+    setEditingTitle(true)
+  }
+
+  const commitTitle = () => {
+    const trimmed = titleDraft.trim()
+    setEditingTitle(false)
+    if (trimmed && trimmed !== task.name) updateTask(task.id, { name: trimmed })
+  }
+
+  const openDetails = () => {
+    setFields(taskToFields(task))
+    setExpanded(true)
+    setMenuOpen(false)
+  }
+
+  const saveDetails = () => {
+    if (!fields) {
+      setExpanded(false)
+      return
+    }
+    // Never save an empty name: fall back to the existing title.
+    const patch = fieldsToUpdateInput(fields)
+    if (typeof patch.name === 'string' && !patch.name.trim()) delete patch.name
+    if (patch.name === task.name) delete patch.name
+    updateTask(task.id, patch)
+    setExpanded(false)
+    setFields(null)
+  }
+
+  return (
+    <li
+      onDragOver={reorderable ? onDragOverTask : undefined}
+      onDrop={reorderable ? onDropTask : undefined}
+      className={`flex items-start gap-2 p-3 bg-stone-800/30 border rounded-lg transition-colors ${
+        isDropTarget ? 'border-emerald-500 ring-1 ring-emerald-500' : 'border-stone-700'
+      }`}
+    >
+      {reorderable && (
+        <span
+          role="button"
+          tabIndex={0}
+          draggable
+          aria-label={`Reorder ${task.name}`}
+          title="Drag to reorder (↑/↓ keys move too)"
+          onDragStart={onDragStartTask}
+          onDragEnd={onDragEndTask}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp') {
+              e.preventDefault()
+              onMoveUp?.()
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault()
+              onMoveDown?.()
+            }
+          }}
+          className="mt-0.5 cursor-grab active:cursor-grabbing text-stone-500 hover:text-stone-200 select-none focus-visible:outline-2 focus-visible:outline-emerald-500 rounded"
+        >
+          <span aria-hidden="true">⠿</span>
+        </span>
+      )}
+      <button
+        onClick={() => onToggle(task.id)}
+        aria-label={`Complete task: ${task.name}`}
+        className="mt-0.5 w-5 h-5 border-2 border-stone-500 rounded flex-shrink-0 hover:border-emerald-500 focus-visible:border-emerald-500 focus-visible:outline-2 focus-visible:outline-emerald-500 transition-colors"
+      />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          {editingTitle ? (
+            <input
+              autoFocus
+              value={titleDraft}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={commitTitle}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+                else if (e.key === 'Escape') {
+                  setTitleDraft(task.name)
+                  setEditingTitle(false)
+                }
+              }}
+              aria-label="Edit task title"
+              className="font-medium text-stone-100 bg-stone-900 border border-emerald-600 rounded px-1.5 py-0.5 min-w-0 flex-1"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={startTitleEdit}
+              title="Click to rename"
+              aria-label={`Rename task: ${task.name}`}
+              className="font-medium text-stone-200 hover:text-white text-left rounded focus-visible:outline-2 focus-visible:outline-emerald-500"
+            >
+              {task.name}
+            </button>
+          )}
+          <span
+            className="text-xs px-2 py-0.5 rounded-full text-stone-950 font-medium"
+            style={{ background: spec.css }}
+            title={`${spec.name} difficulty ${task.difficulty}`}
+          >
+            D{task.difficulty} · {spec.name}
+          </span>
+          {task.category && <span className="text-xs text-stone-500">{task.category}</span>}
+          {task.streakCount > 1 && (
+            <span className="text-xs px-2 py-0.5 rounded bg-amber-900/40 text-amber-300" title="Consecutive-day streak">
+              {task.streakCount} day streak
+            </span>
+          )}
+          {dueLabel(task) && (
+            <span
+              className={`text-xs px-2 py-0.5 rounded ${
+                isOverdue(task) ? 'bg-red-900/60 text-red-300 font-medium' : 'bg-stone-700 text-stone-400'
+              }`}
+            >
+              {dueLabel(task)}
+            </span>
+          )}
+        </div>
+
+        {task.description && !expanded && <p className="text-sm text-stone-400 mt-1">{task.description}</p>}
+
+        {task.subtasks.length > 0 && !expanded && (
+          <div className="mt-2 space-y-1">
+            {task.subtasks.map((s) => (
+              <label key={s.id} className="flex items-center gap-2 text-sm text-stone-400 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={s.isCompleted}
+                  onChange={() => toggleSubtask(task.id, s.id)}
+                  className="accent-emerald-600"
+                />
+                {s.name}
+              </label>
+            ))}
+          </div>
+        )}
+
+        {task.repeatType !== 'none' && !expanded && (
+          <span className="text-xs text-stone-500 mt-1 block">Repeats: {task.repeatType} · each cycle roots a new fruit</span>
+        )}
+
+        {expanded && fields && (
+          <div className="mt-3 p-3 border border-stone-700 rounded-lg bg-stone-900/40">
+            <TaskFields value={fields} onChange={setFields} idPrefix={`edit-${task.id}`} />
+            <div className="flex gap-2 justify-end mt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setExpanded(false)
+                  setFields(null)
+                }}
+                className="px-3 py-1.5 text-sm text-stone-400 hover:text-stone-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={saveDetails}
+                className="px-3 py-1.5 text-sm bg-emerald-700 rounded hover:bg-emerald-600 text-white"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1 flex-shrink-0">
+        <button
+          type="button"
+          onClick={() => (expanded ? (setExpanded(false), setFields(null)) : openDetails())}
+          aria-expanded={expanded}
+          aria-label={`${expanded ? 'Hide' : 'Show'} details for ${task.name}`}
+          title={expanded ? 'Hide details' : 'Show details'}
+          className="w-7 h-7 flex items-center justify-center rounded text-stone-400 hover:text-stone-200 hover:bg-stone-700/60 focus-visible:outline-2 focus-visible:outline-emerald-500"
+        >
+          <span aria-hidden="true" className={`inline-block transition-transform ${expanded ? 'rotate-180' : ''}`}>
+            ▾
+          </span>
+        </button>
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label={`More actions for ${task.name}`}
+            title="More actions"
+            className="w-7 h-7 flex items-center justify-center rounded text-stone-300 hover:text-white hover:bg-stone-700/60 focus-visible:outline-2 focus-visible:outline-emerald-500"
+          >
+            <span aria-hidden="true">⋯</span>
+          </button>
+          {menuOpen && (
+            <div
+              role="menu"
+              aria-label={`Actions for ${task.name}`}
+              className="absolute right-0 mt-1 w-36 py-1 bg-stone-900 border border-stone-700 rounded-lg shadow-lg z-10"
+            >
+              {onMoveUp && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!canMoveUp}
+                  onClick={() => {
+                    setMenuOpen(false)
+                    onMoveUp()
+                  }}
+                  className="w-full text-left px-3 py-1.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Move up
+                </button>
+              )}
+              {onMoveDown && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!canMoveDown}
+                  onClick={() => {
+                    setMenuOpen(false)
+                    onMoveDown()
+                  }}
+                  className="w-full text-left px-3 py-1.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Move down
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={openDetails}
+                className="w-full text-left px-3 py-1.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-white"
+              >
+                Edit details
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  removeTask(task.id)
+                }}
+                className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-stone-800 hover:text-red-300"
+              >
+                Delete
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </li>
+  )
+}

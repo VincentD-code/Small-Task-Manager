@@ -13,7 +13,7 @@ function sanitizeDayKey(raw: unknown): string | null {
   return raw
 }
 
-export function sanitizeTask(raw: unknown): Task {
+export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
   const r = asRecord(raw)
   // Repair instead of dropping: an id-less task keeps its content with a fresh id.
   const id = typeof r.id === 'string' && r.id ? r.id : makeTaskId()
@@ -21,6 +21,9 @@ export function sanitizeTask(raw: unknown): Task {
   const legacyDeadline = typeof r.deadline === 'string' ? r.deadline : null
   const subtasksRaw = Array.isArray(r.subtasks) ? r.subtasks : []
   const name = typeof r.name === 'string' && r.name.trim() ? r.name : 'Untitled'
+  // No persist bump: pre-order payloads fall back to their creation index,
+  // so legacy lists keep insertion order under Manual sort.
+  const order = Math.max(0, Math.floor(toFiniteNumber(r.order, fallbackIndex)))
   return {
     id,
     name,
@@ -47,6 +50,7 @@ export function sanitizeTask(raw: unknown): Task {
     streakCount: clampInt(r.streakCount, 0, 100000, 0),
     lastStreakDay: sanitizeDayKey(r.lastStreakDay),
     createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
+    order,
   }
 }
 
@@ -82,17 +86,28 @@ export function previewNextStreak(t: Pick<Task, 'streakCount' | 'lastStreakDay' 
 
 interface TaskStore {
   tasks: Task[]
-  addTask: (task: Omit<Task, 'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay'>) => void
+  addTask: (task: Omit<Task, 'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order'>) => void
   toggleTask: (id: string) => void
   removeTask: (id: string) => void
+  /**
+   * Remove all completed tasks. Fruits stay (the garden remembers) —
+   * fruitStore is never touched here; growth is monotonic anyway.
+   */
+  clearCompleted: () => void
   updateTask: (id: string, updates: TaskUpdate) => void
   toggleSubtask: (taskId: string, subtaskId: string) => void
+  /**
+   * Move an active task to `toIndex` in manual order (0-based among active
+   * tasks, clamped). Completed tasks are untouched. Active orders are
+   * renormalized dense (0..n-1) so the field never drifts.
+   */
+  moveTask: (id: string, toIndex: number) => void
   /** Reset repeating tasks completed on a previous day so they recur. */
   checkRepeatingTasks: () => void
 }
 
-// Completion state is owned by toggleTask; updates through updateTask must
-// not be able to forge streaks or completion timestamps.
+// Completion state is owned by toggleTask and manual position by moveTask;
+// updates through updateTask must not be able to forge either.
 const COMPLETION_FIELDS = ['isCompleted', 'completedAt', 'streakCount', 'lastStreakDay'] as const
 
 export const useTaskStore = create<TaskStore>()(
@@ -109,21 +124,29 @@ export const useTaskStore = create<TaskStore>()(
           }))
           .filter((s) => s.name.trim() !== '')
         const name = typeof task.name === 'string' && task.name.trim() ? task.name : 'Untitled'
-        const newTask: Task = {
-          ...task,
-          name,
-          difficulty: clampDifficulty(task.difficulty),
-          estimatedTime: clampInt(task.estimatedTime, 0, 10080, 30),
-          repeatInterval: clampInt(task.repeatInterval, 0, 3650, 0),
-          id: makeTaskId(),
-          createdAt: new Date().toISOString(),
-          completedAt: null,
-          isCompleted: false,
-          streakCount: 0,
-          lastStreakDay: null,
-          subtasks: cleanSubtasks,
-        }
-        set((state) => ({ tasks: [...state.tasks, newTask] }))
+        set((state) => {
+          // Append at the end of manual order (max + 1 survives deletes).
+          const maxOrder = state.tasks.reduce(
+            (m, t) => (typeof t.order === 'number' && Number.isFinite(t.order) ? Math.max(m, Math.floor(t.order)) : m),
+            -1,
+          )
+          const newTask: Task = {
+            ...task,
+            name,
+            difficulty: clampDifficulty(task.difficulty),
+            estimatedTime: clampInt(task.estimatedTime, 0, 10080, 30),
+            repeatInterval: clampInt(task.repeatInterval, 0, 3650, 0),
+            id: makeTaskId(),
+            createdAt: new Date().toISOString(),
+            completedAt: null,
+            isCompleted: false,
+            streakCount: 0,
+            lastStreakDay: null,
+            order: maxOrder + 1,
+            subtasks: cleanSubtasks,
+          }
+          return { tasks: [...state.tasks, newTask] }
+        })
       },
 
       toggleTask: (id) => {
@@ -147,9 +170,15 @@ export const useTaskStore = create<TaskStore>()(
         set((state) => ({ tasks: state.tasks.filter((t) => t.id !== id) }))
       },
 
+      clearCompleted: () => {
+        set((state) => ({ tasks: state.tasks.filter((t) => !t.isCompleted) }))
+      },
+
       updateTask: (id, updates) => {
         const { ...safeUpdates } = updates as Record<string, unknown>
         for (const field of COMPLETION_FIELDS) delete safeUpdates[field]
+        // Manual position flows only through moveTask.
+        delete safeUpdates.order
         if (safeUpdates.difficulty !== undefined) {
           safeUpdates.difficulty = clampDifficulty(safeUpdates.difficulty)
         }
@@ -175,6 +204,28 @@ export const useTaskStore = create<TaskStore>()(
               ),
             }
           }),
+        }))
+      },
+
+      moveTask: (id, toIndex) => {
+        const ordered = get()
+          .tasks.filter((t) => !t.isCompleted)
+          .sort((a, b) => {
+            const oa = typeof a.order === 'number' && Number.isFinite(a.order) ? a.order : Number.MAX_SAFE_INTEGER
+            const ob = typeof b.order === 'number' && Number.isFinite(b.order) ? b.order : Number.MAX_SAFE_INTEGER
+            if (oa !== ob) return oa - ob
+            return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0
+          })
+        const from = ordered.findIndex((t) => t.id === id)
+        // Unknown id or completed task: manual order is active-only, no-op.
+        if (from === -1) return
+        const seq = [...ordered]
+        const [moved] = seq.splice(from, 1)
+        const clamped = Math.max(0, Math.min(Math.floor(toIndex) || 0, seq.length))
+        seq.splice(clamped, 0, moved)
+        const orderOf = new Map(seq.map((t, i) => [t.id, i] as const))
+        set((state) => ({
+          tasks: state.tasks.map((t) => (orderOf.has(t.id) ? { ...t, order: orderOf.get(t.id)! } : t)),
         }))
       },
 

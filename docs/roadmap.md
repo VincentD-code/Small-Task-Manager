@@ -30,6 +30,13 @@
 - [ ] More grove species (the archived 14 are candidates)
 
 ## Phase 3 — Depth
+- [x] Task list UX Phase 1: quick-add row, inline rename, row expander
+  (shared fields), always-visible ⋯ menu
+- [x] Task list UX Phase 2: manual order (order field, moveTask, HTML5
+  drag + keyboard Move up/down, Manual/Due sort toggle)
+- [x] Task list UX Phase 3: Overdue/Today/Upcoming/No-date groups (Due view),
+  per-group empty states, Clear completed (fruits kept), list semantics
+- [x] Task list UX Phase 4: slim form (More options collapse)
 - [ ] Achievements
 - [ ] Statistics (fruits per week, hardest tasks, season summaries) — deferred
 - [ ] Audio and polish

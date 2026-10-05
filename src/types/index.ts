@@ -32,12 +32,19 @@ export interface Task {
   /** UTC day key (YYYY-MM-DD) of the last completion that counted toward the streak. */
   lastStreakDay: string | null
   createdAt: string
+  /**
+   * Manual position among active tasks (0-based, dense). The list order is
+   * the source of truth for "Sort: Manual"; due-date sort is a view-only
+   * overlay. Written only by addTask/moveTask/sanitize — never by updateTask.
+   */
+  order: number
 }
 
-/** Safe update payload — id/createdAt/completion state are immutable here
- * (completion flows through toggleTask, enforced again at runtime). */
+/** Safe update payload — id/createdAt/order/completion state are immutable here
+ * (completion flows through toggleTask, ordering through moveTask, enforced
+ * again at runtime). */
 export type TaskUpdate = Partial<
-  Omit<Task, 'id' | 'createdAt' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay'>
+  Omit<Task, 'id' | 'createdAt' | 'order' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay'>
 >
 
 export interface Subtask {

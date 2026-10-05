@@ -38,6 +38,48 @@ export function sortByDue<T extends Pick<Task, 'dueDate' | 'createdAt'>>(tasks: 
   })
 }
 
+/** Sort by manual position (order asc, undated/legacy by creation). */
+export function sortByManual<T extends Pick<Task, 'order' | 'createdAt'>>(tasks: T[]): T[] {
+  return [...tasks].sort((a, b) => {
+    const oa = typeof a.order === 'number' && Number.isFinite(a.order) ? a.order : Number.MAX_SAFE_INTEGER
+    const ob = typeof b.order === 'number' && Number.isFinite(b.order) ? b.order : Number.MAX_SAFE_INTEGER
+    if (oa !== ob) return oa - ob
+    return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0
+  })
+}
+
+/** Date-group keys for the Due-date view (calendar days, local timezone). */
+export type DateGroup = 'overdue' | 'today' | 'upcoming' | 'nodate'
+
+function toLocalDayKey(d: Date): string {
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${m}-${day}`
+}
+
+/**
+ * Calendar-day group for a task's due date: past days → overdue, same day →
+ * today, later → upcoming, none/invalid → nodate. Pure; the caller partitions
+ * an already-sorted list so group order never re-sorts rows.
+ */
+export function dateGroup(task: Pick<Task, 'dueDate'>, nowMs = Date.now()): DateGroup {
+  const due = toMs(task.dueDate)
+  if (due === null) return 'nodate'
+  const dueKey = toLocalDayKey(new Date(due))
+  const todayKey = toLocalDayKey(new Date(nowMs))
+  if (dueKey < todayKey) return 'overdue'
+  if (dueKey === todayKey) return 'today'
+  return 'upcoming'
+}
+
+/** Section metadata in render order for the Due-date view. */
+export const DATE_GROUPS: { key: DateGroup; title: string; empty: string }[] = [
+  { key: 'overdue', title: 'Overdue', empty: 'Nothing overdue — nice.' },
+  { key: 'today', title: 'Today', empty: 'Nothing due today.' },
+  { key: 'upcoming', title: 'Upcoming', empty: 'Nothing upcoming.' },
+  { key: 'nodate', title: 'No date', empty: 'No undated tasks.' },
+]
+
 /**
  * Tasks whose reminder time has passed and haven't fired this session.
  * Pure: the caller tracks fired ids (in-memory Set — no schema change).

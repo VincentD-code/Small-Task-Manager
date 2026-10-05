@@ -1,0 +1,107 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+import { QuickAdd } from './QuickAdd'
+import { TaskRow } from './TaskRow'
+import { useTaskStore } from '../../store/taskStore'
+
+function seedTask(over: Record<string, unknown> = {}) {
+  useTaskStore.getState().addTask({
+    name: 'Seeded task',
+    description: 'seed desc',
+    category: '',
+    difficulty: 5,
+    estimatedTime: 30,
+    dueDate: null,
+    reminder: null,
+    repeatType: 'none',
+    repeatInterval: 0,
+    subtasks: [],
+    ...over,
+  } as never)
+  return useTaskStore.getState().tasks[0]
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  useTaskStore.setState({ tasks: [] })
+})
+
+describe('QuickAdd', () => {
+  it('creates a task on Enter and clears for chaining', () => {
+    render(<QuickAdd />)
+    const input = screen.getByLabelText('Task name')
+    fireEvent.change(input, { target: { value: 'Water plants' } })
+    fireEvent.submit(input.closest('form')!)
+    const tasks = useTaskStore.getState().tasks
+    expect(tasks).toHaveLength(1)
+    expect(tasks[0].name).toBe('Water plants')
+    // Chaining: cleared + refocused.
+    expect(input).toHaveValue('')
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('ignores empty names and picks difficulty dots', () => {
+    render(<QuickAdd />)
+    const input = screen.getByLabelText('Task name')
+    fireEvent.submit(input.closest('form')!)
+    expect(useTaskStore.getState().tasks).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole('radio', { name: /Difficulty 8/ }))
+    fireEvent.change(input, { target: { value: 'Hard thing' } })
+    fireEvent.submit(input.closest('form')!)
+    expect(useTaskStore.getState().tasks[0].difficulty).toBe(8)
+  })
+})
+
+describe('TaskRow', () => {
+  it('renames inline on click + Enter', () => {
+    const task = seedTask({ name: 'Old name' })
+    render(<TaskRow task={task} onToggle={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Rename task: Old name' }))
+    const editor = screen.getByLabelText('Edit task title')
+    fireEvent.change(editor, { target: { value: 'New name' } })
+    fireEvent.keyDown(editor, { key: 'Enter' })
+    fireEvent.blur(editor)
+    expect(useTaskStore.getState().tasks[0].name).toBe('New name')
+  })
+
+  it('cancels inline rename on Escape', () => {
+    const task = seedTask({ name: 'Keep me' })
+    render(<TaskRow task={task} onToggle={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Rename task/ }))
+    const editor = screen.getByLabelText('Edit task title')
+    fireEvent.change(editor, { target: { value: 'Oops' } })
+    fireEvent.keyDown(editor, { key: 'Escape' })
+    expect(useTaskStore.getState().tasks[0].name).toBe('Keep me')
+  })
+
+  it('expands details and saves edits via the shared fields', () => {
+    const task = seedTask({ name: 'Details task', description: 'old' })
+    render(<TaskRow task={task} onToggle={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Show details for Details task' }))
+    const desc = document.getElementById(`edit-${task.id}-description`)!
+    fireEvent.change(desc, { target: { value: 'new desc' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(useTaskStore.getState().tasks[0].description).toBe('new desc')
+  })
+
+  it('exposes an always-visible menu with edit + delete', () => {
+    const task = seedTask({ name: 'Menu task' })
+    render(<TaskRow task={task} onToggle={vi.fn()} />)
+    // Always visible: no opacity-0 / hover-only hiding class.
+    const menuBtn = screen.getByRole('button', { name: 'More actions for Menu task' })
+    expect(menuBtn.className).not.toMatch(/opacity-0/)
+    expect(menuBtn).toBeVisible()
+
+    fireEvent.click(menuBtn)
+    expect(screen.getByRole('menu')).toBeVisible()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit details' }))
+    expect(screen.getByRole('button', { name: 'Save' })).toBeVisible()
+
+    // Re-open and delete.
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Menu task' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    expect(useTaskStore.getState().tasks).toHaveLength(0)
+  })
+})

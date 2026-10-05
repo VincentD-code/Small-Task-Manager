@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import type { Task } from '../types'
 import { previewNextStreak, sanitizeTask, useTaskStore } from './taskStore'
+import { useFruitStore } from './fruitStore'
 
-type NewTask = Omit<Task, 'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay'>
+type NewTask = Omit<Task, 'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order'>
 
 function makeTask(over: Partial<NewTask> = {}): NewTask {
   return {
@@ -115,5 +116,116 @@ describe('previewNextStreak', () => {
   it('resets after a gap', () => {
     const longAgo = new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10)
     expect(previewNextStreak({ streakCount: 30, lastStreakDay: longAgo, completedAt: null }, today)).toBe(1)
+  })
+})
+
+describe('manual order', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useTaskStore.setState({ tasks: [] })
+  })
+
+  function addThree() {
+    for (const name of ['A', 'B', 'C']) useTaskStore.getState().addTask(makeTask({ name }))
+    return useTaskStore.getState().tasks.map((t) => t.id)
+  }
+
+  function activeNames(): string[] {
+    return useTaskStore
+      .getState()
+      .tasks.filter((t) => !t.isCompleted)
+      .sort((a, b) => a.order - b.order)
+      .map((t) => t.name)
+  }
+
+  it('assigns dense order on add and appends new tasks at the end', () => {
+    const [a] = addThree()
+    expect(useTaskStore.getState().tasks.map((t) => t.order)).toEqual([0, 1, 2])
+    useTaskStore.getState().removeTask(a)
+    useTaskStore.getState().addTask(makeTask({ name: 'D' }))
+    // max + 1 survives deletes; manual sequence stays append-last.
+    expect(activeNames()).toEqual(['B', 'C', 'D'])
+    expect(useTaskStore.getState().tasks.map((t) => t.order)).toEqual([1, 2, 3])
+  })
+
+  it('sanitizeTask defaults missing order to the creation index (no persist bump)', () => {
+    const raw = [{ name: 'x' }, { name: 'y', order: 7 }, { name: 'z', order: -3 }]
+    const out = raw.map((r, i) => sanitizeTask(r, i))
+    expect(out.map((t) => t.order)).toEqual([0, 7, 0])
+  })
+
+  it('moveTask reorders and renormalizes dense', () => {
+    const [a] = addThree()
+    useTaskStore.getState().moveTask(a, 2)
+    expect(activeNames()).toEqual(['B', 'C', 'A'])
+    expect(useTaskStore.getState().tasks.map((t) => t.order)).toEqual([2, 0, 1])
+    // Move back to the top by id lookup (array order is not the contract).
+    const c = useTaskStore.getState().tasks.find((t) => t.name === 'C')!
+    useTaskStore.getState().moveTask(c.id, 0)
+    expect(activeNames()).toEqual(['C', 'B', 'A'])
+    expect(useTaskStore.getState().tasks.map((t) => t.order).sort()).toEqual([0, 1, 2])
+  })
+
+  it('moveTask clamps out-of-range indices and ignores unknown ids', () => {
+    const [, b] = addThree()
+    useTaskStore.getState().moveTask(b, 99)
+    expect(activeNames()).toEqual(['A', 'C', 'B'])
+    useTaskStore.getState().moveTask(b, -5)
+    expect(activeNames()).toEqual(['B', 'A', 'C'])
+    const before = useTaskStore.getState().tasks
+    useTaskStore.getState().moveTask('nope', 0)
+    expect(useTaskStore.getState().tasks).toBe(before)
+  })
+
+  it('moveTask leaves completed tasks untouched', () => {
+    const [a, b, c] = addThree()
+    useTaskStore.getState().toggleTask(b)
+    const completedOrder = useTaskStore.getState().tasks.find((t) => t.id === b)!.order
+    useTaskStore.getState().moveTask(c, 0)
+    expect(activeNames()).toEqual(['C', 'A'])
+    expect(useTaskStore.getState().tasks.find((t) => t.id === b)!.order).toBe(completedOrder)
+    // Completed ids are not movable through the active-only ordering.
+    const before = activeNames()
+    useTaskStore.getState().moveTask(b, 0)
+    expect(activeNames()).toEqual(before)
+    expect(a).toBeTruthy()
+  })
+
+  it('updateTask cannot forge order', () => {
+    addThree()
+    const id = useTaskStore.getState().tasks[0].id
+    useTaskStore.getState().updateTask(id, { name: 'Renamed', order: 99 } as never)
+    const t = useTaskStore.getState().tasks[0]
+    expect(t.name).toBe('Renamed')
+    expect(t.order).toBe(0)
+  })
+})
+
+describe('clearCompleted', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useTaskStore.setState({ tasks: [] })
+    useFruitStore.setState({ fruits: [] })
+  })
+
+  it('removes completed tasks, keeps active ones, and keeps all fruits', () => {
+    useTaskStore.getState().addTask(makeTask({ name: 'Keep' }))
+    useTaskStore.getState().addTask(makeTask({ name: 'Gone' }))
+    const gone = useTaskStore.getState().tasks.find((t) => t.name === 'Gone')!
+    useTaskStore.getState().toggleTask(gone.id)
+    const completedAt = useTaskStore.getState().tasks.find((t) => t.id === gone.id)!.completedAt!
+    // The garden remembers: this fruit must survive the clear.
+    useFruitStore.getState().addFruit({ taskId: gone.id, taskName: 'Gone', difficulty: 5, completedAt })
+
+    useTaskStore.getState().clearCompleted()
+
+    expect(useTaskStore.getState().tasks.map((t) => t.name)).toEqual(['Keep'])
+    expect(useFruitStore.getState().fruits.map((f) => f.taskId)).toEqual([gone.id])
+  })
+
+  it('is a no-op without completed tasks', () => {
+    useTaskStore.getState().addTask(makeTask({ name: 'Active' }))
+    useTaskStore.getState().clearCompleted()
+    expect(useTaskStore.getState().tasks.map((t) => t.name)).toEqual(['Active'])
   })
 })
