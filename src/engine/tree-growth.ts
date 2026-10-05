@@ -339,6 +339,68 @@ function canopyLobes(canopy: SpeciesCanopy): CrownLobe[] {
   return canopy.lobes.length > 0 ? canopy.lobes : [{ ...canopy.crown }]
 }
 
+/**
+ * Every maximal order-0 path: each starts at the root or at an order-0
+ * node whose parent is not order-0 (bamboo grows several culms from one
+ * root), then follows order-0 children to the apex. Branch order steps up
+ * on forks, so paths never branch; ambiguous legacy saves fall back to the
+ * lowest child id. Pure for testing — drives unified wood strips.
+ */
+export function orderZeroChains(
+  nodes: { id: number; parentId: number | null; order?: number }[],
+): number[][] {
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  const orderOf = (id: number): number => byId.get(id)?.order ?? 0
+  // Lowest order-0 child per parent: later siblings head their own chains
+  // (bamboo grows several culms from one root; only the first continues it).
+  const firstKid = new Map<number, number>()
+  for (const n of nodes) {
+    if ((n.order ?? 0) !== 0 || n.parentId === null) continue
+    const prev = firstKid.get(n.parentId)
+    if (prev === undefined || n.id < prev) firstKid.set(n.parentId, n.id)
+  }
+  const heads = nodes
+    .filter((n) => {
+      if ((n.order ?? 0) !== 0) return false
+      if (n.parentId === null) return true
+      if (orderOf(n.parentId) !== 0) return true
+      return firstKid.get(n.parentId) !== n.id
+    })
+    .sort((a, b) => a.id - b.id)
+  const chains: number[][] = []
+  const covered = new Set<number>()
+  for (const head of heads) {
+    if (covered.has(head.id)) continue
+    const chain = [head.id]
+    const seen = new Set([head.id])
+    let cur = head
+    for (let guard = 0; guard < nodes.length; guard++) {
+      const kids = nodes
+        .filter((n) => n.parentId === cur.id && (n.order ?? 0) === 0 && !seen.has(n.id))
+        .sort((a, b) => a.id - b.id)
+      if (kids.length === 0) break
+      cur = kids[0]
+      chain.push(cur.id)
+      seen.add(cur.id)
+    }
+    for (const id of chain) covered.add(id)
+    chains.push(chain)
+  }
+  return chains
+}
+
+/**
+ * Order-0 leader chain (the trunk): root id → … → apex id following
+ * order-0 children. Branch order steps up on forks, so the leader is
+ * unbranched by construction; ambiguous legacy saves fall back to the
+ * lowest child id. Pure for testing — drives the unified trunk strip.
+ */
+export function trunkChainIds(
+  nodes: { id: number; parentId: number | null; order?: number }[],
+): number[] {
+  return orderZeroChains(nodes)[0] ?? []
+}
+
 /** Pick a lobe weighted by ellipse area (rx*ry), shaped by distribution. */
 export function pickLobe(
   rng: SeededRandom,

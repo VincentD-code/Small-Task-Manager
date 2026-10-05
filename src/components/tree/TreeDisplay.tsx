@@ -44,6 +44,10 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
     }
 
     ctx.globalAlpha = woodAlpha
+    // Round caps/joins so chained strokes can't notch or gap at joints
+    // (same seam class as the unified trunk strip).
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
     for (const [idx, n] of entry.nodes.entries()) {
       if (n.parentId === null) continue
       const p = byId.get(n.parentId) ?? byPos.get(n.parentId) ?? byPos.get(idx - 1)

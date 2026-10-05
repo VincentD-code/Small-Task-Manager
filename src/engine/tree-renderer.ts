@@ -1,9 +1,9 @@
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
 import type { AdornmentMark, CanopyBlobMark, GrowthNode, LeafClusterMark, StrandMark, TreeGrowthState, VineMark } from './tree-growth'
-import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, DENSE_LEAFLET_THRESHOLD, getSpeciesCanopy, GROUND_Y, leafShapeFor, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
+import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, DENSE_LEAFLET_THRESHOLD, getSpeciesCanopy, GROUND_Y, leafShapeFor, orderZeroChains, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
 import { prefersReducedMotion } from './tree-particles'
-import { isBranchMeshEnabled, stripForSegment } from './branch-mesh'
+import { isBranchMeshEnabled, stripForPath, stripForSegment } from './branch-mesh'
 import { lightSignFor, readFlag, readLayerSolo, readLightDir } from '../lib/flags'
 import type { FruitMark } from './task-ornaments'
 
@@ -632,6 +632,56 @@ function paintBarkAndCollars(
   const lightSign = lightSignFor(readLightDir())
   const forks = forkNodeIds(state.nodes)
   const collared = new Set<number>()
+  // Trunk grain follows every leader chain as three unbroken polylines, so
+  // it can't reintroduce the seams the unified strips removed. Skipped
+  // during growth sweeps (revealed set): the animation keeps per-segment
+  // detail.
+  type BarkNode = { x: number; y: number; thickness: number; order?: number; parentId: number | null; id: number }
+  const chainNodes: BarkNode[][] = !revealed
+    ? orderZeroChains(state.nodes)
+      .map((ids) => ids.map((id) => byId.get(id)).filter((n): n is BarkNode => n !== undefined))
+      .filter((c) => c.length >= 2)
+    : []
+  const onTrunk = new Set<number>()
+  for (const c of chainNodes) for (let i = 1; i < c.length; i++) onTrunk.add(c[i].id)
+  for (const chainIds of chainNodes) {
+    const pts = chainIds.map((n) => ({ x: ox + n.x * s, y: oy + n.y * s }))
+    // One path per line: center fissure + light/shadow flanks. Each station
+    // offsets along the local normal (central-difference tangent), so the
+    // grain hugs the trunk through every joint.
+    const paths: Array<{ line: Array<[number, number]>; strokeColor: number; widthFrac: number; alpha: number }> = [
+      { line: [], strokeColor: dark, widthFrac: 0.28, alpha: 0.35 },
+      { line: [], strokeColor: light, widthFrac: 0.12, alpha: 0.28 },
+      { line: [], strokeColor: dark, widthFrac: 0.12, alpha: 0.3 },
+    ]
+    for (let i = 0; i < pts.length; i++) {
+      const ax = pts[Math.max(0, i - 1)]
+      const bx = pts[Math.min(pts.length - 1, i + 1)]
+      let dx = bx.x - ax.x
+      let dy = bx.y - ax.y
+      const len = Math.hypot(dx, dy) || 1
+      dx /= len
+      dy /= len
+      const { baseW } = screenBranchWidths(
+        chainIds[Math.max(0, i - 1)].thickness, chainIds[i].thickness, mult, s,
+      )
+      const sides = [0, lightSign, -lightSign]
+      for (let k = 0; k < paths.length; k++) {
+        paths[k].line.push([
+          pts[i].x + -dy * baseW * 0.22 * sides[k],
+          pts[i].y + dx * baseW * 0.22 * sides[k],
+        ])
+      }
+    }
+    for (const p of paths) {
+      g.moveTo(p.line[0][0], p.line[0][1])
+      for (let i = 1; i < p.line.length; i++) g.lineTo(p.line[i][0], p.line[i][1])
+      const { baseW: trunkBase } = screenBranchWidths(
+        chainIds[0].thickness, chainIds[0].thickness, mult, s,
+      )
+      g.stroke({ width: Math.max(1, trunkBase * p.widthFrac), color: p.strokeColor, alpha: p.alpha * woodAlpha })
+    }
+  }
   for (const node of state.nodes) {
     if (node.parentId === null) continue
     if (revealed && !revealed.has(node.id)) continue
@@ -640,28 +690,32 @@ function paintBarkAndCollars(
     const order = Number.isInteger(node.order) ? (node.order as number) : 3
     if (order > 1) continue
     const { baseW } = screenBranchWidths(parent.thickness, node.thickness, mult, s)
-    const px = ox + parent.x * s
-    const py = oy + parent.y * s
-    const nx = ox + node.x * s
-    const ny = oy + node.y * s
-    // Fissure along the segment center.
-    g.moveTo(px, py)
-      .lineTo(nx, ny)
-      .stroke({ width: Math.max(1, baseW * 0.28), color: dark, alpha: 0.35 * woodAlpha })
-    // Bark grain: paired light/shadow lines flanking the trunk (order-0),
-    // highlight on the light side (GenTree bark texture, flip-aware).
-    if (order === 0) {
-      const dx = nx - px
-      const dy = ny - py
-      const len = Math.hypot(dx, dy) || 1
-      const oxff = (-dy / len) * baseW * 0.22
-      const oyff = (dx / len) * baseW * 0.22
-      g.moveTo(px + oxff * lightSign, py + oyff * lightSign)
-        .lineTo(nx + oxff * lightSign, ny + oyff * lightSign)
-        .stroke({ width: Math.max(1, baseW * 0.12), color: light, alpha: 0.28 * woodAlpha })
-      g.moveTo(px - oxff * lightSign, py - oyff * lightSign)
-        .lineTo(nx - oxff * lightSign, ny - oyff * lightSign)
-        .stroke({ width: Math.max(1, baseW * 0.12), color: dark, alpha: 0.3 * woodAlpha })
+    // Trunk segments are covered by the chain polylines above (except during
+    // growth sweeps, when no chain is drawn and per-segment detail applies).
+    if (!onTrunk.has(node.id)) {
+      const px = ox + parent.x * s
+      const py = oy + parent.y * s
+      const nx = ox + node.x * s
+      const ny = oy + node.y * s
+      // Fissure along the segment center.
+      g.moveTo(px, py)
+        .lineTo(nx, ny)
+        .stroke({ width: Math.max(1, baseW * 0.28), color: dark, alpha: 0.35 * woodAlpha })
+      // Bark grain: paired light/shadow lines flanking the trunk (order-0),
+      // highlight on the light side (GenTree bark texture, flip-aware).
+      if (order === 0) {
+        const dx = nx - px
+        const dy = ny - py
+        const len = Math.hypot(dx, dy) || 1
+        const oxff = (-dy / len) * baseW * 0.22
+        const oyff = (dx / len) * baseW * 0.22
+        g.moveTo(px + oxff * lightSign, py + oyff * lightSign)
+          .lineTo(nx + oxff * lightSign, ny + oyff * lightSign)
+          .stroke({ width: Math.max(1, baseW * 0.12), color: light, alpha: 0.28 * woodAlpha })
+        g.moveTo(px - oxff * lightSign, py - oyff * lightSign)
+          .lineTo(nx - oxff * lightSign, ny - oyff * lightSign)
+          .stroke({ width: Math.max(1, baseW * 0.12), color: dark, alpha: 0.3 * woodAlpha })
+      }
     }
     // Collar where this segment leaves a forking parent (once per fork).
     if (forks.has(parent.id) && !collared.has(parent.id)) {
@@ -697,8 +751,33 @@ function paintBranches(
   const taper = { start: canopy.taperStart ?? 1, end: canopy.taperEnd ?? 0.55 }
   const byId = new Map(state.nodes.map((n) => [n.id, n] as [number, GrowthNode]))
   const meshOn = isBranchMeshEnabled()
+  // Unified order-0 wood: every leader path (the trunk, each bamboo culm)
+  // paints as ONE polygon at ONE alpha, so joints can't crack or
+  // double-blend into triangle seams.
+  const trunkIds = new Set<number>()
+  if (meshOn) {
+    for (const ids of orderZeroChains(state.nodes)) {
+      const chain = ids
+        .map((id) => byId.get(id))
+        .filter((n): n is GrowthNode => n !== undefined)
+      if (chain.length < 2) continue
+      const stations = chain.map((n, i) => {
+        const f = chain.length === 1 ? 0 : i / (chain.length - 1)
+        const taperK = taper.start + (taper.end - taper.start) * f
+        return {
+          x: ox + n.x * s,
+          y: oy + n.y * s,
+          width: Math.max(1, n.thickness * mult * s * 0.9) * taperK * trunkProfileMult(state.species, n.y),
+        }
+      })
+      const top = Math.max(...chain.map((n) => n.thickness))
+      g.poly(stripForPath(stations, chain[0].parentId === null))
+        .fill({ color, alpha: branchAlpha(top, canopy.maxThickness) * style.wood })
+      for (let i = 1; i < chain.length; i++) trunkIds.add(chain[i].id)
+    }
+  }
   for (const node of state.nodes) {
-    if (node.parentId === null) continue
+    if (node.parentId === null || trunkIds.has(node.id)) continue
     const parent = byId.get(node.parentId)
     if (!parent) continue
     const alpha = branchAlpha(node.thickness, canopy.maxThickness) * style.wood

@@ -85,6 +85,63 @@ export interface StripOptions {
   flared?: boolean
 }
 
+/** One centerline station of a multi-segment path (screen px). */
+export interface PathStation {
+  x: number
+  y: number
+  /** Full strip width at this station (screen px, pre-flare). */
+  width: number
+}
+
+/**
+ * One continuous polygon for a whole branch path (e.g. the trunk chain),
+ * suitable for Graphics.poly(). Adjacent spans share edge vertices computed
+ * from central-difference tangents across each joint, so chained segments
+ * cannot crack or double-blend — the "merged triangles" fix. Widths
+ * interpolate per station; the root flare decays across the first span.
+ */
+export function stripForPath(stations: PathStation[], flared = false): number[] {
+  if (stations.length < 2) return []
+  const centers: StripVertex[] = []
+  const widths: number[] = []
+  for (let i = 0; i < stations.length - 1; i++) {
+    const p = stations[i]
+    const c = stations[i + 1]
+    const g = i > 0 ? stations[i - 1] : null
+    const ctrl = curveControlPoint(g ? g.x : null, g ? g.y : null, p.x, p.y, c.x, c.y)
+    for (let k = 0; k < STRIP_SUBDIVISIONS; k++) {
+      const t = k / STRIP_SUBDIVISIONS
+      centers.push(quadPoint(p.x, p.y, ctrl.x, ctrl.y, c.x, c.y, t))
+      let w = p.width * (1 - t) + c.width * t
+      const d = i + t
+      if (flared && d < 1) w *= 1 + (ROOT_FLARE - 1) * (1 - d)
+      widths.push(w)
+    }
+  }
+  const last = stations[stations.length - 1]
+  centers.push({ x: last.x, y: last.y })
+  widths.push(last.width)
+  const n = centers.length
+  const left: number[] = []
+  const rightPairs: Array<[number, number]> = []
+  for (let i = 0; i < n; i++) {
+    const c = centers[i]
+    // Central-difference tangent across the joint: shared by both adjacent
+    // spans, so their edges coincide exactly.
+    const a = centers[Math.max(0, i - 1)]
+    const b = centers[Math.min(n - 1, i + 1)]
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const len = Math.hypot(dx, dy) || 1
+    const w = widths[i] / 2
+    left.push(c.x + (-dy / len) * w, c.y + (dx / len) * w)
+    rightPairs.push([c.x - (-dy / len) * w, c.y - (dx / len) * w])
+  }
+  // Reverse pair order (tip→base becomes base→tip); never reverse the flat
+  // array itself — that would scramble x/y coordinates.
+  return [...left, ...rightPairs.reverse().flat()]
+}
+
 /**
  * Flat polygon [x0,y0,x1,y1,…] for one skeleton segment, suitable for
  * Graphics.poly(). Left edge base→tip, then right edge tip→base.

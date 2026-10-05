@@ -18,6 +18,8 @@ import {
   pickLobe,
   registerCustomCanopy,
   resetCustomCanopy,
+  orderZeroChains,
+  trunkChainIds,
   SeededRandom,
   FOLIAGE_OP_BUDGET,
   MAX_CANOPY_BLOBS,
@@ -337,6 +339,46 @@ describe('canopy presets', () => {
     const base = getSpeciesCanopy('grove')
     expect(() => registerCustomCanopy('NOPE!!', base)).toThrow()
     expect(resetCustomCanopy('never-registered')).toBe(false)
+  })
+})
+
+describe('trunkChainIds', () => {
+  it('walks the order-0 leader from root to apex', () => {
+    const tree = advanceTreeToStage(treeFor('grove', 7), 6, 5).state
+    const chain = trunkChainIds(tree.nodes)
+    expect(chain.length).toBeGreaterThan(2)
+    const byId = new Map(tree.nodes.map((n) => [n.id, n]))
+    expect(byId.get(chain[0])?.parentId).toBeNull()
+    for (let i = 1; i < chain.length; i++) {
+      const n = byId.get(chain[i])
+      expect(n?.parentId).toBe(chain[i - 1])
+      expect(n?.order).toBe(0)
+    }
+  })
+
+  it('is empty without a root and stops at forks', () => {
+    expect(trunkChainIds([])).toEqual([])
+    expect(trunkChainIds([{ id: 1, parentId: 0 }])).toEqual([])
+    const forked = [
+      { id: 0, parentId: null, order: 0 },
+      { id: 1, parentId: 0, order: 0 },
+      { id: 2, parentId: 1, order: 1 },
+      { id: 3, parentId: 1, order: 1 },
+    ]
+    expect(trunkChainIds(forked)).toEqual([0, 1])
+  })
+
+  it('finds every order-0 path from a shared root', () => {
+    const multi = [
+      { id: 0, parentId: null, order: 0 },
+      { id: 1, parentId: 0, order: 0 },
+      { id: 2, parentId: 0, order: 0 },
+      { id: 3, parentId: 1, order: 0 },
+      { id: 4, parentId: 2, order: 1 },
+    ]
+    expect(orderZeroChains(multi)).toEqual([[0, 1, 3], [2]])
+    // Leader is the root-starting chain.
+    expect(trunkChainIds(multi)).toEqual([0, 1, 3])
   })
 })
 
