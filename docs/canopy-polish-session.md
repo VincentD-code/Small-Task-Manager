@@ -44,7 +44,8 @@ Full system (see code refs in log):
 2. **[DONE] Adornment sway lockstep — per-mark sway instead of shared `swayOffset(-1,…)`**.
 3. **[DONE] Solo-layer gaps — add `strands`/`adornments` to layer-solo.**
 4. **[DONE] Preset tuning UX — DevPanel sliders for cluster/leaf/fill.**
-5. Perf — memoize blob cull / cap tries when `fillDensity>1.5`.
+5. **[DONE as investigated-no-change] Perf** — measured; derivation runs
+   once per paint, worst case 0.52ms; memoization rejected (stale-mark risk).
 
 ## Process log
 - 2026-10-06: session started, committed `b5c845f`, verified suite green.
@@ -86,15 +87,23 @@ Full system (see code refs in log):
   regrows to the target stage. Engine test covers the exact merge:
   fill 0 → no blobs, out-of-range knobs clamp, cluster 2 grows clumps vs
   baseline. Doc touch: `canopy-params.md` tuning guidance mentions Tune.
+- 2026-10-06 item 4 committed as `08acacb`.
+- 2026-10-06 item 5 done as investigated-no-change: `startFoliageWind`
+  (`tree-renderer.ts:939`) derives marks ONCE per paint setup; the per-frame
+  ticker only repaints cached marks — the O(m·n) cull never runs per frame.
+  Measured `deriveCanopyBlobs` (200-run avg, stage-10 trees): grove 140
+  nodes/38 marks 0.36ms, yggdrasil 175/33 0.38ms, sakura 126/39 0.28ms,
+  worst case custom fill 2.5: 175 nodes/121 marks 0.52ms. Memoization would
+  risk stale marks (custom rows, solo flag, light, fruits all feed the
+  derivation) to save ~0.5ms on rare events (growth, season change, dev
+  actions). No code change; bounds already enforced by `MAX_CANOPY_BLOBS`
+  (tested) + growth-termination fuzz (tested). Scratch benchmark deleted.
 
 ## Current status
-- `docs/canopy-polish-session.md`: created (this file).
-- Item 1: DONE, committed as `c98edf2`.
-- Item 2: DONE, committed as `91d6187`.
-- Item 3: DONE, committed as `7f35ee2`.
-- Item 4: DONE, uncommitted. Files: `src/components/dev/DevPanel.tsx`,
-  `src/engine/tree-growth.test.ts`, `docs/canopy-params.md`.
-- Next: item 5 (perf — blob-cull memoization / fill tries cap) or commit
-  item 4 first.
+- All 5 items DONE. Items 1–4 committed (`c98edf2`, `91d6187`, `7f35ee2`,
+  `08acacb`); item 5 is a no-change investigation, only this log is new.
+- Working tree: only `docs/canopy-polish-session.md` modified (this file).
+- Next: commit this log, then pick the next workstream (e.g. trunk/bark
+  follow-up, or archive `order` persistence for exact thumb AO).
 - How to resume: read this file → `git log --oneline -5` → `git status --short`
   → run `npm run typecheck` + `npm test` → continue at Next above.
