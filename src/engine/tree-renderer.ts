@@ -529,6 +529,14 @@ function shadeColor(hex: number, factor: number): number {
 }
 
 /**
+ * Canvas2D mirror of shadeColor for Grove thumbnails: same factor math,
+ * returned as a css hex string. Pure for testing.
+ */
+export function shadeCss(hex: number, factor: number): string {
+  return `#${shadeColor(hex, factor).toString(16).padStart(6, '0')}`
+}
+
+/**
  * Bamboo culm joint rings: short dark bars across order-0 stalks.
  */
 function paintCulmJoints(

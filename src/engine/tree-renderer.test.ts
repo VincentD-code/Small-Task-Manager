@@ -9,6 +9,7 @@ import {
   isWindEnabled,
   paintFoliage,
   paintTaskFruits,
+  shadeCss,
   swayOffset,
   TASKWOOD_STYLE,
   viewTransform,
@@ -79,6 +80,17 @@ describe('canopyShade', () => {
     expect(canopyShade(0)).toBeLessThan(1)
     expect(canopyShade(2)).toBeLessThan(1)
     expect(canopyShade(3)).toBe(1)
+  })
+})
+
+describe('shadeCss', () => {
+  it('mirrors shadeColor math as a css hex string for thumbnails', () => {
+    expect(shadeCss(0xffffff, 1)).toBe('#ffffff')
+    expect(shadeCss(0xffffff, 0.5)).toBe('#808080')
+    expect(shadeCss(0x123456, 1)).toBe('#123456')
+    // Clamps instead of overflowing.
+    expect(shadeCss(0xffffff, 1.3)).toBe('#ffffff')
+    expect(shadeCss(0x000000, 0.5)).toBe('#000000')
   })
 })
 

@@ -8,6 +8,7 @@ import { useTreeGrowthStore, type ArchivedTree } from '../../store/treeGrowthSto
 import { deriveFruitMarks, growthPointsFor, minDifficultyForPoints, nearestFruitMark, pointsToNextStage, targetStageForFruits } from '../../engine/task-ornaments'
 import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, GROVE_SPECIES, GROUND_Y, leafShapeFor, TRUNK_X } from '../../engine/tree-growth'
 import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
+import { canopyShade, shadeCss } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/tree-particles'
 import { startParticleLayer } from '../../engine/tree-particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
@@ -69,8 +70,9 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
     }))
     const shape = leafShapeFor(entry.species)
     // Canopy volume blobs under the leaflets (live parity, back layer).
-    ctx.fillStyle = leafColor
+    // Shaded per-blob like the live renderer (was flat leafColor).
     for (const b of deriveCanopyBlobs(leafNodes, entry.seed, entry.finalGrowthStage, entry.species)) {
+      ctx.fillStyle = shadeCss(leaf, b.shade)
       ctx.globalAlpha = 0.22 * leafAlpha
       ctx.beginPath()
       ctx.ellipse(b.x * s, b.y * s, Math.max(1, b.rx * s), Math.max(1, b.ry * s), 0, 0, Math.PI * 2)
@@ -78,10 +80,16 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
     }
     ctx.globalAlpha = 1
     for (const m of deriveLeafClusters(leafNodes, entry.seed, entry.finalGrowthStage, entry.species)) {
-      ctx.fillStyle = leafColor
-      ctx.globalAlpha = (m.layer === 0 ? 0.7 : 0.85) * leafAlpha
+      // Live AO parity: shade * canopyShade(order) * backDim * light-facing.
+      const backDim = m.layer === 0 ? 0.82 : 1
+      const facing = 1 + lightSign * Math.cos(m.angle) * 0.06
+      const dim = m.layer === 0 ? 0.85 : 1
+      const factor = m.shade * canopyShade(m.order) * backDim * facing
+      ctx.fillStyle = shadeCss(leaf, factor)
+      ctx.strokeStyle = shadeCss(leaf, 0.7)
       ctx.beginPath()
       if (shape === 'round') {
+        ctx.globalAlpha = 0.9 * dim * leafAlpha
         // Five-petal rosette like the live renderer, so flowering
         // archives (sakura/cherry/lotus) read correctly.
         const r = Math.max(1.2, m.len * 0.45 * s)
@@ -97,6 +105,7 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
         ctx.arc(m.x * s + lightSign * r * 0.1, m.y * s - r * 0.08, r * 0.2, 0, Math.PI * 2)
         ctx.fill()
       } else if (shape === 'tri') {
+        ctx.globalAlpha = 0.85 * dim * leafAlpha
         const dx = Math.cos(m.angle)
         const dy = Math.sin(m.angle)
         const L = Math.max(1, m.len * s)
@@ -107,8 +116,30 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
         ctx.closePath()
         ctx.fill()
       } else {
-        ctx.ellipse(m.x * s, m.y * s, Math.max(1, (m.wid / 2) * s), Math.max(1, (m.len / 2) * s), m.angle, 0, Math.PI * 2)
+        // Pointed-oval like the live renderer (base, two shoulders, tip)
+        // plus a short petiole stub so grove/maple thumbs stop reading flat.
+        ctx.globalAlpha = 0.85 * dim * leafAlpha
+        const dx = Math.cos(m.angle)
+        const dy = Math.sin(m.angle)
+        const L = Math.max(1.5, m.len * s)
+        const W = Math.max(1, m.wid * s)
+        const bx = m.x * s - dx * (L / 2)
+        const by = m.y * s - dy * (L / 2)
+        const nx = -dy
+        const ny = dx
+        ctx.moveTo(bx, by)
+        ctx.lineTo(bx + dx * L * 0.35 + nx * (W / 2), by + dy * L * 0.35 + ny * (W / 2))
+        ctx.lineTo(bx + dx * L, by + dy * L)
+        ctx.lineTo(bx + dx * L * 0.35 - nx * (W / 2), by + dy * L * 0.35 - ny * (W / 2))
+        ctx.closePath()
         ctx.fill()
+        // Petiole stub: leaflet base back along its facing.
+        ctx.globalAlpha = 0.8 * dim * leafAlpha
+        ctx.lineWidth = Math.max(1, 0.3 * s)
+        ctx.beginPath()
+        ctx.moveTo(bx - dx * L * 0.25, by - dy * L * 0.25)
+        ctx.lineTo(bx, by)
+        ctx.stroke()
       }
       ctx.globalAlpha = 1
     }
