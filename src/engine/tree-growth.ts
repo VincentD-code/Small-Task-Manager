@@ -1584,6 +1584,8 @@ export function deriveCanopyBlobs(
 }
 
 export interface AdornmentMark {
+  /** Anchor tip node id — drives per-mark wind phase so blossoms/berries don't pulse in lockstep. */
+  tipId: number
   x: number
   y: number
   kind: Exclude<AdornmentKind, 'none'>
@@ -1630,7 +1632,7 @@ export function deriveAdornments(
     if (!(n.y < GROUND_Y - 4)) continue
     if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
     if (adornmentHash(n.id, seed) >= density) continue
-    marks.push({ x: n.x, y: n.y, kind: base.kind as Exclude<AdornmentKind, 'none'>, color: base.color })
+    marks.push({ tipId: n.id, x: n.x, y: n.y, kind: base.kind as Exclude<AdornmentKind, 'none'>, color: base.color })
     if (marks.length >= MAX_ADORNMENTS) break
   }
   return marks

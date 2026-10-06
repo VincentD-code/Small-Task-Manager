@@ -41,7 +41,7 @@ Full system (see code refs in log):
 1. **[DONE] Thumb oval-leaf + AO parity** — shade blobs + leaflets
    (`shade*canopyShade*backDim*facing`), pointed-oval poly for `oval` shape,
    petiole stub. Fixes "archive looks flat vs live". Small diff.
-2. Adornment sway lockstep — per-mark sway instead of shared `swayOffset(-1,…)`.
+2. **[DONE] Adornment sway lockstep — per-mark sway instead of shared `swayOffset(-1,…)`**.
 3. Solo-layer gaps — add `strands`/`adornments` to layer-solo.
 4. Preset tuning UX — DevPanel sliders for cluster/leaf/fill.
 5. Perf — memoize blob cull / cap tries when `fillDensity>1.5`.
@@ -62,11 +62,20 @@ Full system (see code refs in log):
   `order`, so derivation falls back to order 2 — noted as future migration.
   Verified: `tsc -b` clean, lint clean (pre-existing warnings only),
   `tree-renderer` + `tree-growth` 60/60 pass (incl. new `shadeCss` test).
+- 2026-10-06 item 1 committed as `c98edf2`.
+- 2026-10-06 item 2 done: adornment sway lockstep fixed. `AdornmentMark` gains
+  `tipId` (anchor tip node id, set in `deriveAdornments`); `paintFoliage` now
+  sways each adornment with `swayOffset(m.tipId, …)` instead of the shared
+  `swayOffset(-1, …)` (same pattern as task fruits). New growth test:
+  sakura stage-6 marks are deterministic, anchored to real node ids, one per
+  tip (distinct phases guaranteed). Verified: `tsc -b` clean, growth+renderer
+  61/61 pass.
 
 ## Current status
 - `docs/canopy-polish-session.md`: created (this file).
-- Item 1: DONE, uncommitted. Files: `src/components/tree/TreeDisplay.tsx`,
-  `src/engine/tree-renderer.ts`, `src/engine/tree-renderer.test.ts`.
-- Next: item 2 (adornment sway lockstep) or commit item 1 first.
+- Item 1: DONE, committed as `c98edf2`.
+- Item 2: DONE, uncommitted. Files: `src/engine/tree-growth.ts`,
+  `src/engine/tree-renderer.ts`, `src/engine/tree-growth.test.ts`.
+- Next: item 3 (solo-layer gaps for strands/adornments) or commit item 2 first.
 - How to resume: read this file → `git log --oneline -5` → `git status --short`
   → run `npm run typecheck` + `npm test` → continue at Next above.

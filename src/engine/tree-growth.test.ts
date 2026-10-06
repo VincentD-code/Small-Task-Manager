@@ -7,6 +7,7 @@ import {
   countAlivePoints,
   countFoliageOps,
   BLOB_MAX_NODE_DIST,
+  deriveAdornments,
   deriveCanopyBlobs,
   deriveLeafClusters,
   deriveVines,
@@ -429,6 +430,27 @@ describe('trunkChainIds', () => {
     for (const v of vines) {
       expect(Math.hypot(v.x1 - v.x2, v.y1 - v.y2)).toBeLessThanOrEqual(30)
     }
+  })
+
+  it('adornments anchor to distinct tips for per-mark wind phase', () => {
+    let mature: TreeGrowthState | null = null
+    for (const seed of [7, 11, 23]) {
+      const t = advanceTreeToStage(treeFor('sakura', seed), 6, 5).state
+      if (deriveAdornments(t.nodes, t.seed, t.growthStage, 'sakura').length > 0) {
+        mature = t
+        break
+      }
+    }
+    expect(mature).not.toBeNull()
+    if (!mature) return
+    const tree: TreeGrowthState = mature
+    const marks = deriveAdornments(tree.nodes, tree.seed, tree.growthStage, 'sakura')
+    expect(marks.length).toBeGreaterThan(0)
+    expect(deriveAdornments(tree.nodes, tree.seed, tree.growthStage, 'sakura')).toEqual(marks)
+    const ids = new Set(tree.nodes.map((n) => n.id))
+    for (const m of marks) expect(ids.has(m.tipId)).toBe(true)
+    // One mark per tip: distinct anchors, so wind phases can't lockstep.
+    expect(new Set(marks.map((m) => m.tipId)).size).toBe(marks.length)
   })
 
 describe('canopy guardrails and distribution', () => {

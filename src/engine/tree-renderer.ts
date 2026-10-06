@@ -409,9 +409,11 @@ export function paintFoliage(
         .fill({ color: marks.leaf, alpha: leafAlpha * 0.8 })
     }
   }
-  // Adornments (heavy fruit sways least).
+  // Adornments (heavy fruit sways least). Phase comes from each mark's
+  // anchor tip so blossoms/berries dance with their own branch (same fix
+  // as task fruits) instead of pulsing in lockstep.
   for (const m of marks.adornments) {
-    const sw = swaying ? swayOffset(-1, marks.seed, 1, timeSec as number) : { dx: 0, dy: 0 }
+    const sw = swaying ? swayOffset(m.tipId, marks.seed, 1, timeSec as number) : { dx: 0, dy: 0 }
     const cx = ox + (m.x + sw.dx * 0.5) * s
     const cy = oy + (m.y + sw.dy * 0.5) * s
     if (m.kind === 'blossom') {
