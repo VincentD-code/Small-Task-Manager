@@ -339,7 +339,7 @@ export function paintFoliage(
     const cx = ox + (b.x + sw.dx * 0.6) * s
     const cy = oy + (b.y + sw.dy * 0.6) * s
     g.ellipse(cx, cy, Math.max(1.5, b.rx * s), Math.max(1.2, b.ry * s))
-      .fill({ color: shadeColor(marks.leaf, b.shade), alpha: leafAlpha * 0.32 })
+      .fill({ color: shadeColor(marks.leaf, b.shade), alpha: leafAlpha * 0.22 })
   }
   // Back layer, then glow + front layer so foreground leaves pop.
   for (const [tipId, leaflets] of groups) {

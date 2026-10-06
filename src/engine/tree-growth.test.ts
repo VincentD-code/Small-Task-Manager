@@ -6,6 +6,7 @@ import {
   clampCanopy,
   countAlivePoints,
   countFoliageOps,
+  BLOB_MAX_NODE_DIST,
   deriveCanopyBlobs,
   deriveLeafClusters,
   deriveVines,
@@ -384,10 +385,38 @@ describe('trunkChainIds', () => {
 
   it('canopy blobs guarantee crown volume and stay capped', () => {
     const tree = advanceTreeToStage(treeFor('grove', 7), 6, 5).state
-    const blobs = deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage)
+    const blobs = deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage, tree.species)
     expect(blobs.length).toBeGreaterThan(0)
     expect(blobs.length).toBeLessThanOrEqual(MAX_CANOPY_BLOBS)
-    expect(deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage)).toEqual(blobs)
+    expect(deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage, tree.species)).toEqual(blobs)
+  })
+
+  it('keeps every blob within grown wood at every stage', () => {
+    for (const stage of [2, 4, 6, 10]) {
+      const tree = advanceTreeToStage(treeFor('grove', 7), stage, 5).state
+      const blobs = deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage, tree.species)
+      for (const b of blobs) {
+        let nearest = Infinity
+        for (const n of tree.nodes) {
+          nearest = Math.min(nearest, Math.hypot(n.x - b.x, n.y - b.y))
+        }
+        expect(nearest).toBeLessThanOrEqual(BLOB_MAX_NODE_DIST)
+      }
+    }
+  })
+
+  it('centers the puff on the crown, not above it', () => {
+    const tree = advanceTreeToStage(treeFor('grove', 7), 3, 5).state
+    const blobs = deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage, tree.species)
+    expect(blobs.length).toBeGreaterThan(0)
+    const tipYs = tree.nodes.filter((n) => n.isTip).map((n) => n.y)
+    const crownTop = Math.min(...tipYs)
+    const crownBottom = Math.max(...tipYs)
+    // No blob hovers a full blob-radius above the highest grown tip.
+    for (const b of blobs) {
+      expect(b.y).toBeGreaterThanOrEqual(crownTop - BLOB_MAX_NODE_DIST)
+      expect(b.y).toBeLessThanOrEqual(crownBottom + BLOB_MAX_NODE_DIST)
+    }
   })
 
   it('vines appear at maturity, stay capped and deterministic', () => {

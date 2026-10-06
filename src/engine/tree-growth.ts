@@ -1463,9 +1463,12 @@ export interface CanopyBlobMark {
 }
 
 /** Hard cap: blobs are filler; the leaflets carry the detail. */
-export const MAX_CANOPY_BLOBS = 140/** Top-puff fill tries around the trunk crown (TIC-80 fleaves style). */
+export const MAX_CANOPY_BLOBS = 140
+/** Top-puff fill tries around the trunk crown (TIC-80 fleaves style). */
 export const CANOPY_FILL_COUNT = 36
 export const CANOPY_FILL_RADIUS = 11
+/** A blob farther than this from any branch node is culled as detached. */
+export const BLOB_MAX_NODE_DIST = 6
 
 /**
  * Pure derivation of canopy volume — never persisted. One noise-style blob
@@ -1529,27 +1532,54 @@ export function deriveCanopyBlobs(
     })
     if (marks.length >= MAX_CANOPY_BLOBS) return marks
   }
-  // Top puff: guaranteed crown volume around the leader.
-  let top: (typeof nodes)[number] | null = null
-  for (const n of nodes) {
-    if (Math.abs(n.x - TRUNK_X) > 8) continue
-    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
-    if (!top || n.y < top.y) top = n
-  }
-  if (top) {
+  // Top puff: guaranteed crown volume around the crown centroid (never
+  // floating past grown wood). Radius tightens on young trees so the puff
+  // can't detach from a small crown.
+  const tips = nodes.filter(
+    (n) => !(n.isTip === false || hasChild.has(n.id)) && n.y < GROUND_Y - 4
+      && Number.isFinite(n.x) && Number.isFinite(n.y),
+  )
+  if (tips.length > 0) {
+    let cx = 0
+    let cy = 0
+    for (const t of tips) {
+      cx += t.x
+      cy += t.y
+    }
+    cx /= tips.length
+    cy /= tips.length
+    const anchor = tips.reduce((a, b) =>
+      Math.hypot(a.x - cx, a.y - cy) <= Math.hypot(b.x - cx, b.y - cy) ? a : b,
+    )
+    const radius = CANOPY_FILL_RADIUS * (0.5 + 0.5 * ramp)
     const tries = Math.round(CANOPY_FILL_COUNT * fillDensity * (0.5 + 0.5 * ramp))
     for (let i = 0; i < tries && marks.length < MAX_CANOPY_BLOBS; i++) {
-      if (adornmentHash(top.id * 101 + i, seed) >= Math.min(1, 0.6 * fillDensity)) continue
-      const a = adornmentHash(top.id * 103 + i * 2, seed) * Math.PI * 2
-      const r = Math.sqrt(adornmentHash(top.id * 107 + i * 3, seed)) * CANOPY_FILL_RADIUS
-      const x = top.x + Math.cos(a) * r
-      const y = top.y - 4 + Math.sin(a) * r * 0.7
+      if (adornmentHash(anchor.id * 101 + i, seed) >= Math.min(1, 0.6 * fillDensity)) continue
+      const a = adornmentHash(anchor.id * 103 + i * 2, seed) * Math.PI * 2
+      const r = Math.sqrt(adornmentHash(anchor.id * 107 + i * 3, seed)) * radius
+      const x = cx + Math.cos(a) * r
+      const y = cy + Math.sin(a) * r * 0.7
       if (!(y < GROUND_Y - 4)) continue
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue
-      const rx = (2.2 + adornmentHash(top.id * 109 + i, seed) * 1.8) * clusterSize
-      marks.push({ tipId: top.id, x, y, rx, ry: rx * 0.72, shade: 0.7 + adornmentHash(top.id * 113 + i, seed) * 0.2 })
+      const rx = (2.2 + adornmentHash(anchor.id * 109 + i, seed) * 1.8) * clusterSize
+      marks.push({ tipId: anchor.id, x, y, rx, ry: rx * 0.72, shade: 0.7 + adornmentHash(anchor.id * 113 + i, seed) * 0.2 })
     }
   }
+  // Detached-blob cull: nothing may hover past grown wood. Runs once per
+  // derivation (not per frame), so the brute-force pass is cheap.
+  const kept = marks.filter((m) => {
+    let nearest = Infinity
+    for (const n of nodes) {
+      if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
+      const dx = Math.abs(n.x - m.x)
+      if (dx > nearest) continue
+      const d = Math.hypot(n.x - m.x, n.y - m.y)
+      if (d < nearest) nearest = d
+    }
+    return nearest <= BLOB_MAX_NODE_DIST
+  })
+  marks.length = 0
+  marks.push(...kept.slice(0, MAX_CANOPY_BLOBS))
   return marks
 }
 
