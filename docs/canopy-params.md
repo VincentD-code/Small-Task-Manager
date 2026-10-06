@@ -60,7 +60,7 @@ blossom → five-petal rosette, broadleaf → pointed oval. Light direction
 
 - Start from the closest species preset, change one knob, regrow in
   DevPanel (Tree → species + stage). Use Render → Cycle layer solo to
-  inspect blobs/back/front/vines/fruits separately.
+  inspect blobs/back/front/vines/strands/adornments/fruits separately.
 - Dense too fast: lower `replenish`, raise `killRadius`, or drop
   `fillDensity` before touching the skeleton.
 - New species: Import preset validates atomically — bad files never

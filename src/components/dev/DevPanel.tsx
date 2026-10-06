@@ -8,7 +8,7 @@ import { spectrumFor } from '../../lib/difficulty-spectrum'
 import { BRANCH_MESH_FLAG } from '../../engine/branch-mesh'
 import { WIND_FLAG } from '../../engine/tree-renderer'
 import { countFoliageOps, deriveCanopyBlobs, deriveLeafClusters, deriveVines, FOLIAGE_OP_BUDGET } from '../../engine/tree-growth'
-import { LAYER_SOLO_KEY, LIGHT_KEY, readLayerSolo, type LayerSolo } from '../../lib/flags'
+import { LAYER_SOLO_KEY, LAYER_SOLO_ORDER, LIGHT_KEY, readLayerSolo } from '../../lib/flags'
 import type { Difficulty } from '../../types'
 
 function DevSection({ title, children }: { title: string; children: React.ReactNode }) {
@@ -282,7 +282,7 @@ export function DevPanel() {
           label="Cycle foliage layer solo (reloads)"
           onClick={() => {
             try {
-              const order: LayerSolo[] = ['all', 'blobs', 'back', 'front', 'vines', 'fruits']
+              const order = LAYER_SOLO_ORDER
               const cur = readLayerSolo()
               const next = order[(order.indexOf(cur) + 1) % order.length]
               localStorage.setItem(LAYER_SOLO_KEY, next)

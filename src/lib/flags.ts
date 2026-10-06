@@ -34,9 +34,12 @@ export function lightSignFor(dir: LightDir): 1 | -1 {
 /** Foliage layer solo for debugging (GenTree Separated mode as a lens). */
 export const LAYER_SOLO_KEY = 'task-tree-layer-solo'
 
-export type LayerSolo = 'all' | 'blobs' | 'back' | 'front' | 'vines' | 'fruits'
+export type LayerSolo = 'all' | 'blobs' | 'back' | 'front' | 'vines' | 'strands' | 'adornments' | 'fruits'
 
-const LAYER_SOLOS: LayerSolo[] = ['all', 'blobs', 'back', 'front', 'vines', 'fruits']
+/** Cycle order for the DevPanel solo button (exported so UI and reader share one list). */
+export const LAYER_SOLO_ORDER: LayerSolo[] = ['all', 'blobs', 'back', 'front', 'vines', 'strands', 'adornments', 'fruits']
+
+const LAYER_SOLOS: LayerSolo[] = LAYER_SOLO_ORDER
 
 export function readLayerSolo(): LayerSolo {
   try {

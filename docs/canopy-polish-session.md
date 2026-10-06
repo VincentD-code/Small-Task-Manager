@@ -42,7 +42,7 @@ Full system (see code refs in log):
    (`shade*canopyShade*backDim*facing`), pointed-oval poly for `oval` shape,
    petiole stub. Fixes "archive looks flat vs live". Small diff.
 2. **[DONE] Adornment sway lockstep — per-mark sway instead of shared `swayOffset(-1,…)`**.
-3. Solo-layer gaps — add `strands`/`adornments` to layer-solo.
+3. **[DONE] Solo-layer gaps — add `strands`/`adornments` to layer-solo.**
 4. Preset tuning UX — DevPanel sliders for cluster/leaf/fill.
 5. Perf — memoize blob cull / cap tries when `fillDensity>1.5`.
 
@@ -70,12 +70,23 @@ Full system (see code refs in log):
   sakura stage-6 marks are deterministic, anchored to real node ids, one per
   tip (distinct phases guaranteed). Verified: `tsc -b` clean, growth+renderer
   61/61 pass.
+- 2026-10-06 item 2 committed as `91d6187`.
+- 2026-10-06 item 3 done: solo-layer gaps closed. `LayerSolo` gains
+  `strands` + `adornments`; `getFoliageMarks` gates them like vines/blobs;
+  cycle order lives in exported `LAYER_SOLO_ORDER` shared by `DevPanel`
+  (no more duplicated list to drift). Tests: solo-order round-trip in
+  `flags.test.ts`, strands/adornments isolation in `tree-renderer.test.ts`
+  (willow strands, sakura adornments, paint smoke). Doc touch:
+  `canopy-params.md` solo line now lists all layers.
 
 ## Current status
 - `docs/canopy-polish-session.md`: created (this file).
 - Item 1: DONE, committed as `c98edf2`.
-- Item 2: DONE, uncommitted. Files: `src/engine/tree-growth.ts`,
-  `src/engine/tree-renderer.ts`, `src/engine/tree-growth.test.ts`.
-- Next: item 3 (solo-layer gaps for strands/adornments) or commit item 2 first.
+- Item 2: DONE, committed as `91d6187`.
+- Item 3: DONE, uncommitted. Files: `src/lib/flags.ts`,
+  `src/lib/flags.test.ts`, `src/engine/tree-renderer.ts`,
+  `src/engine/tree-renderer.test.ts`, `src/components/dev/DevPanel.tsx`,
+  `docs/canopy-params.md`.
+- Next: item 4 (preset tuning UX) or commit item 3 first.
 - How to resume: read this file → `git log --oneline -5` → `git status --short`
   → run `npm run typecheck` + `npm test` → continue at Next above.

@@ -61,5 +61,18 @@ describe('readLayerSolo', () => {
     expect(readLayerSolo()).toBe('all')
     localStorage.setItem('task-tree-layer-solo', 'vines')
     expect(readLayerSolo()).toBe('vines')
+    localStorage.setItem('task-tree-layer-solo', 'strands')
+    expect(readLayerSolo()).toBe('strands')
+    localStorage.setItem('task-tree-layer-solo', 'adornments')
+    expect(readLayerSolo()).toBe('adornments')
+  })
+
+  it('cycles through every layer in one shared order', async () => {
+    const { LAYER_SOLO_ORDER, readLayerSolo } = await import('./flags')
+    expect(LAYER_SOLO_ORDER).toEqual(['all', 'blobs', 'back', 'front', 'vines', 'strands', 'adornments', 'fruits'])
+    for (const solo of LAYER_SOLO_ORDER) {
+      localStorage.setItem('task-tree-layer-solo', solo)
+      expect(readLayerSolo()).toBe(solo)
+    }
   })
 })

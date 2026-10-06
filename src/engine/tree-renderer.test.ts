@@ -221,6 +221,59 @@ describe('getFoliageMarks', () => {
       localStorage.removeItem('task-tree-layer-solo')
     }
   })
+
+  it('isolates strands and adornments when soloed', () => {
+    localStorage.removeItem('task-tree-layer-solo')
+    let willow: ReturnType<typeof createNewTree> | null = null
+    for (const seed of [7, 11, 23]) {
+      const t = advanceTreeToStage(createNewTree('willow', seed), 6, 5).state
+      if (getFoliageMarks(t, []).strands.length > 0) {
+        willow = t
+        break
+      }
+    }
+    expect(willow).not.toBeNull()
+    let sakura: ReturnType<typeof createNewTree> | null = null
+    for (const seed of [7, 11, 23]) {
+      const t = advanceTreeToStage(createNewTree('sakura', seed), 6, 5).state
+      if (getFoliageMarks(t, []).adornments.length > 0) {
+        sakura = t
+        break
+      }
+    }
+    expect(sakura).not.toBeNull()
+    if (!willow || !sakura) return
+    const fullStrands = getFoliageMarks(willow, [])
+    try {
+      localStorage.setItem('task-tree-layer-solo', 'strands')
+      const solo = getFoliageMarks(willow, [])
+      expect(solo.strands).toEqual(fullStrands.strands)
+      expect(solo.strands.length).toBeGreaterThan(0)
+      expect(solo.leaflets).toEqual([])
+      expect(solo.blobs).toEqual([])
+      expect(solo.vines).toEqual([])
+      expect(solo.adornments).toEqual([])
+    } finally {
+      localStorage.removeItem('task-tree-layer-solo')
+    }
+    const fullAdorn = getFoliageMarks(sakura, [])
+    try {
+      localStorage.setItem('task-tree-layer-solo', 'adornments')
+      const solo = getFoliageMarks(sakura, [])
+      expect(solo.adornments).toEqual(fullAdorn.adornments)
+      expect(solo.adornments.length).toBeGreaterThan(0)
+      expect(solo.leaflets).toEqual([])
+      expect(solo.blobs).toEqual([])
+      expect(solo.vines).toEqual([])
+      expect(solo.strands).toEqual([])
+      const g = new Graphics()
+      const { s, ox, oy } = viewTransform(400, 400)
+      expect(() => paintFoliage(g, solo, s, ox, oy, 1, null, undefined, FULL_STYLE)).not.toThrow()
+      g.destroy()
+    } finally {
+      localStorage.removeItem('task-tree-layer-solo')
+    }
+  })
 })
 
 describe('wood styles', () => {

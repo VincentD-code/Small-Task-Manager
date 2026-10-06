@@ -227,8 +227,12 @@ export function getFoliageMarks(state: TreeGrowthState, fruits: FruitMark[] = []
     vines: solo === 'all' || solo === 'vines'
       ? deriveVines(state.nodes, state.seed, state.growthStage)
       : [],
-    strands: solo === 'all' ? deriveStrands(state.nodes, state.seed, state.growthStage, state.species) : [],
-    adornments: solo === 'all' ? deriveAdornments(state.nodes, state.seed, state.growthStage, state.species) : [],
+    strands: solo === 'all' || solo === 'strands'
+      ? deriveStrands(state.nodes, state.seed, state.growthStage, state.species)
+      : [],
+    adornments: solo === 'all' || solo === 'adornments'
+      ? deriveAdornments(state.nodes, state.seed, state.growthStage, state.species)
+      : [],
     fruits: solo === 'all' || solo === 'fruits' ? fruits : [],
     lightSign: lightSignFor(readLightDir()),
     tipPos: new Map(state.nodes.map((n) => [n.id, n])),
