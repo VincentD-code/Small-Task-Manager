@@ -342,6 +342,28 @@ describe('canopy presets', () => {
     expect(() => registerCustomCanopy('NOPE!!', base)).toThrow()
     expect(resetCustomCanopy('never-registered')).toBe(false)
   })
+
+  it('tunes foliage knobs through clamp: fill 0 drops blobs, cluster scales clumps', () => {
+    // Same merge the DevPanel Tune button performs: row spread + clamp.
+    const base = getSpeciesCanopy('grove')
+    const tree = advanceTreeToStage(treeFor('grove', 7), 6, 5).state
+    const before = deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage, 'tunetest')
+    expect(before.length).toBeGreaterThan(0)
+    registerCustomCanopy('tunetest', { ...base, fillDensity: 0 })
+    try {
+      expect(getSpeciesCanopy('tunetest').fillDensity).toBe(0)
+      expect(deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage, 'tunetest')).toEqual([])
+      const fixed = registerCustomCanopy('tunetest', { ...base, clusterSize: 99, leafSize: -5, fillDensity: 1 })
+      expect(fixed.clusterSize).toBeLessThanOrEqual(2)
+      expect(fixed.leafSize).toBeGreaterThanOrEqual(0.4)
+      const tuned = deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage, 'tunetest')
+      expect(tuned.length).toBeGreaterThan(0)
+      const maxRx = (ms: { rx: number }[]): number => Math.max(...ms.map((m) => m.rx))
+      expect(maxRx(tuned)).toBeGreaterThanOrEqual(maxRx(before))
+    } finally {
+      resetCustomCanopy('tunetest')
+    }
+  })
 })
 
 describe('trunkChainIds', () => {

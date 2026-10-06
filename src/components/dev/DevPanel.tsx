@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTaskStore } from '../../store/taskStore'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore } from '../../store/treeGrowthStore'
-import { GROVE_SPECIES, exportCanopyPreset, importCanopyPreset, resetCustomCanopy } from '../../engine/tree-growth'
+import { GROVE_SPECIES, exportCanopyPreset, getSpeciesCanopy, importCanopyPreset, registerCustomCanopy, resetCustomCanopy } from '../../engine/tree-growth'
 import { growthPointsFor, targetStageForFruits } from '../../engine/task-ornaments'
 import { spectrumFor } from '../../lib/difficulty-spectrum'
 import { BRANCH_MESH_FLAG } from '../../engine/branch-mesh'
@@ -75,6 +75,19 @@ export function DevPanel() {
   const [targetStage, setTargetStage] = useState(8)
   const [species, setSpecies] = useState(GROVE_SPECIES)
   const presetFileRef = useRef<HTMLInputElement>(null)
+  // Foliage tuning knobs for the species above (clamped 0.4–2 / 0.4–2.5 /
+  // 0–2.5 on apply; fill 0 disables blobs). Reloaded from the row whenever
+  // the species id changes so the inputs always show the live values.
+  const [clusterSize, setClusterSize] = useState('1')
+  const [leafSize, setLeafSize] = useState('1')
+  const [fillDensity, setFillDensity] = useState('1')
+  useEffect(() => {
+    const id = species.trim() === '' ? GROVE_SPECIES : species
+    const c = getSpeciesCanopy(id)
+    setClusterSize(String(c.clusterSize ?? 1))
+    setLeafSize(String(c.leafSize ?? 1))
+    setFillDensity(String(c.fillDensity ?? 1))
+  }, [species])
 
   const say = (msg: string) => setLog((prev) => [`${new Date().toLocaleTimeString()}: ${msg}`, ...prev].slice(0, 8))
 
@@ -167,6 +180,64 @@ export function DevPanel() {
           }}
         >
           Grow to stage
+        </DevButton>
+        <label className="text-xs text-stone-400 flex items-center gap-2" title="Canopy blob radius mult (0.4–2)">
+          Cluster
+          <input
+            type="number"
+            min={0.4}
+            max={2}
+            step={0.05}
+            value={clusterSize}
+            onChange={(e) => setClusterSize(e.target.value)}
+            aria-label="Foliage cluster size"
+            className="w-16 px-2 py-1 rounded bg-stone-800 border border-stone-700 text-stone-200"
+          />
+        </label>
+        <label className="text-xs text-stone-400 flex items-center gap-2" title="Leaflet length mult (0.4–2.5)">
+          Leaf
+          <input
+            type="number"
+            min={0.4}
+            max={2.5}
+            step={0.05}
+            value={leafSize}
+            onChange={(e) => setLeafSize(e.target.value)}
+            aria-label="Foliage leaf size"
+            className="w-16 px-2 py-1 rounded bg-stone-800 border border-stone-700 text-stone-200"
+          />
+        </label>
+        <label className="text-xs text-stone-400 flex items-center gap-2" title="Blob/top-puff emission mult (0–2.5); 0 disables blobs">
+          Fill
+          <input
+            type="number"
+            min={0}
+            max={2.5}
+            step={0.05}
+            value={fillDensity}
+            onChange={(e) => setFillDensity(e.target.value)}
+            aria-label="Foliage fill density"
+            className="w-16 px-2 py-1 rounded bg-stone-800 border border-stone-700 text-stone-200"
+          />
+        </label>
+        <DevButton
+          label="Apply foliage knobs to this species and regrow"
+          onClick={() => {
+            const id = species.trim() === '' ? GROVE_SPECIES : species
+            const fixed = registerCustomCanopy(id, {
+              ...getSpeciesCanopy(id),
+              clusterSize: Number(clusterSize),
+              leafSize: Number(leafSize),
+              fillDensity: Number(fillDensity),
+            })
+            setClusterSize(String(fixed.clusterSize ?? 1))
+            setLeafSize(String(fixed.leafSize ?? 1))
+            setFillDensity(String(fixed.fillDensity ?? 1))
+            useTreeGrowthStore.getState().advance(id, targetStage)
+            say(`Tuned ${id}: cluster ${fixed.clusterSize} · leaf ${fixed.leafSize} · fill ${fixed.fillDensity} → stage ${targetStage}`)
+          }}
+        >
+          Tune canopy
         </DevButton>
         <DevButton
           label="Grow to fully grown"

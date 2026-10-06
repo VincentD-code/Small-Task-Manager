@@ -59,7 +59,9 @@ blossom → five-petal rosette, broadleaf → pointed oval. Light direction
 ## Tuning guidance
 
 - Start from the closest species preset, change one knob, regrow in
-  DevPanel (Tree → species + stage). Use Render → Cycle layer solo to
+  DevPanel (Tree → species + stage). Foliage knobs (Cluster/Leaf/Fill) are
+  editable inline via Tune canopy (clamped + regrown); deeper knobs still go
+  through Export/Import. Use Render → Cycle layer solo to
   inspect blobs/back/front/vines/strands/adornments/fruits separately.
 - Dense too fast: lower `replenish`, raise `killRadius`, or drop
   `fillDensity` before touching the skeleton.

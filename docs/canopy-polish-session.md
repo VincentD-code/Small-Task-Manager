@@ -43,7 +43,7 @@ Full system (see code refs in log):
    petiole stub. Fixes "archive looks flat vs live". Small diff.
 2. **[DONE] Adornment sway lockstep — per-mark sway instead of shared `swayOffset(-1,…)`**.
 3. **[DONE] Solo-layer gaps — add `strands`/`adornments` to layer-solo.**
-4. Preset tuning UX — DevPanel sliders for cluster/leaf/fill.
+4. **[DONE] Preset tuning UX — DevPanel sliders for cluster/leaf/fill.**
 5. Perf — memoize blob cull / cap tries when `fillDensity>1.5`.
 
 ## Process log
@@ -78,15 +78,23 @@ Full system (see code refs in log):
   `flags.test.ts`, strands/adornments isolation in `tree-renderer.test.ts`
   (willow strands, sakura adornments, paint smoke). Doc touch:
   `canopy-params.md` solo line now lists all layers.
+- 2026-10-06 item 3 committed as `7f35ee2`.
+- 2026-10-06 item 4 done: preset tuning UX. DevPanel Tree section gains
+  Cluster/Leaf/Fill number inputs (ranges 0.4–2 / 0.4–2.5 / 0–2.5, fill 0 =
+  no blobs) preloaded from the current species row and reloaded on species
+  change; Tune canopy registers the clamped row, echoes clamped values, and
+  regrows to the target stage. Engine test covers the exact merge:
+  fill 0 → no blobs, out-of-range knobs clamp, cluster 2 grows clumps vs
+  baseline. Doc touch: `canopy-params.md` tuning guidance mentions Tune.
 
 ## Current status
 - `docs/canopy-polish-session.md`: created (this file).
 - Item 1: DONE, committed as `c98edf2`.
 - Item 2: DONE, committed as `91d6187`.
-- Item 3: DONE, uncommitted. Files: `src/lib/flags.ts`,
-  `src/lib/flags.test.ts`, `src/engine/tree-renderer.ts`,
-  `src/engine/tree-renderer.test.ts`, `src/components/dev/DevPanel.tsx`,
-  `docs/canopy-params.md`.
-- Next: item 4 (preset tuning UX) or commit item 3 first.
+- Item 3: DONE, committed as `7f35ee2`.
+- Item 4: DONE, uncommitted. Files: `src/components/dev/DevPanel.tsx`,
+  `src/engine/tree-growth.test.ts`, `docs/canopy-params.md`.
+- Next: item 5 (perf — blob-cull memoization / fill tries cap) or commit
+  item 4 first.
 - How to resume: read this file → `git log --oneline -5` → `git status --short`
   → run `npm run typecheck` + `npm test` → continue at Next above.
