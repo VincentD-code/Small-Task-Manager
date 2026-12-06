@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore } from '../../store/treeGrowthStore'
-import { evaluateUnlocks, speciesName, speciesStatuses, unlockContextFrom } from '../../lib/species-unlocks'
+import { speciesName, speciesStatuses, unlockContextFrom } from '../../lib/species-unlocks'
 
 interface SpeciesPanelProps {
   /** Species the next season will plant (controlled by TreeDisplay). */
@@ -10,9 +10,9 @@ interface SpeciesPanelProps {
 }
 
 /**
- * Milestone-unlocked species: records unlocks as history changes, announces
- * new ones, lets the player choose next season's tree among unlocked
- * species, and shows progress toward the locked ones.
+ * Milestone-unlocked species: lets the player choose next season's tree
+ * among unlocked species and shows progress toward the locked ones.
+ * (Unlocks are recorded and announced app-wide by UnlockWatcher.)
  */
 export function SpeciesPanel({ nextSpecies, onNextSpeciesChange }: SpeciesPanelProps) {
   const fruits = useFruitStore((s) => s.fruits)
@@ -21,9 +21,7 @@ export function SpeciesPanel({ nextSpecies, onNextSpeciesChange }: SpeciesPanelP
   const stage = useTreeGrowthStore((s) => s.tree?.growthStage ?? 0)
   const currentSpecies = useTreeGrowthStore((s) => s.tree?.species ?? 'grove')
   const unlockedSpecies = useTreeGrowthStore((s) => s.unlockedSpecies)
-  const [announce, setAnnounce] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const ctx = useMemo(
     () => unlockContextFrom(archive, generation, { stage, fruits }),
@@ -31,18 +29,6 @@ export function SpeciesPanel({ nextSpecies, onNextSpeciesChange }: SpeciesPanelP
   )
   const unlockedSet = useMemo(() => new Set(unlockedSpecies), [unlockedSpecies])
   const statuses = useMemo(() => speciesStatuses(ctx, unlockedSet), [ctx, unlockedSet])
-
-  useEffect(() => {
-    const added = useTreeGrowthStore.getState().unlockSpecies(evaluateUnlocks(ctx))
-    if (added.length === 0) return
-    setAnnounce(`New species unlocked: ${added.map(speciesName).join(', ')}. Plant it next season.`)
-    if (timerRef.current) clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => setAnnounce(null), 6000)
-  }, [ctx])
-
-  useEffect(() => () => {
-    if (timerRef.current) clearTimeout(timerRef.current)
-  }, [])
 
   const unlockedCount = statuses.filter((s) => s.unlocked).length
 
@@ -78,11 +64,6 @@ export function SpeciesPanel({ nextSpecies, onNextSpeciesChange }: SpeciesPanelP
           Species {unlockedCount}/{statuses.length} {open ? '▴' : '▾'}
         </button>
       </div>
-      {announce && (
-        <p role="status" className="mt-1 text-center text-amber-300">
-          {announce}
-        </p>
-      )}
       {open && (
         <ul id="species-list" className="mt-2 mx-auto max-w-md grid grid-cols-1 sm:grid-cols-2 gap-1.5" aria-label="Species and their milestones">
           {statuses.map((s) => (

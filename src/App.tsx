@@ -4,11 +4,13 @@ import { STORE_SCHEMA_VERSION } from './store/persist'
 import { isDevMode } from './lib/devmode'
 import { DevPanel } from './components/dev/DevPanel'
 import { StatsPanel } from './components/stats/StatsPanel'
+import { UnlockWatcher } from './components/UnlockWatcher'
 
 const STORE_KEYS = [
   'task-store',
   'tree-growth-store',
   'fruit-store',
+  'achievement-store',
 ]
 
 function exportBackup(): void {
@@ -373,6 +375,7 @@ function App() {
           )}
         </main>
       )}
+      <UnlockWatcher />
     </div>
   )
 }

@@ -124,9 +124,13 @@ Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 s
       view. Checked visually in Chrome.
 
 ### 5. Achievements — M (Phase 3)
-- [ ] Define about 10–15 achievements from existing data (streaks, difficulty,
-      seasons, World Tree reached).
-- [ ] Persisted unlock store (versioned), unlock toast, and a list view.
+- [x] 16 achievements in `src/lib/achievements.ts` (pure, computed from
+      history: fruits, difficulty, per-day, active days, streaks, stages,
+      seasons, species).
+- [x] `achievement-store` (id → unlock date, only grows, sanitized; added to
+      backup/reset `STORE_KEYS`). `UnlockWatcher` (mounted in App)
+      records species and achievement unlocks from any tab and shows toasts.
+      The grid lives in the Stats tab.
 
 ### 6. Audio and polish — M (Phase 3)
 - [ ] Opt-in sound (completion chime, fruit pop). Persisted mute flag, Web

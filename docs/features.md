@@ -23,6 +23,19 @@ bumps when a grown tree was actually archived.
   quadratic thresholds (Seed → World Tree at 100 pts). Diminishing returns:
   early stages fly, late stages need many (or hard) tasks.
 
+## Species (Milestone Unlocks)
+
+Ten tree species unlock through milestones (see `task-tree.md`). You choose
+the next season's tree from your unlocked species under the live tree.
+
+## Statistics & Achievements
+
+The **Stats** tab shows totals, fruits per week (last 12 weeks), the
+difficulty mix, the hardest tasks, and a per-season table, all covering the
+current season plus the Grove. Each chart has a "Show as table" view.
+Sixteen achievements are listed there too. Unlocks (and new species) appear
+as toasts on any tab, and earned achievements are never lost.
+
 ## Fruit Inspection
 
 Tap a fruit on the live tree (or a recent-fruit chip) for its task name,

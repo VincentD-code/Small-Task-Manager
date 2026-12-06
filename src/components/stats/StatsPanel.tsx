@@ -5,6 +5,7 @@ import { difficultyHistogram, fruitsPerWeek, hardestTasks, seasonsFrom, seasonSu
 import { fullSpectrum, spectrumFor } from '../../lib/difficulty-spectrum'
 import { speciesName } from '../../lib/species-unlocks'
 import { BarChart, type Bar } from './BarChart'
+import { AchievementsSection } from './AchievementsSection'
 
 const shortDate = (t: number) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 const fmtAvg = (v: number | null) => (v === null ? '—' : v.toFixed(1))
@@ -63,6 +64,9 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
       <section aria-labelledby="stats-heading" className="py-8 text-center">
         <h2 id="stats-heading" className="text-lg font-semibold text-stone-100">Statistics</h2>
         <p className="mt-2 text-sm text-stone-500">Complete a task to start your statistics. Every fruit counts.</p>
+        <div className="mt-8 text-left">
+          <AchievementsSection />
+        </div>
       </section>
     )
   }
@@ -79,6 +83,8 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
         <Tile label="World Trees" value={t.worldTrees} hint="seasons reaching stage 10" />
         <Tile label="Active days" value={t.activeDays} />
       </div>
+
+      <AchievementsSection />
 
       <div>
         <h3 className="text-sm font-semibold text-stone-300 mb-2">Fruits per week · last 12 weeks</h3>

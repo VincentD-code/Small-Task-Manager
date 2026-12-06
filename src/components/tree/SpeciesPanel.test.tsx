@@ -20,13 +20,11 @@ describe('SpeciesPanel', () => {
     expect(screen.getByText('🔒 Maple')).toBeInTheDocument()
   })
 
-  it('records and announces a newly met milestone', () => {
+  it('lists species unlocked elsewhere in the picker', () => {
     render(<SpeciesPanel nextSpecies="grove" onNextSpeciesChange={() => {}} />)
     act(() => {
-      useTreeGrowthStore.setState({ generation: 1 })
+      useTreeGrowthStore.getState().unlockSpecies(['maple'])
     })
-    expect(useTreeGrowthStore.getState().unlockedSpecies).toContain('maple')
-    expect(screen.getByRole('status')).toHaveTextContent('New species unlocked: Maple')
     const select = screen.getByLabelText('Species to plant next season') as HTMLSelectElement
     expect([...select.options].map((o) => o.value)).toEqual(['grove', 'maple'])
   })
