@@ -217,3 +217,50 @@ describe('archive branch order (schema v5)', () => {
     expect(deriveMissingOrders(nodes).map((n) => n.order)).toEqual([0, 1, 0, 1, 3])
   })
 })
+
+describe('species unlocks in the store', () => {
+  beforeEach(() => {
+    useTreeGrowthStore.setState({ tree: null, archive: [], generation: 0, unlockedSpecies: ['grove'] })
+  })
+
+  it('unlockSpecies is monotonic and reports only new ids', () => {
+    const s = useTreeGrowthStore.getState()
+    expect(s.unlockSpecies(['grove', 'maple', 'bogus'])).toEqual(['maple'])
+    expect(useTreeGrowthStore.getState().unlockSpecies(['maple'])).toEqual([])
+    expect(useTreeGrowthStore.getState().unlockedSpecies).toEqual(['grove', 'maple'])
+  })
+
+  it('startNewSeason plants an unlocked species, and grove for a locked one', () => {
+    useTreeGrowthStore.getState().grow(4)
+    useTreeGrowthStore.getState().startNewSeason([], 'redwood')
+    expect(useTreeGrowthStore.getState().tree!.species).toBe('grove')
+    useTreeGrowthStore.getState().unlockSpecies(['pine'])
+    useTreeGrowthStore.getState().grow(4)
+    useTreeGrowthStore.getState().startNewSeason([], 'pine')
+    expect(useTreeGrowthStore.getState().tree!.species).toBe('pine')
+  })
+
+  it('grow keeps the season species and never archives it', () => {
+    useTreeGrowthStore.getState().unlockSpecies(['pine'])
+    useTreeGrowthStore.getState().grow(2)
+    useTreeGrowthStore.getState().startNewSeason([], 'pine')
+    const before = useTreeGrowthStore.getState().archive.length
+    useTreeGrowthStore.getState().grow(5)
+    const s = useTreeGrowthStore.getState()
+    expect(s.tree!.species).toBe('pine')
+    expect(s.tree!.growthStage).toBeGreaterThanOrEqual(1)
+    expect(s.archive.length).toBe(before)
+    const stage = s.tree!.growthStage
+    useTreeGrowthStore.getState().grow(stage) // no-op when already there
+    expect(useTreeGrowthStore.getState().tree).toBe(s.tree)
+  })
+
+  it('migrate sanitizes persisted unlocks; clear resets them', () => {
+    const opts = useTreeGrowthStore.persist.getOptions()
+    const m = opts.migrate!({ unlockedSpecies: ['sakura', 'x'] }, 4) as unknown as { unlockedSpecies: string[] }
+    expect(m.unlockedSpecies).toEqual(['grove', 'sakura'])
+    useTreeGrowthStore.getState().unlockSpecies(['maple'])
+    useTreeGrowthStore.getState().clear()
+    expect(useTreeGrowthStore.getState().unlockedSpecies).toEqual(['grove'])
+  })
+})

@@ -27,7 +27,7 @@
 - [x] Single universal grove tree (legacy species ids still render)
 - [x] Fruit tooltips on the live tree (tap a fruit → task name/difficulty/date)
 - [x] Taskwood view (fade bark, fruits carry the tree)
-- [ ] More grove species (the archived 14 are candidates)
+- [x] More species: 9 unlockable through milestones (see `task-tree.md`)
 
 ## Phase 3 — Depth
 - [x] Task list UX Phase 1: quick-add row, inline rename, row expander

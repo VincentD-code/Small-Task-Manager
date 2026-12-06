@@ -104,13 +104,14 @@ Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 s
 - [ ] Verify offline reload on the live Pages site.
 
 ### 3. More grove species — L (roadmap Phase 2, last open item)
-- [ ] Decide the UX: pick a species per season at "new season", or unlock
-      species by milestone.
-- [ ] Revive 2–4 of the 14 `SPECIES_CANOPY` rows (architecture + canopy
-      params, art pass per `docs/art-style.md`). Live view and thumbnail must
-      stay in parity.
-- [ ] Wire species selection through the stores (species already persists
-      and sanitizes). Add tests for determinism and caps per species.
+- [x] UX: species are unlocked by milestones, and the player chooses next
+      season's tree from the unlocked ones. The ladder is in
+      `src/lib/species-unlocks.ts` (pure), with 9 species beyond grove.
+- [x] Store: `unlockedSpecies` (only grows, sanitized), `grow(stage)` (keeps
+      the season's species), and `startNewSeason(fruits, nextSpecies)`
+      (a locked species falls back to grove). UI: `SpeciesPanel.tsx`.
+- [ ] Visual art pass: check every ladder species at stages 3/6/10, live and
+      as a thumbnail.
 
 ### 4. Statistics — M (Phase 3)
 - [ ] Pure selectors over `fruit-store` + the Grove archive: fruits per week,

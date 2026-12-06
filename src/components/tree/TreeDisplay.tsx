@@ -14,6 +14,8 @@ import { startParticleLayer } from '../../engine/tree-particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
 import { fullSpectrum, spectrumFor } from '../../lib/difficulty-spectrum'
 import { readLightDir, readTaskwoodFlag, LIGHT_KEY, TASKWOOD_KEY } from '../../lib/flags'
+import { speciesName } from '../../lib/species-unlocks'
+import { SpeciesPanel } from './SpeciesPanel'
 
 function cssColor(hex: number): string {
   return `#${hex.toString(16).padStart(6, '0')}`
@@ -230,6 +232,7 @@ export function TreeDisplay() {
   const [inspectedId, setInspectedId] = useState<string | null>(null)
   const [taskwood, setTaskwood] = useState(readTaskwoodFlag)
   const [lightRight, setLightRight] = useState(() => readLightDir() === 'right')
+  const [nextSpecies, setNextSpecies] = useState(() => useTreeGrowthStore.getState().tree?.species ?? GROVE_SPECIES)
   const style = taskwood ? TASKWOOD_STYLE : FULL_STYLE
 
   const canopyStage = useTreeGrowthStore((s) => s.tree?.growthStage ?? null)
@@ -324,11 +327,9 @@ export function TreeDisplay() {
 
     // Load-time catch-up backstop (growth is otherwise event-driven from
     // task completion): grow the grove to the difficulty-weighted stage.
-    const upToDate =
-      useTreeGrowthStore.getState().tree?.species === GROVE_SPECIES &&
-      (useTreeGrowthStore.getState().tree?.growthStage ?? -1) >= targetStage
-    if (!upToDate && targetStage > 0) store.advance(GROVE_SPECIES, targetStage, SCA_STEPS_PER_GROWTH)
-    else if (!useTreeGrowthStore.getState().tree) store.advance(GROVE_SPECIES, 0, SCA_STEPS_PER_GROWTH)
+    // Grows whatever species this season planted (milestone unlocks).
+    if (targetStage > 0) store.grow(targetStage, SCA_STEPS_PER_GROWTH)
+    else if (!store.tree) store.advance(GROVE_SPECIES, 0, SCA_STEPS_PER_GROWTH)
     const tree = useTreeGrowthStore.getState().tree
     if (!tree) return
 
@@ -492,9 +493,10 @@ export function TreeDisplay() {
 
   const handleNewSeason = () => {
     try {
-      useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits)
+      useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits, nextSpecies)
       useFruitStore.getState().clear()
-      setSeasonDone(`Season ${generation + 1} archived to the Grove.`)
+      const planted = useTreeGrowthStore.getState().tree?.species ?? GROVE_SPECIES
+      setSeasonDone(`Season ${generation + 1} archived to the Grove. A ${speciesName(planted)} seed is planted.`)
       if (seasonTimerRef.current) clearTimeout(seasonTimerRef.current)
       seasonTimerRef.current = setTimeout(() => setSeasonDone(null), 4000)
     } catch {
@@ -637,6 +639,7 @@ export function TreeDisplay() {
             Start new season (archive to Grove)
           </button>
         </div>
+        <SpeciesPanel nextSpecies={nextSpecies} onNextSpeciesChange={setNextSpecies} />
         {seasonDone && (
           <p role="status" className="mt-1 text-xs text-emerald-400">{seasonDone}</p>
         )}
@@ -656,7 +659,7 @@ export function TreeDisplay() {
               <div key={`${entry.seed}-${entry.archivedAt}`} className="flex-shrink-0 w-24">
                 <ArchiveThumb entry={entry} taskwood={taskwood} lightSign={lightRight ? 1 : -1} />
                 <div className="mt-1 text-[10px] text-stone-500 text-center leading-tight">
-                  <div>Season {entry.generation + 1}</div>
+                  <div>Season {entry.generation + 1} · {speciesName(entry.species)}</div>
                   <div>Stage {entry.finalGrowthStage} · {(entry.fruits ?? []).length} fruits</div>
                 </div>
               </div>

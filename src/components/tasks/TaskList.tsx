@@ -5,7 +5,6 @@ import { DATE_GROUPS, dateGroup, pendingReminders, REMINDER_POLL_MS, sortByDue, 
 import type { DateGroup } from '../../lib/task-dates'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore } from '../../store/treeGrowthStore'
-import { GROVE_SPECIES, SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
 import { targetStageForFruits } from '../../engine/task-ornaments'
 import type { TaskFruit } from '../../engine/task-ornaments'
 import { hueToHex, spectrumFor } from '../../lib/difficulty-spectrum'
@@ -18,9 +17,7 @@ function growTreeForFruits(fruits: Pick<TaskFruit, 'difficulty'>[]): void {
   try {
     const stage = targetStageForFruits(fruits)
     if (stage <= 0) return
-    const trees = useTreeGrowthStore.getState()
-    if (trees.tree && trees.tree.species === GROVE_SPECIES && trees.tree.growthStage >= stage) return
-    trees.advance(GROVE_SPECIES, stage, SCA_STEPS_PER_GROWTH)
+    useTreeGrowthStore.getState().grow(stage)
   } catch {
     // never break task completion on growth issues
   }

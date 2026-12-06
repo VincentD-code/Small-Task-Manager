@@ -9,6 +9,7 @@ import {
   type TreeGrowthState,
 } from '../engine/tree-growth'
 import type { TaskFruit } from '../engine/task-ornaments'
+import { sanitizeUnlocked } from '../lib/species-unlocks'
 import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
 /** Inner tree payload schema (distinct from the zustand persist version). */
@@ -16,7 +17,8 @@ export const TREE_SCHEMA_VERSION = 1
 
 /**
  * Legacy species ids (oak, willow, …) stay valid so pre-pivot saves and
- * archives still render; new growth always uses GROVE_SPECIES.
+ * archives still render. Live growth keeps the season's species; new
+ * seasons plant grove or a milestone-unlocked species (lib/species-unlocks).
  */
 const LEGACY_SPECIES = new Set([
   'oak', 'willow', 'cherry_blossom', 'pine', 'bamboo', 'maple', 'juniper',
@@ -262,11 +264,23 @@ interface TreeGrowthStore {
   tree: TreeGrowthState | null
   archive: ArchivedTree[]
   generation: number
+  /** Species earned through milestones (monotonic; grove always). */
+  unlockedSpecies: string[]
   advance: (species: string, targetStage: number, stepsPerStage?: number) => void
   /** Manual season rollover: archive the grown tree + its fruits, plant fresh. */
   archiveAndReset: (newSpecies?: string, fruits?: TaskFruit[]) => void
-  /** Alias with the seasonal name (same action). */
-  startNewSeason: (fruits?: TaskFruit[]) => void
+  /**
+   * Live growth path: grow the current season's tree (whatever species it
+   * is) up to `targetStage`. No-op when already there.
+   */
+  grow: (targetStage: number, stepsPerStage?: number) => void
+  /** Record milestone unlocks; returns the ids that are newly unlocked. */
+  unlockSpecies: (ids: readonly string[]) => string[]
+  /**
+   * Seasonal rollover. `nextSpecies` must already be unlocked, otherwise the
+   * new seed is a grove.
+   */
+  startNewSeason: (fruits?: TaskFruit[], nextSpecies?: string) => void
   clear: () => void
 }
 
@@ -276,6 +290,21 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       tree: null,
       archive: [],
       generation: 0,
+      unlockedSpecies: [GROVE_SPECIES],
+
+      grow: (targetStage, stepsPerStage = SCA_STEPS_PER_GROWTH) => {
+        const { tree, advance } = get()
+        if (tree && tree.growthStage >= targetStage) return
+        advance(tree?.species ?? GROVE_SPECIES, targetStage, stepsPerStage)
+      },
+
+      unlockSpecies: (ids) => {
+        const current = get().unlockedSpecies
+        const next = sanitizeUnlocked([...current, ...ids])
+        const added = next.filter((id) => !current.includes(id))
+        if (added.length > 0) set({ unlockedSpecies: next })
+        return added
+      },
 
       advance: (species, targetStage, stepsPerStage = SCA_STEPS_PER_GROWTH) => {
         const safeSpecies = sanitizeSpecies(species)
@@ -333,11 +362,12 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
         set({ tree: createNewTree(safeSpecies), archive: nextArchive, generation: archived ? generation + 1 : generation })
       },
 
-      startNewSeason: (fruits = []) => {
-        get().archiveAndReset(GROVE_SPECIES, fruits)
+      startNewSeason: (fruits = [], nextSpecies = GROVE_SPECIES) => {
+        const species = get().unlockedSpecies.includes(nextSpecies) ? nextSpecies : GROVE_SPECIES
+        get().archiveAndReset(species, fruits)
       },
 
-      clear: () => set({ tree: null, archive: [], generation: 0 }),
+      clear: () => set({ tree: null, archive: [], generation: 0, unlockedSpecies: [GROVE_SPECIES] }),
     }),
     {
       name: 'tree-growth-store',
@@ -346,15 +376,16 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       // Full tree (nodes + attraction points with alive flags) is required to
       // continue SCA growth deterministically; archive entries are already slim
       // (nodes only, no points) and capped at MAX_ARCHIVE.
-      partialize: (s) => ({ tree: s.tree, archive: s.archive, generation: s.generation }),
+      partialize: (s) => ({ tree: s.tree, archive: s.archive, generation: s.generation, unlockedSpecies: s.unlockedSpecies }),
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
-        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], generation: 0 } as unknown as TreeGrowthStore
+        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], generation: 0, unlockedSpecies: [GROVE_SPECIES] } as unknown as TreeGrowthStore
         const r = asRecord(persisted)
         return {
           tree: r.tree ? sanitizeTree(r.tree) : null,
           archive: sanitizeArchive(r.archive),
           generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
+          unlockedSpecies: sanitizeUnlocked(r.unlockedSpecies),
         } as unknown as TreeGrowthStore
       },
     },

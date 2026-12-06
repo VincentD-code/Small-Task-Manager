@@ -96,8 +96,27 @@ archive thumbnails follow the flag (ghost wood, dim leaves, full fruits).
 
 ## The tree
 
-One universal grove tree (seeded space-colonization, `src/engine/tree-growth.ts`),
-kept deliberately species-free for now. Legacy species ids from pre-pivot
-saves still render; new growth always uses `grove`. The canopy table has
-room to grow new species later — the old 14 live in git history
-(`archive/cultivation-system` / `spirit-bonsai-final`).
+Seeded space-colonization (`src/engine/tree-growth.ts`). Every player
+starts with the **grove**. More species are **unlocked through milestones**
+(`src/lib/species-unlocks.ts`). Each season grows one species, and you
+choose next season's tree from your unlocked species ("Next season" picker
+under the tree).
+
+| Species | Milestone |
+|---|---|
+| Grove | Your first tree |
+| Maple | Archive your first season |
+| Willow | Root 25 fruits in one season |
+| Pine | Reach canopy stage 6 |
+| Cherry Blossom | Root 5 Violet/Radiant fruits (D9–10) in one season |
+| Juniper | Archive 3 seasons |
+| Redwood | Grow a World Tree (stage 10) |
+| Baobab | Root 150 fruits across your seasons |
+| Sakura | Grow World Trees in 3 seasons |
+| Yggdrasil | Grow World Trees in 6 seasons |
+
+Progress is derived from the Grove archive plus the current season. Unlocks
+are persisted as a set that only grows (`unlockedSpecies` in
+`tree-growth-store`), so they survive old seasons dropping out of the
+12-season Grove. `oak`, `bamboo`, `bonsai`, `ginseng` and `lotus` remain
+render-only legacy ids from pre-pivot saves.
