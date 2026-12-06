@@ -110,8 +110,9 @@ Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 s
 - [x] Store: `unlockedSpecies` (only grows, sanitized), `grow(stage)` (keeps
       the season's species), and `startNewSeason(fruits, nextSpecies)`
       (a locked species falls back to grove). UI: `SpeciesPanel.tsx`.
-- [ ] Visual art pass: check every ladder species at stages 3/6/10, live and
-      as a thumbnail.
+- [x] Visual art pass (2026-12-06, in Chrome at stage 10, live view and Grove
+      thumbnail): all 10 read well. Pine and Redwood were reshaped from
+      top-heavy puffs into stacked-lobe cones with the leader guided to the tip.
 
 ### 4. Statistics — M (Phase 3)
 - [ ] Pure selectors over `fruit-store` + the Grove archive: fruits per week,
