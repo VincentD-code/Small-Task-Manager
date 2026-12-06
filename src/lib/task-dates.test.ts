@@ -47,6 +47,17 @@ describe('isOverdue / dueLabel', () => {
     expect(isOverdue(task({ dueDate: '2026-10-01T00:00:00Z', isCompleted: true }), NOW)).toBe(false)
     expect(dueLabel(task({ dueDate: null }), NOW)).toBeNull()
   })
+
+  it('a task due today (stored as local midnight) is not overdue until tomorrow', () => {
+    const today = new Date(2026, 9, 5)
+    const dueToday = task({ dueDate: today.toISOString() })
+    const evening = new Date(2026, 9, 5, 21, 30).getTime()
+    expect(isOverdue(dueToday, evening)).toBe(false)
+    expect(dueLabel(dueToday, evening)).toBe('Due today')
+    const nextMorning = new Date(2026, 9, 6, 0, 1).getTime()
+    expect(isOverdue(dueToday, nextMorning)).toBe(true)
+    expect(dueLabel(dueToday, nextMorning)).toBe('Overdue')
+  })
 })
 
 describe('sortByDue', () => {

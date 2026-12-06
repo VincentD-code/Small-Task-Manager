@@ -37,7 +37,7 @@ export function QuickAdd() {
   return (
     <form
       aria-label="Quick add a task"
-      className="flex items-center gap-2 p-2 bg-stone-800/50 border border-stone-700 rounded-lg"
+      className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2 bg-stone-800/50 border border-stone-700 rounded-lg"
       onSubmit={(e) => {
         e.preventDefault()
         submit()
@@ -50,7 +50,7 @@ export function QuickAdd() {
         onChange={(e) => setName(e.target.value)}
         placeholder="Add a task, hit Enter…"
         aria-label="Task name"
-        className="flex-1 min-w-0 px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100 placeholder:text-stone-500"
+        className="basis-full sm:basis-auto flex-1 min-w-0 px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100 placeholder:text-stone-500"
       />
       <div className="flex items-center gap-1" role="radiogroup" aria-label="Difficulty">
         {fullSpectrum().map((s) => {
@@ -67,7 +67,7 @@ export function QuickAdd() {
                 setDifficulty(s.difficulty)
                 inputRef.current?.focus()
               }}
-              className={`w-5 h-5 rounded-full border-2 transition-all ${
+              className={`w-6 h-6 sm:w-5 sm:h-5 rounded-full border-2 transition-all ${
                 selected ? 'border-white scale-110' : 'border-transparent hover:border-stone-400'
               }`}
               style={{ background: s.css }}
@@ -78,7 +78,7 @@ export function QuickAdd() {
       <button
         type="submit"
         disabled={!name.trim()}
-        className="px-3 py-2 bg-emerald-700 rounded hover:bg-emerald-600 text-white disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium"
+        className="ml-auto sm:ml-0 px-3 py-2 bg-emerald-700 rounded hover:bg-emerald-600 text-white disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium"
       >
         Add
       </button>

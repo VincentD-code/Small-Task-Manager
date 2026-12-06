@@ -36,6 +36,13 @@ current season plus the Grove. Each chart has a "Show as table" view.
 Sixteen achievements are listed there too. Unlocks (and new species) appear
 as toasts on any tab, and earned achievements are never lost.
 
+## Sound
+
+Off by default. The header **Sound** toggle turns on synthesized chimes:
+completions ring brighter and with more notes as difficulty rises, and
+unlocks play a short fanfare and new seasons a low swell. Nothing plays
+until you turn sound on.
+
 ## Fruit Inspection
 
 Tap a fruit on the live tree (or a recent-fruit chip) for its task name,

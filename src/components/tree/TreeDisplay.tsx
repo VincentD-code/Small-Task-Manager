@@ -593,7 +593,7 @@ export function TreeDisplay() {
                 onClick={() => setInspectedId((prev) => (prev === f.id ? null : f.id))}
                 aria-pressed={inspectedId === f.id}
                 aria-label={`Inspect fruit: ${f.taskName}, difficulty ${f.difficulty}`}
-                className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border transition-colors ${
+                className={`inline-flex items-center gap-1 text-xs px-2 py-1 sm:py-0.5 rounded-full border transition-colors ${
                   inspectedId === f.id
                     ? 'bg-stone-600 text-stone-100 border-stone-500'
                     : 'bg-stone-700 text-stone-300 border-transparent hover:border-stone-500'

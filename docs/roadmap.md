@@ -39,7 +39,7 @@
 - [x] Task list UX Phase 4: slim form (More options collapse)
 - [x] Achievements (16, Stats tab; unlock toasts app-wide)
 - [x] Statistics tab: fruits per week, difficulty mix, hardest tasks, season summaries
-- [ ] Audio and polish
+- [x] Audio (opt-in, synthesized) and mobile/a11y polish
 
 ## Phase 4 — Online Features (Optional)
 - [ ] Cloud save

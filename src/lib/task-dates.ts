@@ -11,18 +11,23 @@ function toMs(iso: string | null): number | null {
   return Number.isNaN(t) ? null : t
 }
 
-/** True when an uncompleted task is past its due date. */
+/**
+ * True when an uncompleted task's due DAY is before today (local). Due dates
+ * are stored as local midnight, so a task due today is never overdue on its
+ * own day (matches dateGroup's Today bucket).
+ */
 export function isOverdue(task: Pick<Task, 'dueDate' | 'isCompleted'>, nowMs = Date.now()): boolean {
   if (task.isCompleted) return false
   const due = toMs(task.dueDate)
-  return due !== null && due < nowMs
+  return due !== null && toLocalDayKey(new Date(due)) < toLocalDayKey(new Date(nowMs))
 }
 
-/** Short due label: "Due Mar 4" / "Overdue" / null when no due date. */
+/** Short due label: "Due Mar 4" / "Due today" / "Overdue" / null when no due date. */
 export function dueLabel(task: Pick<Task, 'dueDate' | 'isCompleted'>, nowMs = Date.now()): string | null {
   const due = toMs(task.dueDate)
   if (due === null) return null
-  if (!task.isCompleted && due < nowMs) return 'Overdue'
+  if (isOverdue(task, nowMs)) return 'Overdue'
+  if (!task.isCompleted && toLocalDayKey(new Date(due)) === toLocalDayKey(new Date(nowMs))) return 'Due today'
   return `Due ${new Date(due).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
 }
 

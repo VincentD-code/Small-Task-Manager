@@ -133,9 +133,15 @@ Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 s
       The grid lives in the Stats tab.
 
 ### 6. Audio and polish — M (Phase 3)
-- [ ] Opt-in sound (completion chime, fruit pop). Persisted mute flag, Web
-      Audio API, no autoplay.
-- [ ] Accessibility and mobile pass on the task list and tree view.
+- [x] Opt-in sound (`src/lib/sound.ts`): synthesized with Web Audio (no
+      assets, CSP-safe). The completion chime scales with difficulty; there is
+      also an unlock fanfare and a new-season swell. `task-tree-sound` is off by
+      default, with a header toggle whose preview chime unlocks audio.
+- [x] Mobile/a11y pass at 390px in Chrome: fixed sideways overflow (`<main>`
+      lacked `w-full`), the quick-add row wraps, all buttons are at least
+      24px touch targets, and every control has an accessible name.
+- [x] Bug found in the pass: tasks due *today* showed "Overdue" from
+      midnight. `isOverdue`/`dueLabel` now compare local days ("Due today").
 
 ### 7. Online features — XL, optional (Phase 4)
 Cloud save, multiple devices, friends, garden sharing, seasonal events. This

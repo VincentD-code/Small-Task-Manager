@@ -350,7 +350,7 @@ export function TaskList() {
                   <button
                     onClick={() => handleToggle(task.id)}
                     aria-label={`Un-complete task: ${task.name}`}
-                    className="text-emerald-600 hover:text-emerald-400"
+                    className="inline-flex items-center justify-center min-w-6 min-h-6 flex-shrink-0 text-emerald-600 hover:text-emerald-400"
                     title="Un-complete (removes its fruit)"
                   >
                     ✓
