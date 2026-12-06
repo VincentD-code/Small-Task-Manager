@@ -73,9 +73,18 @@ keys are read once as fallback, then migrated.
 
 ## Hosting (web-only)
 
-Task Tree is a static Vite build (`npm run build` → `dist/`): serve it
-from any static host. Installability comes from the PWA manifest
-(`public/manifest.webmanifest` — "Add to Home Screen"). Reminders and the
+Task Tree is a static Vite build (`npm run build` → `dist/`) with a
+relative `base`, so it can be served from any static host and any path.
+It deploys to **GitHub Pages** from `main` via
+`.github/workflows/pages.yml`. That needs a one-time setup: Settings → Pages →
+Source: "GitHub Actions".
+
+Installability comes from the PWA manifest
+(`public/manifest.webmanifest` — "Add to Home Screen"). Production builds
+also register a generated service worker (`dist/sw.js`, see
+`src/pwa/service-worker.ts`) that precaches the app, so it loads offline
+after the first visit. A new version takes over once every old tab is
+closed. Reminders and the
 reminder poller run only while the tab is open; there is no background
 process, tray icon, or auto-updater (the former Tauri shell was removed —
 see the `archive/cultivation-system` branch era docs for history).

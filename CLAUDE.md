@@ -77,7 +77,11 @@ Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 s
 ### 0. Housekeeping and ship what exists — S
 - [x] Add `repomix-output.xml` to `.gitignore`.
 - [x] Fix the 5 TaskFields lint warnings (helpers moved to `src/lib/task-fields.ts`).
-- [ ] Rename `True` → `main` and push it. Delete the stale `main`.
+- [x] Rename `True` → `main` and push it. Delete the stale `main`. Push the
+      `archive/cultivation-system` branch and the `spirit-bonsai-final` tag.
+- [ ] **User action:** on GitHub, Settings → Branches, set the default branch
+      to `main`. Then delete the remote `True`
+      (`git push origin --delete True`).
 
 ### 1. Archive `order` persistence — S
 - [ ] Add `order` to `ArchivedTree.nodes` (`treeGrowthStore.ts`). Bump to v5
@@ -86,10 +90,18 @@ Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 s
       matches the live view exactly. Add tests.
 
 ### 2. Offline PWA + deploy — S–M
-- [ ] Add a service worker (precache the build output) that is CSP-safe.
-      Test offline reload.
-- [ ] Optional: a static deploy workflow (e.g. GitHub Pages) with the correct
-      `base` in `vite.config.ts`. *Host choice is the user's.*
+- [x] Service worker: the pure generator `src/pwa/service-worker.ts` is
+      emitted as `dist/sw.js` by a Vite plugin in `vite.config.ts`.
+      Navigations are network-first with a cached-shell fallback; assets are
+      cache-first; there is no `skipWaiting`. It registers in production only
+      (`src/pwa/register.ts`). Tests run the generated script against a fake
+      worker environment.
+- [x] `base: './'` (relative) plus `.github/workflows/pages.yml`, which
+      deploys on every push to `main`.
+- [ ] **User action:** on GitHub, Settings → Pages → Source:
+      "GitHub Actions". The site URL will be
+      https://vincentd-code.github.io/Small-Task-Manager/
+- [ ] Verify offline reload on the live Pages site.
 
 ### 3. More grove species — L (roadmap Phase 2, last open item)
 - [ ] Decide the UX: pick a species per season at "new season", or unlock
