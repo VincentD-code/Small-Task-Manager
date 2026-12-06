@@ -13,6 +13,10 @@
  *      everything else → cache-first, network fill-in (cached on success).
  *  - Paths are relative to the worker's own URL, so the build works under
  *    any base path (GitHub Pages project sites included).
+ *  - Lookups use `ignoreVary`: hosts send `Vary: Origin` (Vite preview,
+ *    many CDNs) and module-script requests carry an Origin header the
+ *    precache requests lacked, so a Vary-respecting match misses offline.
+ *    Precached files are content-hashed, so ignoring Vary is safe.
  */
 
 export const SW_CACHE_PREFIX = 'task-tree-'
@@ -25,6 +29,7 @@ const CACHE = ${JSON.stringify(cacheName)};
 const PREFIX = ${JSON.stringify(SW_CACHE_PREFIX)};
 const PRECACHE = ${JSON.stringify(precache)};
 const SHELL = new URL('./index.html', self.location.href).href;
+const MATCH = { ignoreVary: true };
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));
@@ -44,12 +49,12 @@ self.addEventListener('fetch', (event) => {
   if (new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => caches.match(SHELL).then((r) => r || Response.error())),
+      fetch(req).catch(() => caches.match(SHELL, MATCH).then((r) => r || Response.error())),
     );
     return;
   }
   event.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+    caches.match(req, MATCH).then((hit) => hit || fetch(req).then((res) => {
       if (res && res.ok && res.type === 'basic') {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy));

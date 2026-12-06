@@ -101,7 +101,13 @@ Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 s
 - [ ] **User action:** on GitHub, Settings → Pages → Source:
       "GitHub Actions". The site URL will be
       https://vincentd-code.github.io/Small-Task-Manager/
-- [ ] Verify offline reload on the live Pages site.
+- [x] Offline verified on a local production build (2026-12-06): with
+      `vite preview` stopped, reload and the lazy Tree chunk/Pixi load from
+      cache. This found and fixed a bug: hosts send `Vary: Origin`, so module
+      requests missed the precache; lookups now use `ignoreVary`. A
+      `ChunkErrorBoundary` now contains a failed lazy load instead of blanking
+      the app.
+- [ ] Re-check offline on the live Pages URL once Pages is enabled.
 
 ### 3. More grove species — L (roadmap Phase 2, last open item)
 - [x] UX: species are unlocked by milestones, and the player chooses next

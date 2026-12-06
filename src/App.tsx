@@ -5,6 +5,7 @@ import { isDevMode } from './lib/devmode'
 import { DevPanel } from './components/dev/DevPanel'
 import { StatsPanel } from './components/stats/StatsPanel'
 import { UnlockWatcher } from './components/UnlockWatcher'
+import { ChunkErrorBoundary } from './components/ChunkErrorBoundary'
 import { completionNotes, play, readSoundFlag, SOUND_KEY, writeSoundFlag } from './lib/sound'
 
 const STORE_KEYS = [
@@ -377,9 +378,11 @@ function App() {
 
       {tab === 'tree' ? (
         <main id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" tabIndex={0} className="flex-1 overflow-y-auto px-6 py-4">
-          <Suspense fallback={<p className="py-8 text-center text-sm text-stone-500">Loading tree…</p>}>
-            <TreeDisplay />
-          </Suspense>
+          <ChunkErrorBoundary what="the tree view">
+            <Suspense fallback={<p className="py-8 text-center text-sm text-stone-500">Loading tree…</p>}>
+              <TreeDisplay />
+            </Suspense>
+          </ChunkErrorBoundary>
         </main>
       ) : (
         <main className="flex-1 overflow-y-auto w-full min-w-0 max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">

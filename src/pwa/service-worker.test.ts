@@ -20,7 +20,11 @@ function runWorker(script: string, fetchImpl: (req: unknown) => Promise<unknown>
     open,
     keys: async () => [...stores.keys()],
     delete: async (k: string) => stores.delete(k),
-    match: async (req: unknown) => {
+    // Mimics Vary: Origin on every cached response: a request carrying an
+    // Origin header (module scripts) only matches with ignoreVary.
+    match: async (req: unknown, opts?: { ignoreVary?: boolean }) => {
+      const hasOrigin = typeof req === 'object' && req !== null && 'origin' in (req as object)
+      if (hasOrigin && !opts?.ignoreVary) return undefined
       for (const m of stores.values()) if (m.has(keyOf(req))) return m.get(keyOf(req))
       return undefined
     },
@@ -90,6 +94,15 @@ describe('service worker generator', () => {
     expect(await w.fire('fetch', req('/app/late.png'))).toBe(fresh)
     await Promise.resolve()
     expect(w.stores.get(`${SW_CACHE_PREFIX}v1`)!.get(`${ORIGIN}/app/late.png`)).toEqual({ copy: true })
+  })
+
+  it('serves module-script requests (Origin header, Vary: Origin) offline', async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new TypeError('offline'))
+    const w = runWorker(buildServiceWorker('v1', files), fetchImpl)
+    await w.fire('install')
+    const moduleReq = { ...req('/app/assets/pixi-x.js', 'cors'), origin: ORIGIN }
+    expect(await w.fire('fetch', moduleReq)).toEqual({ cached: `${ORIGIN}/app/assets/pixi-x.js` })
+    expect(fetchImpl).not.toHaveBeenCalled()
   })
 
   it('ignores non-GET and cross-origin requests', async () => {
