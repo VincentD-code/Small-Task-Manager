@@ -9,6 +9,7 @@ import { targetStageForFruits } from '../../engine/task-ornaments'
 import type { TaskFruit } from '../../engine/task-ornaments'
 import { hueToHex, spectrumFor } from '../../lib/difficulty-spectrum'
 import { dispatchCompletionBurst } from '../../engine/tree-particles'
+import { completionNotes, play } from '../../lib/sound'
 import { TaskForm } from './TaskForm'
 import { QuickAdd } from './QuickAdd'
 import { TaskRow } from './TaskRow'
@@ -120,6 +121,7 @@ export function TaskList() {
     if (!rooted) return
     const spec = spectrumFor(task.difficulty)
     setLastFruit({ name: task.name, difficulty: task.difficulty })
+    play(completionNotes(task.difficulty))
     // Hard tasks burst in their own spectrum color; a finished World Tree
     // always celebrates.
     if (spec.glow) dispatchCompletionBurst([hueToHex(spec.hue), 0xffffff])

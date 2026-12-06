@@ -5,6 +5,7 @@ import { isDevMode } from './lib/devmode'
 import { DevPanel } from './components/dev/DevPanel'
 import { StatsPanel } from './components/stats/StatsPanel'
 import { UnlockWatcher } from './components/UnlockWatcher'
+import { completionNotes, play, readSoundFlag, SOUND_KEY, writeSoundFlag } from './lib/sound'
 
 const STORE_KEYS = [
   'task-store',
@@ -121,7 +122,7 @@ function wipeAllProgress(): void {
   ]
   // UI prefs (current + pre-rebrand) so Reset truly starts clean.
   const PREF_KEYS = [
-    TAB_KEY, LEGACY_TAB_KEY, 'task-tree-taskwood', 'task-tree-dev',
+    TAB_KEY, LEGACY_TAB_KEY, 'task-tree-taskwood', 'task-tree-dev', SOUND_KEY,
     'task-tree-wind', 'task-tree-particles', 'task-tree-branch-mesh',
     'spirit-bonsai-dev', 'spirit-bonsai-wind',
     'spirit-bonsai-particles', 'spirit-bonsai-branch-mesh',
@@ -163,6 +164,7 @@ function App() {
   const [importError, setImportError] = useState<string | null>(null)
   const [backupMsg, setBackupMsg] = useState<string | null>(null)
   const [resetBackedUp, setResetBackedUp] = useState(false)
+  const [sound, setSound] = useState(readSoundFlag)
   const fileRef = useRef<HTMLInputElement>(null)
   const resetCancelRef = useRef<HTMLButtonElement>(null)
 
@@ -233,6 +235,23 @@ function App() {
             <p className="text-sm text-stone-500">Complete tasks. Grow your tree.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => {
+                const next = !sound
+                setSound(next)
+                writeSoundFlag(next)
+                // Preview chime doubles as the gesture that unlocks audio.
+                if (next) play(completionNotes(5), true)
+              }}
+              aria-pressed={sound}
+              aria-label="Sound effects"
+              title={sound ? 'Sound on: chimes for completions and unlocks' : 'Sound off'}
+              className={`text-xs px-3 py-1.5 rounded border transition-colors ${
+                sound ? 'bg-emerald-800 text-emerald-100 border-emerald-700' : 'bg-stone-800 hover:bg-stone-700 text-stone-300 border-stone-700'
+              }`}
+            >
+              <span aria-hidden="true">{sound ? '🔊' : '🔇'}</span> Sound
+            </button>
             <button
               onClick={handleExportBackup}
               aria-label="Export progress backup as JSON"

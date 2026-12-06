@@ -16,6 +16,7 @@ import { fullSpectrum, spectrumFor } from '../../lib/difficulty-spectrum'
 import { readLightDir, readTaskwoodFlag, LIGHT_KEY, TASKWOOD_KEY } from '../../lib/flags'
 import { speciesName } from '../../lib/species-unlocks'
 import { SpeciesPanel } from './SpeciesPanel'
+import { play, seasonNotes } from '../../lib/sound'
 
 function cssColor(hex: number): string {
   return `#${hex.toString(16).padStart(6, '0')}`
@@ -495,6 +496,7 @@ export function TreeDisplay() {
     try {
       useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits, nextSpecies)
       useFruitStore.getState().clear()
+      play(seasonNotes())
       const planted = useTreeGrowthStore.getState().tree?.species ?? GROVE_SPECIES
       setSeasonDone(`Season ${generation + 1} archived to the Grove. A ${speciesName(planted)} seed is planted.`)
       if (seasonTimerRef.current) clearTimeout(seasonTimerRef.current)

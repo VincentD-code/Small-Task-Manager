@@ -4,6 +4,7 @@ import { useTreeGrowthStore } from '../store/treeGrowthStore'
 import { useTaskStore } from '../store/taskStore'
 import { useAchievementStore } from '../store/achievementStore'
 import { achievementContextFrom, achievementName, evaluateAchievements } from '../lib/achievements'
+import { fanfareNotes, play } from '../lib/sound'
 import { evaluateUnlocks, SPECIES_LADDER, speciesName, unlockContextFrom } from '../lib/species-unlocks'
 
 interface Toast {
@@ -44,6 +45,7 @@ export function UnlockWatcher() {
   const push = (kind: Toast['kind'], text: string) => {
     const id = nextId.current++
     setToasts((ts) => [...ts.slice(-2), { id, kind, text }])
+    play(fanfareNotes())
     timers.current.set(id, setTimeout(() => dismiss(id), TOAST_MS))
   }
 
