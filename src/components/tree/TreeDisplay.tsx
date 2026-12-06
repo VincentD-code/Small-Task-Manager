@@ -67,6 +67,8 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
       x: n.x,
       y: n.y,
       isTip: !hasChild.has(n.id),
+      // Persisted since v5 (derived on load for older archives): exact live AO.
+      order: n.order,
     }))
     const shape = leafShapeFor(entry.species)
     // Canopy volume blobs under the leaflets (live parity, back layer).

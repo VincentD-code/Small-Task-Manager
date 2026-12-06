@@ -71,7 +71,7 @@ When cloud sync or multiplayer features are desired later:
 Local-first, no server:
 
 - **Today:** versioned `localStorage` via `zustand/persist`
-  (`task-store`, `tree-growth-store`, `fruit-store`, schema v4) + JSON
+  (`task-store`, `tree-growth-store`, `fruit-store`, schema v5) + JSON
   backup export/import in the header.
 - **If it outgrows localStorage:** IndexedDB (via `idb` or Dexie) —
   same document shape, no sidecar needed.
@@ -113,7 +113,7 @@ Game logic functions (fruit derivation, growth stages, season archiving, due/rem
 
 ```
 TypeScript + React + Tailwind
-├── State: Zustand 5 (persist, localStorage, schema v4)
+├── State: Zustand 5 (persist, localStorage, schema v5)
 ├── Rendering: PixiJS (procedural tree & particles)
 ├── Animation: CSS/Tailwind (UI) + PixiJS ticker (canvas)
 ├── Distribution: static host + PWA manifest

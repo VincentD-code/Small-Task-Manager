@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { sanitizeTree, useTreeGrowthStore } from './treeGrowthStore'
+import { deriveMissingOrders, sanitizeTree, useTreeGrowthStore } from './treeGrowthStore'
 import { createNewTree, SCA_STEPS_PER_GROWTH } from '../engine/tree-growth'
 
 describe('treeGrowthStore', () => {
@@ -144,5 +144,76 @@ describe('sanitizeTree hardening', () => {
     const base = createNewTree('grove', 7)
     expect(sanitizeTree({ ...base, version: 999 })).toBeNull()
     expect(sanitizeTree({ ...base, version: 1 })).not.toBeNull()
+  })
+})
+describe('archive branch order (schema v5)', () => {
+  beforeEach(() => {
+    useTreeGrowthStore.setState({ tree: null, archive: [], generation: 0 })
+  })
+
+  it('archived nodes keep the live tree branch orders', () => {
+    useTreeGrowthStore.getState().advance('grove', 6, SCA_STEPS_PER_GROWTH)
+    const live = useTreeGrowthStore.getState().tree!.nodes
+    useTreeGrowthStore.getState().startNewSeason()
+    const archived = useTreeGrowthStore.getState().archive[0].nodes
+    expect(archived.map((n) => n.order)).toEqual(live.map((n) => n.order))
+    expect(archived.some((n) => n.order > 0)).toBe(true)
+  })
+
+  it('migrating a v4 archive (no order) derives orders by depth', () => {
+    const opts = useTreeGrowthStore.persist.getOptions()
+    const v4 = {
+      tree: null,
+      generation: 1,
+      archive: [
+        {
+          seed: 7,
+          generation: 0,
+          species: 'grove',
+          fruits: [],
+          finalGrowthStage: 3,
+          archivedAt: 1,
+          nodes: [
+            { id: 0, parentId: null, x: 50, y: 88, thickness: 3 },
+            { id: 1, parentId: 0, x: 50, y: 70, thickness: 2 },
+            { id: 2, parentId: 1, x: 45, y: 60, thickness: 1 },
+            { id: 3, parentId: 2, x: 40, y: 50, thickness: 1 },
+            { id: 4, parentId: 3, x: 35, y: 45, thickness: 1 },
+          ],
+        },
+      ],
+    }
+    const migrated = opts.migrate!(v4, 4) as unknown as { archive: { nodes: { order: number }[] }[] }
+    expect(migrated.archive[0].nodes.map((n) => n.order)).toEqual([0, 1, 2, 3, 3])
+  })
+
+  it('keeps persisted orders and clamps tampered ones', () => {
+    const opts = useTreeGrowthStore.persist.getOptions()
+    const migrated = opts.migrate!(
+      {
+        archive: [
+          {
+            nodes: [
+              { id: 0, parentId: null, x: 50, y: 88, thickness: 3, order: 0 },
+              { id: 1, parentId: 0, x: 50, y: 70, thickness: 2, order: 0 },
+              { id: 2, parentId: 1, x: 45, y: 60, thickness: 1, order: 99 },
+            ],
+          },
+        ],
+      },
+      5,
+    ) as unknown as { archive: { nodes: { order: number }[] }[] }
+    expect(migrated.archive[0].nodes.map((n) => n.order)).toEqual([0, 0, 3])
+  })
+
+  it('deriveMissingOrders handles forests and orphans', () => {
+    const nodes = [
+      { id: 0, parentId: null, order: NaN },
+      { id: 1, parentId: 0, order: NaN },
+      { id: 5, parentId: null, order: 0 },
+      { id: 6, parentId: 5, order: NaN },
+      { id: 9, parentId: 42, order: NaN },
+    ]
+    expect(deriveMissingOrders(nodes).map((n) => n.order)).toEqual([0, 1, 0, 1, 3])
   })
 })

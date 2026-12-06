@@ -31,7 +31,7 @@ pass, and lint, typecheck and build are clean.
 | `src/engine/tree-renderer.ts` | Pixi painting (`paintFoliage`, wind ticker, `shadeCss`) |
 | `src/engine/task-ornaments.ts` | Fruit derivation + growth curve (quadratic thresholds) |
 | `src/engine/branch-mesh.ts`, `tree-particles.ts` | Tapered branch strips, particle layer |
-| `src/store/` | Three `zustand/persist` stores (`task-store`, `tree-growth-store`, `fruit-store`), **schema v4**, with `migrate` + `partialize` + sanitizers; `persist.ts` is shared plumbing |
+| `src/store/` | Three `zustand/persist` stores (`task-store`, `tree-growth-store`, `fruit-store`), **schema v5**, with `migrate` + `partialize` + sanitizers; `persist.ts` is shared plumbing |
 | `src/components/tree/TreeDisplay.tsx` | Lazy-loaded live Pixi view + `ArchiveThumb` (Grove 2D thumbnails) |
 | `src/components/tasks/` | QuickAdd, TaskList/Row/Form/Fields |
 | `src/components/dev/DevPanel.tsx` | Dev tools (simulate completions, stage, canopy tuning, layer solo, presets) |
@@ -84,10 +84,10 @@ Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 s
       (`git push origin --delete True`).
 
 ### 1. Archive `order` persistence — S
-- [ ] Add `order` to `ArchivedTree.nodes` (`treeGrowthStore.ts`). Bump to v5
-      and migrate legacy archives via the existing BFS-depth derivation.
-- [ ] Pass `order` through to `ArchiveThumb` so thumbnail ambient occlusion
-      matches the live view exactly. Add tests.
+- [x] `ArchivedTree.nodes[].order` is persisted, and the schema is now v5.
+      Older archives get orders from the shared `deriveMissingOrders` (BFS depth).
+- [x] `ArchiveThumb` passes `order` through, so thumbnail ambient occlusion
+      matches the live view exactly. Tests are in `treeGrowthStore.test.ts`.
 
 ### 2. Offline PWA + deploy — S–M
 - [x] Service worker: the pure generator `src/pwa/service-worker.ts` is

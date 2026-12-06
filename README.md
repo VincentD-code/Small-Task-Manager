@@ -63,7 +63,7 @@ from the devtools console with `localStorage.setItem('task-tree-dev','1')`
 
 React 19 + TypeScript + Vite + Tailwind v4 + Zustand 5 + Pixi.js 8.
 Local-first: all progress persists in `localStorage` under versioned keys
-(`task-store`, `tree-growth-store`, `fruit-store`, currently v4 with
+(`task-store`, `tree-growth-store`, `fruit-store`, currently v5 with
 `migrate` + `partialize`). Export/import a JSON backup from the header
 before resetting. Legacy cultivation keys from older installs are cleared
 on reset. UI pref keys (`task-tree-tab`, `task-tree-taskwood`,

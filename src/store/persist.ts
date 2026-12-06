@@ -48,7 +48,7 @@ export function clampInt(v: unknown, min: number, max: number, fallback: number)
  * Shared persist schema version for all stores. Bump atomically (all stores
  * at once) so backup/restore snapshots stay coherent across keys.
  */
-export const STORE_SCHEMA_VERSION = 4
+export const STORE_SCHEMA_VERSION = 5
 
 /**
  * True when a persisted payload claims a NEWER schema than this app build.

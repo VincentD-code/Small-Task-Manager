@@ -38,6 +38,51 @@ const MAX_NODES = 5000
 // Past seasons kept in the Grove.
 const MAX_ARCHIVE = 12
 
+/**
+ * Fill NaN `order` fields by BFS depth from the roots, capped at 3 the same
+ * way live growth assigns them. Mutates and returns `nodes`. Shared by the
+ * live-tree and Grove-archive sanitizers (archives predating v5 lack order).
+ */
+export function deriveMissingOrders<T extends { id: number; parentId: number | null; order: number }>(nodes: T[]): T[] {
+  if (!nodes.some((n) => Number.isNaN(n.order))) return nodes
+  const idSet = new Set(nodes.map((n) => n.id))
+  const children = new Map<number, number[]>()
+  for (const n of nodes) {
+    if (n.parentId !== null && idSet.has(n.parentId)) {
+      const list = children.get(n.parentId)
+      if (list) list.push(n.id)
+      else children.set(n.parentId, [n.id])
+    }
+  }
+  const depth = new Map<number, number>()
+  const queue: number[] = []
+  for (const n of nodes) {
+    if (n.parentId === null) {
+      depth.set(n.id, 0)
+      queue.push(n.id)
+    }
+  }
+  for (let qi = 0; qi < queue.length; qi++) {
+    const id = queue[qi]
+    const d = depth.get(id) ?? 0
+    for (const child of children.get(id) ?? []) {
+      if (!depth.has(child)) {
+        depth.set(child, d + 1)
+        queue.push(child)
+      }
+    }
+  }
+  for (const n of nodes) {
+    if (Number.isNaN(n.order)) n.order = Math.min(3, depth.get(n.id) ?? 3)
+  }
+  return nodes
+}
+
+/** Slim node snapshot for the Grove (no points, no area). */
+function snapshotNodes(tree: TreeGrowthState): ArchivedTree['nodes'] {
+  return tree.nodes.map((n) => ({ id: n.id, parentId: n.parentId, x: n.x, y: n.y, thickness: n.thickness, order: n.order }))
+}
+
 export function sanitizeTree(raw: unknown): TreeGrowthState | null {
   const r = asRecord(raw)
   if (!Array.isArray(r.nodes) || !Array.isArray(r.points)) return null
@@ -99,39 +144,8 @@ export function sanitizeTree(raw: unknown): TreeGrowthState | null {
     if (n.parentId !== null && idSet.has(n.parentId)) hasChild.add(n.parentId)
   }
   for (const n of rawNodes) n.isTip = !hasChild.has(n.id)
-  // Derive missing branch orders (legacy saves) by BFS depth from the roots,
-  // capped the same way live growth assigns them.
-  if (rawNodes.some((n) => Number.isNaN(n.order))) {
-    const children = new Map<number, number[]>()
-    for (const n of rawNodes) {
-      if (n.parentId !== null && idSet.has(n.parentId)) {
-        const list = children.get(n.parentId)
-        if (list) list.push(n.id)
-        else children.set(n.parentId, [n.id])
-      }
-    }
-    const depth = new Map<number, number>()
-    const queue: number[] = []
-    for (const n of rawNodes) {
-      if (n.parentId === null) {
-        depth.set(n.id, 0)
-        queue.push(n.id)
-      }
-    }
-    while (queue.length > 0) {
-      const id = queue.shift() as number
-      const d = depth.get(id) ?? 0
-      for (const child of children.get(id) ?? []) {
-        if (!depth.has(child)) {
-          depth.set(child, d + 1)
-          queue.push(child)
-        }
-      }
-    }
-    for (const n of rawNodes) {
-      if (Number.isNaN(n.order)) n.order = Math.min(3, depth.get(n.id) ?? 3)
-    }
-  }
+  // Legacy (pre-order) saves: derive branch orders from BFS depth.
+  deriveMissingOrders(rawNodes)
   const nodes = rawNodes
   // Cap: legit trees hold a few hundred points; oversized arrays (tampered
   // saves) would freeze the O(nodes × points) growth loop.
@@ -211,12 +225,14 @@ function sanitizeArchive(raw: unknown): ArchivedTree[] {
           x: toFiniteNumber(nr.x, 50),
           y: toFiniteNumber(nr.y, 88),
           thickness: Math.max(0.1, toFiniteNumber(nr.thickness, 1)),
+          order: Number.isInteger(nr.order) ? Math.min(3, Math.max(0, nr.order as number)) : NaN,
         }
       })
       .filter((n) => Number.isFinite(n.x) && Number.isFinite(n.y))
     if (nodes.length === 0) continue
     // Ensure a single root: first node has no parent.
     nodes[0].parentId = null
+    deriveMissingOrders(nodes)
     out.push({
       seed: Math.floor(toFiniteNumber(r.seed, 0)) >>> 0,
       generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
@@ -236,7 +252,8 @@ export interface ArchivedTree {
   species: string
   /** Season's completed-task fruits (empty for pre-pivot archives). */
   fruits: TaskFruit[]
-  nodes: { id: number; parentId: number | null; x: number; y: number; thickness: number }[]
+  /** `order` = branch order 0–3 (persisted since schema v5; derived for older archives). */
+  nodes: { id: number; parentId: number | null; x: number; y: number; thickness: number; order: number }[]
   finalGrowthStage: number
   archivedAt: number
 }
@@ -275,13 +292,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
               generation,
               species: sanitizeSpecies(tree.species),
               fruits: [] as TaskFruit[],
-              nodes: tree.nodes.map((n) => ({
-                id: n.id,
-                parentId: n.parentId,
-                x: n.x,
-                y: n.y,
-                thickness: n.thickness,
-              })),
+              nodes: snapshotNodes(tree),
               finalGrowthStage: tree.growthStage,
               archivedAt: Date.now(),
             },
@@ -309,13 +320,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
             generation,
             species: sanitizeSpecies(tree.species),
             fruits: sanitizeFruits(fruits),
-            nodes: tree.nodes.map((n) => ({
-              id: n.id,
-              parentId: n.parentId,
-              x: n.x,
-              y: n.y,
-              thickness: n.thickness,
-            })),
+            nodes: snapshotNodes(tree),
             finalGrowthStage: tree.growthStage,
             archivedAt: Date.now(),
           })
