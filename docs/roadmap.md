@@ -38,7 +38,7 @@
   per-group empty states, Clear completed (fruits kept), list semantics
 - [x] Task list UX Phase 4: slim form (More options collapse)
 - [ ] Achievements
-- [ ] Statistics (fruits per week, hardest tasks, season summaries) — deferred
+- [x] Statistics tab: fruits per week, difficulty mix, hardest tasks, season summaries
 - [ ] Audio and polish
 
 ## Phase 4 — Online Features (Optional)

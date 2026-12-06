@@ -115,9 +115,13 @@ Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 s
       top-heavy puffs into stacked-lobe cones with the leader guided to the tip.
 
 ### 4. Statistics — M (Phase 3)
-- [ ] Pure selectors over `fruit-store` + the Grove archive: fruits per week,
-      hardest tasks, per-season summary.
-- [ ] Stats tab or panel. Lightweight SVG charts, no heavy chart library.
+- [x] Pure selectors in `src/lib/stats.ts`: fruits per week (local Monday
+      weeks, DST-safe), difficulty histogram, hardest tasks (one per task),
+      season summaries, and totals.
+- [x] Stats tab (`src/components/stats/`). `BarChart` is a dependency-free
+      SVG with a single validated hue (#10b981 on dark), a per-bar
+      hover/focus tooltip, a peak-only direct label, and a "Show as table"
+      view. Checked visually in Chrome.
 
 ### 5. Achievements — M (Phase 3)
 - [ ] Define about 10–15 achievements from existing data (streaks, difficulty,

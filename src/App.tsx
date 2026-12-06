@@ -3,6 +3,7 @@ import { TaskList } from './components/tasks/TaskList'
 import { STORE_SCHEMA_VERSION } from './store/persist'
 import { isDevMode } from './lib/devmode'
 import { DevPanel } from './components/dev/DevPanel'
+import { StatsPanel } from './components/stats/StatsPanel'
 
 const STORE_KEYS = [
   'task-store',
@@ -136,7 +137,7 @@ const TreeDisplay = lazy(() =>
   import('./components/tree/TreeDisplay').then((m) => ({ default: m.TreeDisplay })),
 )
 
-type Tab = 'tasks' | 'tree' | 'dev'
+type Tab = 'tasks' | 'tree' | 'stats' | 'dev'
 
 const TAB_KEY = 'task-tree-tab'
 /** Pre-rebrand tab pref; read once as fallback, then dropped. */
@@ -145,7 +146,7 @@ const LEGACY_TAB_KEY = 'spirit-bonsai-tab'
 function initialTab(): Tab {
   try {
     const v = localStorage.getItem(TAB_KEY) ?? localStorage.getItem(LEGACY_TAB_KEY)
-    if (v === 'tasks' || v === 'tree') return v
+    if (v === 'tasks' || v === 'tree' || v === 'stats') return v
     // A persisted dev tab in a non-dev session falls back to tasks.
     if (v === 'dev' && isDevMode()) return v
   } catch {
@@ -210,6 +211,7 @@ function App() {
   const tabs: { id: Tab; label: string }[] = [
     { id: 'tasks', label: 'Tasks' },
     { id: 'tree', label: 'Tree' },
+    { id: 'stats', label: 'Stats' },
     ...(showDev ? [{ id: 'dev' as Tab, label: 'Dev' }] : []),
   ]
 
@@ -362,6 +364,9 @@ function App() {
         <main className="flex-1 overflow-y-auto max-w-3xl mx-auto px-6 py-8">
           {tab === 'tasks' && (
             <div id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" tabIndex={0}><TaskList /></div>
+          )}
+          {tab === 'stats' && (
+            <div id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" tabIndex={0}><StatsPanel /></div>
           )}
           {tab === 'dev' && showDev && (
             <div id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" tabIndex={0}><DevPanel /></div>

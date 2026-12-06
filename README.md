@@ -54,7 +54,8 @@ from the devtools console with `localStorage.setItem('task-tree-dev','1')`
   Pixi.js renderer + `task-ornaments` (fruit derivation, growth curve)
 - `src/store/` — 3 versioned `zustand/persist` stores: tasks, tree growth,
   fruits
-- `src/components/` — tasks, Pixi tree view (lazy-loaded), dev panel
+- `src/components/` — tasks, Pixi tree view (lazy-loaded) + species panel,
+  stats (SVG charts), dev panel
 - `docs/` — design docs (`task-tree`, `task-system`, `roadmap`, …) plus
   `archive/cultivation/` (the pre-pivot cultivation game, kept on the
   `archive/cultivation-system` branch / `spirit-bonsai-final` tag)
