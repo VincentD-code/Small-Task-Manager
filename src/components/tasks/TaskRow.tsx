@@ -3,7 +3,8 @@ import type { Task } from '../../types'
 import { useTaskStore } from '../../store/taskStore'
 import { dueLabel, isOverdue } from '../../lib/task-dates'
 import { spectrumFor } from '../../lib/difficulty-spectrum'
-import { TaskFields, fieldsToUpdateInput, taskToFields, type TaskFieldsValue } from './TaskFields'
+import { TaskFields } from './TaskFields'
+import { fieldsToUpdateInput, taskToFields, type TaskFieldsValue } from '../../lib/task-fields'
 
 interface TaskRowProps {
   task: Task

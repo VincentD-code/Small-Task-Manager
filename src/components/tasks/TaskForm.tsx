@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { TaskFields, emptyTaskFields, fieldsToCreateInput, type TaskFieldsValue } from './TaskFields'
+import { TaskFields } from './TaskFields'
+import { emptyTaskFields, fieldsToCreateInput, type TaskFieldsValue } from '../../lib/task-fields'
 
 interface TaskFormProps {
   onSubmit: (task: {

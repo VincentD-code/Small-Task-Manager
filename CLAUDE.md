@@ -1,0 +1,122 @@
+# CLAUDE.md — Task Tree
+
+Local-first web app: completing real tasks roots rainbow fruits on a
+procedurally grown Pixi.js tree (Seed → World Tree at 100 growth points).
+Seasons archive the tree to the Grove. Pivoted (2026-10) from a cultivation
+game, now archived on `archive/cultivation-system` / tag `spirit-bonsai-final`.
+Web-only (the Tauri shell was removed).
+
+## Commands
+
+```bash
+npm run dev        # Vite dev server (Dev tab auto-enabled)
+npm run lint       # oxlint
+npm run typecheck  # tsc -b
+npm test           # vitest run (jsdom; "getContext not implemented" noise is expected)
+npm run build      # tsc -b && vite build -> dist/
+```
+
+CI (`.github/workflows/ci.yml`) runs lint → typecheck → test → build on Node 22.
+**All four must stay green before a commit.** As of 2026-12-06: 184/184 tests
+pass, and lint, typecheck and build are clean.
+
+
+## Architecture
+
+| Path | What |
+|---|---|
+| `src/types/index.ts` | Domain types (`Task`, `TaskUpdate`, `TreeStage`) |
+| `src/lib/` | Pure helpers: `difficulty-spectrum` (1–10 rainbow), `task-dates`, `flags` (localStorage UI flags, `task-tree-*`), `devmode` |
+| `src/engine/tree-growth.ts` | Seeded space-colonization growth + all foliage derivations (`deriveLeafClusters`, `deriveCanopyBlobs`, `deriveVines`, `deriveStrands`, `deriveAdornments`), `SPECIES_CANOPY` table (14 rows, only `grove` live) |
+| `src/engine/tree-renderer.ts` | Pixi painting (`paintFoliage`, wind ticker, `shadeCss`) |
+| `src/engine/task-ornaments.ts` | Fruit derivation + growth curve (quadratic thresholds) |
+| `src/engine/branch-mesh.ts`, `tree-particles.ts` | Tapered branch strips, particle layer |
+| `src/store/` | Three `zustand/persist` stores (`task-store`, `tree-growth-store`, `fruit-store`), **schema v4**, with `migrate` + `partialize` + sanitizers; `persist.ts` is shared plumbing |
+| `src/components/tree/TreeDisplay.tsx` | Lazy-loaded live Pixi view + `ArchiveThumb` (Grove 2D thumbnails) |
+| `src/components/tasks/` | QuickAdd, TaskList/Row/Form/Fields |
+| `src/components/dev/DevPanel.tsx` | Dev tools (simulate completions, stage, canopy tuning, layer solo, presets) |
+| `docs/` | Design docs; `canopy-params.md` documents canopy knobs |
+
+## Conventions
+
+- **Engine code stays pure and deterministic** (seeded). The live view and
+  the Grove thumbnail share the same derivations; keep them in parity.
+- Every derivation has a hard cap (`MAX_CANOPY_BLOBS`, `MAX_LEAF_MARKS`,
+  `FOLIAGE_OP_BUDGET`, …). New mark types need a cap and a test.
+- Persisted shape changes need a **version bump + `migrate` + sanitizer +
+  test**. Never break old saves (legacy species ids and pre-rebrand
+  `spirit-bonsai-*` keys must still load).
+- Component files export only components (fast-refresh rule). Put shared
+  helpers in `src/lib/` or the engine.
+- Pixi runs under a strict CSP (no `unsafe-eval`, see commit `4155ecc`).
+  Check that new libraries still work under it.
+- Larger workstreams keep a **resumable session log** in
+  `docs/<topic>-session.md` (Goal / Baseline / Ranked plan / Process log /
+  Current status). Update it after each increment. Commits are small,
+  one item each, with imperative subjects.
+- Update `docs/roadmap.md` checkboxes and the relevant doc when a feature lands.
+
+## Decisions log
+
+- 2026-12-06 — **Branches:** the default branch is `main` (renamed from `True`).
+  The stale July `main` line was deleted, and `alternative` was folded into
+  the new `main`. There is no `gh` CLI on this machine, so the workflow is:
+  small green commits straight on `main`, pushed, with CI as the gate.
+- 2026-12-06 — **Hosting:** GitHub Pages, serverless, deployed by GitHub
+  Actions from `main`.
+- 2026-12-06 — **Species:** species are unlocked through milestones, not
+  picked freely. Details are in step 3 below as they're designed.
+- 2026-12-06 — **Scope:** steps 0–6 run autonomously. Step 7 (online) stays
+  out of scope.
+
+## Steps to completion
+
+Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 sessions
+(one session = one focused Claude Code sitting with tests + docs).
+
+### 0. Housekeeping and ship what exists — S
+- [x] Add `repomix-output.xml` to `.gitignore`.
+- [x] Fix the 5 TaskFields lint warnings (helpers moved to `src/lib/task-fields.ts`).
+- [ ] Rename `True` → `main` and push it. Delete the stale `main`.
+
+### 1. Archive `order` persistence — S
+- [ ] Add `order` to `ArchivedTree.nodes` (`treeGrowthStore.ts`). Bump to v5
+      and migrate legacy archives via the existing BFS-depth derivation.
+- [ ] Pass `order` through to `ArchiveThumb` so thumbnail ambient occlusion
+      matches the live view exactly. Add tests.
+
+### 2. Offline PWA + deploy — S–M
+- [ ] Add a service worker (precache the build output) that is CSP-safe.
+      Test offline reload.
+- [ ] Optional: a static deploy workflow (e.g. GitHub Pages) with the correct
+      `base` in `vite.config.ts`. *Host choice is the user's.*
+
+### 3. More grove species — L (roadmap Phase 2, last open item)
+- [ ] Decide the UX: pick a species per season at "new season", or unlock
+      species by milestone.
+- [ ] Revive 2–4 of the 14 `SPECIES_CANOPY` rows (architecture + canopy
+      params, art pass per `docs/art-style.md`). Live view and thumbnail must
+      stay in parity.
+- [ ] Wire species selection through the stores (species already persists
+      and sanitizes). Add tests for determinism and caps per species.
+
+### 4. Statistics — M (Phase 3)
+- [ ] Pure selectors over `fruit-store` + the Grove archive: fruits per week,
+      hardest tasks, per-season summary.
+- [ ] Stats tab or panel. Lightweight SVG charts, no heavy chart library.
+
+### 5. Achievements — M (Phase 3)
+- [ ] Define about 10–15 achievements from existing data (streaks, difficulty,
+      seasons, World Tree reached).
+- [ ] Persisted unlock store (versioned), unlock toast, and a list view.
+
+### 6. Audio and polish — M (Phase 3)
+- [ ] Opt-in sound (completion chime, fruit pop). Persisted mute flag, Web
+      Audio API, no autoplay.
+- [ ] Accessibility and mobile pass on the task list and tree view.
+
+### 7. Online features — XL, optional (Phase 4)
+Cloud save, multiple devices, friends, garden sharing, seasonal events. This
+needs a backend and auth (see `docs/technical.md`). **Out of scope unless the
+user asks for it.** The JSON export/import already covers manual moves
+between devices.
