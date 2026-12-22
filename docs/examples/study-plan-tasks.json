@@ -1,0 +1,2031 @@
+{
+  "format": "task-tree-tasks",
+  "version": 1,
+  "source": "Exam prep WiSe 26/27 study plan (Claude Sheet)",
+  "sourceId": "exam-prep-wise2627",
+  "exportedAt": "2026-12-22T22:40:00+01:00",
+  "timeZone": "Europe/Berlin",
+  "tasks": [
+    {
+      "externalId": "exam-prep-wise2627:S001",
+      "name": "NV: Kap. 0–1: NumPy basics, Zahlendarstellung (binary, two's complement, IEEE float, ε)",
+      "description": "Material: NV Guide pp. 1–8",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-23",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 1.1–1.3 by hand",
+          "isCompleted": false
+        },
+        {
+          "name": "Übungsblatt 1 + 2 in the notebook",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S002",
+      "name": "GEE: Ch. 0 exam rules + Ch. 1 basics (charge, current, Zählpfeile, sources)",
+      "description": "Material: GEE Guide pp. 4–9; Kurzskript pp. 1–5",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-23",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Practice boxes ch. 1",
+          "isCompleted": false
+        },
+        {
+          "name": "start highlighting KS tab 1 (plan p. 5)",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S003",
+      "name": "TM3: Kap. 0 + 1.1–1.6: exam format, notation, path coordinates, cylinder coordinates",
+      "description": "Material: Lernguide pp. 1–7",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-23",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Rewrite the cylinder-coordinate formulas from memory",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S004",
+      "name": "GSM: Ch. 1–2: fluids, continuum, viscosity, Couette, wall adhesion",
+      "description": "Material: GSM Guide pp. 5–14",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-26",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 2.1–2.3 + Verständnisfragen ch. 1–2",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S005",
+      "name": "NV: Kap. 2: complexity, Landau-O, complexity classes",
+      "description": "Material: NV Guide pp. 9–12",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-27",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 2.1–2.3",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S006",
+      "name": "GEE: Ch. 2.1–2.4: resistance, power, temperature, Kirchhoff, dividers",
+      "description": "Material: GEE Guide pp. 10–12; KS pp. 6–11",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-27",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "All practice boxes 2.1–2.4",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S007",
+      "name": "TM3: Kap. 1.7–1.8: the four 1D Grundaufgaben + exam training",
+      "description": "Material: Lernguide pp. 7–11",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-27",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "WS22/23 A1, SS22 A1, SS17 A2, SS18 A2c–d, Skript 1.6.1–1.6.3",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S008",
+      "name": "NV: Kap. 3: difference quotients, Taylor error order, rounding vs truncation, noise",
+      "description": "Material: NV Guide pp. 13–16",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-28",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 3.1–3.3 by hand",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S009",
+      "name": "GEE: Ch. 2.5: network analysis (branch currents, superposition, Millman, Thevenin)",
+      "description": "Material: GEE Guide pp. 12–14; KS pp. 11–12",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-28",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "All worked examples 2.5, then redo two without looking",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S010",
+      "name": "TM3: Kap. 2.1–2.5: Impulssatz, impulse conservation/impact, energy theorem, power",
+      "description": "Material: Lernguide pp. 12–15",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-28",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Plastic/elastic impact examples",
+          "isCompleted": false
+        },
+        {
+          "name": "Paket auf schiefer Ebene",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S011",
+      "name": "NV: Übungsblatt 3 + 4 (signal smoothing, numerical differentiation in Python)",
+      "description": "Material: NV Guide pp. 17–18; Aufgaben + Lösungen notebooks",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-29",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Code both sheets yourself, then compare with the Lösungen notebook",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S012",
+      "name": "GEE: Ch. 2.6–2.7: DC measurement, bridge; Langskript Beispiele + remaining ch. 2 tasks",
+      "description": "Material: GEE Guide pp. 14–17",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-29",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Bsp. 2.1–2.3, Übungen 1.2.1, 1.2.5, 1.2.6, 1.3.2",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S013",
+      "name": "TM3: Kap. 2.6–2.7 + 2.8 A: rotating point mass, rocket, 1D equations of motion",
+      "description": "Material: Lernguide pp. 15–19",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-29",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "WS18/19 A1, SS16 A2, WS17/18 A1, WS24/25 A1",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S014",
+      "name": "GSM: Ch. 3: hydrostatics, pressure is a scalar, HGG derivation and integration",
+      "description": "Material: GSM Guide pp. 15–21",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-30",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 3.1–3.3 + Verständnisfragen ch. 3",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S015",
+      "name": "GEE: Ch. 3.1–3.2: E-field, capacitor, general switching formula",
+      "description": "Material: GEE Guide pp. 18–20; KS pp. 16–20",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-30",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Hoa Beispiel 1 + 2, Bsp. 3.7, Übungen 2.1.1",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S016",
+      "name": "TM3: Kap. 2.8 B–F: energy + friction, impulse conservation, a(s), rotating systems, fixed axis",
+      "description": "Material: Lernguide pp. 19–23",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2026-12-30",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "WS21/22 A1, SS19 A1, SS22 A2, WS20/21 A2, WS19/20 A2, SS22 A3, SS15 A2, SS25 A2",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S017",
+      "name": "NV: Kap. 4: rectangle, trapezoid, Simpson; error orders",
+      "description": "Material: NV Guide pp. 19–22",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-02",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 4.1–4.3 by hand",
+          "isCompleted": false
+        },
+        {
+          "name": "Übungsblatt 5",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S018",
+      "name": "GEE: Ch. 3.3: field details; Langskript Beispiele + remaining ch. 3 tasks",
+      "description": "Material: GEE Guide pp. 20–22",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-02",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Bsp. 3.1, 3.4, 3.5, 3.8",
+          "isCompleted": false
+        },
+        {
+          "name": "EL07, EL08",
+          "isCompleted": false
+        },
+        {
+          "name": "Übungen 2.1.2, 2.1.3",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S019",
+      "name": "TM3: Kap. 3: springs, linear oscillator, drag forces, gravity field",
+      "description": "Material: Lernguide pp. 24–31",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-02",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Skript 3.5.1–3.5.5, SS20 A1, SS24 A2",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S020",
+      "name": "GSM: Ch. 4: communicating vessels, U-tube, inverted glass",
+      "description": "Material: GSM Guide pp. 22–27",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-03",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 4.1 (Übungsblatt Ü2), 4.2–4.4",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S021",
+      "name": "NV: Kap. 5.1–5.3: least squares, normal equations, design matrix",
+      "description": "Material: NV Guide pp. 23–25",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-03",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 5.1, 5.2 by hand (sum table first)",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S022",
+      "name": "TM3: Kap. 4.1–4.5: rotation matrices, Euler velocity formula, rolling, Momentanpol",
+      "description": "Material: Lernguide pp. 32–36",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-03",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Build A0K by hand once",
+          "isCompleted": false
+        },
+        {
+          "name": "Reibradgetriebe + Wälzlager examples",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S023",
+      "name": "NV: Kap. 5.4: oscillation fit (orthogonality, atan2); Übungsblatt 6",
+      "description": "Material: NV Guide pp. 25–28",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-04",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 5.3 (blood pressure)",
+          "isCompleted": false
+        },
+        {
+          "name": "Übungsblatt 6 in Python",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S024",
+      "name": "GEE: Ch. 4.1–4.3: magnetic field quantities, magnetic circuit with air gap, forces",
+      "description": "Material: GEE Guide pp. 23–24; KS pp. 21–26",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-04",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Bsp. 4.4, Übungen 2.2.1, 2.2.2",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S025",
+      "name": "TM3: Kap. 4.6–4.7: Euler derivative in rotating frames, rigid-body acceleration",
+      "description": "Material: Lernguide pp. 36–39",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-04",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Roboterarm + Benzenberg examples",
+          "isCompleted": false
+        },
+        {
+          "name": "Skript 4.6.1–4.6.3",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S026",
+      "name": "GSM: Ch. 5: ideal gas, Boyle/Gay-Lussac, aerostatics, barometric formula",
+      "description": "Material: GSM Guide pp. 28–32",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-05",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 5.1–5.3 + Verständnisfragen ch. 4–5",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S027",
+      "name": "GEE: Ch. 4.4–4.7: induction, RL switching, coupled coils, transformer",
+      "description": "Material: GEE Guide pp. 24–28; KS pp. 26–31",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-05",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Bsp. 4.9, 4.10, 4.1, 4.5, 4.7",
+          "isCompleted": false
+        },
+        {
+          "name": "Übungen 2.2.4",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S028",
+      "name": "TM3: Kap. 4.8 part 1: exam training (crank, single-track model, crane, turntable, momentanpol)",
+      "description": "Material: Lernguide pp. 40–42",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-05",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "WS15/16 A1, WS19/20 A1, SS15 A4a–d, WS21/22 A3, SS19 A2, SS24 A1, SS23 A1",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S029",
+      "name": "NV: Kap. 6: interpolation polynomial, Runge, linear and cubic splines",
+      "description": "Material: NV Guide pp. 29–33",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-06",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 6.1–6.3 by hand (condition table for the spline)",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S030",
+      "name": "GEE: Ch. 5.1–5.3: sinusoids, phasors, impedance, admittance",
+      "description": "Material: GEE Guide pp. 29–31; KS pp. 32–41",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-06",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Übungen 3.1.1, Hoa R1L + R2∥C, WS13",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S031",
+      "name": "TM3: Kap. 4.8 part 2: mechanisms with constraint equations",
+      "description": "Material: Lernguide pp. 43–46",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-06",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "SS15 A1, SS16 A1, WS16/17 A1, SS17 A1, SS18 A1, WS23/24 A1, SS23 A2, SS21 A4",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S032",
+      "name": "NV: Übungsblatt 7 (splines, resampling) + spline by hand once more",
+      "description": "Material: NV Guide pp. 33–34; notebooks",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-07",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Übungsblatt 7 in Python",
+          "isCompleted": false
+        },
+        {
+          "name": "redo Aufg. 6.3 without the solution",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S033",
+      "name": "GSM: Ch. 6.1–6.5: buoyancy, Archimedes, layered fluids, buoy",
+      "description": "Material: GSM Guide pp. 33–37",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-07",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 6.1, 6.2 (Übungsblatt Ü1), 6.3 (Ü3)",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S034",
+      "name": "GEE: Ch. 5.4–5.6: AC power, resonance; Langskript Beispiele ch. 5",
+      "description": "Material: GEE Guide pp. 31–34; KS pp. 42–43",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-08",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Übungen 3.2, 3.3.1, Bsp. 5.1–5.3",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S035",
+      "name": "TM3: Kap. 5.1–5.2: kinetic energy, inertia tensor, Steiner, table method, principal axes",
+      "description": "Material: Lernguide pp. 47–50",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-08",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Ebener Rührhaken table by hand",
+          "isCompleted": false
+        },
+        {
+          "name": "quader + cylinder derivations",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S036",
+      "name": "NV: Kap. 7.1–7.3: solvability, determinants, rank, Gauss elimination, Cramer",
+      "description": "Material: NV Guide pp. 35–38",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-09",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 7.1, 7.3",
+          "isCompleted": false
+        },
+        {
+          "name": "Gauss on the infusion example by hand",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S037",
+      "name": "GEE: Ch. 5: remaining AC tasks",
+      "description": "Material: GEE Guide pp. 31, 34",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-09",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Hoa Aufgabe AC 1 + 2, Kapitel-5 sheet, Testaufgabe, Übungen 3.3.2, all-currents slide",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S038",
+      "name": "TM3: Kap. 5.7 A: inertia-tensor exam drills",
+      "description": "Material: Lernguide pp. 56–59",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-09",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "SS25 A3, WS19/20 A3, WS22/23 A2, SS21 A3, WS20/21 A3, WS15/16 A3, SS17 A4, WS21/22 A2",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S039",
+      "name": "QMM: First pass: skim QMM material once it is added to the project",
+      "description": "Material: QMM material (not added yet)\nNote: Fill in once QMM material is added\nPractice: Placeholder – list the topics and exam format",
+      "category": "QMM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-10",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S040",
+      "name": "GSM: Ch. 6.5–6.8: gas-filled balloon, floating beam, transporter, TV quiz",
+      "description": "Material: GSM Guide pp. 38–43",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-10",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 6.4–6.8 (Übungsblatt Ü4, Ü5, Ü6)",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S041",
+      "name": "TM3: Kap. 5.3–5.5: Impulssatz, Drallsatz, Kreiselmoment, Euler gyro equations",
+      "description": "Material: Lernguide pp. 50–55",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-10",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Rührhaken bearing moment, pendulum rod, unbalanced rotor, precession",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S042",
+      "name": "NV: Kap. 7.4: Jacobi, Gauss-Seidel, diagonal dominance; Übungsblatt 8",
+      "description": "Material: NV Guide pp. 38–40",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-11",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 7.2 (two iterations by hand)",
+          "isCompleted": false
+        },
+        {
+          "name": "Übungsblatt 8",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S043",
+      "name": "GEE: Ch. 6: semiconductors, pn junction, thermal model",
+      "description": "Material: GEE Guide pp. 35–37; KS pp. 44–53",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-11",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Bsp. 6.2, Übungen 2 dio5",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S044",
+      "name": "TM3: Kap. 5.7 B: Drallsatz, Kreiselmoment, bearing reactions",
+      "description": "Material: Lernguide pp. 59–65",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-12",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "SS25 A4, WS18/19 A2, WS24/25 A3, SS15 A4e, WS17/18 A2, SS16 A3, SS23 A3, SS24 A4",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S045",
+      "name": "GSM: Ch. 7: accelerated and rotating systems (relative equilibrium)",
+      "description": "Material: GSM Guide pp. 44–50",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-12",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "LKW + Winkelrohr examples",
+          "isCompleted": false
+        },
+        {
+          "name": "Aufg. 7.1–7.3 (7.3 is a past exam type)",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S046",
+      "name": "NV: Kap. 9: image data, bit depth, histogram, point operations; Übungsblatt 9",
+      "description": "Material: NV Guide pp. 42–47",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-13",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 9.1–9.5",
+          "isCompleted": false
+        },
+        {
+          "name": "Übungsblatt 9 (watch the notebook name bugs)",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S047",
+      "name": "GEE: Ch. 7.1–7.3: basic functions, pn diode, load line, Z-diode",
+      "description": "Material: GEE Guide pp. 38–40; KS pp. 54–67",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-13",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Musterprüfung 7, dio1, Z-diode old exam, zdio2",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S048",
+      "name": "TM3: Kap. 5.6 + 5.7 C: plane motion, slide-to-roll, energy theorem for rigid bodies",
+      "description": "Material: Lernguide pp. 55, 65–68",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-14",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "SS25 A1, WS18/19 A3, WS17/18 A3, SS20 A2, SS18 A2b/SS15 A3, SS24 A3, WS20/21 A1, WS24/25 A2",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S049",
+      "name": "QMM: First pass part 2 (once material is added)",
+      "description": "Material: QMM material (not added yet)\nNote: Fill in once QMM material is added\nPractice: Placeholder",
+      "category": "QMM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-14",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S050",
+      "name": "NV: Kap. 10: linear filters, kernels, edge handling, median; Übungsblatt 10",
+      "description": "Material: NV Guide pp. 48–54",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-15",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 10.1–10.5",
+          "isCompleted": false
+        },
+        {
+          "name": "Übungsblatt 10 (fix the off-by-one)",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S051",
+      "name": "GEE: Ch. 7.4–7.5: BJT and MOSFET, transistor as a switch; Langskript Beispiele",
+      "description": "Material: GEE Guide pp. 40–43; KS pp. 68–79",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-15",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Musterprüfung 9, bip6, Bsp. 7.1, 7.2, 7.4",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S052",
+      "name": "TM3: Kap. 5.7 D: plane motion with Drallsatz (rolling, pipe on fork, rocking bodies)",
+      "description": "Material: Lernguide pp. 69–71",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-16",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "WS21/22 A4, Skript 5.6.4, Seminar 9-3, WS16/17 A2, SS17 A3, SS21 A2",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S053",
+      "name": "GEE: Ch. 7: remaining device tasks",
+      "description": "Material: GEE Guide pp. 43–45",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-16",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "gen1, dio, dio0, dio4, pho3, bip5, tr2, fet3, fet5, bip9, fet1",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S054",
+      "name": "GSM: Theory pass: all Verständnisfragen ch. 1–7 + Spickzettel (Anhang C)",
+      "description": "Material: GSM Guide (all chapters) + pp. 53, 56",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-16",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Answer every Verständnisfrage aloud or in writing",
+          "isCompleted": false
+        },
+        {
+          "name": "check against the guide",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S055",
+      "name": "NV: Review: Formelsammlung A.1 + tick through Klausur-Checkliste A.3",
+      "description": "Material: NV Guide pp. 55–57",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-17",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Mark every checklist item you can't do yet",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S056",
+      "name": "TM3: Kap. 6.1–6.4: cut method, rope/pulley kinematics, hoist, differential pulley",
+      "description": "Material: Lernguide pp. 72–75",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-17",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Hubwerk + Differentialflaschenzug, then Skript 6.5.1, 6.5.2",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S057",
+      "name": "GEE: Ch. 8.1–8.3: mean values, rectifiers, buck converter",
+      "description": "Material: GEE Guide pp. 46–47; KS pp. 80–92",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-17",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "gr1, gr3, wr2",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S058",
+      "name": "NV: Hand-calculation drill Kap. 1–5 (redo tasks without solutions)",
+      "description": "Material: Aufgaben notebook + NV Guide",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 150,
+      "dueDate": "2027-01-18",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "1.2, 2.2, 3.2, 4.2, 5.1, 5.3 – time yourself",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S059",
+      "name": "GEE: Ch. 8.4–8.7: OPV golden rules, standard circuits, filters, log/exp amplifier",
+      "description": "Material: GEE Guide pp. 47–51; KS pp. 93–107",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-18",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Musterprüfung 10, Bsp. 8.4, 8.5, filter practice",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S060",
+      "name": "TM3: Kap. 6.5 part 1: multibody exam training",
+      "description": "Material: Lernguide pp. 75–78",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-18",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "SS22 A4, SS23 A4, WS22/23 A4, SS18 A4, WS15/16 A4, WS19/20 A4, WS18/19 A4, WS23/24 A4",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S061",
+      "name": "NV: Hand-calculation drill Kap. 6–10",
+      "description": "Material: Aufgaben notebook + NV Guide",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 150,
+      "dueDate": "2027-01-19",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "6.3, 7.1, 7.2, 9.3, 10.2, 10.3 – time yourself",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S062",
+      "name": "GEE: Ch. 8: remaining analog-circuit tasks",
+      "description": "Material: GEE Guide pp. 52–53",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-19",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "gr4, op1, op2, op8, op9, fil1, op15, op16",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S063",
+      "name": "TM3: Kap. 6.5 part 2: multibody exam training",
+      "description": "Material: Lernguide pp. 79–82",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-19",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "SS16 A4, WS24/25 A4, WS20/21 A4, WS16/17 A4, WS17/18 A4, SS19 A4, SS20 A4",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S064",
+      "name": "NV: Mock exam: one hand task per chapter, 90 min, then correct",
+      "description": "Material: Aufgaben notebook (k.n tasks) + Lösungen",
+      "category": "NV",
+      "difficulty": 8,
+      "estimatedTime": 180,
+      "dueDate": "2027-01-20",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Strict timing",
+          "isCompleted": false
+        },
+        {
+          "name": "log every mistake in the Error log",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S065",
+      "name": "NV: Weak spots from the Error log + Python-Spickzettel A.2 + Korrekturliste A.4",
+      "description": "Material: NV Guide pp. 56–57",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-20",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Redo every task marked in the Error log",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S066",
+      "name": "GEE: Finish Kurzskript highlighting and tabs; read the red list (Anhang B)",
+      "description": "Material: GEE Guide pp. 5, 55; Kurzskript",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-20",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Check: no handwritten additions, tabs = chapter numbers only",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S067",
+      "name": "NV: Final review: Formelsammlung, code-analysis tasks, checklist gaps",
+      "description": "Material: NV Guide pp. 55–57",
+      "category": "NV",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-21",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Aufg. 2.3, 9.4, 10.5 (code reading) + remaining checklist items",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S068",
+      "name": "NV: Light: Klausur-Tipps of every chapter, early night",
+      "description": "Material: NV Guide (Klausur-Tipp boxes)\nPractice: No new material",
+      "category": "NV",
+      "difficulty": 5,
+      "estimatedTime": 60,
+      "dueDate": "2027-01-21",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S069",
+      "name": "GEE: Light: read the red list once (Anhang B)",
+      "description": "Material: GEE Guide p. 55\nPractice: No new material",
+      "category": "GEE",
+      "difficulty": 5,
+      "estimatedTime": 60,
+      "dueDate": "2027-01-21",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:EXAM-NV",
+      "name": "NV exam",
+      "description": "Numerische Verfahren exam. Duration not stated in the study guide.",
+      "category": "NV",
+      "difficulty": 10,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-22",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S070",
+      "name": "GEE: After NV exam: old exam tasks (Übungen 3) – DC and fields",
+      "description": "Material: GEE Guide (Übungen 3 tasks)\nNote: NV exam day – this is for the afternoon",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-22",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "R09, R11, EL07, EL08, fw01",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S071",
+      "name": "GEE: Musterprüfung WiSe 25/26 timed (90 min), grade with Anhang A",
+      "description": "Material: Musterprüfung PDF + GEE Guide p. 54",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 150,
+      "dueDate": "2027-01-23",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Kurzskript only, calculator",
+          "isCompleted": false
+        },
+        {
+          "name": "transfer answers to an answer sheet",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S072",
+      "name": "GEE: Old exam tasks (Übungen 3) – AC and electronics, timed",
+      "description": "Material: GEE Guide (Übungen 3 tasks)",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-23",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "WS10, WS13, zdio3, bip9, fet1, gr4, op15, op16",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S073",
+      "name": "GEE: Weak spots from the Error log",
+      "description": "Material: Error log + GEE Guide",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-23",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Redo every GEE task marked in the Error log",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S074",
+      "name": "GEE: Final review: red list, last-minute checklist, 10-second Kurzskript lookup drill",
+      "description": "Material: GEE Guide pp. 55–56",
+      "category": "GEE",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-24",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Call out 20 formulas and find each in the KS in under 10 s",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S075",
+      "name": "TM3: Anhang B: Skript Übungsbeispiele – calculate first, then compare",
+      "description": "Material: Lernguide pp. 98–104",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-24",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "B.1–B.6, at least one per section",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:EXAM-GEE",
+      "name": "GEE exam",
+      "description": "90 min, 90 points. Only the Kurzskript (GEE_kurz, green margin text) is allowed.",
+      "category": "GEE",
+      "difficulty": 10,
+      "estimatedTime": 90,
+      "dueDate": "2027-01-25",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S076",
+      "name": "TM3: After GEE exam: print Formelsammlung (Anhang A) + Bild-Index recognition drill",
+      "description": "Material: Lernguide pp. iv–vi, 93–97\nNote: GEE exam day – this is for the afternoon",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-25",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Cover the titles: say task type + first approach for each sketch",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S077",
+      "name": "TM3: Probeklausur 1 – WS 2025/26 (120 min), then correct",
+      "description": "Material: Lernguide pp. 83–86",
+      "category": "TM3",
+      "difficulty": 8,
+      "estimatedTime": 180,
+      "dueDate": "2027-01-26",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Exam conditions: all notes allowed, 120 min",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S078",
+      "name": "TM3: Weak spots: rotating frames + Kreiselmoment (Kap. 4.6, 5.4)",
+      "description": "Material: Lernguide pp. 36–39, 51–55",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-26",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Redo SS25 A4, SS22 A3, WS22/23 A3 without looking",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S079",
+      "name": "TM3: Random set: one task of each type from the Prüfungsindex",
+      "description": "Material: Lernguide pp. 90–92",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-26",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Pick 4 tasks you haven't done yet",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S080",
+      "name": "TM3: Probeklausur 2 – SS 2026 (120 min), then correct",
+      "description": "Material: Lernguide pp. 87–89",
+      "category": "TM3",
+      "difficulty": 8,
+      "estimatedTime": 180,
+      "dueDate": "2027-01-27",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Exam conditions",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S081",
+      "name": "TM3: Weak spots: multibody + inertia tensor from the Error log",
+      "description": "Material: Lernguide Kap. 5.2, 6",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-27",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Redo every TM3 task marked in the Error log",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S082",
+      "name": "TM3: Random set 2: four more unseen past-exam tasks",
+      "description": "Material: Lernguide pp. 90–92",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-27",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "One per Pflicht-Vier type",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S083",
+      "name": "TM3: Final review: Pflicht-Vier, decision tree, Kochrezepte, typische Fallen",
+      "description": "Material: Lernguide pp. 1–3 + Kochrezept/Falle boxes",
+      "category": "TM3",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-28",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Sort your notes so you find each recipe in seconds",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S084",
+      "name": "TM3: Light: flick through the Bild-Index once more, early night",
+      "description": "Material: Lernguide pp. iv–vi\nPractice: No new material",
+      "category": "TM3",
+      "difficulty": 6,
+      "estimatedTime": 90,
+      "dueDate": "2027-01-28",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:EXAM-TM3",
+      "name": "TM3 exam",
+      "description": "120 min, 4 tasks, all handwritten and printed notes allowed.",
+      "category": "TM3",
+      "difficulty": 10,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-29",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S085",
+      "name": "QMM: After TM3 exam: QMM block 1",
+      "description": "Material: QMM material (not added yet)\nNote: TM3 exam day – this is for the afternoon\nPractice: Placeholder – will be filled once material is added",
+      "category": "QMM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-29",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S086",
+      "name": "QMM: QMM block 2",
+      "description": "Material: QMM material (not added yet)\nNote: Fill in once QMM material is added\nPractice: Placeholder",
+      "category": "QMM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-30",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S087",
+      "name": "QMM: QMM block 3",
+      "description": "Material: QMM material (not added yet)\nNote: Fill in once QMM material is added\nPractice: Placeholder",
+      "category": "QMM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-30",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S088",
+      "name": "GSM: Hydrodynamics 1: continuity, Bernoulli, Torricelli (with January lecture notes)",
+      "description": "Material: GSM Guide pp. 51–52 + lecture notes\nNote: Assumes the January lectures cover this; add your lecture notes",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-30",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Schröder Bd. 1 Kap. 7–8 tasks",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S089",
+      "name": "QMM: QMM block 4",
+      "description": "Material: QMM material (not added yet)\nNote: Fill in once QMM material is added\nPractice: Placeholder",
+      "category": "QMM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-31",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S090",
+      "name": "QMM: QMM block 5",
+      "description": "Material: QMM material (not added yet)\nNote: Fill in once QMM material is added\nPractice: Placeholder",
+      "category": "QMM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-31",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S091",
+      "name": "GSM: Hydrodynamics 2: Bernoulli with losses, work term, rotating systems",
+      "description": "Material: GSM Guide p. 52 + lecture notes\nNote: Assumes the January lectures cover this; add your lecture notes",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-01-31",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Schröder Bd. 1 Kap. 9",
+          "isCompleted": false
+        },
+        {
+          "name": "Bd. 2 Kap. 1",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S092",
+      "name": "QMM: QMM block 6",
+      "description": "Material: QMM material (not added yet)\nNote: Fill in once QMM material is added\nPractice: Placeholder",
+      "category": "QMM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-02-01",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S093",
+      "name": "QMM: QMM block 7",
+      "description": "Material: QMM material (not added yet)\nNote: Fill in once QMM material is added\nPractice: Placeholder",
+      "category": "QMM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-02-01",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S094",
+      "name": "GSM: Hydrodynamics 3: momentum theorem (Impulssatz)",
+      "description": "Material: GSM Guide p. 52 + lecture notes\nNote: Assumes the January lectures cover this; add your lecture notes",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-02-01",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Schröder Bd. 2 Kap. 2",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S095",
+      "name": "QMM: QMM mock exam",
+      "description": "Material: QMM material (not added yet)\nNote: Fill in once QMM material is added\nPractice: Placeholder",
+      "category": "QMM",
+      "difficulty": 8,
+      "estimatedTime": 180,
+      "dueDate": "2027-02-02",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S096",
+      "name": "QMM: QMM final review",
+      "description": "Material: QMM material (not added yet)\nNote: Fill in once QMM material is added\nPractice: Placeholder",
+      "category": "QMM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-02-02",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S097",
+      "name": "GSM: Hydrodynamics: mixed tasks",
+      "description": "Material: Lecture exercises + Schröder\nNote: Assumes the January lectures cover this; add your lecture notes",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-02-02",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "2–3 tasks per Formelsammlung topic",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:EXAM-QMM",
+      "name": "QMM exam",
+      "description": "QMM exam. Material not added yet; duration unknown.",
+      "category": "QMM",
+      "difficulty": 10,
+      "estimatedTime": 120,
+      "dueDate": "2027-02-03",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S098",
+      "name": "GSM: After QMM exam: Schröder prio-A tasks – moving systems and pressure",
+      "description": "Material: GSM Guide pp. 54–55\nNote: QMM exam day – this is for the afternoon",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-02-03",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Schröder 2.4, 2.6, 3.2, 3.4, 3.6",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S099",
+      "name": "GSM: Schröder prio-A tasks – buoyancy",
+      "description": "Material: GSM Guide pp. 54–55\nNote: QMM exam day – this is for the afternoon",
+      "category": "GSM",
+      "difficulty": 6,
+      "estimatedTime": 90,
+      "dueDate": "2027-02-03",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Schröder 5.5, 5.8, 5.10",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S100",
+      "name": "GSM: Mock: 3 calculation tasks + 1 theory task, 120 min, Formelsammlung only",
+      "description": "Material: GSM Guide (one task each: Ch. 6, Ch. 7, hydrodynamics) + Verständnisfragen",
+      "category": "GSM",
+      "difficulty": 8,
+      "estimatedTime": 180,
+      "dueDate": "2027-02-04",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Correct right after",
+          "isCompleted": false
+        },
+        {
+          "name": "log mistakes",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S101",
+      "name": "GSM: Weak spots from the Error log + Formelsammlung abgleich (Anhang A)",
+      "description": "Material: GSM Guide p. 53",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-02-04",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [
+        {
+          "name": "Redo every GSM task marked in the Error log",
+          "isCompleted": false
+        }
+      ],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:S102",
+      "name": "GSM: Final review: Spickzettel (Anhang C), coordinate-system conventions",
+      "description": "Material: GSM Guide p. 56\nPractice: No new material",
+      "category": "GSM",
+      "difficulty": 7,
+      "estimatedTime": 120,
+      "dueDate": "2027-02-04",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    },
+    {
+      "externalId": "exam-prep-wise2627:EXAM-GSM",
+      "name": "GSM exam",
+      "description": "120 min, 3 calculation tasks + 1 theory task. Formelsammlung B-GSM allowed.",
+      "category": "GSM",
+      "difficulty": 10,
+      "estimatedTime": 120,
+      "dueDate": "2027-02-05",
+      "reminder": null,
+      "repeatType": "none",
+      "repeatInterval": 0,
+      "subtasks": [],
+      "isCompleted": false
+    }
+  ]
+}

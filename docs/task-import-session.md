@@ -1,0 +1,46 @@
+# Task Import — Session Log
+
+> **Purpose:** resumable process log. If the session gets cut off, read this file
+> and pick up from `Current status`. Keep it updated after every increment.
+
+## Goal
+Merge-only import of tasks from a `task-tree-tasks` v1 JSON file into the
+existing task list, keyed by `externalId`, without touching the tree, fruits,
+achievements or any other store. A re-import updates what it imported before
+instead of duplicating it. Spec: `docs/task-import-brief.md`. First file:
+`docs/examples/study-plan-tasks.json` (107 tasks: 102 study sessions + 5 exams,
+2026-12-23 → 2027-02-05), which is also the test fixture.
+
+## Baseline (2026-12-22)
+- Branch `main` at `1426e29`. Lint, typecheck and build clean; 240 tests pass.
+- Review findings vs the brief:
+  - The edit form read due dates/reminders back in UTC → one-day drift per
+    edit east of UTC. Fixed first (`ab1be53`), with a TZ round-trip test.
+  - The store is `src/store/taskStore.ts`. Backup code and the 20 MB cap
+    live in `src/App.tsx`.
+  - `externalId` stays optional on `addTask` input (default `null`), so
+    the New Task form is untouched.
+  - The pure planner creates no ids. The store action mints ids for new
+    subtasks.
+  - Due dates are compared by local day key, so a time-zone change does not
+    turn a re-import into 107 updates.
+- Game balance: the plan is worth 763 growth points and World Tree needs
+  100. Decision (user, 2026-12-22): the importer stays difficulty-neutral, and
+  the user archives a season after each exam (option B). No code change.
+
+## Ranked plan
+0. [x] Fix the due-date drift on edit.
+1. [x] Session log + fixture in `docs/examples/`.
+2. [ ] Schema v5 → v6: `Task.externalId` (migrate, sanitizer, `updateTask` strips it, tests).
+3. [ ] `parseTaskImport` in `src/lib/task-import.ts`.
+4. [ ] `planTaskImport` (pure merge plan) + tests.
+5. [ ] `importTasks(plan)` store action.
+6. [ ] Header Import button + confirm dialog + status line (check in Chrome).
+7. [ ] Docs (task-system, roadmap, CLAUDE.md) + manual acceptance check.
+
+## Process log
+- 2026-12-22 — Step 0 committed (`ab1be53`). Step 1: fixture moved to
+  `docs/examples/`, the brief kept as `docs/task-import-brief.md`.
+
+## Current status
+Steps 0–1 done. Next: step 2 (schema v6).
