@@ -38,13 +38,26 @@ export interface Task {
    * overlay. Written only by addTask/moveTask/sanitize — never by updateTask.
    */
   order: number
+  /**
+   * Stable id from an imported file ("<sourceId>:<key>"), or null for tasks
+   * made in the app. Written only by addTask (importer) and sanitize — never
+   * by updateTask — so a re-import can find what it imported before.
+   */
+  externalId: string | null
 }
 
-/** Safe update payload — id/createdAt/order/completion state are immutable here
+/** addTask input: everything the app assigns itself is left out;
+ * externalId is optional (only the importer sets it). */
+export type NewTaskInput = Omit<
+  Task,
+  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId'
+> & { externalId?: string | null }
+
+/** Safe update payload — id/createdAt/order/externalId/completion state are immutable here
  * (completion flows through toggleTask, ordering through moveTask, enforced
  * again at runtime). */
 export type TaskUpdate = Partial<
-  Omit<Task, 'id' | 'createdAt' | 'order' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay'>
+  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay'>
 >
 
 export interface Subtask {

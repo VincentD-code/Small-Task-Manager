@@ -1,5 +1,5 @@
 /** Pure task-form field model + conversions shared by TaskForm and TaskRow. */
-import type { Difficulty, RepeatType, Task, TaskUpdate } from '../types'
+import type { Difficulty, NewTaskInput, RepeatType, Task, TaskUpdate } from '../types'
 
 export interface TaskFieldSubtask {
   name: string
@@ -88,10 +88,7 @@ function parseReminder(input: string): string | null {
 }
 
 /** Shared conversion: field values → addTask input (create path). */
-export function fieldsToCreateInput(v: TaskFieldsValue): Omit<
-  Task,
-  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order'
-> {
+export function fieldsToCreateInput(v: TaskFieldsValue): NewTaskInput {
   return {
     name: v.name,
     description: v.description,

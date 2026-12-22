@@ -31,7 +31,7 @@ instead of duplicating it. Spec: `docs/task-import-brief.md`. First file:
 ## Ranked plan
 0. [x] Fix the due-date drift on edit.
 1. [x] Session log + fixture in `docs/examples/`.
-2. [ ] Schema v5 → v6: `Task.externalId` (migrate, sanitizer, `updateTask` strips it, tests).
+2. [x] Schema v5 → v6: `Task.externalId` (migrate, sanitizer, `updateTask` strips it, tests).
 3. [ ] `parseTaskImport` in `src/lib/task-import.ts`.
 4. [ ] `planTaskImport` (pure merge plan) + tests.
 5. [ ] `importTasks(plan)` store action.
@@ -41,6 +41,9 @@ instead of duplicating it. Spec: `docs/task-import-brief.md`. First file:
 ## Process log
 - 2026-12-22 — Step 0 committed (`ab1be53`). Step 1: fixture moved to
   `docs/examples/`, the brief kept as `docs/task-import-brief.md`.
+- 2026-12-22 — Step 2: `Task.externalId`, `NewTaskInput` type, schema v6.
+  `updateTask` strips it; `sanitizeExternalId` (trimmed, ≤200 chars) gives
+  null for v5 saves. Tests: v5 rehydrate, persist round-trip, forged update.
 
 ## Current status
-Steps 0–1 done. Next: step 2 (schema v6).
+Steps 0–2 done. Next: step 3 (parser).

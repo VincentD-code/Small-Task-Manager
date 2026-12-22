@@ -1,11 +1,18 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Task, TaskUpdate } from '../types'
+import type { NewTaskInput, Task, TaskUpdate } from '../types'
 import { STORE_SCHEMA_VERSION, asRecord, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
 function clampDifficulty(n: unknown): Task['difficulty'] {
   const d = Math.floor(toFiniteNumber(n, 1))
   return (Math.min(10, Math.max(1, d)) || 1) as Task['difficulty']
+}
+
+/** Non-empty string (trimmed, capped) or null. v5 and older saves have none. */
+export function sanitizeExternalId(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const v = raw.trim()
+  return v && v.length <= 200 ? v : null
 }
 
 function sanitizeDayKey(raw: unknown): string | null {
@@ -51,6 +58,7 @@ export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
     lastStreakDay: sanitizeDayKey(r.lastStreakDay),
     createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
     order,
+    externalId: sanitizeExternalId(r.externalId),
   }
 }
 
@@ -86,7 +94,7 @@ export function previewNextStreak(t: Pick<Task, 'streakCount' | 'lastStreakDay' 
 
 interface TaskStore {
   tasks: Task[]
-  addTask: (task: Omit<Task, 'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order'>) => void
+  addTask: (task: NewTaskInput) => void
   toggleTask: (id: string) => void
   removeTask: (id: string) => void
   /**
@@ -143,6 +151,7 @@ export const useTaskStore = create<TaskStore>()(
             streakCount: 0,
             lastStreakDay: null,
             order: maxOrder + 1,
+            externalId: sanitizeExternalId(task.externalId),
             subtasks: cleanSubtasks,
           }
           return { tasks: [...state.tasks, newTask] }
@@ -177,8 +186,10 @@ export const useTaskStore = create<TaskStore>()(
       updateTask: (id, updates) => {
         const { ...safeUpdates } = updates as Record<string, unknown>
         for (const field of COMPLETION_FIELDS) delete safeUpdates[field]
-        // Manual position flows only through moveTask.
+        // Manual position flows only through moveTask; the import key only
+        // through addTask/importTasks.
         delete safeUpdates.order
+        delete safeUpdates.externalId
         if (safeUpdates.difficulty !== undefined) {
           safeUpdates.difficulty = clampDifficulty(safeUpdates.difficulty)
         }

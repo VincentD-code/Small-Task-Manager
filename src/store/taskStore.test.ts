@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import type { Task } from '../types'
+import type { NewTaskInput, Task } from '../types'
 import { previewNextStreak, sanitizeTask, useTaskStore } from './taskStore'
 import { useFruitStore } from './fruitStore'
 
-type NewTask = Omit<Task, 'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order'>
+type NewTask = NewTaskInput
 
 function makeTask(over: Partial<NewTask> = {}): NewTask {
   return {
@@ -227,5 +227,60 @@ describe('clearCompleted', () => {
     useTaskStore.getState().addTask(makeTask({ name: 'Active' }))
     useTaskStore.getState().clearCompleted()
     expect(useTaskStore.getState().tasks.map((t) => t.name)).toEqual(['Active'])
+  })
+})
+
+describe('externalId (schema v6)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useTaskStore.setState({ tasks: [] })
+  })
+
+  it('defaults to null for app-made tasks and keeps an importer id', () => {
+    useTaskStore.getState().addTask(makeTask({ name: 'mine' }))
+    useTaskStore.getState().addTask(makeTask({ name: 'imported', externalId: 'plan:S001' }))
+    const [mine, imported] = useTaskStore.getState().tasks
+    expect(mine.externalId).toBeNull()
+    expect(imported.externalId).toBe('plan:S001')
+  })
+
+  it('cannot be changed through updateTask', () => {
+    useTaskStore.getState().addTask(makeTask({ externalId: 'plan:S001' }))
+    const id = useTaskStore.getState().tasks[0].id
+    useTaskStore.getState().updateTask(id, { name: 'renamed', externalId: 'forged' } as unknown as Partial<Task>)
+    const t = useTaskStore.getState().tasks[0]
+    expect(t.name).toBe('renamed')
+    expect(t.externalId).toBe('plan:S001')
+  })
+
+  it('sanitizes missing, empty and non-string values to null', () => {
+    expect(sanitizeTask({ name: 'a' }).externalId).toBeNull()
+    expect(sanitizeTask({ name: 'a', externalId: '   ' }).externalId).toBeNull()
+    expect(sanitizeTask({ name: 'a', externalId: 42 }).externalId).toBeNull()
+    expect(sanitizeTask({ name: 'a', externalId: 'x'.repeat(201) }).externalId).toBeNull()
+    expect(sanitizeTask({ name: 'a', externalId: ' plan:S1 ' }).externalId).toBe('plan:S1')
+  })
+
+  it('loads a v5 save (as written by an old app or restored from a v5 backup)', async () => {
+    const v5Task = {
+      id: 'old-1', name: 'Old task', description: '', category: 'general', difficulty: 4,
+      estimatedTime: 30, dueDate: null, reminder: null, repeatType: 'none', repeatInterval: 0,
+      subtasks: [], isCompleted: true, completedAt: '2026-11-01T10:00:00.000Z', streakCount: 2,
+      lastStreakDay: '2026-11-01', createdAt: '2026-10-01T10:00:00.000Z', order: 0,
+    }
+    localStorage.setItem('task-store', JSON.stringify({ state: { tasks: [v5Task] }, version: 5 }))
+    await useTaskStore.persist.rehydrate()
+    const [t] = useTaskStore.getState().tasks
+    expect(t).toMatchObject({ id: 'old-1', name: 'Old task', isCompleted: true, streakCount: 2, externalId: null })
+  })
+
+  it('round-trips externalId through persistence (backup → restore)', async () => {
+    useTaskStore.getState().addTask(makeTask({ externalId: 'plan:S002' }))
+    const saved = localStorage.getItem('task-store')!
+    expect(JSON.parse(saved).version).toBe(6)
+    useTaskStore.setState({ tasks: [] })
+    localStorage.setItem('task-store', saved)
+    await useTaskStore.persist.rehydrate()
+    expect(useTaskStore.getState().tasks[0].externalId).toBe('plan:S002')
   })
 })
