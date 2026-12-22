@@ -37,18 +37,26 @@ export function emptyTaskFields(): TaskFieldsValue {
   }
 }
 
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/**
+ * Stored due dates are local midnight (see parseDueDate), so read them back
+ * in LOCAL time. Reading the UTC date drifted the task a day earlier on every
+ * edit in zones east of UTC.
+ */
 function toDateInputValue(iso: string | null): string {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toISOString().slice(0, 10)
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 }
 
+/** datetime-local inputs are local wall-clock time, like parseReminder reads them. */
 function toReminderInputValue(iso: string | null): string {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toISOString().slice(0, 16)
+  return `${toDateInputValue(iso)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
 export function taskToFields(t: Task): TaskFieldsValue {
@@ -66,7 +74,8 @@ export function taskToFields(t: Task): TaskFieldsValue {
   }
 }
 
-function parseDueDate(input: string): string | null {
+/** Local calendar date "YYYY-MM-DD" → ISO instant of local midnight (or null). */
+export function parseDueDate(input: string): string | null {
   if (!input) return null
   const d = new Date(`${input}T00:00:00`)
   return Number.isNaN(d.getTime()) ? null : d.toISOString()
