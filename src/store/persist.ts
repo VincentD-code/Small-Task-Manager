@@ -44,6 +44,16 @@ export function clampInt(v: unknown, min: number, max: number, fallback: number)
   return Math.min(max, Math.max(min, Math.floor(toFiniteNumber(v, fallback))))
 }
 
+/** Task difficulty clamp (1–10, integer; non-finite → 1). Shared by the
+ * task store and the importer so both repair input the same way. */
+export function clampDifficulty(n: unknown): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 {
+  const d = Math.floor(toFiniteNumber(n, 1))
+  return (Math.min(10, Math.max(1, d)) || 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+}
+
+/** Size cap for JSON files the user loads (backups and task imports). */
+export const MAX_JSON_FILE_BYTES = 20 * 1024 * 1024
+
 /**
  * Shared persist schema version for all stores. Bump atomically (all stores
  * at once) so backup/restore snapshots stay coherent across keys.

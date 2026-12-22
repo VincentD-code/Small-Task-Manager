@@ -44,7 +44,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
  * in LOCAL time. Reading the UTC date drifted the task a day earlier on every
  * edit in zones east of UTC.
  */
-function toDateInputValue(iso: string | null): string {
+export function toDateInputValue(iso: string | null): string {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''

@@ -32,8 +32,8 @@ instead of duplicating it. Spec: `docs/task-import-brief.md`. First file:
 0. [x] Fix the due-date drift on edit.
 1. [x] Session log + fixture in `docs/examples/`.
 2. [x] Schema v5 → v6: `Task.externalId` (migrate, sanitizer, `updateTask` strips it, tests).
-3. [ ] `parseTaskImport` in `src/lib/task-import.ts`.
-4. [ ] `planTaskImport` (pure merge plan) + tests.
+3. [x] `parseTaskImport` in `src/lib/task-import.ts`.
+4. [x] `planTaskImport` (pure merge plan) + tests.
 5. [ ] `importTasks(plan)` store action.
 6. [ ] Header Import button + confirm dialog + status line (check in Chrome).
 7. [ ] Docs (task-system, roadmap, CLAUDE.md) + manual acceptance check.
@@ -44,6 +44,15 @@ instead of duplicating it. Spec: `docs/task-import-brief.md`. First file:
 - 2026-12-22 — Step 2: `Task.externalId`, `NewTaskInput` type, schema v6.
   `updateTask` strips it; `sanitizeExternalId` (trimmed, ≤200 chars) gives
   null for v5 saves. Tests: v5 rehydrate, persist round-trip, forged update.
+- 2026-12-22 — Steps 3+4 (one commit; they share one module):
+  `src/lib/task-import.ts` with `parseTaskImport`, `planTaskImport`,
+  `mergeSubtasks`, `summarizeImportPlan`. `clampDifficulty` and the 20 MB
+  cap (`MAX_JSON_FILE_BYTES`) moved to `store/persist.ts` and are shared with
+  backups. Choices: items whose externalId lacks the `<sourceId>:` prefix are
+  skipped (the missing-from-file count depends on the prefix); a duplicate id
+  rejects the whole file; only *active* tasks count as missing; an update
+  carries only the fields that differ; subtasks the file drops are removed
+  (the file owns the subtask list). 16 tests, including the real fixture.
 
 ## Current status
-Steps 0–2 done. Next: step 3 (parser).
+Steps 0–4 done. Next: step 5 (store action `importTasks`).

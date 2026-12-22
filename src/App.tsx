@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { TaskList } from './components/tasks/TaskList'
-import { STORE_SCHEMA_VERSION } from './store/persist'
+import { MAX_JSON_FILE_BYTES, STORE_SCHEMA_VERSION } from './store/persist'
 import { isDevMode } from './lib/devmode'
 import { DevPanel } from './components/dev/DevPanel'
 import { StatsPanel } from './components/stats/StatsPanel'
@@ -36,7 +36,7 @@ function exportBackup(): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-const MAX_BACKUP_BYTES = 20 * 1024 * 1024
+const MAX_BACKUP_BYTES = MAX_JSON_FILE_BYTES
 
 function importBackup(file: File): Promise<void> {
   if (file.size > MAX_BACKUP_BYTES) return Promise.reject(new Error('Backup file too large (>20MB)'))

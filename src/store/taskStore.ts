@@ -1,12 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { NewTaskInput, Task, TaskUpdate } from '../types'
-import { STORE_SCHEMA_VERSION, asRecord, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
-
-function clampDifficulty(n: unknown): Task['difficulty'] {
-  const d = Math.floor(toFiniteNumber(n, 1))
-  return (Math.min(10, Math.max(1, d)) || 1) as Task['difficulty']
-}
+import { STORE_SCHEMA_VERSION, asRecord, clampDifficulty, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
 /** Non-empty string (trimmed, capped) or null. v5 and older saves have none. */
 export function sanitizeExternalId(raw: unknown): string | null {
