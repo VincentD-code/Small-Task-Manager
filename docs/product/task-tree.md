@@ -158,6 +158,15 @@ Growing Tree), so a new season still begins small. The new-season dialog
 says how much carries over; the Tree tab shows "N carried from last
 season". Stored as `carryPoints` in the tree store (schema v10).
 
+## Gentle wilt
+
+Overdue tasks make the live tree's leaves droop a little: each overdue
+task adds a fifth, full at five (`domain/wilt.ts`). Leaves turn up to 45%
+of the way toward hanging down and shift slightly toward a dry olive
+(`wiltLeaf` in `render/style.ts`, render option `wilt`). A line under the
+stage name says why. Done or rescheduled, the tree recovers at once.
+Nothing is lost and the tree never shrinks; Grove thumbnails never wilt.
+
 ## Season goals
 
 **Set a goal** under the stage name gives the season a name ("Exam

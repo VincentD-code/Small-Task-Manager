@@ -44,6 +44,29 @@ export function shadeColor(hex: number, factor: number): number {
   return (r << 16) | (g << 8) | b
 }
 
+/** Straight-line blend of two 0xRRGGBB colours (t clamped to 0–1). */
+export function mixColor(a: number, b: number, t: number): number {
+  const k = Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0))
+  const ch = (shift: number) => Math.round(((a >> shift) & 0xff) * (1 - k) + ((b >> shift) & 0xff) * k)
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0)
+}
+
+/** Dry yellow-green that wilting leaves drift toward. */
+export const WILT_COLOR = 0x9c8a4a
+
+/**
+ * Gentle wilt (review I-G7): a leaf turns up to 45% of the way toward
+ * hanging straight down and up to 35% toward a dry colour. Never removes
+ * leaves; at wilt 0 it is the identity. Pure for testing.
+ */
+export function wiltLeaf(angle: number, color: number, wilt: number): { angle: number; color: number } {
+  const w = Math.min(1, Math.max(0, Number.isFinite(wilt) ? wilt : 0))
+  if (w === 0) return { angle, color }
+  const down = Math.PI / 2
+  const diff = Math.atan2(Math.sin(down - angle), Math.cos(down - angle))
+  return { angle: angle + diff * 0.45 * w, color: mixColor(color, WILT_COLOR, 0.35 * w) }
+}
+
 /**
  * Canvas2D mirror of shadeColor for Grove thumbnails: same factor math,
  * returned as a css hex string. Pure for testing.

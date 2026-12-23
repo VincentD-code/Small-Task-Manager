@@ -11,6 +11,8 @@ The app shows its version under the title. Bump `version` in
 - **Overflow carries over**: points past World Tree give the next season
   a head start (up to 16 points, a Growing Tree), so big plans never
   waste effort. The Tree tab and the new-season dialog show it.
+- **Gentle wilt**: overdue tasks make the leaves droop a little, and they
+  recover as soon as those tasks are done or moved. Nothing is lost.
 - **Season goals**: name a season and give it an end date ("Winter
   exams, ends in 51 days"); the name follows it into the Grove and Stats.
 - **Today's focus**: pick up to three tasks for today from the ⋯ menu;

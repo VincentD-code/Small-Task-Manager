@@ -11,6 +11,10 @@ import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_S
 import { prefersReducedMotion } from '../../engine/render/particles'
 import { FruitList } from './FruitList'
 import { FocusBirds } from './FocusBirds'
+import { useTaskStore } from '../../state/taskStore'
+import { isOverdue } from '../../domain/task-dates'
+import { wiltLevel } from '../../domain/wilt'
+import { setRenderOptions } from '../../engine/render/options'
 import { SeasonGoalEditor } from './SeasonGoalEditor'
 import { seasonTitle } from '../../domain/season-goal'
 import { subscribeIntents, takeSeasonDialog } from '../../platform/intents'
@@ -82,6 +86,9 @@ export function TreeDisplay() {
 
   const canopyStage = useTreeGrowthStore((s) => s.tree?.growthStage ?? null)
   const carry = useTreeGrowthStore((s) => s.carryPoints)
+  // Overdue tasks droop the leaves a little (I-G7); done or moved, they recover.
+  const overdueCount = useTaskStore((s) => s.tasks.filter((t) => isOverdue(t)).length)
+  const wilt = wiltLevel(overdueCount)
   const points = growthPointsFor(fruits, carry)
   const targetStage = targetStageForFruits(fruits, carry)
   const deficit = pointsToNextStage(fruits, carry)
@@ -184,6 +191,7 @@ export function TreeDisplay() {
       tree.seed,
       useFruitStore.getState().fruits.map((f) => ({ id: f.id, difficulty: f.difficulty })),
     )
+    setRenderOptions({ wilt })
     // Reveal bookkeeping: animate only genuinely new nodes. TaskList may
     // have already advanced the tree before this effect runs — the ref
     // remembers what is on screen, so completions always animate and
@@ -296,7 +304,7 @@ export function TreeDisplay() {
         // already destroyed
       }
     }
-  }, [ready, targetStage, fruits, style, lightRight, viewport.w, viewport.h])
+  }, [ready, targetStage, fruits, style, lightRight, viewport.w, viewport.h, wilt])
 
   useEffect(() => {
     return () => {
@@ -386,6 +394,11 @@ export function TreeDisplay() {
           Canopy {canopyStage ?? '—'} · {points} pts{carry > 0 ? ` (${carry} carried from last season)` : ''} · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}
         </p>
         <SeasonGoalEditor />
+        {overdueCount > 0 && (
+          <p className="mt-1 text-xs text-amber-300">
+            {overdueCount} overdue {overdueCount === 1 ? 'task' : 'tasks'}: the leaves droop a little until {overdueCount === 1 ? "it's" : "they're"} done or moved. Nothing is lost.
+          </p>
+        )}
         <p className="text-sm text-stone-400">
           {targetStage >= 10
             ? 'World Tree — fully grown. Plant a new season whenever you like; this tree moves to your Grove.'

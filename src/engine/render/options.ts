@@ -26,9 +26,11 @@ export interface RenderOptions {
   branchMesh: boolean
   layerSolo: LayerSolo
   lightSign: 1 | -1
+  /** Live view only (I-G7): 0 fresh … 1 fully drooping, from overdue tasks. */
+  wilt: number
 }
 
-const DEFAULTS: RenderOptions = { wind: true, particles: true, branchMesh: true, layerSolo: 'all', lightSign: -1 }
+const DEFAULTS: RenderOptions = { wind: true, particles: true, branchMesh: true, layerSolo: 'all', lightSign: -1, wilt: 0 }
 let current: RenderOptions = { ...DEFAULTS }
 
 export function getRenderOptions(): Readonly<RenderOptions> {

@@ -4,7 +4,7 @@ import type { AdornmentMark, CanopyBlobMark, LeafClusterMark, StrandMark, TreeGr
 import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, DENSE_LEAFLET_THRESHOLD, GROUND_Y, leafShapeFor, speciesColors } from '../tree-growth'
 import { getRenderOptions } from './options'
 import type { FruitMark } from '../fruits'
-import { FULL_STYLE, canopyShade, shadeColor } from './style'
+import { FULL_STYLE, canopyShade, shadeColor, wiltLeaf } from './style'
 import type { WoodStyle } from './style'
 
 function shouldGlow(state: TreeGrowthState): boolean {
@@ -100,6 +100,7 @@ export function paintFoliage(
   style: WoodStyle = FULL_STYLE,
 ): void {
   const shape = leafShapeFor(marks.species)
+  const wilt = getRenderOptions().wilt
   // Dense canopies skip midribs (saves ~1 op per leaflet under wind repaint).
   const dense = marks.leaflets.length > DENSE_LEAFLET_THRESHOLD
   const leafAlpha = alpha * style.leaf
@@ -120,12 +121,13 @@ export function paintFoliage(
     // facing the light read brighter (GenTree highlight direction).
     const backDim = m.layer === 0 ? 0.82 : 1
     const facing = 1 + marks.lightSign * Math.cos(m.angle) * 0.06
-    const color = shadeColor(marks.leaf, m.shade * canopyShade(m.order) * backDim * facing)
+    const wilted = wiltLeaf(m.angle, shadeColor(marks.leaf, m.shade * canopyShade(m.order) * backDim * facing), wilt)
+    const color = wilted.color
     const sw = swayFor(m.tipId, m.order)
     const cx = ox + (m.x + sw.dx) * s
     const cy = oy + (m.y + sw.dy) * s
-    const dx = Math.cos(m.angle)
-    const dy = Math.sin(m.angle)
+    const dx = Math.cos(wilted.angle)
+    const dy = Math.sin(wilted.angle)
     const L = Math.max(1.5, m.len * s)
     const W = Math.max(1, m.wid * s)
     // Petiole: static anchor node to swaying leaflet base (stretches).
@@ -137,7 +139,7 @@ export function paintFoliage(
     if (shape === 'round') {
       // Five-petal rosette with a notched center (flowering families).
       for (let p = 0; p < 5; p++) {
-        const pa = (p / 5) * Math.PI * 2 + m.angle
+        const pa = (p / 5) * Math.PI * 2 + wilted.angle
         g.circle(cx + Math.cos(pa) * L * 0.3, cy + Math.sin(pa) * L * 0.3, L * 0.3)
           .fill({ color, alpha: leafAlpha * 0.9 * dim })
       }
