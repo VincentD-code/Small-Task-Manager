@@ -11,6 +11,8 @@ import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_S
 import { prefersReducedMotion } from '../../engine/render/particles'
 import { FruitList } from './FruitList'
 import { FocusBirds } from './FocusBirds'
+import { SeasonGoalEditor } from './SeasonGoalEditor'
+import { seasonTitle } from '../../domain/season-goal'
 import { subscribeIntents, takeSeasonDialog } from '../../platform/intents'
 import { startParticleLayer } from '../../engine/render/particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
@@ -381,8 +383,9 @@ export function TreeDisplay() {
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
         <p className="text-lg font-semibold text-stone-200">{stageName(canopyStage ?? 0)}</p>
         <p className="text-xs text-stone-400">
-          Canopy {canopyStage ?? '—'} · {points} pts{carry > 0 ? ` (${carry} carried from last season)` : ''} · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'} · Season {generation + 1}
+          Canopy {canopyStage ?? '—'} · {points} pts{carry > 0 ? ` (${carry} carried from last season)` : ''} · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}
         </p>
+        <SeasonGoalEditor />
         <p className="text-sm text-stone-400">
           {targetStage >= 10
             ? 'World Tree — fully grown. Plant a new season whenever you like; this tree moves to your Grove.'
@@ -505,7 +508,10 @@ export function TreeDisplay() {
               <div key={`${entry.seed}-${entry.archivedAt}`} className="flex-shrink-0 w-24">
                 <ArchiveThumb entry={entry} taskwood={taskwood} lightSign={lightRight ? 1 : -1} />
                 <div className="mt-1 text-xs text-stone-400 text-center leading-tight">
-                  <div>Season {entry.generation + 1} · {speciesName(entry.species)}</div>
+                  <div className="truncate" title={seasonTitle(entry.generation, entry.goal)}>
+                    {entry.goal?.name || `Season ${entry.generation + 1}`}
+                  </div>
+                  <div>{entry.goal?.name ? `Season ${entry.generation + 1} · ` : ''}{speciesName(entry.species)}</div>
                   <div>Stage {entry.finalGrowthStage} · {(entry.fruits ?? []).length} fruits</div>
                 </div>
               </div>

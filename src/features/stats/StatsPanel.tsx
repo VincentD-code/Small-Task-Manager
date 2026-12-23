@@ -1,3 +1,4 @@
+import { useTreeGrowthStore } from '../../state/treeGrowthStore'
 import { useMemo } from 'react'
 import { useHistory } from '../../state/hooks'
 import { difficultyHistogram, fruitsPerWeek, hardestTasks, seasonsFrom, seasonSummaries, totals } from '../../domain/stats'
@@ -24,10 +25,11 @@ function Tile({ label, value, hint }: { label: string; value: string | number; h
 /** Statistics: fruits per week, difficulty mix, hardest tasks, season summaries. */
 export function StatsPanel({ now = Date.now() }: { now?: number }) {
   const { fruits, seasons: past, generation, stage, species } = useHistory()
+  const goalName = useTreeGrowthStore((s) => s.seasonGoal?.name ?? '')
 
   const seasons = useMemo(
-    () => seasonsFrom(past, { generation, species, stage, fruits }),
-    [past, generation, species, stage, fruits],
+    () => seasonsFrom(past, { generation, species, stage, fruits, name: goalName }),
+    [past, generation, species, stage, fruits, goalName],
   )
   const all = useMemo(() => seasons.flatMap((s) => s.fruits), [seasons])
   const t = useMemo(() => totals(seasons, generation), [seasons, generation])
@@ -133,6 +135,7 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
                 <tr key={`${r.generation}-${r.archivedAt ?? 'now'}`} className="border-t border-stone-800">
                   <td className="py-1 whitespace-nowrap">
                     {r.generation + 1}
+                    {r.name && <span className="ml-1 text-stone-200">{r.name}</span>}
                     {r.current ? <span className="ml-1 text-emerald-400">(now)</span> : <span className="ml-1 text-stone-400">{shortDate(r.archivedAt!)}</span>}
                   </td>
                   <td className="py-1">{speciesName(r.species)}</td>

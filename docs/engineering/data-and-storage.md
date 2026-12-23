@@ -63,6 +63,7 @@ still load.
 | 9 | `Task.trackedSeconds` + `Task.timerStartedAt` (task timer) |
 | 10 | `carryPoints` in the tree store (season overflow head start, 0–16) |
 | 11 | `reflections` in the tree store (weekly one-liners, ≤ 200 chars, ≤ 520 weeks) |
+| 12 | `seasonGoal` in the tree store; `goal` on archived and past seasons (name ≤ 60, end day) |
 
 ## Backup, Restore, Reset (Settings → Data)
 

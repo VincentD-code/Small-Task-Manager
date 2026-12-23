@@ -11,6 +11,8 @@ The app shows its version under the title. Bump `version` in
 - **Overflow carries over**: points past World Tree give the next season
   a head start (up to 16 points, a Growing Tree), so big plans never
   waste effort. The Tree tab and the new-season dialog show it.
+- **Season goals**: name a season and give it an end date ("Winter
+  exams, ends in 51 days"); the name follows it into the Grove and Stats.
 - **Today's focus**: pick up to three tasks for today from the ⋯ menu;
   finishing all of them brings birds to your tree for the day.
 - **This week** card on Stats: fruits and points against last week,

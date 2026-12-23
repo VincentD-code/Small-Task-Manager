@@ -21,6 +21,8 @@ export interface StatSeason {
   fruits: readonly StatFruit[]
   /** ms epoch; null for the current (still open) season. */
   archivedAt: number | null
+  /** Season goal name (I-G3), if any. */
+  name?: string
 }
 
 const DAY_MS = 86_400_000
@@ -102,6 +104,7 @@ export interface SeasonSummaryRow {
   hardest: StatFruit | null
   current: boolean
   archivedAt: number | null
+  name: string
 }
 
 export function seasonSummaries(seasons: readonly StatSeason[]): SeasonSummaryRow[] {
@@ -117,6 +120,7 @@ export function seasonSummaries(seasons: readonly StatSeason[]): SeasonSummaryRo
       hardest: hardestTasks(s.fruits, 1)[0] ?? null,
       current: s.archivedAt === null,
       archivedAt: s.archivedAt,
+      name: s.name ?? '',
     }
   })
 }
@@ -152,11 +156,11 @@ export function totals(seasons: readonly StatSeason[], seasonsArchived: number):
 
 /** Archive (newest first, as stored) + current season → oldest-first seasons. */
 export function seasonsFrom(
-  archive: readonly { generation: number; species: string; finalGrowthStage: number; fruits?: readonly StatFruit[]; archivedAt: number }[],
-  current: { generation: number; species: string; stage: number; fruits: readonly StatFruit[] },
+  archive: readonly { generation: number; species: string; finalGrowthStage: number; fruits?: readonly StatFruit[]; archivedAt: number; goal?: { name: string } | null }[],
+  current: { generation: number; species: string; stage: number; fruits: readonly StatFruit[]; name?: string },
 ): StatSeason[] {
   const past = [...archive]
     .sort((a, b) => a.archivedAt - b.archivedAt)
-    .map((a) => ({ generation: a.generation, species: a.species, stage: a.finalGrowthStage, fruits: a.fruits ?? [], archivedAt: a.archivedAt }))
+    .map((a) => ({ generation: a.generation, species: a.species, stage: a.finalGrowthStage, fruits: a.fruits ?? [], archivedAt: a.archivedAt, name: a.goal?.name ?? '' }))
   return [...past, { ...current, archivedAt: null }]
 }

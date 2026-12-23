@@ -158,6 +158,15 @@ Growing Tree), so a new season still begins small. The new-season dialog
 says how much carries over; the Tree tab shows "N carried from last
 season". Stored as `carryPoints` in the tree store (schema v10).
 
+## Season goals
+
+**Set a goal** under the stage name gives the season a name ("Exam
+block", "Moving house") and an optional end day; the Tree tab shows
+"Season 3 · Exam block · ends in 12 days". Starting a new season moves
+the goal into the Grove entry (the thumbnail shows its name) and the
+Stats season table; the new season starts without one. Nothing ends a
+season automatically. `domain/season-goal.ts`; schema v12.
+
 ## Weekly review
 
 The Stats tab opens with **This week** (Monday to now): fruits and

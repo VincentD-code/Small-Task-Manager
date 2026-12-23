@@ -11,6 +11,7 @@ import {
 import type { TaskFruit } from '../engine/fruits'
 import { carryOver, clampCarry, growthPointsFor } from '../engine/fruits'
 import { cleanReflection, sanitizeReflections } from '../domain/weekly'
+import { sanitizeSeasonGoal, type SeasonGoal } from '../domain/season-goal'
 import { isKnownSpecies } from '../engine/tree-growth'
 import { sanitizeFruits } from '../domain/sanitize'
 import { sanitizeUnlocked } from '../domain/species-unlocks'
@@ -225,6 +226,7 @@ function sanitizeArchive(raw: unknown): ArchivedTree[] {
       nodes,
       finalGrowthStage: Math.min(MAX_GROWTH_STAGE, Math.max(0, Math.floor(toFiniteNumber(r.finalGrowthStage, 0)))),
       archivedAt: toFiniteNumber(r.archivedAt, Date.now()),
+      goal: sanitizeSeasonGoal(r.goal),
     })
   }
   return out
@@ -240,6 +242,8 @@ export interface ArchivedTree {
   nodes: { id: number; parentId: number | null; x: number; y: number; thickness: number; order: number }[]
   finalGrowthStage: number
   archivedAt: number
+  /** v12: the season's goal (name, end day), if it had one. */
+  goal?: SeasonGoal | null
 }
 
 /**
@@ -252,12 +256,13 @@ export type PastSeason = Omit<ArchivedTree, 'seed' | 'nodes'>
 /** Keep the Grove at MAX_ARCHIVE; overflow moves to pastSeasons without its branches. */
 function retireOverflow(archive: ArchivedTree[], pastSeasons: PastSeason[]): { archive: ArchivedTree[]; pastSeasons: PastSeason[] } {
   if (archive.length <= MAX_ARCHIVE) return { archive, pastSeasons }
-  const retired = archive.slice(MAX_ARCHIVE).map(({ generation, species, fruits, finalGrowthStage, archivedAt }) => ({
+  const retired = archive.slice(MAX_ARCHIVE).map(({ generation, species, fruits, finalGrowthStage, archivedAt, goal }) => ({
     generation,
     species,
     fruits,
     finalGrowthStage,
     archivedAt,
+    goal,
   }))
   return { archive: archive.slice(0, MAX_ARCHIVE), pastSeasons: [...retired, ...pastSeasons].slice(0, MAX_PAST_SEASONS) }
 }
@@ -273,6 +278,7 @@ function sanitizePastSeasons(raw: unknown): PastSeason[] {
       fruits: sanitizeFruits(r.fruits),
       finalGrowthStage: Math.min(MAX_GROWTH_STAGE, Math.max(0, Math.floor(toFiniteNumber(r.finalGrowthStage, 0)))),
       archivedAt: toFiniteNumber(r.archivedAt, 0),
+      goal: sanitizeSeasonGoal(r.goal),
     })
   }
   return out
@@ -290,6 +296,9 @@ interface TreeGrowthStore {
   carryPoints: number
   /** v11: one-line weekly reflections, keyed by the week's Monday. */
   reflections: Record<string, string>
+  /** v12: the current season's goal (moves into the archive with it). */
+  seasonGoal: SeasonGoal | null
+  setSeasonGoal: (goal: SeasonGoal | null) => void
   setReflection: (weekKey: string, text: string) => void
   advance: (species: string, targetStage: number, stepsPerStage?: number) => void
   /** Manual season rollover: archive the grown tree + its fruits, plant fresh. */
@@ -319,6 +328,9 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       unlockedSpecies: [GROVE_SPECIES],
       carryPoints: 0,
       reflections: {},
+      seasonGoal: null,
+
+      setSeasonGoal: (goal) => set({ seasonGoal: sanitizeSeasonGoal(goal) }),
 
       setReflection: (weekKey, text) => {
         const next = { ...get().reflections }
@@ -388,13 +400,20 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
             nodes: snapshotNodes(tree),
             finalGrowthStage: tree.growthStage,
             archivedAt: Date.now(),
+            goal: get().seasonGoal,
           })
           archived = true
         }
 
         // Only bump generation when something was actually archived; otherwise
         // seed-stage rollovers would inflate season numbers with no archive.
-        set({ tree: createNewTree(safeSpecies), ...retireOverflow(nextArchive, pastSeasons), generation: archived ? generation + 1 : generation })
+        set({
+          tree: createNewTree(safeSpecies),
+          ...retireOverflow(nextArchive, pastSeasons),
+          generation: archived ? generation + 1 : generation,
+          // The goal went with the archived season; a new season starts without one.
+          seasonGoal: archived ? null : get().seasonGoal,
+        })
       },
 
       startNewSeason: (fruits = [], nextSpecies = GROVE_SPECIES) => {
@@ -405,7 +424,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
         set({ carryPoints: carry })
       },
 
-      clear: () => set({ tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES], carryPoints: 0, reflections: {} }),
+      clear: () => set({ tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES], carryPoints: 0, reflections: {}, seasonGoal: null }),
     }),
     {
       name: 'tree-growth-store',
@@ -414,10 +433,10 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       // Full tree (nodes + attraction points with alive flags) is required to
       // continue SCA growth deterministically; archive entries are already slim
       // (nodes only, no points) and capped at MAX_ARCHIVE.
-      partialize: (s) => ({ tree: s.tree, archive: s.archive, pastSeasons: s.pastSeasons, generation: s.generation, unlockedSpecies: s.unlockedSpecies, carryPoints: s.carryPoints, reflections: s.reflections }),
+      partialize: (s) => ({ tree: s.tree, archive: s.archive, pastSeasons: s.pastSeasons, generation: s.generation, unlockedSpecies: s.unlockedSpecies, carryPoints: s.carryPoints, reflections: s.reflections, seasonGoal: s.seasonGoal }),
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
-        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES], carryPoints: 0, reflections: {} } as unknown as TreeGrowthStore
+        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES], carryPoints: 0, reflections: {}, seasonGoal: null } as unknown as TreeGrowthStore
         const r = asRecord(persisted)
         return {
           tree: r.tree ? sanitizeTree(r.tree) : null,
@@ -430,6 +449,8 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
           carryPoints: clampCarry(r.carryPoints),
           // v11: weekly reflections (none before).
           reflections: sanitizeReflections(r.reflections),
+          // v12: season goals (none before; archive entries sanitize theirs).
+          seasonGoal: sanitizeSeasonGoal(r.seasonGoal),
         } as unknown as TreeGrowthStore
       },
     },

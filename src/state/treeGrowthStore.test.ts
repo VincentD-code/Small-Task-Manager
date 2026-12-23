@@ -283,4 +283,17 @@ describe('species unlocks in the store', () => {
     useTreeGrowthStore.getState().setReflection('2026-12-21', '   ')
     expect(useTreeGrowthStore.getState().reflections).toEqual({})
   })
+
+  it('v12: the season goal moves into the archive when the season ends', () => {
+    const opts = useTreeGrowthStore.persist.getOptions()
+    const old = opts.migrate!({ generation: 1, archive: [] }, 11) as unknown as { seasonGoal: unknown }
+    expect(old.seasonGoal).toBeNull()
+    useTreeGrowthStore.getState().clear()
+    useTreeGrowthStore.getState().grow(4)
+    useTreeGrowthStore.getState().setSeasonGoal({ name: ' Exam block GEE ', endDay: '2027-02-12' })
+    expect(useTreeGrowthStore.getState().seasonGoal).toEqual({ name: 'Exam block GEE', endDay: '2027-02-12' })
+    useTreeGrowthStore.getState().startNewSeason([], 'grove')
+    expect(useTreeGrowthStore.getState().archive[0].goal).toEqual({ name: 'Exam block GEE', endDay: '2027-02-12' })
+    expect(useTreeGrowthStore.getState().seasonGoal).toBeNull()
+  })
 })
