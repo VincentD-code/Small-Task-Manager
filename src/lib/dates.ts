@@ -60,3 +60,10 @@ export function addMonths(key: string, n: number): string {
   target.setDate(Math.min(day, last))
   return localDayKey(target)
 }
+
+/** Milliseconds from `nowMs` to the next local midnight (≥ 1). */
+export function msUntilNextLocalMidnight(nowMs: number): number {
+  const d = new Date(nowMs)
+  const next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
+  return Math.max(1, next.getTime() - nowMs)
+}

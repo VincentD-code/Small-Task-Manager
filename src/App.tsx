@@ -6,6 +6,7 @@ import { isDevMode } from './lib/devmode'
 import { DevPanel } from './components/dev/DevPanel'
 import { StatsPanel } from './components/stats/StatsPanel'
 import { UnlockWatcher } from './components/UnlockWatcher'
+import { TaskScheduler } from './components/TaskScheduler'
 import { ChunkErrorBoundary } from './components/ChunkErrorBoundary'
 import { completionNotes, play, readSoundFlag, SOUND_KEY, writeSoundFlag } from './lib/sound'
 
@@ -406,6 +407,7 @@ function App() {
         </main>
       )}
       <UnlockWatcher />
+      <TaskScheduler />
     </div>
   )
 }

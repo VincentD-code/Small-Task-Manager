@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTaskStore } from '../../store/taskStore'
 import type { Task } from '../../types'
-import { DATE_GROUPS, dateGroup, pendingReminders, REMINDER_POLL_MS, sortByDue, sortByManual } from '../../lib/task-dates'
+import { DATE_GROUPS, dateGroup, sortByDue, sortByManual } from '../../lib/task-dates'
 import type { DateGroup } from '../../lib/task-dates'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore } from '../../store/treeGrowthStore'
@@ -41,18 +41,11 @@ export function TaskList() {
   const toggleTask = useTaskStore((s) => s.toggleTask)
   const moveTask = useTaskStore((s) => s.moveTask)
   const clearCompleted = useTaskStore((s) => s.clearCompleted)
-  const checkRepeatingTasks = useTaskStore((s) => s.checkRepeatingTasks)
   const [showForm, setShowForm] = useState(false)
   const [lastFruit, setLastFruit] = useState<{ name: string; difficulty: number } | null>(null)
-  const [reminder, setReminder] = useState<string | null>(null)
   const [sortMode, setSortMode] = useState<'manual' | 'due'>(initialSort)
   const [dragId, setDragId] = useState<string | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
-  const firedRef = useRef<Set<string>>(new Set())
-
-  useEffect(() => {
-    checkRepeatingTasks()
-  }, [checkRepeatingTasks])
 
   // Persisted UI pref (keys under task-tree-*); Manual is the default.
   useEffect(() => {
@@ -62,22 +55,6 @@ export function TaskList() {
       // ignore
     }
   }, [sortMode])
-
-  // Foreground reminder poller: web timers die with the tab, so reminders
-  // fire only while open. Stale (>24h) reminders never fire; each fires once
-  // per session (in-memory set — no schema change).
-  useEffect(() => {
-    const check = () => {
-      const due = pendingReminders(useTaskStore.getState().tasks, Date.now(), firedRef.current)
-      if (due.length === 0) return
-      for (const t of due) firedRef.current.add(t.id)
-      setReminder(due.length === 1 ? due[0].name : `${due.length} tasks need you`)
-      setTimeout(() => setReminder(null), 5000)
-    }
-    check()
-    const id = setInterval(check, REMINDER_POLL_MS)
-    return () => clearInterval(id)
-  }, [])
 
   const handleToggle = (id: string) => {
     // Fresh read (not the render closure): rapid double-clicks before
@@ -224,13 +201,6 @@ export function TaskList() {
             style={{ background: spectrumFor(lastFruit.difficulty).css }}
           />
           {lastFruit.name} rooted on the tree
-        </div>
-      )}
-
-      {reminder && (
-        <div role="alert" className="rounded-lg border border-amber-700/60 bg-amber-900/30 px-4 py-3 text-amber-200">
-          Reminder: {reminder}
-          <span className="block text-xs text-amber-400/70">Reminders fire while this tab is open.</span>
         </div>
       )}
 
