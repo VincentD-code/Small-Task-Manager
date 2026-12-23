@@ -62,6 +62,7 @@ still load.
 | 8 | `pastSeasons`: seasons beyond the Grove's 12 keep fruits + summary (no branches), so stats never lose history |
 | 9 | `Task.trackedSeconds` + `Task.timerStartedAt` (task timer) |
 | 10 | `carryPoints` in the tree store (season overflow head start, 0–16) |
+| 11 | `reflections` in the tree store (weekly one-liners, ≤ 200 chars, ≤ 520 weeks) |
 
 ## Backup, Restore, Reset (Settings → Data)
 

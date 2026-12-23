@@ -4,6 +4,7 @@ import { difficultyHistogram, fruitsPerWeek, hardestTasks, seasonsFrom, seasonSu
 import { fullSpectrum, spectrumFor } from '../../domain/difficulty-spectrum'
 import { speciesName } from '../../domain/species-unlocks'
 import { BarChart, type Bar } from './BarChart'
+import { WeeklyReviewCard } from './WeeklyReviewCard'
 import { AchievementsSection } from './AchievementsSection'
 import { sectionHeading } from '../../ui/styles'
 
@@ -70,6 +71,8 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
   return (
     <section aria-labelledby="stats-heading" className="flex flex-col gap-6">
       <h2 id="stats-heading" className="text-lg font-semibold text-stone-100">Statistics</h2>
+
+      <WeeklyReviewCard fruits={all} now={now} />
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <Tile label="Fruits rooted" value={t.fruits} />

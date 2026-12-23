@@ -1,7 +1,7 @@
 /**
  * Pure statistics over fruit history (current season + Grove archive).
  * No store access: callers pass state in, tests pass fixtures.
- * History reaches as far back as the Grove keeps seasons (12).
+ * History covers every season: current, Grove and older (pastSeasons).
  */
 
 import { localDayKey } from './dates'

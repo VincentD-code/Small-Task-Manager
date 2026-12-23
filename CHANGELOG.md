@@ -13,6 +13,9 @@ The app shows its version under the title. Bump `version` in
   waste effort. The Tree tab and the new-season dialog show it.
 - **Today's focus**: pick up to three tasks for today from the ⋯ menu;
   finishing all of them brings birds to your tree for the day.
+- **This week** card on Stats: fruits and points against last week,
+  active days, hardest task, streaks kept, and a one-line reflection
+  (last week's line is shown back to you).
 - **Streak tiers**: Fresh, Warming up, Committed, Rooted, Legendary on the
   streak chip, with a coloured ring around the checkbox from 5 days on.
 - Everyday examples in the add box and the welcome.

@@ -273,4 +273,14 @@ describe('species unlocks in the store', () => {
     const bad = opts.migrate!({ carryPoints: 'lots' }, 9) as unknown as { carryPoints: number }
     expect(bad.carryPoints).toBe(0)
   })
+
+  it('v11: reflections migrate to {} and set/clear per week', () => {
+    const opts = useTreeGrowthStore.persist.getOptions()
+    const old = opts.migrate!({ generation: 1 }, 10) as unknown as { reflections: Record<string, string> }
+    expect(old.reflections).toEqual({})
+    useTreeGrowthStore.getState().setReflection('2026-12-21', '  A calm week ')
+    expect(useTreeGrowthStore.getState().reflections).toEqual({ '2026-12-21': 'A calm week' })
+    useTreeGrowthStore.getState().setReflection('2026-12-21', '   ')
+    expect(useTreeGrowthStore.getState().reflections).toEqual({})
+  })
 })

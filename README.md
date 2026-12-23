@@ -54,7 +54,7 @@ Details: [`docs/engineering/architecture.md`](docs/engineering/architecture.md).
 
 ## Data
 
-Everything stays on your device: four stores (schema v10) in IndexedDB,
+Everything stays on your device: four stores (schema v11) in IndexedDB,
 plus a few preferences in `localStorage`. **Settings → Data** has
 **Backup** (download everything as a JSON file), **Restore** (from a file
 or an automatic daily snapshot), **Import / Export tasks** (task lists) and

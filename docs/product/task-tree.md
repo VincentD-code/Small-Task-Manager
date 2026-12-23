@@ -156,6 +156,14 @@ Growing Tree), so a new season still begins small. The new-season dialog
 says how much carries over; the Tree tab shows "N carried from last
 season". Stored as `carryPoints` in the tree store (schema v10).
 
+## Weekly review
+
+The Stats tab opens with **This week** (Monday to now): fruits and
+growth points against last week, active days, the hardest task, and
+streaks kept (tasks whose 2+ day streak was extended this week). One line
+of reflection per week is kept in the tree store (`reflections`, in
+backups); last week's line is shown under the field.
+
 ## Season prompt
 
 The completion that makes the tree a World Tree (stage 10) also shows a
