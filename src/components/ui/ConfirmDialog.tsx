@@ -1,0 +1,92 @@
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+
+interface Props {
+  title: string
+  /** Main sentence, read by screen readers as the dialog's description. */
+  summary: ReactNode
+  /** Extra content between the summary and the buttons. */
+  children?: ReactNode
+  confirmLabel: string
+  cancelLabel?: string
+  /** 'danger' paints the confirm button red (irreversible actions). */
+  tone?: 'default' | 'danger'
+  /** Hide the confirm button (e.g. "nothing to do", Cancel becomes Close). */
+  hideConfirm?: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}
+
+/**
+ * Modal confirm step shared by every "are you sure" in the app. Focuses the
+ * safe choice (Cancel) on open; Escape and a backdrop click cancel; focus
+ * returns to whatever had it before the dialog opened.
+ */
+export function ConfirmDialog({
+  title,
+  summary,
+  children,
+  confirmLabel,
+  cancelLabel = 'Cancel',
+  tone = 'default',
+  hideConfirm = false,
+  onConfirm,
+  onCancel,
+}: Props) {
+  const id = useId()
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const cancelCb = useRef(onCancel)
+  cancelCb.current = onCancel
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null
+    cancelRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') cancelCb.current()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      if (previous && document.contains(previous)) previous.focus()
+    }
+  }, [])
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-summary`}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onCancel()
+      }}
+    >
+      <div className="bg-stone-900 border border-stone-700 rounded-xl max-w-md w-full p-6 space-y-4">
+        <h2 id={`${id}-title`} className="text-lg font-semibold text-stone-100">{title}</h2>
+        <div id={`${id}-summary`} className="text-sm text-stone-300">{summary}</div>
+        {children}
+        <div className="flex gap-3">
+          <button
+            ref={cancelRef}
+            type="button"
+            onClick={onCancel}
+            className="flex-1 px-4 py-2.5 rounded font-medium bg-stone-700 hover:bg-stone-600 text-stone-200 transition-colors"
+          >
+            {cancelLabel}
+          </button>
+          {!hideConfirm && (
+            <button
+              type="button"
+              onClick={onConfirm}
+              className={`flex-1 px-4 py-2.5 rounded font-semibold text-white transition-colors ${
+                tone === 'danger' ? 'bg-red-700 hover:bg-red-600' : 'bg-emerald-700 hover:bg-emerald-600'
+              }`}
+            >
+              {confirmLabel}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

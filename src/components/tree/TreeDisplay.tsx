@@ -16,6 +16,7 @@ import { fullSpectrum, spectrumFor } from '../../lib/difficulty-spectrum'
 import { readLightDir, readTaskwoodFlag, LIGHT_KEY, TASKWOOD_KEY } from '../../lib/flags'
 import { speciesName } from '../../lib/species-unlocks'
 import { SpeciesPanel } from './SpeciesPanel'
+import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { play, seasonNotes } from '../../lib/sound'
 
 function cssColor(hex: number): string {
@@ -230,6 +231,7 @@ export function TreeDisplay() {
   const [initError, setInitError] = useState(false)
   const [viewport, setViewport] = useState({ w: 400, h: 400 })
   const [seasonDone, setSeasonDone] = useState<string | null>(null)
+  const [confirmSeason, setConfirmSeason] = useState(false)
   const [inspectedId, setInspectedId] = useState<string | null>(null)
   const [taskwood, setTaskwood] = useState(readTaskwoodFlag)
   const [lightRight, setLightRight] = useState(() => readLightDir() === 'right')
@@ -493,6 +495,7 @@ export function TreeDisplay() {
   }
 
   const handleNewSeason = () => {
+    setConfirmSeason(false)
     try {
       useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits, nextSpecies)
       useFruitStore.getState().clear()
@@ -635,13 +638,31 @@ export function TreeDisplay() {
             {lightRight ? 'Light →' : '← Light'}
           </button>
           <button
-            onClick={handleNewSeason}
+            onClick={() => setConfirmSeason(true)}
             className="text-xs px-3 py-1.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors"
           >
             Start new season (archive to Grove)
           </button>
         </div>
         <SpeciesPanel nextSpecies={nextSpecies} onNextSpeciesChange={setNextSpecies} />
+        {confirmSeason && (
+          <ConfirmDialog
+            title={`Start season ${generation + 2}?`}
+            summary={
+              <>
+                Season {generation + 1} ({fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}, stage {canopyStage ?? 0})
+                moves to the Grove and a {speciesName(nextSpecies)} seed is planted.
+              </>
+            }
+            confirmLabel="Archive and plant"
+            onConfirm={handleNewSeason}
+            onCancel={() => setConfirmSeason(false)}
+          >
+            <p className="text-xs text-stone-400">
+              Your tasks are not changed. The archived tree can't be brought back.
+            </p>
+          </ConfirmDialog>
+        )}
         {seasonDone && (
           <p role="status" className="mt-1 text-xs text-emerald-400">{seasonDone}</p>
         )}
