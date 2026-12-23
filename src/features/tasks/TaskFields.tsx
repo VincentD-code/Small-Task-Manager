@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { fullSpectrum } from '../../domain/difficulty-spectrum'
 import type { Difficulty, RepeatType } from '../../domain/types'
 import { newFieldSubtaskId, type TaskFieldSubtask, type TaskFieldsValue } from '../../domain/task-fields'
 import { fieldInput, fieldLabel } from '../../ui/styles'
+import { useTaskStore } from '../../state/taskStore'
+import { categoriesOf } from '../../domain/categories'
 
 interface TaskFieldsProps {
   value: TaskFieldsValue
@@ -85,6 +87,9 @@ function CategoryField({
   category: string
   onChange: (category: string) => void
 }) {
+  // Suggest the categories already in use, so "GEE" isn't typed five ways.
+  const tasks = useTaskStore((s) => s.tasks)
+  const known = useMemo(() => categoriesOf(tasks), [tasks])
   return (
     <div>
       <label htmlFor={`${idPrefix}-category`} className={fieldLabel}>
@@ -97,7 +102,16 @@ function CategoryField({
         onChange={(e) => onChange(e.target.value)}
         className={fieldInput}
         placeholder="Work, Study, Health..."
+        list={`${idPrefix}-category-list`}
+        autoComplete="off"
       />
+      <datalist id={`${idPrefix}-category-list`}>
+        {known.map((c) => (
+          <option key={c.name} value={c.name}>
+            {c.name}
+          </option>
+        ))}
+      </datalist>
     </div>
   )
 }

@@ -120,6 +120,20 @@ still blocks forged completion state.
 
 ---
 
+## Search, filters and categories
+
+- **Search** (`/` focuses it): every word must appear in the name,
+  description, category or a subtask.
+- **Filters**: category (or "No category"), difficulty band (Easy 1–3,
+  Medium 4–6, Hard 7–10) and due (overdue, today, this week, no date).
+  "N of M shown" and **Clear filters** appear while one is on. Manual
+  reordering pauses while filtering, because moves use the whole list.
+- **Categories** are the tasks' category text, listed once whatever the
+  case ("GEE" = "gee"), each with a stable colour from its name
+  (`src/domain/categories.ts`). The category field suggests the ones in use.
+- **Category view** (Sort: Category): one section per category, most
+  active first, then No category; your manual order inside each.
+
 ## Slim form
 
 - The **New Task form** opens slim: Name + difficulty + due date up front,

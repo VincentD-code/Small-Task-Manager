@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Task } from '../../domain/types'
 import { deleteTask } from '../../state/actions'
+import { categoryColors } from '../../domain/categories'
 import { useTaskStore } from '../../state/taskStore'
 import { dueLabel, estimateLabel, isOverdue } from '../../domain/task-dates'
 import { repeatLabel } from '../../domain/recurrence'
@@ -170,7 +171,14 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
           >
             D{task.difficulty} · {spec.name}
           </span>
-          {task.category && <span className="text-xs text-stone-500">{task.category}</span>}
+          {task.category.trim() && (
+            <span
+              className="text-xs px-2 py-0.5 rounded-full border"
+              style={{ color: categoryColors(task.category).text, background: categoryColors(task.category).background, borderColor: categoryColors(task.category).border }}
+            >
+              {task.category.trim()}
+            </span>
+          )}
           {estimateLabel(task.estimatedTime) && (
             <span className="text-xs text-stone-500" title="Estimated time">
               <span aria-hidden="true">⏱ </span>

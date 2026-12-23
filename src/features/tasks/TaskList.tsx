@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTaskStore } from '../../state/taskStore'
 import type { Task } from '../../domain/types'
 import { DATE_GROUPS, dateGroup, sortByDue, sortByManual } from '../../domain/task-dates'
@@ -10,11 +10,17 @@ import { QuickAdd } from './QuickAdd'
 import { TaskRow } from './TaskRow'
 import { safeStorage } from '../../platform/storage'
 import { buttonPrimary } from '../../ui/styles'
+import { TaskFilterBar } from './TaskFilterBar'
+import { EMPTY_FILTER, filterTasks, isFilterActive } from '../../domain/task-filter'
+import { categoriesOf, categoryColors, categoryKey } from '../../domain/categories'
 
 const SORT_KEY = 'task-tree-sort'
 
-function initialSort(): 'manual' | 'due' {
-  return safeStorage.get(SORT_KEY) === 'due' ? 'due' : 'manual'
+type SortMode = 'manual' | 'due' | 'category'
+
+function initialSort(): SortMode {
+  const v = safeStorage.get(SORT_KEY)
+  return v === 'due' || v === 'category' ? v : 'manual'
 }
 
 export function TaskList() {
@@ -22,7 +28,10 @@ export function TaskList() {
   const addTask = useTaskStore((s) => s.addTask)
   const moveTask = useTaskStore((s) => s.moveTask)
   const [showForm, setShowForm] = useState(false)
-  const [sortMode, setSortMode] = useState<'manual' | 'due'>(initialSort)
+  const [sortMode, setSortMode] = useState<SortMode>(initialSort)
+  const [filter, setFilter] = useState(EMPTY_FILTER)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const filtering = isFilterActive(filter)
   const [dragId, setDragId] = useState<string | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
 
@@ -35,9 +44,13 @@ export function TaskList() {
 
   const activeUnsorted = useMemo(() => tasks.filter((t) => !t.isCompleted), [tasks])
   const activeTasks = useMemo(
-    () => (sortMode === 'manual' ? sortByManual(activeUnsorted) : sortByDue(activeUnsorted)),
+    () => (sortMode === 'due' ? sortByDue(activeUnsorted) : sortByManual(activeUnsorted)),
     [activeUnsorted, sortMode],
   )
+  const categories = useMemo(() => categoriesOf(tasks), [tasks])
+  const visibleTasks = useMemo(() => filterTasks(activeTasks, filter), [activeTasks, filter])
+  // Reordering works on the whole list, so it pauses while filtering.
+  const canReorder = sortMode === 'manual' && !filtering
   const completedTasks = useMemo(() => tasks.filter((t) => t.isCompleted), [tasks])
 
   /**
@@ -48,9 +61,20 @@ export function TaskList() {
   const groupedActive = useMemo(() => {
     if (sortMode !== 'due') return null
     const groups: Record<DateGroup, Task[]> = { overdue: [], today: [], upcoming: [], nodate: [] }
-    for (const t of activeTasks) groups[dateGroup(t)].push(t)
+    for (const t of visibleTasks) groups[dateGroup(t)].push(t)
     return groups
-  }, [activeTasks, sortMode])
+  }, [visibleTasks, sortMode])
+
+  /** Category view: one section per category in use (most active first), then none. */
+  const categoryGroups = useMemo(() => {
+    if (sortMode !== 'category') return null
+    const order = [...categories.map((c) => categoryKey(c.name)), '']
+    const byKey = new Map<string, Task[]>(order.map((k) => [k, []]))
+    for (const t of visibleTasks) byKey.get(categoryKey(t.category))?.push(t)
+    return order
+      .map((key) => ({ key, name: categories.find((c) => categoryKey(c.name) === key)?.name ?? '', rows: byKey.get(key) ?? [] }))
+      .filter((g) => g.rows.length > 0)
+  }, [categories, visibleTasks, sortMode])
 
   /** Flat-list index per task id (reorder math is always global-active). */
   const rowIndex = useMemo(() => new Map(activeTasks.map((t, i) => [t.id, i] as const)), [activeTasks])
@@ -105,12 +129,12 @@ export function TaskList() {
       key={task.id}
       task={task}
       onToggle={handleToggle}
-      reorderable={sortMode === 'manual'}
-      isDropTarget={sortMode === 'manual' && dropIndex === i && dragId !== task.id}
+      reorderable={canReorder}
+      isDropTarget={canReorder && dropIndex === i && dragId !== task.id}
       canMoveUp={i > 0}
       canMoveDown={i < activeTasks.length - 1}
-      onMoveUp={sortMode === 'manual' ? () => moveActive(task.id, i - 1) : undefined}
-      onMoveDown={sortMode === 'manual' ? () => moveActive(task.id, i + 1) : undefined}
+      onMoveUp={canReorder ? () => moveActive(task.id, i - 1) : undefined}
+      onMoveDown={canReorder ? () => moveActive(task.id, i + 1) : undefined}
       onDragStartTask={(e) => handleDragStart(e, task.id)}
       onDragEndTask={handleDragEnd}
       onDragOverTask={(e) => handleDragOverRow(e, i)}
@@ -171,16 +195,60 @@ export function TaskList() {
           >
             Due date
           </button>
+          <button
+            type="button"
+            aria-pressed={sortMode === 'category'}
+            onClick={() => setSortMode('category')}
+            title="Grouped by category (course), your order inside each"
+            className={`px-3 py-1 rounded-full border transition-colors ${
+              sortMode === 'category'
+                ? 'border-emerald-600 bg-emerald-800/40 text-emerald-200'
+                : 'border-stone-700 text-stone-400 hover:border-stone-500'
+            }`}
+          >
+            Category
+          </button>
         </div>
+        {sortMode === 'manual' && filtering && <span className="text-xs text-stone-400">Clear filters to reorder</span>}
       </div>
 
-      {sortMode === 'manual' && activeTasks.length > 0 && (
+      {activeTasks.length > 0 && (
+        <TaskFilterBar ref={searchRef} filter={filter} onChange={setFilter} categories={categories} shown={visibleTasks.length} total={activeTasks.length} />
+      )}
+
+      {filtering && activeTasks.length > 0 && visibleTasks.length === 0 && (
+        <p className="text-center text-stone-400 py-6">No tasks match these filters.</p>
+      )}
+
+      {sortMode === 'manual' && visibleTasks.length > 0 && (
         <ul aria-label="Tasks" className="space-y-2">
-          {activeTasks.map((task) => renderRow(task, rowIndex.get(task.id) ?? 0))}
+          {visibleTasks.map((task) => renderRow(task, rowIndex.get(task.id) ?? 0))}
         </ul>
       )}
 
-      {sortMode === 'due' && groupedActive && activeTasks.length > 0 && (
+      {sortMode === 'category' && categoryGroups && (
+        <div className="space-y-5">
+          {categoryGroups.map(({ key, name, rows }) => (
+            <section key={key || 'none'} aria-labelledby={`cat-${key || 'none'}`}>
+              <h3 id={`cat-${key || 'none'}`} className="text-sm font-semibold flex items-center gap-2 mb-2 text-stone-300">
+                {name ? (
+                  <span className="px-2 py-0.5 rounded-full border" style={{ color: categoryColors(name).text, background: categoryColors(name).background, borderColor: categoryColors(name).border }}>
+                    {name}
+                  </span>
+                ) : (
+                  'No category'
+                )}
+                <span className="text-xs font-normal px-1.5 py-0.5 rounded-full bg-stone-800 text-stone-400">{rows.length}</span>
+              </h3>
+              <ul aria-label={`${name || 'No category'} tasks`} className="space-y-2">
+                {rows.map((task) => renderRow(task, rowIndex.get(task.id) ?? 0))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {sortMode === 'due' && groupedActive && visibleTasks.length > 0 && (
         <div className="space-y-5">
           {DATE_GROUPS.map(({ key, title, empty }) => {
             const rows = groupedActive[key]
