@@ -164,7 +164,7 @@ describe('planTaskImport', () => {
 
   it('updates a changed item in place: only changed fields, never order or completion', () => {
     const v1 = parseOk(file([item('S1'), item('S2')]))
-    const existing = v1.items.map((it, i) => asTask(it.input, i + 5))
+    const existing = v1.items.map((entry, i) => asTask(entry.input, i + 5))
     existing[1].subtasks[0].isCompleted = true // the user ticked "a"
     const v2 = parseOk(
       file([item('S1'), item('S2', { name: 'Renamed', subtasks: [{ name: 'a' }, { name: 'c' }] })]),
@@ -201,7 +201,7 @@ describe('planTaskImport', () => {
 
   it('counts active tasks the file no longer lists, but never removes them', () => {
     const v1 = parseOk(file([item('S1'), item('S2'), item('S3')]))
-    const existing = v1.items.map((it, i) => asTask(it.input, i))
+    const existing = v1.items.map((entry, i) => asTask(entry.input, i))
     existing[2].isCompleted = true
     const plan = planTaskImport(existing, parseOk(file([item('S1')])))
     expect(plan.missingFromFile).toBe(1)

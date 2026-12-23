@@ -278,7 +278,7 @@ function App() {
         </ConfirmDialog>
       )}
 
-      <nav className="flex border-b border-stone-800 px-6 overflow-x-auto" role="tablist" aria-label="Main sections">
+      <div className="flex border-b border-stone-800 px-6 overflow-x-auto" role="tablist" aria-label="Main sections">
         {tabs.map(({ id, label }) => (
           <button
             key={id}
@@ -314,7 +314,7 @@ function App() {
             {label}
           </button>
         ))}
-      </nav>
+      </div>
 
       {tab === 'tree' ? (
         <main id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" tabIndex={0} className="flex-1 overflow-y-auto px-6 py-4">

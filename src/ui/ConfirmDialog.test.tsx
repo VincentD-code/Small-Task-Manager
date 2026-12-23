@@ -13,7 +13,7 @@ describe('ConfirmDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Archive and plant' }))
     expect(onConfirm).toHaveBeenCalledTimes(1)
     fireEvent.keyDown(window, { key: 'Escape' })
-    fireEvent.mouseDown(dialog)
+    fireEvent.mouseDown(dialog.parentElement!)
     expect(onCancel).toHaveBeenCalledTimes(2)
   })
 

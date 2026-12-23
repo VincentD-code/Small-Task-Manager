@@ -94,6 +94,9 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
   }
 
   return (
+    // The row is a drop target for drag reordering; the keyboard path is the
+    // grip button and the ⋯ menu's Move up/down.
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <li
       onDragOver={reorderable ? onDragOverTask : undefined}
       onDrop={reorderable ? onDropTask : undefined}
@@ -133,6 +136,8 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
         <div className="flex items-center gap-2 flex-wrap">
           {editingTitle ? (
             <input
+              // The user just clicked the title to rename it: focus belongs here.
+              // oxlint-disable-next-line jsx-a11y/no-autofocus
               autoFocus
               value={titleDraft}
               onChange={(e) => setTitleDraft(e.target.value)}

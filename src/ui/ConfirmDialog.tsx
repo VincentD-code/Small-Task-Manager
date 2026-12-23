@@ -53,15 +53,19 @@ export function ConfirmDialog({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={`${id}-title`}
-      aria-describedby={`${id}-summary`}
+      role="presentation"
       onMouseDown={(e) => {
+        // Backdrop click cancels (clicks inside the dialog don't reach here as target).
         if (e.target === e.currentTarget) onCancel()
       }}
     >
-      <div className="bg-stone-900 border border-stone-700 rounded-xl max-w-md w-full p-6 space-y-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-summary`}
+        className="bg-stone-900 border border-stone-700 rounded-xl max-w-md w-full p-6 space-y-4"
+      >
         <h2 id={`${id}-title`} className="text-lg font-semibold text-stone-100">{title}</h2>
         <div id={`${id}-summary`} className="text-sm text-stone-300">{summary}</div>
         {children}
