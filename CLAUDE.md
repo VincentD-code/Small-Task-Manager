@@ -298,7 +298,8 @@ ticked review item is done except the six visual items and P2. Wild ideas
       - Keep the derivation caps (`MAX_LEAF_MARKS` etc.) and the
         determinism.
 
-**Then P2: background reminders** (M).
+**Then P2: background reminders** (M). Done: notifications while the
+app is minimised/background; closed-app scheduling isn't possible.
 - Today reminders fire only while the app is open (`TaskScheduler`).
 - Add Notification-permission UI in Settings (an explicit button, never
   on load).

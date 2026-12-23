@@ -114,6 +114,35 @@ describe('service worker generator', () => {
   })
 })
 
+describe('reminder notifications', () => {
+  function clickNotification(windows: { focus: () => Promise<unknown> }[]) {
+    const { handlers, self } = runWorker(buildServiceWorker('v1', []), vi.fn())
+    const s = self as typeof self & { clients: Record<string, unknown> }
+    s.clients.matchAll = vi.fn(async () => windows)
+    s.clients.openWindow = vi.fn(async () => undefined)
+    const close = vi.fn()
+    let waited: Promise<unknown> | undefined
+    const event = { notification: { close }, waitUntil: (p: Promise<unknown>) => void (waited = p), respondWith: () => {} }
+    ;(handlers.notificationclick as unknown as (e: typeof event) => void)(event)
+    return { close, done: () => waited, openWindow: s.clients.openWindow as ReturnType<typeof vi.fn> }
+  }
+
+  it('a click closes the notification and focuses the open app', async () => {
+    const focus = vi.fn(async () => undefined)
+    const { close, done, openWindow } = clickNotification([{ focus }])
+    await done()
+    expect(close).toHaveBeenCalled()
+    expect(focus).toHaveBeenCalled()
+    expect(openWindow).not.toHaveBeenCalled()
+  })
+
+  it('opens the app when no window is open', async () => {
+    const { done, openWindow } = clickNotification([])
+    await done()
+    expect(openWindow).toHaveBeenCalledWith(`${ORIGIN}/app/`)
+  })
+})
+
 describe('updates', () => {
   it('the worker skips waiting only when the page asks', () => {
     const { handlers, self } = runWorker(buildServiceWorker('v1', []), vi.fn())

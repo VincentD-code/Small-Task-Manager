@@ -54,7 +54,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] UX and accessibility: Settings tab, light theme, notification bell, first-run welcome, update notice, keyboard menu, tree fruit list, type scale and contrast (v0.4.0)
 - [x] Game: season prompt, overflow carry, season goals, streak tiers, today's focus, weekly review, gentle wilt, more achievements, seasonal weather (v0.5.0)
 - [x] Visuals: fruit labels on hover, bigger Grove, save picture, time-lapse, day/night sky (Auto/Day/Night), young trees by species (v0.6.0)
-- [ ] Background reminders (P2)
+- [x] Reminder notifications while the app is minimised or in the background (P2; a closed web app can't schedule them)
 
 ## Phase 5 — Online Features (Optional)
 - [ ] Cloud save

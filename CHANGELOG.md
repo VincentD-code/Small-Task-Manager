@@ -4,6 +4,12 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## Unreleased
+
+- **Reminder notifications**: allow them in Settings → Notifications and
+  reminders also pop up as system notifications while Task Tree is
+  minimised or in a background tab. Clicking one brings the app back.
+
 ## 0.6.0 — 2026-12-23
 
 - **Young trees by species**: each species has its own seedling (needles,

@@ -141,6 +141,12 @@ to `docs/product/wild-ideas.md` (not scheduled).
   (growth untouched so saves/time-lapse stay exact). Stage 2 broadleaf
   greens still alike (growth-driven), noted in task-tree.md.
 
+- 2026-12-23 — P2 reminder notifications: `platform/notify.ts` (pref
+  `task-tree-notify`, permission only from a button, notify only when
+  hidden), TaskScheduler hook, SW `notificationclick` (focus or open),
+  Settings → Notifications with an honest limit. Permission prompt not
+  clicked in Chrome (the user's browser decision); flow covered by tests.
+
 ## Current status
 UX, game and visuals batches done (v0.6.0, 460 tests). Next: P2
 (background reminders), then the open checks in CLAUDE.md step 10.

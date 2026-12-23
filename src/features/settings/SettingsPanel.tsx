@@ -8,6 +8,7 @@ import { toast } from '../../ui/toast-store'
 import { buttonSmall, sectionHeading, toggleSmall } from '../../ui/styles'
 import { readThemePref, setThemePref, type ThemePref } from '../../platform/theme'
 import type { SkyPref } from '../../domain/sky'
+import { notificationSupport, notificationsEnabled, requestNotifications, setNotificationsEnabled, type NotifySupport } from '../../platform/notify'
 
 const WEATHER_CHOICES: { id: WeatherPrefValue; label: string }[] = [
   { id: 'auto', label: 'Auto' },
@@ -40,6 +41,53 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** One labelled on/off switch row. */
+const NOTIFY_HINT =
+  "Reminders pop up as system notifications while Task Tree is open but minimised or in a background tab. They can't arrive while it's closed: browsers don't let web apps schedule them."
+
+function NotificationSettings() {
+  const [support, setSupport] = useState<NotifySupport>(notificationSupport)
+  const [enabled, setEnabled] = useState(notificationsEnabled)
+  if (support === 'granted') {
+    return (
+      <Toggle
+        label="System notifications for reminders"
+        hint={NOTIFY_HINT}
+        on={enabled}
+        onChange={(next) => {
+          setEnabled(next)
+          setNotificationsEnabled(next)
+        }}
+      />
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p className="text-sm text-stone-200">System notifications for reminders</p>
+        <p className="text-xs text-stone-400">{NOTIFY_HINT}</p>
+        {support === 'denied' && (
+          <p className="mt-1 text-xs text-amber-300">Blocked for this site. Allow notifications in your browser's site settings, then come back.</p>
+        )}
+        {support === 'unsupported' && <p className="mt-1 text-xs text-stone-400">This browser doesn't support notifications.</p>}
+      </div>
+      {support === 'default' && (
+        <button
+          type="button"
+          className={buttonSmall}
+          onClick={() => {
+            void requestNotifications().then((next) => {
+              setSupport(next)
+              if (next === 'granted') toast({ text: 'Notifications allowed for reminders.', tone: 'success' })
+            })
+          }}
+        >
+          Allow notifications
+        </button>
+      )}
+    </div>
+  )
+}
+
 function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
     <div className="flex items-center justify-between gap-4">
@@ -115,6 +163,10 @@ export function SettingsPanel() {
             ))}
           </div>
         </div>
+      </Section>
+
+      <Section title="Notifications">
+        <NotificationSettings />
       </Section>
 
       <Section title="Sound">

@@ -16,8 +16,8 @@ describe('storage key registry', () => {
 
   it('lists every task-tree-* key the source uses', () => {
     const known = new Set(STORAGE_KEYS.map((s) => s.key))
-    // Format/app tags and cache-name prefixes, not storage keys.
-    const notKeys = new Set(['task-tree-tasks', 'task-tree-canopy', 'task-tree-backup-', 'task-tree-season-', 'task-tree-'])
+    // Format/app tags, file and cache-name prefixes, notification tags: not storage keys.
+    const notKeys = new Set(['task-tree-tasks', 'task-tree-canopy', 'task-tree-backup-', 'task-tree-season-', 'task-tree-reminder', 'task-tree-'])
     const used = new Set<string>()
     expect(Object.keys(SOURCES).length).toBeGreaterThan(20)
     for (const text of Object.values(SOURCES)) {

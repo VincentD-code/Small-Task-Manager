@@ -5,14 +5,17 @@ import { msUntilNextLocalMidnight } from '../domain/dates'
 import { toast } from '../ui/toast-store'
 import { snapshotBackend } from '../platform/idb'
 import { takeDailySnapshot } from '../platform/snapshots'
+import { notifyReminder } from '../platform/notify'
 
 /**
  * App-wide task clock (mounted once in App, whatever tab is open):
  * - brings back repeating tasks on load, at every local midnight, when the
  *   window regains focus, and on each poll tick;
  * - keeps the day's automatic snapshot (taken before the day's changes);
- * - fires due reminders as reminder toasts (assertive). Web timers die with the tab, so
- *   reminders fire only while the app is open; stale (>24 h) ones never
+ * - fires due reminders as reminder toasts (assertive), plus a system
+ *   notification when the app is hidden and the user allowed them
+ *   (platform/notify.ts). Web timers die with the tab, so reminders fire
+ *   only while the app is open (minimised counts); stale (>24 h) ones never
  *   fire; each fires once per session (in-memory set, no schema change).
  */
 export function TaskScheduler() {
@@ -27,6 +30,8 @@ export function TaskScheduler() {
       if (due.length === 0) return
       for (const t of due) fired.current.add(t.id)
       toast({ text: `Reminder: ${due.length === 1 ? due[0].name : `${due.length} tasks need you`}`, tone: 'reminder' })
+      // Minimised or in a background tab: also a system notification (I-P2).
+      void notifyReminder(due.map((t) => t.name))
     }
 
     let midnight: ReturnType<typeof setTimeout>

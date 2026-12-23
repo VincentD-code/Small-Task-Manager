@@ -20,7 +20,15 @@ Each task contains:
   soonest-first, undated last)
 - Reminder: a date and time. While the app is open (any tab), a due
   reminder shows an alert banner. Stale (>24 h) reminders never fire, and
-  each fires once per session. Nothing fires while the app is closed.
+  each fires once per session. If you allowed notifications (**Settings →
+  Notifications**, an explicit button; never asked on load), a reminder
+  that falls due while the app is minimised or in a background tab also
+  shows as a system notification. Clicking it focuses the app (the service
+  worker's `notificationclick`). `task-tree-notify = off` turns them off.
+  Nothing fires while the app is closed: browsers give web apps no
+  dependable way to schedule a notification (Notification Triggers never
+  shipped; periodic sync runs about twice a day at best), and the Settings
+  text says so (`platform/notify.ts`).
 - (Legacy `deadline` field is deprecated in favor of due date and migrated automatically)
 
 ### Repeat Options

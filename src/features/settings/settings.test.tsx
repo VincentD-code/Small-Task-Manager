@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { SettingsPanel } from './SettingsPanel'
 import { BackupReminder } from '../../app/BackupReminder'
@@ -74,5 +74,24 @@ describe('Settings: data', () => {
     expect(localStorage.getItem('task-tree-sky')).toBe('night')
     fireEvent.click(within(group).getByRole('radio', { name: 'Auto' }))
     expect(localStorage.getItem('task-tree-sky')).toBeNull()
+  })
+
+  it('asks for notification permission only from the Allow button', async () => {
+    const requestPermission = vi.fn(async () => 'granted' as NotificationPermission)
+    const N = Object.assign(function Notification() {}, { permission: 'default', requestPermission })
+    vi.stubGlobal('Notification', N)
+    try {
+      render(<SettingsPanel />)
+      expect(requestPermission).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Allow notifications' }))
+      expect(requestPermission).toHaveBeenCalledOnce()
+      const toggle = await screen.findByRole('switch', { name: 'System notifications for reminders' })
+      expect(toggle).toHaveAttribute('aria-checked', 'true')
+      fireEvent.click(toggle)
+      expect(localStorage.getItem('task-tree-notify')).toBe('off')
+    } finally {
+      vi.unstubAllGlobals()
+      localStorage.removeItem('task-tree-notify')
+    }
   })
 })
