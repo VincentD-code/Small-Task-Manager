@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { TaskList } from '../features/tasks/TaskList'
 import { ImportTasks } from '../features/tasks/ImportTasks'
 import { MAX_JSON_FILE_BYTES, STORE_SCHEMA_VERSION } from '../state/persist'
@@ -14,6 +14,8 @@ import { toast } from '../ui/toast-store'
 import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../platform/sound'
 import { BACKUP_KEYS, RESET_KEYS, safeStorage } from '../platform/storage'
 import { buttonSmall, toggleSmall } from '../ui/styles'
+import { canInstall, promptInstall, subscribeInstall } from '../platform/pwa/install'
+import { subscribeLaunch, takeLaunchTab } from '../platform/pwa/launch'
 
 // Backup/Restore cover exactly the registry's backup keys (the four stores).
 const STORE_KEYS = BACKUP_KEYS
@@ -149,6 +151,18 @@ function App() {
   const [sound, setSound] = useState(readSoundFlag)
   const fileRef = useRef<HTMLInputElement>(null)
 
+  const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false)
+
+  // App shortcuts ("Tree", "New task") pick the tab, on open or re-focus.
+  useEffect(() => {
+    const followLaunch = () => {
+      const t = takeLaunchTab()
+      if (t) setTab(t)
+    }
+    followLaunch()
+    return subscribeLaunch(followLaunch)
+  }, [])
+
   // Persist the active tab so restore/reset reloads land back here.
   useEffect(() => {
     safeStorage.set(TAB_KEY, tab)
@@ -204,9 +218,25 @@ function App() {
                 </span>
               )}
             </h1>
-            <p className="text-sm text-stone-500">Complete tasks. Grow your tree.</p>
+            <p className="text-sm text-stone-500">
+              Complete tasks. Grow your tree.{' '}
+              <span className="text-stone-600" title="App version (see CHANGELOG.md)">v{__APP_VERSION__}</span>
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {installable && (
+              <button
+                onClick={() => {
+                  void promptInstall().then((ok) => {
+                    if (ok) toast({ text: 'Installed: open Task Tree from your desktop or Start menu.', tone: 'success' })
+                  })
+                }}
+                title="Install Task Tree as an app: its own window and desktop icon, works offline"
+                className={toggleSmall(true)}
+              >
+                Install app
+              </button>
+            )}
             <button
               onClick={() => {
                 const next = !sound

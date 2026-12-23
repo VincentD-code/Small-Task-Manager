@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { subscribeLaunch, takeNewTaskIntent } from '../../platform/pwa/launch'
 import type { Difficulty } from '../../domain/types'
 import { useTaskStore } from '../../state/taskStore'
 import { fullSpectrum } from '../../domain/difficulty-spectrum'
@@ -13,6 +14,15 @@ export function QuickAdd() {
   const [name, setName] = useState('')
   const [difficulty, setDifficulty] = useState<Difficulty>(5)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  // "New task" app shortcut: land with the cursor in the name field.
+  useEffect(() => {
+    const focusIfAsked = () => {
+      if (takeNewTaskIntent()) inputRef.current?.focus()
+    }
+    focusIfAsked()
+    return subscribeLaunch(focusIfAsked)
+  }, [])
 
   const submit = () => {
     const trimmed = name.trim()

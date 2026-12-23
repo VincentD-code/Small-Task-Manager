@@ -19,6 +19,13 @@ Each store has `partialize` (what is written), `migrate` (old shapes →
 current) and a sanitizer that repairs every field on load. A save from a
 **newer** schema is refused rather than parsed.
 
+### Keeping data safe
+
+Production builds call `navigator.storage.persist()` at boot
+(`platform/pwa/install.ts`), so the browser doesn't evict the stores under
+disk pressure; installed apps get this without a prompt. Backup files
+remain the way to move data or recover from a cleared browser.
+
 ### Changing a persisted shape
 Bump `STORE_SCHEMA_VERSION` (all stores at once, so backups stay
 coherent), extend `migrate`, extend the sanitizer, add a test. Never break

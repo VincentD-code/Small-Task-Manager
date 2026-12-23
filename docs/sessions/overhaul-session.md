@@ -32,7 +32,7 @@ to `docs/product/wild-ideas.md` (not scheduled).
 7. [x] O2 storage-key registry (+E7, C3); O3 actions (+E6, C4); C5.
 8. [x] O5 species registry (+E12); O4 engine splits (+E14, E13).
 9. [x] O7 UI kit (+E16); E8, E9, E11, E15, E17, E18, E19, E20; C2.
-10. [ ] I-P1 desktop app (+I-D1, P3, P4), R1 version, R3 Dependabot.
+10. [x] I-P1 desktop app (+I-D1, P3, P4), R1 version, R3 Dependabot.
 11. [ ] Improvements, in batches: data (D2, D3, D5, D6, D4) → tasks
     (T1, T3, T4, T5, T6, T2, T8, T9, T10, T7, T11) → UX (U1/U2/V7, U4,
     U5/U6, U7, U8, U9, U3, A1–A4) → game (G2, G1, G3, G4, G5, G6, G8, G7,
@@ -64,7 +64,15 @@ to `docs/product/wild-ideas.md` (not scheduled).
   README, architecture and CLAUDE.md rewritten for the new layout (D3, D4,
   D6). Pages confirmed live with the latest build. 322 tests.
 
+- 2026-12-23 — Step 10 done: manifest `id`, `launch_handler`
+  focus-existing, shortcuts (New task, Tree), `.json` file handler;
+  `platform/pwa/launch.ts` (take-once intents) and `install.ts` (install
+  button, `storage.persist()`); version 0.2.0 shown under the title +
+  `CHANGELOG.md` (R1); Dependabot monthly, grouped (R3). Checked on the
+  dev server: `?tab=tree` opens Tree, `?new=1` focuses quick add, the URL
+  is cleaned. The install prompt itself needs the live HTTPS site.
+  329 tests.
+
 ## Current status
-Next: step 10 (I-P1 desktop app: persistent storage, launch_handler,
-install button, shortcuts, file handlers; R1 version + CHANGELOG; R3
-Dependabot).
+Next: step 11, data batch (I-D2 automatic local snapshots, I-D3 backup
+reminder, I-D5, I-D6, I-D4), then tasks, UX, game, visuals, P2.

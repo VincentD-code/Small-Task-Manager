@@ -10,7 +10,11 @@ Zustand 5 and Pixi.js 8. No server. GitHub Pages serves the build
 (`.github/workflows/ci.yml` deploys `main` after lint, typecheck, build and
 tests in four time zones pass). A generated service worker
 (`src/platform/pwa/service-worker.ts` → `dist/sw.js`) precaches the app so
-it opens offline; the PWA manifest makes it installable. Pixi runs under a
+it opens offline. The manifest makes it installable (`launch_handler`
+focus-existing, shortcuts, `.json` file handler); `platform/pwa/install.ts`
+keeps the install prompt and asks for persistent storage, and
+`platform/pwa/launch.ts` turns shortcut URLs and opened files into
+take-once intents for the shell, quick add and Import tasks. Pixi runs under a
 strict CSP (no `unsafe-eval`, via `pixi.js/unsafe-eval`).
 
 ## Source layout (`src/`)

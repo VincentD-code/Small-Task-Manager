@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { QuickAdd } from './QuickAdd'
 import { TaskRow } from './TaskRow'
+import { installLaunchHandling, resetLaunchHandling } from '../../platform/pwa/launch'
 import { useTaskStore } from '../../state/taskStore'
 
 function seedTask(over: Record<string, unknown> = {}) {
@@ -27,6 +28,14 @@ beforeEach(() => {
 })
 
 describe('QuickAdd', () => {
+  it('takes the "New task" shortcut: focuses the name field once', () => {
+    const replaceState = vi.fn()
+    installLaunchHandling({ location: new URL('https://x.test/?new=1'), history: { state: null, replaceState } } as unknown as Window)
+    render(<QuickAdd />)
+    expect(screen.getByLabelText('Task name')).toHaveFocus()
+    resetLaunchHandling()
+  })
+
   it('creates a task on Enter and clears for chaining', () => {
     render(<QuickAdd />)
     const input = screen.getByLabelText('Task name')

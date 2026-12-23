@@ -47,6 +47,11 @@ Full review and the chosen improvements: `docs/sessions/overhaul-review.md`,
 progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 [wild-ideas.md](wild-ideas.md).
 
+- [x] Errors, doc fixes and reorganisation (v0.2.0)
+- [x] Installable desktop app: shortcuts, file handler, persistent storage
+- [ ] Data safety: automatic snapshots, backup reminder
+- [ ] Tasks, UX, game and visual improvements (see the session log)
+
 ## Phase 5 — Online Features (Optional)
 - [ ] Cloud save
 - [ ] Multiple devices

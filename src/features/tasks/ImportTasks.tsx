@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { subscribeLaunch, takeLaunchFiles } from '../../platform/pwa/launch'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { useTaskStore } from '../../state/taskStore'
 import { MAX_JSON_FILE_BYTES } from '../../state/persist'
@@ -42,6 +43,18 @@ export function ImportTasks({ onError, onStatus }: Props) {
       })
       .catch(() => onError('Import failed: the file could not be read.'))
   }
+
+  // "Open with Task Tree" on a .json file goes through the same confirm step.
+  const handleFileRef = useRef(handleFile)
+  handleFileRef.current = handleFile
+  useEffect(() => {
+    const openLaunched = () => {
+      const [file] = takeLaunchFiles()
+      if (file) handleFileRef.current(file)
+    }
+    openLaunched()
+    return subscribeLaunch(openLaunched)
+  }, [])
 
   const handleConfirm = () => {
     if (!pending) return

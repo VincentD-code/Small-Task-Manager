@@ -69,6 +69,17 @@ precaches the app, so it opens offline after the first visit; a new
 version takes over once every old tab is closed. Reminders fire only while
 the app is open.
 
+## Install as a desktop app
+
+Open the live site in Chrome or Edge and press **Install app** in the
+header (or the install icon in the address bar). Task Tree then has its own
+window and a desktop/Start-menu icon, opens offline, and keeps everything
+between launches: data is saved on every change, and the browser is asked
+never to evict it. Opening it again focuses the open window. Right-click
+the icon for **New task** and **Tree** shortcuts; "Open with → Task Tree"
+on a `.json` task list imports it. The version is shown under the title;
+changes are in [`CHANGELOG.md`](CHANGELOG.md).
+
 ## Docs
 
 Start at [`docs/README.md`](docs/README.md). The main ones:

@@ -42,6 +42,9 @@ export default defineConfig({
   // Relative base: the same build serves from a domain root or a GitHub
   // Pages project path (/Small-Task-Manager/) without reconfiguration.
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version),
+  },
   plugins: [react(), tailwindcss(), taskTreeServiceWorker()],
   test: {
     environment: 'jsdom',

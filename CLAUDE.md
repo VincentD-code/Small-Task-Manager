@@ -20,7 +20,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-23: 322/322 tests pass, and lint,
+green before a commit.** As of 2026-12-23: 329/329 tests pass, and lint,
 typecheck and build are clean.
 
 ## Architecture
@@ -63,6 +63,7 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   `docs/sessions/<topic>-session.md` (Goal / Baseline / Ranked plan / Process log /
   Current status). Update it after each increment. Commits are small,
   one item each, with imperative subjects.
+- User-visible change → bump `package.json` version + `CHANGELOG.md` entry.
 - Update `docs/product/roadmap.md` checkboxes and the relevant doc when a feature lands.
 
 ## Decisions log
@@ -192,5 +193,8 @@ between devices.
 - [x] Errors E1–E20 and doc fixes D1–D10 from the review.
 - [x] Reorganisation O1–O10 (feature folders, key registry, actions,
       engine splits, species registry, UI kit, docs tree, CI, config).
-- [ ] Desktop app (I-P1) and the improvements the user ticked; see
-      `docs/sessions/overhaul-session.md`.
+- [x] Desktop app (I-P1, P3, P4, D1): install button, focus-existing,
+      shortcuts, `.json` file handler, persistent storage; v0.2.0 +
+      `CHANGELOG.md`; Dependabot.
+- [ ] The improvements the user ticked (step 11 in
+      `docs/sessions/overhaul-session.md`).
