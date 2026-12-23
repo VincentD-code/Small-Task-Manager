@@ -6,10 +6,9 @@ import { createPose, poseAt } from '../../engine/pixel/pose'
 import { createWind, stepWind, WIND_DT } from '../../engine/pixel/wind'
 import { createBuffer, fruitPoint, rasterTree, treeFrame, type PixelBuffer } from '../../engine/pixel/raster'
 import { pixelFruitAnchors } from '../../engine/pixel/fruits'
+import { FIT_HEIGHT, pixelLayout } from '../../engine/pixel/still'
 import { prefersReducedMotion } from '../../platform/motion'
 
-/** Tree px the live view keeps room for (tallest tree + margins). */
-const FIT_HEIGHT = 215
 const INFUSE_MS = 2500
 const GLOW_FADE_MS = 1800
 const TAP_IMPULSE = 5
@@ -47,6 +46,9 @@ export function PixelTreeCanvas({
   wilt,
   onFruitTap,
   onFruitHover,
+  infuseMs = INFUSE_MS,
+  remember = false,
+  label,
 }: {
   species: string
   seed: number
@@ -58,6 +60,12 @@ export function PixelTreeCanvas({
   wilt: number
   onFruitTap?: (id: string | null) => void
   onFruitHover?: (hit: FruitHit | null) => void
+  /** How long a rise in points takes to grow in. */
+  infuseMs?: number
+  /** Live tree only: grow from where it was last seen this session. */
+  remember?: boolean
+  /** Accessible name; without one the canvas is decorative. */
+  label?: string
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const recipe = pixelRecipeFor(species)
@@ -65,11 +73,11 @@ export function PixelTreeCanvas({
   const anchors = useMemo(() => pixelFruitAnchors(skel, fruits, carry), [skel, fruits, carry])
 
   // Everything the frame loop reads, updated on every render.
-  const startAt = Math.min(points, shownBySeed.get(seed) ?? points)
+  const startAt = remember ? Math.min(points, shownBySeed.get(seed) ?? points) : points
   const live = useRef({
     target: startAt,
     shown: startAt,
-    anim: null as null | { from: number; to: number; start: number },
+    anim: null as null | { from: number; to: number; start: number; ms: number },
     glow: null as null | { from: number; to: number; end: number },
     impulse: 0,
     anchors,
@@ -89,7 +97,7 @@ export function PixelTreeCanvas({
   // Growth: animate up (a completed task), jump down (undo, new season).
   if (points !== L.target) {
     if (points > L.target && !reduced) {
-      L.anim = { from: L.shown, to: points, start: performance.now() }
+      L.anim = { from: L.shown, to: points, start: performance.now(), ms: infuseMs }
     } else {
       L.anim = null
       L.shown = points
@@ -122,9 +130,7 @@ export function PixelTreeCanvas({
       const cssW = Math.max(100, canvas.clientWidth || 400)
       const cssH = Math.max(100, canvas.clientHeight || 400)
       const dpr = Math.min(3, window.devicePixelRatio || 1)
-      const scale = Math.max(1, Math.floor((cssH * dpr) / FIT_HEIGHT))
-      const w = Math.ceil((cssW * dpr) / scale)
-      const h = Math.ceil((cssH * dpr) / scale)
+      const { scale, bufW: w, bufH: h } = pixelLayout(cssW * dpr, cssH * dpr)
       if (L.buf && L.buf.width === w && L.buf.height === h) return
       L.buf = createBuffer(w, h)
       L.size = { scale, dpr }
@@ -149,7 +155,7 @@ export function PixelTreeCanvas({
         return
       }
       if (L.anim) {
-        const k = Math.min(1, (now - L.anim.start) / INFUSE_MS)
+        const k = Math.min(1, (now - L.anim.start) / L.anim.ms)
         L.shown = L.anim.from + (L.anim.to - L.anim.from) * ease(k)
         if (k >= 1) {
           L.glow = { from: L.anim.from, to: L.anim.to, end: now + GLOW_FADE_MS }
@@ -190,7 +196,7 @@ export function PixelTreeCanvas({
       image.data.set(bytes)
       ctx.putImageData(image, 0, 0)
       L.dirty = false
-      shownBySeed.set(seed, L.anim ? L.shown : L.target)
+      if (remember) shownBySeed.set(seed, L.anim ? L.shown : L.target)
       // Hover follows swaying fruit (reported only when it changes).
       if (L.hover) reportHover(hitAt(L.hover.x, L.hover.y))
     }
@@ -243,7 +249,9 @@ export function PixelTreeCanvas({
   return (
     <canvas
       ref={canvasRef}
-      aria-hidden="true"
+      aria-hidden={label ? undefined : true}
+      role={label ? 'img' : undefined}
+      aria-label={label}
       className="absolute inset-0 h-full w-full"
       style={{ imageRendering: 'pixelated' }}
       onPointerDown={(e) => {

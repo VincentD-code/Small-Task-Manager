@@ -1,9 +1,10 @@
 /**
- * Save a tree as a PNG (review I-V5). Painted off screen with the Grove's
- * Canvas 2D painter (same derivations as the live view), so it works at any
- * size, needs no Pixi readback and stays within the strict CSP.
+ * Save a tree as a PNG (review I-V5). Painted off screen by the pixel tree's
+ * still renderer (same generator and raster as the live view), enlarged in
+ * whole pixels, so it works at any size and stays within the strict CSP.
  */
-import { paintThumbnail, type ThumbnailTree } from '../engine/render/thumbnail'
+import type { PixelTreeSpec } from '../engine/pixel/still'
+import { paintPixelTree } from './pixel-paint'
 import { clampPictureSize, pictureLayout } from '../engine/render/picture-layout'
 import { downloadBlob } from './download'
 
@@ -19,7 +20,7 @@ export interface TreePictureOptions {
 const BACKDROP = '#0c0a09'
 
 /** Paint the picture into a new canvas (null if 2D canvas is unavailable). */
-export function paintTreePicture(tree: ThumbnailTree, opts: TreePictureOptions): HTMLCanvasElement | null {
+export function paintTreePicture(tree: PixelTreeSpec, opts: TreePictureOptions): HTMLCanvasElement | null {
   const { width, height } = clampPictureSize(opts.width, opts.height)
   const layout = pictureLayout(width, height)
   const canvas = document.createElement('canvas')
@@ -35,7 +36,7 @@ export function paintTreePicture(tree: ThumbnailTree, opts: TreePictureOptions):
   square.height = layout.treeSize
   const sctx = square.getContext('2d')
   if (!sctx) return null
-  paintThumbnail(sctx, layout.treeSize, tree, { taskwood: opts.taskwood, lightSign: opts.lightSign })
+  paintPixelTree(sctx, 0, 0, layout.treeSize, layout.treeSize, tree, { taskwood: opts.taskwood, lightSign: opts.lightSign })
   ctx.drawImage(square, layout.x, layout.y)
 
   if (layout.captionPx > 0 && opts.caption) {
@@ -48,7 +49,7 @@ export function paintTreePicture(tree: ThumbnailTree, opts: TreePictureOptions):
 }
 
 /** Paint and download; resolves false if the browser could not make the PNG. */
-export function saveTreePicture(fileName: string, tree: ThumbnailTree, opts: TreePictureOptions): Promise<boolean> {
+export function saveTreePicture(fileName: string, tree: PixelTreeSpec, opts: TreePictureOptions): Promise<boolean> {
   const canvas = paintTreePicture(tree, opts)
   if (!canvas) return Promise.resolve(false)
   return new Promise((resolve) => {

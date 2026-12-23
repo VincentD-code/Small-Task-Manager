@@ -6,7 +6,7 @@
  */
 import type { TaskFruit } from '../domain/types'
 import { advanceTreeToStage, createNewTree, type GrowthNode } from './tree-growth'
-import { targetStageForFruits } from './fruits'
+import { growthPointsFor, targetStageForFruits } from './fruits'
 
 /** Most frames a time-lapse holds, however many fruits the season had. */
 export const MAX_TIMELAPSE_FRAMES = 120
@@ -54,6 +54,18 @@ export function planTimelapse(fruits: readonly FruitLike[], finalStage: number, 
   }
   // slice: stage changes are at most 10, so the cap holds; this guards it.
   return [...keep].sort((a, b) => a - b).slice(0, MAX_TIMELAPSE_FRAMES).map((i) => all[i])
+}
+
+/**
+ * Growth points for each frame (pixel tree): the points reached after the
+ * frame's fruits, never above the season's final points, which the last
+ * frame always shows.
+ */
+export function framePoints(frames: readonly TimelapseFrame[], ordered: readonly FruitLike[], finalPoints: number, carry = 0): number[] {
+  const final = Math.max(0, Math.min(100, finalPoints))
+  return frames.map((f, i) =>
+    i === frames.length - 1 ? final : Math.min(final, growthPointsFor([...ordered.slice(0, f.fruitCount)], carry)),
+  )
 }
 
 /** The tree's nodes at every stage 0..finalStage, regrown from its seed. */

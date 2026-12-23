@@ -27,7 +27,8 @@ import { SpeciesPanel } from './SpeciesPanel'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { safeStorage } from '../../platform/storage'
 import { startSeason } from '../../state/actions'
-import { paintThumbnail } from '../../engine/render/thumbnail'
+import { paintPixelTree } from '../../platform/pixel-paint'
+import { archivePoints } from '../../engine/pixel/still'
 import { buttonSmall, toggleSmall } from '../../ui/styles'
 
 function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; taskwood: boolean; lightSign: 1 | -1 }) {
@@ -39,15 +40,15 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    paintThumbnail(ctx, canvas.width, entry, { taskwood, lightSign })
+    paintPixelTree(ctx, 0, 0, canvas.width, canvas.height, { ...entry, points: archivePoints(entry), fruits: entry.fruits ?? [] }, { taskwood, lightSign })
   }, [entry, taskwood, lightSign])
 
   return (
     <canvas
       ref={canvasRef}
-      width={96}
-      height={96}
-      className="rounded border border-stone-700 bg-[#1c1917]"
+      width={192}
+      height={192}
+      className="h-24 w-24 rounded border border-stone-700 bg-[#0c0a09]"
     />
   )
 }
@@ -182,6 +183,7 @@ export function TreeDisplay() {
             wilt={wilt}
             onFruitTap={setInspectedId}
             onFruitHover={handleHover}
+            remember
           />
         )}
       </div>
@@ -301,7 +303,7 @@ export function TreeDisplay() {
             </button>
           )}
           <SavePicture
-            tree={treeForMarks ? { ...treeForMarks, finalGrowthStage: treeForMarks.growthStage, fruits } : null}
+            tree={treeForMarks ? { species: treeForMarks.species, seed: treeForMarks.seed, points: Math.min(100, points), fruits, carry } : null}
             caption={`Task Tree · ${seasonTitle(generation, seasonGoal)} · ${speciesName(treeForMarks?.species ?? GROVE_SPECIES)} · ${fruits.length} ${fruits.length === 1 ? 'fruit' : 'fruits'}`}
             fileBase={`task-tree-season-${generation + 1}-${localDayKey(new Date())}`}
             taskwood={taskwood}
@@ -380,7 +382,7 @@ export function TreeDisplay() {
           <TimelapsePlayer
             species={treeForMarks.species}
             seed={treeForMarks.seed}
-            finalStage={treeForMarks.growthStage}
+            finalPoints={Math.min(100, points)}
             fruits={fruits}
             carry={carry}
             taskwood={taskwood}

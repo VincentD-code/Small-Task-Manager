@@ -63,7 +63,11 @@ export function growthPointsFor(fruits: Pick<TaskFruit, 'difficulty'>[], carry =
  * at World Tree.
  */
 export function targetStageForFruits(fruits: Pick<TaskFruit, 'difficulty'>[], carry = 0): TreeStage {
-  const points = growthPointsFor(fruits, carry)
+  return stageForPoints(growthPointsFor(fruits, carry))
+}
+
+/** Canopy stage a number of growth points reaches (0–10). */
+export function stageForPoints(points: number): TreeStage {
   if (!Number.isFinite(points) || points <= 0) return 0
   let stage = 0
   while (stage < MAX_TREE_STAGE && pointsForStage(stage + 1) <= points) stage++

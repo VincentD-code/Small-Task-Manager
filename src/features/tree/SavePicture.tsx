@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ThumbnailTree } from '../../engine/render/thumbnail'
+import type { PixelTreeSpec } from '../../engine/pixel/still'
 import { saveTreePicture, screenWallpaperSize } from '../../platform/tree-picture'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { buttonSmall } from '../../ui/styles'
@@ -18,7 +18,7 @@ export function SavePicture({
   taskwood,
   lightSign,
 }: {
-  tree: ThumbnailTree | null
+  tree: PixelTreeSpec | null
   caption: string
   fileBase: string
   taskwood: boolean
@@ -27,8 +27,8 @@ export function SavePicture({
   const [open, setOpen] = useState(false)
   const [shape, setShape] = useState<'square' | 'wallpaper'>('square')
   const wall = screenWallpaperSize()
-  // A fresh seed (one node) has no branch to draw yet.
-  if (!tree || tree.nodes.length < 2) return null
+  // A fresh seed has nothing to draw yet.
+  if (!tree || tree.points <= 0) return null
 
   const save = async () => {
     setOpen(false)

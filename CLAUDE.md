@@ -339,7 +339,7 @@ Spec: `docs/briefs/pixel-tree-brief.md`. Session log:
       an infuse button. **Stop for the user's review of the look.**
 - [x] 2. All ten species + tests (determinism, caps, monotonic growth,
       stable fruit anchors).
-- [ ] 3. Switch every view (live with infusion, fruits, hover/tap, wilt,
+- [x] 3. Switch every view (live with infusion, fruits, hover/tap, wilt,
       Taskwood; Grove; full-size; time-lapse; pictures).
 - [ ] 4. Motion polish (gusts, tap to shake, fruit bounce, falling leaves).
 - [ ] 5. Schema v13 migration, remove Pixi + old engine/painter, docs,

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
 let reduced = true
-vi.mock('../../engine/render/particles', () => ({ prefersReducedMotion: () => reduced }))
+vi.mock('../../platform/motion', () => ({ prefersReducedMotion: () => reduced }))
 
 import { TimelapsePlayer } from './TimelapsePlayer'
 
@@ -10,7 +10,7 @@ const fruits = [
   { id: 'b', taskId: 'b', taskName: 'Groceries', difficulty: 4 as const, completedAt: '2026-12-03T10:00:00Z' },
   { id: 'a', taskId: 'a', taskName: 'Laundry', difficulty: 2 as const, completedAt: '2026-12-01T10:00:00Z' },
 ]
-const props = { species: 'grove', seed: 99, finalStage: 3, fruits, taskwood: false, lightSign: 1 as const }
+const props = { species: 'grove', seed: 99, finalPoints: 9, fruits, taskwood: false, lightSign: 1 as const }
 
 afterEach(() => {
   vi.useRealTimers()

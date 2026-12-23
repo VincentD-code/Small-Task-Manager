@@ -41,6 +41,15 @@ See CLAUDE.md step 11 (phases 0–5).
   at 0 points. The store still grows the old nodes for the Grove until
   phase 5. Checked in Chrome. 482 tests.
 
+- 2026-12-24 — Phase 3b: Grove thumbnails and saved pictures use the
+  still renderer (`pixel/still.ts` + `platform/pixel-paint.ts`, whole-pixel
+  scale); the full-size Grove view and the time-lapse reuse the live
+  canvas (wind; time-lapse grows smoothly between frames via
+  `framePoints`). Archives show `archivePoints` (fruit points, floored at
+  the final stage's threshold) until v13 stores final points. Checked in
+  Chrome (thumbs, full size, time-lapse, 1600×900 picture off screen).
+
 ## Current status
-Phase 3a (live view) done. Next, 3b: Grove thumbnails, full-size Grove
-view, time-lapse and pictures on the pixel renderer.
+Phase 3 done: every view draws the pixel tree. The old engine still grows
+nodes in the store (unused by the views) until phase 5. Next: phase 4,
+motion polish (gusts, fruit bounce, falling leaves).

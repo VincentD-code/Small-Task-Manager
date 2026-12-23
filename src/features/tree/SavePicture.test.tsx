@@ -9,12 +9,7 @@ vi.mock('../../platform/tree-picture', () => ({
 
 import { SavePicture } from './SavePicture'
 
-const tree = {
-  species: 'grove',
-  seed: 3,
-  finalGrowthStage: 2,
-  nodes: [{ id: 0, parentId: null, x: 50, y: 88, thickness: 3 }, { id: 1, parentId: 0, x: 50, y: 70, thickness: 2 }],
-}
+const tree = { species: 'grove', seed: 3, points: 4, fruits: [] }
 
 describe('SavePicture', () => {
   it('saves a square PNG by default, or the screen wallpaper size', async () => {
@@ -33,6 +28,8 @@ describe('SavePicture', () => {
 
   it('hides itself when there is no tree yet', () => {
     render(<SavePicture tree={null} caption="" fileBase="x" taskwood={false} lightSign={1} />)
+    expect(screen.queryByRole('button', { name: 'Save picture' })).toBeNull()
+    render(<SavePicture tree={{ ...tree, points: 0 }} caption="" fileBase="x" taskwood={false} lightSign={1} />)
     expect(screen.queryByRole('button', { name: 'Save picture' })).toBeNull()
   })
 })

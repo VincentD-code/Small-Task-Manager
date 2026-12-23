@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { TaskFruit } from '../../domain/types'
-import { fruitsInOrder, nodesByStage, planTimelapse } from '../../engine/timelapse'
-import { paintThumbnail } from '../../engine/render/thumbnail'
-import { prefersReducedMotion } from '../../engine/render/particles'
+import { framePoints, fruitsInOrder, planTimelapse } from '../../engine/timelapse'
+import { stageForPoints } from '../../engine/fruits'
+import { prefersReducedMotion } from '../../platform/motion'
+import { PixelTreeCanvas } from './PixelTreeCanvas'
 import { buttonSmall } from '../../ui/styles'
 
-const VIEW_PX = 520
 /** Whole replay lasts about this long, whatever the number of frames. */
 const TARGET_MS = 9000
 
@@ -16,14 +16,15 @@ const fmt = (iso: string | null) => {
 }
 
 /**
- * Time-lapse of one season (review I-V2): the tree regrown from its seed,
- * fruit by fruit in completion order. Plays by itself unless the system asks
- * for reduced motion; the slider and step buttons always work.
+ * Time-lapse of one season (review I-V2): the pixel tree grown from its
+ * seed, fruit by fruit in completion order, growing smoothly between frames
+ * while it plays. Plays by itself unless the system asks for reduced motion;
+ * the slider and step buttons always work.
  */
 export function TimelapsePlayer({
   species,
   seed,
-  finalStage,
+  finalPoints,
   fruits,
   carry = 0,
   taskwood,
@@ -31,61 +32,55 @@ export function TimelapsePlayer({
 }: {
   species: string
   seed: number
-  finalStage: number
+  finalPoints: number
   fruits: readonly TaskFruit[]
   carry?: number
   taskwood: boolean
   lightSign: 1 | -1
 }) {
   const ordered = useMemo(() => fruitsInOrder(fruits), [fruits])
+  const finalStage = stageForPoints(finalPoints)
   const frames = useMemo(() => planTimelapse(ordered, finalStage, carry), [ordered, finalStage, carry])
-  const stages = useMemo(() => nodesByStage(species, seed, finalStage), [species, seed, finalStage])
+  const points = useMemo(() => framePoints(frames, ordered, finalPoints, carry), [frames, ordered, finalPoints, carry])
   const reduced = useMemo(() => prefersReducedMotion(), [])
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(!reduced && frames.length > 1)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
 
   const frame = frames[Math.min(index, frames.length - 1)]
   const last = frames.length - 1
 
+  const delay = Math.max(90, Math.min(700, TARGET_MS / Math.max(1, frames.length)))
   useEffect(() => {
     if (!playing) return
-    const delay = Math.max(90, Math.min(700, TARGET_MS / Math.max(1, frames.length)))
     const id = setInterval(() => setIndex((i) => Math.min(last, i + 1)), delay)
     return () => clearInterval(id)
-  }, [playing, frames.length, last])
+  }, [playing, delay, last])
 
   // Stop on the last frame (Play then offers Replay).
   useEffect(() => {
     if (playing && index >= last) setPlaying(false)
   }, [playing, index, last])
 
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx || !frame) return
-    paintThumbnail(
-      ctx,
-      canvas.width,
-      { species, seed, finalGrowthStage: frame.stage, nodes: stages[frame.stage] ?? stages[0], fruits: ordered.slice(0, frame.fruitCount) },
-      { taskwood, lightSign },
-    )
-  }, [frame, species, seed, stages, ordered, taskwood, lightSign])
-
-  const dpr = Math.min(3, Math.max(1, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1))
-  const backing = Math.round(VIEW_PX * dpr)
-  const label = `${fmt(frame.at)} · ${frame.fruitCount} of ${ordered.length} ${ordered.length === 1 ? 'fruit' : 'fruits'} · stage ${frame.stage}`
+  const shown = points[Math.min(index, points.length - 1)] ?? 0
+  const label = `${fmt(frame.at)} · ${frame.fruitCount} of ${ordered.length} ${ordered.length === 1 ? 'fruit' : 'fruits'} · stage ${stageForPoints(shown)}`
+  const frameFruits = useMemo(() => ordered.slice(0, frame.fruitCount), [ordered, frame.fruitCount])
 
   return (
     <div className="space-y-3">
-      <canvas
-        ref={canvasRef}
-        width={backing}
-        height={backing}
-        role="img"
-        aria-label={`Time-lapse frame: ${label}`}
-        className="mx-auto block aspect-square w-full max-w-[520px] rounded-lg border border-stone-700 bg-[#1c1917]"
-      />
+      <div className="relative mx-auto aspect-square w-full max-w-[520px] overflow-hidden rounded-lg border border-stone-700 bg-[#0c0a09]">
+        <PixelTreeCanvas
+          species={species}
+          seed={seed}
+          points={shown}
+          fruits={frameFruits}
+          carry={carry}
+          taskwood={taskwood}
+          lightSign={lightSign}
+          wilt={0}
+          infuseMs={playing ? delay : 0}
+          label={`Time-lapse frame: ${label}`}
+        />
+      </div>
       <p className="text-center text-sm text-stone-300" aria-live="off">{label}</p>
       <div className="flex items-center gap-2">
         <button
