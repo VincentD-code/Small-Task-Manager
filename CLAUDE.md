@@ -199,5 +199,121 @@ between devices.
 - [x] Desktop app (I-P1, P3, P4, D1): install button, focus-existing,
       shortcuts, `.json` file handler, persistent storage; v0.2.0 +
       `CHANGELOG.md`; Dependabot.
-- [ ] The improvements the user ticked (step 11 in
-      `docs/sessions/overhaul-session.md`).
+- [x] Improvements, step 11 in `docs/sessions/overhaul-session.md`:
+      data batch, tasks batch (v0.3.0), UX + accessibility batch (v0.4.0),
+      game batch (v0.5.0).
+- [ ] Visuals batch and P2: see step 10 below.
+
+### 10. Remaining plan (written 2026-12-23, start here next session)
+
+**Where things stand:** v0.5.0 is on `main` and deployed. Schema is
+**v12**. 431/431 tests pass and lint, typecheck and build are clean. Every
+ticked review item is done except the six visual items and P2. Wild ideas
+(`docs/product/wild-ideas.md`) stay parked until the user picks some.
+
+**How to work (unchanged):**
+- Read this step and `docs/sessions/overhaul-session.md`'s "Current
+  status" first.
+- One item per commit, imperative subject, straight on `main`, pushed.
+- Commit only when the check passes:
+  `npm run check > /tmp/check.log 2>&1; st=$?; ... [ $st -eq 0 ] && git commit ... && git push`.
+- Check every visual change in Chrome on the dev server, port **5199**
+  (`npx vite --port 5199 --strictPort`), or a production preview on
+  port **5198**. Never use the user's real profile. Stop the server and
+  close the tab when done.
+- Per item: tests, docs (`docs/product/*.md`, and architecture if the
+  structure changes), a `CHANGELOG.md` entry under "Unreleased", and a
+  line in the session log.
+- At the end of the batch: release as **0.6.0** (both version spots in
+  `package-lock.json`), tick the roadmap, update the test count here.
+- Persisted shape change → bump `STORE_SCHEMA_VERSION`, add `migrate`, a
+  sanitizer and a test, add a row to the schema table in
+  `docs/engineering/data-and-storage.md`, and update the schema number
+  here and in README.
+
+**Visuals batch, in this order:**
+
+- [ ] **V4: fruit labels on hover** (S). On desktop, hovering a fruit
+      on the canvas shows its task name and difficulty, as tapping does.
+      - `TreeDisplay.tsx` already has `nearestFruitMark` for tap.
+      - Add a throttled `pointermove` that sets a hover id, plus a small
+        tooltip positioned from the mark's x/y. Only when
+        `matchMedia('(hover: hover)')`.
+      - Keep tap and the keyboard chips as they are.
+- [ ] **V1: bigger Grove** (M). Clicking a Grove thumbnail opens that
+      season's tree full size, read-only, with its fruits.
+      - Reuse the live renderer (`drawWindTree` / `drawTree` from
+        `engine/render/scene.ts`) with the archived `nodes`.
+      - Archives keep nodes only (no attraction points). Build a
+        `TreeGrowthState` from them: see how `thumbnail.ts` derives
+        marks, and keep parity.
+      - Show it in a dialog with the season title (goal name), species,
+        stage and the `FruitList`.
+      - Never wilt or birds (wilt is a live-only render option: pass
+        `wilt: 0`, or restore it after).
+- [ ] **V5: export the tree as PNG** (S–M). A "Save picture" button on
+      the Tree tab, with an optional wallpaper size (e.g. 1920×1080).
+      - Use Pixi `app.renderer.extract.base64` or `canvas`. Check it
+        works under the strict CSP (no eval). A data URL should be
+        fine; reuse the anchor-download helper in
+        `platform/download.ts`.
+      - For wallpaper size, render offscreen at that size, then destroy
+        it.
+- [ ] **V2: time-lapse** (M). Replay a season's growth from the first
+      fruit to the last.
+      - Growth is deterministic and seeded: replay by re-growing from
+        `createNewTree(species, seed)` stage by stage
+        (`advanceTreeToStage`), adding fruits in `completedAt` order.
+      - Cap the frames, e.g. one per stage plus one per fruit, at most
+        about 120.
+      - Play / pause / scrub control. Under reduced motion, show steps
+        instead of animating.
+      - Available for the live season and, after V1, for Grove seasons.
+- [ ] **V3: day/night sky** (M). The user asked for a **manual setting
+      in Settings**.
+      - Settings → Tree gets "Sky: Auto / Day / Night", pref key
+        `task-tree-sky`, registered in `platform/storage.ts`.
+      - Auto follows local time: dawn, day, dusk, night.
+      - Today the stage is a fixed dark backdrop: `bg-[#0c0a09]` in
+        `TreeDisplay.tsx`, kept dark on purpose for the light theme.
+        Replace it with a sky gradient behind the canvas (DOM, not
+        engine).
+      - Engine colours are tuned for dark. For day, check leaf, fruit
+        and glow contrast and, if needed, add a render option (e.g.
+        `skyLight`) that adjusts ground and glow alpha. Keep thumbnail
+        parity.
+      - Weather (`WeatherLayer`) and birds must stay visible on a day
+        sky: the white snow and birds need a darker tint by day.
+- [ ] **V6: species distinct at low stages** (M). Today all seedlings
+      look alike.
+      - In `engine/growth/species-registry.ts`, give each species an
+        early signature: leaf shape and colour from the start, the stem
+        habit (bamboo culm joints, pine single leader, willow arch), and
+        a sapling silhouette.
+      - Check all 10 species at stages 1–3, in the live view and the
+        Grove thumbnail (`render/thumbnail.test.ts` parity).
+      - Keep the derivation caps (`MAX_LEAF_MARKS` etc.) and the
+        determinism.
+
+**Then P2: background reminders** (M).
+- Today reminders fire only while the app is open (`TaskScheduler`).
+- Add Notification-permission UI in Settings (an explicit button, never
+  on load).
+- When supported, schedule through the service worker: the
+  Notification Triggers API is not widely available. Otherwise, have
+  the SW show notifications when the page posts upcoming reminders, and
+  use `periodicSync` where the installed app allows it.
+- Be honest in the UI: "works while your browser is running".
+- The generated worker is `platform/pwa/service-worker.ts`. Extend its
+  test harness (`service-worker.test.ts` fakes `self`) for any new
+  events.
+
+**Also open:**
+- [ ] Re-check offline on the live Pages URL (step 2).
+- [ ] Possible follow-ups noticed:
+      - The streak ring has not been seen on screen yet: it needs a real
+        multi-day streak. Glance at it when one exists.
+      - Quick add reads "21.12." as next year once it is more than 60
+        days past. That is by design, but the user's "QMM review" landed
+        in 2027; ask if that's intended.
+
