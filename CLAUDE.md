@@ -334,7 +334,7 @@ app is minimised/background; closed-app scheduling isn't possible.
 Spec: `docs/briefs/pixel-tree-brief.md`. Session log:
 `docs/sessions/pixel-tree-session.md`. Same working rules as step 10.
 - [x] 0. Archive the old style: `archive/pixi-tree`, tag `pixi-tree-final`.
-- [ ] 1. Spike on the Dev tab (grove, willow, pine): generator with birth
+- [x] 1. Spike on the Dev tab (grove, willow, pine): generator with birth
       values, rasterizer, springs + wind, lab with growth/wind sliders and
       an infuse button. **Stop for the user's review of the look.**
 - [ ] 2. All ten species + tests (determinism, caps, monotonic growth,

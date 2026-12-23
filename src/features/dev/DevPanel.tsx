@@ -12,6 +12,7 @@ import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { countFoliageOps, deriveCanopyBlobs, deriveLeafClusters, deriveVines, FOLIAGE_OP_BUDGET } from '../../engine/tree-growth'
 import { BRANCH_MESH_FLAG, LAYER_SOLO_KEY, LAYER_SOLO_ORDER, LIGHT_KEY, WIND_FLAG, readLayerSolo, readLightDir } from '../../platform/flags'
 import type { Difficulty } from '../../domain/types'
+import { PixelTreeLab } from './PixelTreeLab'
 
 function DevSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -98,6 +99,10 @@ export function DevPanel() {
           </div>
         )}
       </div>
+
+      <DevSection title="Pixel tree (spike)">
+        <PixelTreeLab />
+      </DevSection>
 
       <DevSection title="Tasks">
         {[1, 5, 10].map((d) => (
