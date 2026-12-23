@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { deriveFruitMarks, growthPointsFor, minDifficultyForPoints, nearestFruitMark, pointsForStage, pointsToNextStage, targetStageForFruits } from './fruits'
+import { deriveFruitMarks, fruitAtScreenPoint, growthPointsFor, minDifficultyForPoints, nearestFruitMark, pointsForStage, pointsToNextStage, targetStageForFruits } from './fruits'
+import { viewTransform } from './render/style'
 
 const NODES = [
   { id: 0, x: 50, y: 88, isTip: false, parentId: null },
@@ -98,6 +99,29 @@ describe('deriveFruitMarks', () => {
     const marks = deriveFruitMarks(NODES, 7, fruits)
     const positions = new Set(marks.map((m) => `${m.x.toFixed(3)},${m.y.toFixed(3)}`))
     expect(positions.size).toBe(6)
+  })
+})
+
+describe('fruitAtScreenPoint', () => {
+  const marks = deriveFruitMarks(NODES, 7, [fruit('a:1', 1), fruit('b:2', 10)])
+
+  it('maps a screen point to the fruit under it and back to its screen anchor', () => {
+    const w = 800
+    const h = 500
+    const t = viewTransform(w, h)
+    const m = marks[0]
+    const sx = m.x * t.s + t.ox
+    const sy = m.y * t.s + t.oy
+    const hit = fruitAtScreenPoint(marks, sx + 1, sy, w, h)
+    expect(hit?.mark.fruitId).toBe(m.fruitId)
+    expect(hit?.x).toBeCloseTo(sx)
+    expect(hit?.y).toBeCloseTo(sy)
+    expect(fruitAtScreenPoint(marks, 0, 0, w, h)).toBeNull()
+  })
+
+  it('returns null without marks or a size', () => {
+    expect(fruitAtScreenPoint([], 10, 10, 100, 100)).toBeNull()
+    expect(fruitAtScreenPoint(marks, 10, 10, 0, 100)).toBeNull()
   })
 })
 

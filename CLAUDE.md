@@ -233,7 +233,7 @@ ticked review item is done except the six visual items and P2. Wild ideas
 
 **Visuals batch, in this order:**
 
-- [ ] **V4: fruit labels on hover** (S). On desktop, hovering a fruit
+- [x] **V4: fruit labels on hover** (S). Done. On desktop, hovering a fruit
       on the canvas shows its task name and difficulty, as tapping does.
       - `TreeDisplay.tsx` already has `nearestFruitMark` for tap.
       - Add a throttled `pointermove` that sets a hover id, plus a small

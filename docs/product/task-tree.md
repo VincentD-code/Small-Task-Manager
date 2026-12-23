@@ -93,9 +93,11 @@ grown tree was actually archived — seed-stage rollovers don't inflate it.
 
 Tap any fruit on the live tree (or one of the recent-fruit chips below it)
 to see the task name, difficulty, and completion date. Tap elsewhere,
-press Escape, or tap ✕ to dismiss. Hit-testing is pure math
-(`nearestFruitMark`) against the fruit's rest pose with a touch-friendly
-padded radius.
+press Escape, or tap ✕ to dismiss. With a mouse, hovering a fruit shows
+a small label (name and difficulty) above it; touch keeps tap only.
+Hit-testing is pure math (`fruitAtScreenPoint` → `nearestFruitMark`)
+against the fruit's rest pose with a touch-friendly padded radius, at
+most once per frame while hovering.
 
 ## Taskwood view
 

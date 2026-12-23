@@ -1,6 +1,7 @@
 import type { Difficulty, TaskFruit, TreeStage } from '../domain/types'
 import { hueToHex, spectrumFor } from '../domain/difficulty-spectrum'
 import { GROUND_Y, TRUNK_X } from './tree-growth'
+import { viewTransform } from './render/style'
 
 /**
  * A completed task hanging from the tree. One fruit per completion —
@@ -150,6 +151,24 @@ export function deriveFruitMarks(
   // first completion is visible — a planted promise, not an empty screen.
   const trunkTip = { id: nodes[0]?.id ?? 0, x: TRUNK_X, y: GROUND_Y - 16 }
   return ordered.map((fruit, i) => markFor(fruit, i, trunkTip, 8))
+}
+
+/**
+ * Fruit under a point on the canvas (CSS pixels relative to its top-left),
+ * plus that fruit's own position on screen for anchoring a label. Shared by
+ * tap-to-inspect and hover labels so both agree. Null on a miss.
+ */
+export function fruitAtScreenPoint(
+  marks: FruitMark[],
+  px: number,
+  py: number,
+  width: number,
+  height: number,
+): { mark: FruitMark; x: number; y: number } | null {
+  if (marks.length === 0 || !(width > 0) || !(height > 0)) return null
+  const t = viewTransform(width, height)
+  const mark = nearestFruitMark(marks, (px - t.ox) / t.s, (py - t.oy) / t.s)
+  return mark ? { mark, x: mark.x * t.s + t.ox, y: mark.y * t.s + t.oy } : null
 }
 
 /**

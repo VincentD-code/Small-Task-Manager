@@ -4,6 +4,11 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## Unreleased
+
+- **Fruit labels on hover**: with a mouse, pointing at a fruit on the tree
+  shows its task name and difficulty.
+
 ## 0.5.0 — 2026-12-23
 
 - **Season prompt**: when your tree becomes a World Tree, a message offers

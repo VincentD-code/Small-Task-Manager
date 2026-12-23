@@ -5,7 +5,7 @@ import { useMemo, useRef, useEffect, useState } from 'react'
 import { Application, Container } from 'pixi.js'
 import { useFruitStore } from '../../state/fruitStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../state/treeGrowthStore'
-import { carryOver, deriveFruitMarks, growthPointsFor, minDifficultyForPoints, nearestFruitMark, pointsToNextStage, targetStageForFruits } from '../../engine/fruits'
+import { carryOver, deriveFruitMarks, fruitAtScreenPoint, growthPointsFor, minDifficultyForPoints, pointsToNextStage, targetStageForFruits } from '../../engine/fruits'
 import { GROVE_SPECIES, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
 import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/render/particles'
@@ -351,17 +351,49 @@ export function TreeDisplay() {
   const recentFruits = useMemo(() => [...fruits].slice(-8).reverse(), [fruits])
   const inspected = inspectedId ? (fruits.find((f) => f.id === inspectedId) ?? null) : null
 
-  const handleCanvasPointer = (e: React.PointerEvent) => {
+  const hitAt = (clientX: number, clientY: number) => {
     const host = canvasRef.current
-    if (!host || fruitMarks.length === 0) return
+    if (!host || fruitMarks.length === 0) return null
     const rect = host.getBoundingClientRect()
     const w = Math.max(100, Math.floor(rect.width))
     const h = Math.max(100, Math.floor(rect.height))
-    if (w <= 0 || h <= 0) return
-    const t = viewTransform(w, h)
-    const hit = nearestFruitMark(fruitMarks, (e.clientX - rect.left - t.ox) / t.s, (e.clientY - rect.top - t.oy) / t.s)
-    setInspectedId(hit ? hit.fruitId : null)
+    const hit = fruitAtScreenPoint(fruitMarks, clientX - rect.left, clientY - rect.top, w, h)
+    return hit ? { ...hit, width: w } : null
   }
+
+  const handleCanvasPointer = (e: React.PointerEvent) => {
+    if (fruitMarks.length === 0) return
+    const hit = hitAt(e.clientX, e.clientY)
+    setInspectedId(hit ? hit.mark.fruitId : null)
+  }
+
+  // Hover labels (mouse only; touch keeps tap-to-inspect). One hit test per
+  // frame at most, however fast the pointer moves.
+  const [hovered, setHovered] = useState<{ id: string; x: number; y: number; width: number } | null>(null)
+  const hoverFrameRef = useRef<number | null>(null)
+  const handleCanvasHover = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse' || fruitMarks.length === 0) return
+    const { clientX, clientY } = e
+    if (hoverFrameRef.current !== null) return
+    hoverFrameRef.current = requestAnimationFrame(() => {
+      hoverFrameRef.current = null
+      const hit = hitAt(clientX, clientY)
+      setHovered((prev) => {
+        if (!hit) return prev === null ? prev : null
+        if (prev && prev.id === hit.mark.fruitId) return prev
+        return { id: hit.mark.fruitId, x: hit.x, y: hit.y, width: hit.width }
+      })
+    })
+  }
+  const clearHover = () => {
+    if (hoverFrameRef.current !== null) cancelAnimationFrame(hoverFrameRef.current)
+    hoverFrameRef.current = null
+    setHovered(null)
+  }
+  useEffect(() => () => {
+    if (hoverFrameRef.current !== null) cancelAnimationFrame(hoverFrameRef.current)
+  }, [])
+  const hoveredFruit = hovered ? (fruits.find((f) => f.id === hovered.id) ?? null) : null
 
   return (
     <div ref={containerRef} className="w-full flex flex-col gap-2">
@@ -377,6 +409,8 @@ export function TreeDisplay() {
         role="img"
         aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage ?? 0}, ${points} growth points, ${fruits.length} fruits rooted${fruitMarks.length > 0 ? '. Tap a fruit to inspect it, or open the fruit list below' : ''}`}
         onPointerDown={handleCanvasPointer}
+        onPointerMove={handleCanvasHover}
+        onPointerLeave={clearHover}
         onKeyDown={(e) => {
           if (e.key === 'Escape') setInspectedId(null)
         }}
@@ -390,6 +424,24 @@ export function TreeDisplay() {
           </p>
         )}
       </div>
+        {hovered && hoveredFruit && (
+          <div
+            aria-hidden="true"
+            data-testid="fruit-hover-label"
+            className="pointer-events-none absolute z-10 max-w-[14rem] rounded-md border border-stone-700 bg-stone-900/95 px-2 py-1 text-xs text-stone-200 shadow-lg"
+            style={{
+              left: Math.min(Math.max(hovered.x, 90), hovered.width - 90),
+              top: hovered.y,
+              transform: 'translate(-50%, calc(-100% - 10px))',
+            }}
+          >
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 flex-shrink-0 rounded-full" style={{ background: spectrumFor(hoveredFruit.difficulty).css }} />
+              <span className="truncate font-medium">{hoveredFruit.taskName}</span>
+              <span className="flex-shrink-0 text-stone-400">D{hoveredFruit.difficulty}</span>
+            </span>
+          </div>
+        )}
         <WeatherLayer pref={weatherPref} seed={useTreeGrowthStore.getState().tree?.seed ?? 1} />
         <FocusBirds />
       </div>

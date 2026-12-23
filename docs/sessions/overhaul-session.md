@@ -121,6 +121,10 @@ to `docs/product/wild-ideas.md` (not scheduled).
   add box and welcome. Found and fixed: due labels lacked the year for
   other-year dates. Released 0.5.0. 431 tests.
 
+- 2026-12-23 — Step 12, visuals batch: V4 fruit labels on hover (mouse
+  only, shared screen-space hit test `fruitAtScreenPoint`, checked in
+  Chrome).
+
 ## Current status
 UX and game batches done. Next: visuals (V4 fruit labels on hover, V1
 bigger Grove, V5 PNG export, V2 time-lapse, V3 day/night sky with Auto /
