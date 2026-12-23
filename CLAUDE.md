@@ -92,6 +92,9 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   or pre-commit hook for now; TZ matrix, stricter lint, Dependabot,
   version + changelog yes). Wild ideas are parked in
   `docs/product/wild-ideas.md`. Progress: `docs/sessions/overhaul-session.md`.
+- 2026-12-23 — **Growth balance (I-G1):** overflow carry, not a daily
+  cap (a cap would punish productive days). Points past World Tree start
+  the next season, capped at 16 (stage 4); `carryPoints`, schema v10.
 - 2026-12-23 — **Species registry** lives in the engine
   (`growth/species-registry.ts`: canopy, colours, leaf, legacy); unlock
   rules and display names stay in `domain/species-unlocks.ts`; a test keeps
