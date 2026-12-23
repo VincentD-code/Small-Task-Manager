@@ -95,6 +95,13 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 - 2026-12-23 — **Growth balance (I-G1):** overflow carry, not a daily
   cap (a cap would punish productive days). Points past World Tree start
   the next season, capped at 16 (stage 4); `carryPoints`, schema v10.
+- 2026-12-23 — **Pixel tree:** the user wants the tree rebuilt as a
+  procedural pixel tree that grows organically (no stage jumps) with
+  spring-based wind. Decided: fine-ish (~200 px tall buffer), Grove
+  regrown in the new style, Taskwood kept, own spring skeleton (no physics
+  engine), one CPU pixel renderer for all views, Pixi removed at the end.
+  Old style archived on `archive/pixi-tree` / tag `pixi-tree-final`
+  (v0.7.0). Plan: `docs/briefs/pixel-tree-brief.md`, step 11 below.
 - 2026-12-23 — **Species registry** lives in the engine
   (`growth/species-registry.ts`: canopy, colours, leaf, legacy); unlock
   rules and display names stay in `domain/species-unlocks.ts`; a test keeps
@@ -322,4 +329,19 @@ app is minimised/background; closed-app scheduling isn't possible.
       - Quick add reads "21.12." as next year once it is more than 60
         days past. That is by design, but the user's "QMM review" landed
         in 2027; ask if that's intended.
+
+### 11. Pixel tree with organic growth — L/XL (started 2026-12-23)
+Spec: `docs/briefs/pixel-tree-brief.md`. Session log:
+`docs/sessions/pixel-tree-session.md`. Same working rules as step 10.
+- [x] 0. Archive the old style: `archive/pixi-tree`, tag `pixi-tree-final`.
+- [ ] 1. Spike on the Dev tab (grove, willow, pine): generator with birth
+      values, rasterizer, springs + wind, lab with growth/wind sliders and
+      an infuse button. **Stop for the user's review of the look.**
+- [ ] 2. All ten species + tests (determinism, caps, monotonic growth,
+      stable fruit anchors).
+- [ ] 3. Switch every view (live with infusion, fruits, hover/tap, wilt,
+      Taskwood; Grove; full-size; time-lapse; pictures).
+- [ ] 4. Motion polish (gusts, tap to shake, fruit bounce, falling leaves).
+- [ ] 5. Schema v13 migration, remove Pixi + old engine/painter, docs,
+      release.
 

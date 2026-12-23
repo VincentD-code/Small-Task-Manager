@@ -26,7 +26,8 @@ One source of truth per topic; other docs link to it.
   Ranked plan / Process log / Current status). Current:
   [sessions/overhaul-session.md](sessions/overhaul-session.md), with the
   review it works from in [sessions/overhaul-review.md](sessions/overhaul-review.md).
-- `briefs/` — specs handed in from outside (task import).
+- `briefs/` — specs and plans: task import, `pixel-tree-brief.md` (the
+  procedural pixel tree with organic growth).
 - `examples/` — sample files (the 107-task study plan).
 
 ## Archive
