@@ -162,7 +162,7 @@ The project grew by phases, so files are grouped by *when* they were made
 painting). The target: **group by feature, keep rules pure, keep
 side effects in one place.**
 
-- [ ] **O1 Source tree by feature:**
+- [x] **O1 Source tree by feature:**
   ```
   src/
     app/            App shell, tabs, header, main.tsx, error boundary
@@ -183,29 +183,29 @@ side effects in one place.**
       dev/          dev panel
     platform/       storage keys + flags registry, backup/restore, sound, pwa
   ```
-- [ ] **O2 One storage-key registry** (`platform/storage-keys.ts`): every
+- [x] **O2 One storage-key registry** (`platform/storage-keys.ts`): every
   `localStorage` key, its owner, whether it's backed up, and whether Reset
   clears it. Backup, Reset and the flag readers all use it, so nothing is
   forgotten (E7 happened because there was no list).
-- [ ] **O3 Domain actions out of components:** `completeTask` /
+- [x] **O3 Domain actions out of components:** `completeTask` /
   `uncompleteTask` (toggle → fruit → growth → effects), `startSeason`, and
   the scheduler (E4). Components call actions; DevPanel calls the same ones
   (E6).
-- [ ] **O4 Split the two giant engine files:** `tree-growth.ts` (1638
+- [x] **O4 Split the two giant engine files:** `tree-growth.ts` (1638
   lines: types, presets, storage, RNG, growth, five foliage derivations) and
   `tree-renderer.ts` (1155). Move `ArchiveThumb`'s 170-line canvas painter
   out of the component into `engine/render/thumbnail.ts`, tested next to the
   live painter so parity is checked in one place.
-- [ ] **O5 Species registry** (E12), presets formatted as readable
+- [x] **O5 Species registry** (E12), presets formatted as readable
   multi-line data instead of 14 one-line objects.
-- [ ] **O6 Tests by feature, not phase:** `tasks-phase1..4` →
+- [x] **O6 Tests by feature, not phase:** `tasks-phase1..4` →
   `quick-add.test`, `task-order.test`, `due-groups.test`, `task-form.test`.
   Co-locate with the code (already the pattern elsewhere).
-- [ ] **O7 Shared UI kit:** `Button`, `Dialog` (focus, Escape, backdrop:
+- [x] **O7 Shared UI kit:** `Button`, `Dialog` (focus, Escape, backdrop:
   three hand-rolled copies today), `Toast` (three systems today: fruit toast,
   unlock toasts, header status), `Chip`, and one `inputClass`. TaskFields
   repeats one long class string about 10×.
-- [ ] **O8 Docs tree:**
+- [x] **O8 Docs tree:**
   ```
   docs/
     README.md         index: what each doc is for
@@ -220,10 +220,10 @@ side effects in one place.**
     archive/          cultivation, python-prototype
   ```
   One source of truth per topic; the others link to it (fixes D8).
-- [ ] **O9 CI:** `ci.yml` and `pages.yml` both run lint/typecheck/test/build
+- [x] **O9 CI:** `ci.yml` and `pages.yml` both run lint/typecheck/test/build
   on every push to `main` (twice the minutes). Make Pages deploy only after
   CI passes (`workflow_run`), or one workflow with a deploy job.
-- [ ] **O10 Config:** merge `vitest.config.ts` into `vite.config.ts` (one
+- [x] **O10 Config:** merge `vitest.config.ts` into `vite.config.ts` (one
   plugin list); add `npm run check` (lint + typecheck + test + build) as
   the single pre-commit command.
 
@@ -232,108 +232,119 @@ side effects in one place.**
 ## Part 3 — Improvements (tick what you want)
 
 ### Gameplay and motivation
-- [ ] **I-G1** Growth balance for big plans: e.g. a soft cap per day, or
+- [x] **I-G1** Growth balance for big plans: e.g. a soft cap per day, or
   "overflow" points that carry into the next season's seed so long plans
   don't max out by New Year.
-- [ ] **I-G2** Season prompt: when the tree reaches World Tree, offer to
+- [x] **I-G2** Season prompt: when the tree reaches World Tree, offer to
   archive and pick the next species (instead of a silent "fully grown").
-- [ ] **I-G3** Seasons tied to goals: name a season ("Exam block GEE"), set
+- [x] **I-G3** Seasons tied to goals: name a season ("Exam block GEE"), set
   an end date, and see it in the Grove and Stats.
-- [ ] **I-G4** Streak tiers actually shown (the doc's Fresh … Legendary),
+- [x] **I-G4** Streak tiers actually shown (the doc's Fresh … Legendary),
   maybe as a ring around the checkbox.
-- [ ] **I-G5** Daily focus: pick 3 tasks for today; finishing all of them
+- [x] **I-G5** Daily focus: pick 3 tasks for today; finishing all of them
   gives a bonus visual (sunrise or birds on the tree), not extra points.
-- [ ] **I-G6** Weekly review card: fruits this week, hardest task, streaks
+- [x] **I-G6** Weekly review card: fruits this week, hardest task, streaks
   kept, one-line reflection.
-- [ ] **I-G7** Gentle "wilt" instead of punishment: overdue tasks show
+- [x] **I-G7** Gentle "wilt" instead of punishment: overdue tasks show
   drooping leaves that recover when done (the tree never shrinks).
-- [ ] **I-G8** More achievements around consistency and planning (e.g.
+- [x] **I-G8** More achievements around consistency and planning (e.g.
   "Planned a week ahead", "Cleared Today 5 days running").
-- [ ] **I-G9** Seasonal weather tied to the real calendar (snow in winter,
+- [x] **I-G9** Seasonal weather tied to the real calendar (snow in winter,
   blossom in spring), cosmetic only.
 
 ### Task management
-- [ ] **I-T1** Undo for delete / complete / clear completed (a toast with
+- [x] **I-T1** Undo for delete / complete / clear completed (a toast with
   Undo), instead of no confirmation at all.
-- [ ] **I-T2** Edit subtasks inline (rename, reorder, tick in the editor).
-- [ ] **I-T3** Search and filter (by category/course, difficulty, due).
-- [ ] **I-T4** Category as a first-class list with colours (your courses
+- [x] **I-T2** Edit subtasks inline (rename, reorder, tick in the editor).
+- [x] **I-T3** Search and filter (by category/course, difficulty, due).
+- [x] **I-T4** Category as a first-class list with colours (your courses
   NV/GEE/TM3/QMM/GSM), with grouping by category.
-- [ ] **I-T5** "Today" / "This week" view with time totals from estimates
+- [x] **I-T5** "Today" / "This week" view with time totals from estimates
   ("6 h planned today").
-- [ ] **I-T6** Snooze / reschedule overdue tasks in bulk ("move all overdue
+- [x] **I-T6** Snooze / reschedule overdue tasks in bulk ("move all overdue
   to tomorrow").
-- [ ] **I-T7** Time tracking: start/stop a timer on a task, compare with the
+- [x] **I-T7** Time tracking: start/stop a timer on a task, compare with the
   estimate.
-- [ ] **I-T8** Export tasks to the same `task-tree-tasks` format
+- [x] **I-T8** Export tasks to the same `task-tree-tasks` format
   (round-trip with the spreadsheet, including completion state).
-- [ ] **I-T9** Keyboard shortcuts (N new, / search, J/K move, X complete).
-- [ ] **I-T10** Natural-language quick add ("GEE ch. 3 tomorrow 2h d7").
-- [ ] **I-T11** Calendar view (month grid of due dates) and an `.ics`
+- [x] **I-T9** Keyboard shortcuts (N new, / search, J/K move, X complete).
+- [x] **I-T10** Natural-language quick add ("GEE ch. 3 tomorrow 2h d7").
+- [x] **I-T11** Calendar view (month grid of due dates) and an `.ics`
   export for your calendar app.
 
 ### UX and visual design
-- [ ] **I-U1** Header overflow: 6 buttons crowd the header. Group Backup /
+- [x] **I-U1** Header overflow: 6 buttons crowd the header. Group Backup /
   Restore / Import / Reset under a "Data" menu or a Settings page.
-- [ ] **I-U2** A Settings page: sound, Taskwood, light, wind, particles,
+- [x] **I-U2** A Settings page: sound, Taskwood, light, wind, particles,
   data, about/version.
-- [ ] **I-U3** Light theme (and follow the system theme).
-- [ ] **I-U4** Consistent toasts in one corner (O7), with a short history.
-- [ ] **I-U5** Empty states with guidance (first-run: "Add your first task,
+- [x] **I-U3** Light theme (and follow the system theme).
+- [x] **I-U4** Consistent toasts in one corner (O7), with a short history.
+- [x] **I-U5** Empty states with guidance (first-run: "Add your first task,
   pick a colour, watch it grow").
-- [ ] **I-U6** First-run onboarding (three short steps).
-- [ ] **I-U7** The row editor at phone width: a 3-column date/estimate/
+- [x] **I-U6** First-run onboarding (three short steps).
+- [x] **I-U7** The row editor at phone width: a 3-column date/estimate/
   reminder grid is cramped; stack it on small screens.
-- [ ] **I-U8** Show the app version and "update available — reload" when
+- [x] **I-U8** Show the app version and "update available — reload" when
   a new service worker is waiting.
-- [ ] **I-U9** Typography and spacing pass: one type scale, consistent
+- [x] **I-U9** Typography and spacing pass: one type scale, consistent
   10/11/xs sizes (there are many tiny `text-[10px]`).
 
 ### Tree and visuals
-- [ ] **I-V1** Bigger Grove: click a thumbnail to open that season's tree
+- [x] **I-V1** Bigger Grove: click a thumbnail to open that season's tree
   full-size (live renderer, read-only) with its fruits.
-- [ ] **I-V2** Time-lapse: replay a season's growth from first to last
+- [x] **I-V2** Time-lapse: replay a season's growth from first to last
   fruit.
-- [ ] **I-V3** Day/night sky matching the local time.
-- [ ] **I-V4** Fruit labels on hover (desktop) in addition to tap.
-- [ ] **I-V5** Export the tree as a PNG (or wallpaper size).
-- [ ] **I-V6** Make species visually more distinct at low stages (all
+- [x] **I-V3** Day/night sky matching the local time (please also add a toggle for manual in settings).
+- [x] **I-V4** Fruit labels on hover (desktop) in addition to tap.
+- [x] **I-V5** Export the tree as a PNG (or wallpaper size).
+- [x] **I-V6** Make species visually more distinct at low stages (all
   seedlings look alike today).
-- [ ] **I-V7** Drop the Light toggle from the main UI (developer knob) or
+- [x] **I-V7** Drop the Light toggle from the main UI (developer knob) or
   move it to Settings.
 
 ### Accessibility
-- [ ] **I-A1** Proper menu keyboard support on the ⋯ menu (arrow keys,
+- [x] **I-A1** Proper menu keyboard support on the ⋯ menu (arrow keys,
   focus return), per the ARIA menu pattern.
-- [ ] **I-A2** A text alternative for the tree: a list of fruits by
+- [x] **I-A2** A text alternative for the tree: a list of fruits by
   difficulty and date (screen readers get only a summary label today).
-- [ ] **I-A3** Respect reduced motion for the growth animation sweep too
+- [x] **I-A3** Respect reduced motion for the growth animation sweep too
   (wind already does).
-- [ ] **I-A4** Colour-contrast audit of `text-stone-500/600` on near-black
+- [x] **I-A4** Colour-contrast audit of `text-stone-500/600` on near-black
   (some hints are below 4.5:1).
 
 ### Data safety and storage
-- [ ] **I-D1** Ask for persistent storage (`navigator.storage.persist()`) so
+- [x] **I-D1** Ask for persistent storage (`navigator.storage.persist()`) so
   the browser never evicts your data (planned for the desktop-app step).
-- [ ] **I-D2** Automatic local backups: keep the last N snapshots in
+- [x] **I-D2** Automatic local backups: keep the last N snapshots in
   IndexedDB, with "Restore from yesterday".
-- [ ] **I-D3** A backup reminder ("last backup 14 days ago").
-- [ ] **I-D4** Move from localStorage to IndexedDB (no 5–10 MB cap; the tree
+- [x] **I-D3** A backup reminder ("last backup 14 days ago").
+- [x] **I-D4** Move from localStorage to IndexedDB (no 5–10 MB cap; the tree
   stores every attraction point each growth).
-- [ ] **I-D5** Grove beyond 12 seasons: keep full fruit history forever
+- [x] **I-D5** Grove beyond 12 seasons: keep full fruit history forever
   (it's small) even if thumbnails are capped, so stats never lose data.
-- [ ] **I-D6** Restore preview: show what a backup contains (counts, date)
+- [x] **I-D6** Restore preview: show what a backup contains (counts, date)
   before replacing everything, like the import dialog.
 
 ### Desktop app / platform (the plan from last message)
-- [ ] **I-P1** Installable app from GitHub Pages: persistent storage,
+- [x] **I-P1** Installable app from GitHub Pages: persistent storage,
   `launch_handler` focus-existing, an "Install app" button, verified
   offline. *(Approved in principle; waiting on the Pages fix.)*
-- [ ] **I-P2** Background reminders via Notification + service-worker
+- [x] **I-P2** Background reminders via Notification + service-worker
   scheduling where supported (works only while the browser runs).
-- [ ] **I-P3** App shortcuts in the manifest ("New task", "Today").
-- [ ] **I-P4** File handling: open `.json` task files directly with the
+- [x] **I-P3** App shortcuts in the manifest ("New task", "Today").
+- [x] **I-P4** File handling: open `.json` task files directly with the
   installed app (`file_handlers`).
+
+### Claude's decisions (you delegated code quality, testing, tooling, repo)
+- I-C1 **no**: hundreds of index guards in the engine for little gain.
+- I-C2 **yes**, I-C3 **yes** (with O2), I-C4 **yes** (with O3), I-C5 **yes**.
+- I-Q1 **not now**: Playwright adds a browser download and flaky CI; the
+  jsdom flow tests plus manual Chrome checks cover it. Revisit after O1.
+- I-Q2 **yes**, I-Q3 **no** (canvas can't render in jsdom), I-Q4 **no**
+  (rule kept in CLAUDE.md instead of a coverage gate), I-Q5 **yes**.
+- I-R1 **yes** (version in app + CHANGELOG), I-R2 **yes**, I-R3 **yes**
+  (Dependabot, monthly, grouped), I-R4 **no** (`npm run check` instead of
+  a hook dependency), I-R5 **yes**.
 
 ### Code quality and architecture
 - [ ] **I-C1** Strict TypeScript extras: `noUncheckedIndexedAccess`,
@@ -371,24 +382,9 @@ side effects in one place.**
 - [ ] **I-R5** Fix line endings once (`.gitattributes` `* text=auto eol=lf`);
   every commit currently warns "LF will be replaced by CRLF".
 
-### Wild ideas (possibly illogical, listed on purpose)
-- [ ] **I-W1** Multiple trees at once: one per course/category, all growing
-  in a shared garden.
-- [ ] **I-W2** The tree as a desktop widget or wallpaper that updates live.
-- [ ] **I-W3** Focus mode: a Pomodoro timer where the tree visibly grows
-  during the session and wilts if you leave the tab.
-- [ ] **I-W4** Sound garden: each fruit plays its chime when the wind
-  passes over it, so a full tree becomes ambient music.
-- [ ] **I-W5** Shareable tree card (static image + stats), no accounts.
-- [ ] **I-W6** AI study planner: paste a syllabus and get a
-  `task-tree-tasks` file (same import path you already use).
-- [ ] **I-W7** Tree "genes": the species and shape of next season's tree
-  are bred from what you completed this season (e.g. many hard tasks give
-  a taller tree).
-- [ ] **I-W8** Revive the archived cultivation game as an optional "mode"
-  layered on top.
-- [ ] **I-W9** Physical-world tie-in: print the season's tree as a poster
-  at the end of an exam block.
+### Wild ideas
+Moved to [`docs/product/wild-ideas.md`](product/wild-ideas.md), each with
+more depth, for you to think about separately.
 
 ---
 

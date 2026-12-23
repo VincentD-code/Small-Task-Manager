@@ -19,14 +19,24 @@ The review and choices are in `docs/overhaul-review.md` (IDs E*, D*, O*, I-*).
   the old default branch (user action, see the review's top section).
 
 ## Ranked plan
-(see the review's Part 4; waits for the user's ticks)
-1. [ ] User: Pages environment + default branch.
-2. [ ] E1–E5 with tests (+ TZ matrix I-Q2).
-3. [ ] D1–D10 with the docs tree (O8).
-4. [ ] O1–O7 in small renames/splits, then O9–O10.
-5. [ ] E6–E20.
-6. [ ] I-P1 desktop app.
-7. [ ] Ticked improvements.
+User ticked (2026-12-23): all E, D, O; all I-G, I-T, I-U, I-V, I-A, I-D,
+I-P. Delegated C/Q/R to Claude (decisions in the review). Wild ideas moved
+to `docs/product/wild-ideas.md` (not scheduled).
+
+1. [ ] Repo hygiene: R5 `.gitattributes`, O10 `npm run check`, Q5 canvas stub.
+2. [ ] E1+E10 one `localDayKey`; E2+E3 recurrence advances due/reminder.
+3. [ ] E4 app-level scheduler; Q2 TZ matrix in CI; O9 CI dedupe.
+4. [ ] E5 season confirm.
+5. [ ] D1–D10 + O8 docs tree + R2 python prototype to a tag.
+6. [ ] O1 feature folders (pure moves), O6 test renames.
+7. [ ] O2 storage-key registry (+E7, C3); O3 actions (+E6, C4); C5.
+8. [ ] O5 species registry (+E12); O4 engine splits (+E14, E13).
+9. [ ] O7 UI kit (+E16); E8, E9, E11, E15, E17, E18, E19, E20; C2.
+10. [ ] I-P1 desktop app (+I-D1, P3, P4), R1 version, R3 Dependabot.
+11. [ ] Improvements, in batches: data (D2, D3, D5, D6, D4) → tasks
+    (T1, T3, T4, T5, T6, T2, T8, T9, T10, T7, T11) → UX (U1/U2/V7, U4,
+    U5/U6, U7, U8, U9, U3, A1–A4) → game (G2, G1, G3, G4, G5, G6, G8, G7,
+    G9) → visuals (V4, V1, V5, V2, V3+toggle, V6) → P2.
 
 ## Process log
 - 2026-12-23 — Reviewed every file: config, CI, `src/**` (lib, store,
@@ -35,5 +45,4 @@ The review and choices are in `docs/overhaul-review.md` (IDs E*, D*, O*, I-*).
   `docs/overhaul-review.md`. No code changed yet.
 
 ## Current status
-Review delivered. Waiting for the user to tick and annotate the review.
-Next: step 2 (E1–E5) once confirmed.
+Ticks received. Working through the ranked plan from step 1.
