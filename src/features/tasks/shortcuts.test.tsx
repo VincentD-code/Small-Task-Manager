@@ -17,7 +17,7 @@ beforeEach(() => {
   add('Gamma')
 })
 
-const key = (k: string, target: EventTarget = document.body) => fireEvent.keyDown(target, { key: k })
+const key = (k: string, target: Element = document.body) => fireEvent.keyDown(target, { key: k })
 
 describe('task keyboard shortcuts', () => {
   it('N and / focus their fields; J/K move; X completes the focused task', () => {
