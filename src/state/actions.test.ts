@@ -34,6 +34,18 @@ describe('game actions', () => {
     expect(rooted.mock.calls[0][0]).toMatchObject({ taskName: 'Read ch. 3', difficulty: 5 })
   })
 
+  it('flags the completion that makes a World Tree, once (season prompt)', () => {
+    const rooted = vi.fn()
+    off = on('fruit-rooted', rooted)
+    // 9 × D10 = 90 points: one short of World Tree (100).
+    for (let i = 0; i < 9; i++) addAndCompleteTask(input({ name: `Big ${i}`, difficulty: 10 }))
+    expect(rooted.mock.calls.every(([e]) => !e.reachedWorldTree)).toBe(true)
+    addAndCompleteTask(input({ name: 'Crown', difficulty: 10 }))
+    expect(rooted.mock.calls[9][0]).toMatchObject({ reachedWorldTree: true, worldTree: true })
+    addAndCompleteTask(input({ name: 'After', difficulty: 3 }))
+    expect(rooted.mock.calls[10][0]).toMatchObject({ reachedWorldTree: false, worldTree: true })
+  })
+
   it('uncompleteTask removes the fruit but keeps the branches', () => {
     useTaskStore.getState().addTask(input())
     const id = useTaskStore.getState().tasks[0].id

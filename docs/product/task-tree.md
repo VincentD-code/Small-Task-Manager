@@ -148,6 +148,13 @@ Off by default. The **Sound effects** switch in Settings turns on synthesized ch
 difficulty rises, unlocks play a short fanfare, and new seasons a low
 swell.
 
+## Season prompt
+
+The completion that makes the tree a World Tree (stage 10) also shows a
+message with **Plant next season**: it opens the Tree tab with the
+new-season dialog (archive to the Grove, pick the next species). Nothing
+happens on its own; the tree can stay fully grown as long as you like.
+
 ## Accessibility
 
 The canvas has a summary label (stage, points, fruit count). Below it,

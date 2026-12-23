@@ -6,7 +6,15 @@
 
 export interface AppEvents {
   /** A completion actually rooted a fruit. */
-  'fruit-rooted': { taskId: string; taskName: string; difficulty: number; worldTree: boolean; undo: () => void }
+  'fruit-rooted': {
+    taskId: string
+    taskName: string
+    difficulty: number
+    worldTree: boolean
+    /** This completion is the one that made the tree a World Tree. */
+    reachedWorldTree: boolean
+    undo: () => void
+  }
   /** Tasks were deleted, cleared or rescheduled; `undo` puts them back as they were. */
   'tasks-undoable': { text: string; undo: () => void }
   /** A season was archived and a new seed planted. */
@@ -17,6 +25,8 @@ export interface AppEvents {
   'storage-failed': { key: string }
   /** A new app version is installed and waiting; `apply` switches and reloads. */
   'update-ready': { apply: () => void }
+  /** Switch the app to a tab (e.g. from a toast button). */
+  'show-tab': { tab: 'tasks' | 'tree' | 'stats' | 'settings' }
 }
 
 type Handler<K extends keyof AppEvents> = (payload: AppEvents[K]) => void

@@ -15,6 +15,7 @@ import { safeStorage } from '../platform/storage'
 import { toggleSmall } from '../ui/styles'
 import { canInstall, promptInstall, subscribeInstall } from '../platform/pwa/install'
 import { hasLaunchFiles, subscribeLaunch, takeLaunchTab } from '../platform/pwa/launch'
+import { on } from '../platform/events'
 
 const TreeDisplay = lazy(() =>
   import('../features/tree/TreeDisplay').then((m) => ({ default: m.TreeDisplay })),
@@ -49,6 +50,9 @@ function App() {
     followLaunch()
     return subscribeLaunch(followLaunch)
   }, [])
+
+  // Toast buttons can switch tabs (e.g. "Plant next season").
+  useEffect(() => on('show-tab', ({ tab: t }) => setTab(t)), [])
 
   // Persist the active tab so restore/reset reloads land back here.
   useEffect(() => {

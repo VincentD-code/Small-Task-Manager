@@ -36,6 +36,7 @@ export function completeTask(id: string): boolean {
   const done = useTaskStore.getState().tasks.find((t) => t.id === id)
   let rooted = false
   let fruitId: string | null = null
+  const stageBefore = targetStageForFruits(useFruitStore.getState().fruits)
   try {
     const before = useFruitStore.getState().fruits.length
     const known = new Set(useFruitStore.getState().fruits.map((f) => f.id))
@@ -52,11 +53,13 @@ export function completeTask(id: string): boolean {
   }
   growForFruits()
   if (rooted) {
+    const stageAfter = targetStageForFruits(useFruitStore.getState().fruits)
     emit('fruit-rooted', {
       taskId: task.id,
       taskName: task.name,
       difficulty: task.difficulty,
-      worldTree: targetStageForFruits(useFruitStore.getState().fruits) >= 10,
+      worldTree: stageAfter >= 10,
+      reachedWorldTree: stageBefore < 10 && stageAfter >= 10,
       undo: () => undoCompletion(task, fruitId),
     })
   }

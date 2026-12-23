@@ -10,6 +10,7 @@ import { GROVE_SPECIES, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
 import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/render/particles'
 import { FruitList } from './FruitList'
+import { subscribeIntents, takeSeasonDialog } from '../../platform/intents'
 import { startParticleLayer } from '../../engine/render/particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
 import { fullSpectrum, spectrumFor, stageName } from '../../domain/difficulty-spectrum'
@@ -61,6 +62,14 @@ export function TreeDisplay() {
   const [viewport, setViewport] = useState({ w: 400, h: 400 })
   const [seasonDone, setSeasonDone] = useState<string | null>(null)
   const [confirmSeason, setConfirmSeason] = useState(false)
+  // "Plant next season" from the World Tree toast opens the dialog here.
+  useEffect(() => {
+    const check = () => {
+      if (takeSeasonDialog()) setConfirmSeason(true)
+    }
+    check()
+    return subscribeIntents(check)
+  }, [])
   const [inspectedId, setInspectedId] = useState<string | null>(null)
   const [taskwood, setTaskwood] = useState(readTaskwoodFlag)
   // Light direction is a Settings pref; the tab remounts this view, so read once.
@@ -371,7 +380,7 @@ export function TreeDisplay() {
         </p>
         <p className="text-sm text-stone-400">
           {targetStage >= 10
-            ? 'World Tree — fully grown'
+            ? 'World Tree — fully grown. Plant a new season whenever you like; this tree moves to your Grove.'
             : `${deficit} ${deficit === 1 ? 'pt' : 'pts'} to stage ${targetStage + 1}${finisher === null ? ' — hardest tasks finish it' : ` — a D${finisher} finishes it`}`}
         </p>
 
