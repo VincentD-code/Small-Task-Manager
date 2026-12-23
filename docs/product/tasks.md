@@ -124,6 +124,14 @@ still blocks forged completion state.
 
 ---
 
+## First run and empty states
+
+A first run (no tasks, no fruits) shows a three-step welcome (add a task
+and pick its colour, tick it off, watch it grow) until **Got it**
+(`task-tree-welcome`). Later, an empty list says what to do next ("All
+done…" once everything is finished), and the Tree tab explains that a
+seed is planted until the first fruit roots.
+
 ## Plan strip
 
 Above the list (when anything is due within 7 days): **Today** (overdue +

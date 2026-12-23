@@ -468,8 +468,12 @@ export function TreeDisplay() {
         {fruitMarks.length === 0 && fruits.length > 0 && (
           <p className="mt-1 text-xs text-stone-500">Fruits appear once branches grow.</p>
         )}
-        {taskwood && fruits.length === 0 && (
-          <p className="mt-1 text-xs text-stone-500">Complete tasks to grow fruits — Taskwood shows the fruit structure.</p>
+        {fruits.length === 0 && (
+          <p className="mt-1 text-xs text-stone-400">
+            {taskwood
+              ? 'Complete tasks to grow fruits — Taskwood shows the fruit structure.'
+              : 'Your seed is planted. Tick off a task on the Tasks tab and its fruit roots here.'}
+          </p>
         )}
       </div>
 

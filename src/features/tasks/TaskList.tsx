@@ -8,6 +8,8 @@ import { clearCompletedTasks, toggleTaskCompletion } from '../../state/actions'
 import { TaskForm } from './TaskForm'
 import { QuickAdd } from './QuickAdd'
 import { PlanStrip } from './PlanStrip'
+import { Welcome } from './Welcome'
+import { useFruitStore } from '../../state/fruitStore'
 import { CalendarView } from './CalendarView'
 import { TaskRow } from './TaskRow'
 import { safeStorage } from '../../platform/storage'
@@ -29,6 +31,7 @@ function initialSort(): SortMode {
 
 export function TaskList() {
   const tasks = useTaskStore((s) => s.tasks)
+  const fruitCount = useFruitStore((s) => s.fruits.length)
   const addTask = useTaskStore((s) => s.addTask)
   const moveTask = useTaskStore((s) => s.moveTask)
   const [showForm, setShowForm] = useState(false)
@@ -335,8 +338,14 @@ export function TaskList() {
         </div>
       )}
 
-      {activeTasks.length === 0 && (
-        <p className="text-center text-stone-500 py-8">No tasks yet. Create one to start growing your tree.</p>
+      {tasks.length === 0 && fruitCount === 0 && <Welcome />}
+
+      {activeTasks.length === 0 && (tasks.length > 0 || fruitCount > 0) && (
+        <p className="text-center text-stone-400 py-8">
+          {completedTasks.length > 0
+            ? 'All done. Your tree is growing: add the next task above, or have a look on the Tree tab.'
+            : 'No tasks right now. Type one above and press Enter.'}
+        </p>
       )}
 
       {completedTasks.length > 0 && (
