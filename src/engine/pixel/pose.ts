@@ -41,8 +41,8 @@ export function createPose(skel: PixelSkeleton): PixelPose {
   }
 }
 
-/** Pipe-model exponent: radius ∝ tips^0.4 (a plain square root makes trunks too fat). */
-export const PIPE_EXPONENT = 0.4
+/** Pipe-model exponent: radius ∝ tips^0.35 (a plain square root makes trunks too fat). */
+export const PIPE_EXPONENT = 0.35
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
@@ -80,8 +80,19 @@ export function poseAt(
     const p = segs[i].parent
     if (p >= 0) radius[p] += radius[i]
   }
+  const flare = recipe.rootFlare ?? 0.3
+  const swell = recipe.trunkSwell ?? 0
+  const swellAt = recipe.trunkLength * 0.35
+  const swellW = recipe.trunkLength * 0.3
   for (let i = 0; i < out.n; i++) {
-    if (grown[i] > 0) radius[i] = Math.max(0.5, Math.pow(radius[i], PIPE_EXPONENT) * recipe.thickness)
+    if (grown[i] === 0) continue
+    let r = Math.max(0.5, Math.pow(radius[i], PIPE_EXPONENT) * recipe.thickness)
+    if (segs[i].depth === 0) {
+      // Trunk shape from the rest pose (fixed per segment, so growth stays monotonic).
+      const h = segs[i].restY
+      r *= 1 + flare * Math.max(0, 1 - h / 6) + swell * Math.exp(-(((h - swellAt) / swellW) ** 2))
+    }
+    radius[i] = r
   }
   // Forward kinematics from the root.
   for (let i = 0; i < out.n; i++) {

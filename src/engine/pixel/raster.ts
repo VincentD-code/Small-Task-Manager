@@ -15,8 +15,10 @@ export interface PixelBuffer {
   height: number
   /** ABGR words (ImageData byte order on little-endian machines). */
   data: Uint32Array
-  /** Scratch: leaf shade per pixel (0 = none, 1..4). */
+  /** Scratch: leaf shade per pixel (0 = none, 1..4, 5 = accent). */
   leaf: Uint8Array
+  /** Scratch: which clump drew each leaf pixel (for contours between clumps). */
+  owner: Uint16Array
 }
 
 export interface RasterOptions {
@@ -39,7 +41,7 @@ export const REFERENCE_HEIGHT = 200
 export function createBuffer(width: number, height: number): PixelBuffer {
   const w = Math.max(16, Math.round(width))
   const h = Math.max(16, Math.round(height))
-  return { width: w, height: h, data: new Uint32Array(w * h), leaf: new Uint8Array(w * h) }
+  return { width: w, height: h, data: new Uint32Array(w * h), leaf: new Uint8Array(w * h), owner: new Uint16Array(w * h) }
 }
 
 /** 0xRRGGBB → ABGR word (opaque). */
@@ -66,9 +68,10 @@ function lighten(rgb: number, k: number): number {
  * line; tree px are scaled by height / 200.
  */
 export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPose, recipe: PixelRecipe, opts: RasterOptions): void {
-  const { width: W, height: H, data, leaf } = buf
+  const { width: W, height: H, data, leaf, owner } = buf
   data.fill(0)
   leaf.fill(0)
+  owner.fill(0)
   const sc = H / REFERENCE_HEIGHT
   const cx = Math.floor(W / 2)
   const groundY = H - Math.max(4, Math.round(10 * sc))
@@ -132,6 +135,8 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
             if (r >= 1.2) {
               const d = ((ox * nx + oy * ny) * sideSign) / r
               word = d > 0.35 ? light : d < -0.45 ? dark : base
+              // Bark texture: short dark streaks along thick wood.
+              if (r >= 2.2 && word === base && hash2(Math.round(d * 4), Math.floor((x * -ny + y * nx) / 3), i) < 0.16) word = dark
             }
             if (glowing && hash2(x, y, 7) < opts.glow!.strength) word = glowWord
             put(x, y, word)
@@ -142,6 +147,7 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
   }
 
   // Leaves: shade mask first, outline and colour after.
+  const sparkle = recipe.sparkle
   const shapeNoise = (x: number, y: number, id: number) => hash2(x, y, id + 101)
   const stampLeaf = (ccx: number, ccy: number, rad: number, id: number, shape: 'puff' | 'needle' | 'curtain', variation: number, lean: number) => {
     if (rad < 0.6) return
@@ -167,17 +173,22 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
           const nx = (x - pcx) / rx
           const ny = (y - pcy) / ry
           const d = nx * nx + ny * ny
-          // Ragged pixel edge; the pattern moves with the clump.
-          const edge = 0.78 + 0.32 * shapeNoise(x - ix, y - iy, id)
-          if (d > edge) continue
+          // Ragged pixel edge; the pattern moves with the clump. A few stray
+          // single leaves sit just outside it.
+          const noise = shapeNoise(x - ix, y - iy, id)
+          const edge = 0.78 + 0.32 * noise
+          if (d > edge && !(d < edge + 0.45 && noise > 0.93)) continue
           // Shade: light from above and the light side, dithered to 4 tones.
           const lx = (x - ccx) / Math.max(1, rad)
           const ly = (y - ccy) / Math.max(1, rad)
           let v = 0.55 - ly * 0.45 + lx * ls * 0.25 - d * 0.18
           v += (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 0.28
-          const shade = v > 0.78 ? 4 : v > 0.52 ? 3 : v > 0.28 ? 2 : 1
+          let shade = v > 0.78 ? 4 : v > 0.52 ? 3 : v > 0.28 ? 2 : 1
+          if (sparkle && shade >= 2 && d < 0.75 && hash2(x - ix, y - iy, id + 977) < sparkle.density) shade = 5
           const idx = y * W + x
-          if (shade > leaf[idx] || leaf[idx] === 0) leaf[idx] = shade
+          // Later clumps sit in front: they take the pixel and its ownership.
+          leaf[idx] = shade
+          owner[idx] = (id % 65535) + 1
         }
       }
     }
@@ -194,7 +205,10 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
           if (x < 0 || y < 0 || x >= W || y >= H) continue
           const shade = k < strandLen * 0.35 ? 3 : k < strandLen * 0.75 ? 2 : 1
           const idx = y * W + x
-          if (leaf[idx] === 0 || shade > leaf[idx]) leaf[idx] = shade
+          if (leaf[idx] === 0 || shade > leaf[idx]) {
+            leaf[idx] = shade
+            owner[idx] = (id % 65535) + 1
+          }
         }
       }
     }
@@ -215,13 +229,20 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
   }
 
   const leafOutline = abgr(recipe.leaf.outline)
-  const shades = recipe.leaf.shades.map((c) => abgr(c))
+  const shades = [...recipe.leaf.shades, sparkle ? sparkle.color : recipe.leaf.shades[3]].map((c) => abgr(c))
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const idx = y * W + x
       const s = leaf[idx]
       if (s > 0) {
-        data[idx] = shades[s - 1]
+        // Contour inside the crown: the pixel just behind a clump's lower or
+        // side edge belongs to another clump → draw it in the darkest shade.
+        const o = owner[idx]
+        const behind =
+          (y > 0 && leaf[idx - W] > 0 && owner[idx - W] !== o && owner[idx - W] > o) ||
+          (x > 0 && leaf[idx - 1] > 0 && owner[idx - 1] !== o && owner[idx - 1] > o) ||
+          (x < W - 1 && leaf[idx + 1] > 0 && owner[idx + 1] !== o && owner[idx + 1] > o)
+        data[idx] = behind && s !== 5 ? shades[0] : shades[s - 1]
         continue
       }
       // Outline: an empty pixel touching leaves (4-neighbourhood).

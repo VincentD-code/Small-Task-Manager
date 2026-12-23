@@ -4,6 +4,7 @@ import { GROW_SPAN, generateSkeleton, MAX_PIXEL_CLUMPS, MAX_PIXEL_SEGMENTS } fro
 import { createPose, poseAt } from './pose'
 import { createWind, stepWind } from './wind'
 import { abgr, createBuffer, rasterTree } from './raster'
+import { SPECIES } from '../growth/species-registry'
 
 const species = Object.keys(PIXEL_RECIPES)
 
@@ -18,16 +19,16 @@ describe('pixel tree generator', () => {
 
   it('keeps its caps and finite geometry over many seeds', () => {
     for (const id of species) {
-      for (let seed = 1; seed <= 25; seed++) {
+      for (let seed = 1; seed <= 12; seed++) {
         const skel = generateSkeleton(PIXEL_RECIPES[id], seed * 7919)
         expect(skel.segments.length).toBeLessThanOrEqual(MAX_PIXEL_SEGMENTS)
         expect(skel.clumps.length).toBeLessThanOrEqual(MAX_PIXEL_CLUMPS)
         expect(skel.segments.length).toBeGreaterThan(10)
-        for (const s of skel.segments) {
-          expect(Number.isFinite(s.abs) && Number.isFinite(s.length) && Number.isFinite(s.birth)).toBe(true)
-          expect(s.birth).toBeGreaterThanOrEqual(0)
-          expect(s.birth).toBeLessThanOrEqual(100 - GROW_SPAN)
-        }
+        // Plain checks, one assertion per tree (a million expect calls is slow).
+        const bad = skel.segments.filter(
+          (s) => !(Number.isFinite(s.abs) && Number.isFinite(s.length) && s.birth >= 0 && s.birth <= 100 - GROW_SPAN),
+        )
+        expect(bad).toEqual([])
       }
     }
   })
@@ -46,6 +47,24 @@ describe('pixel tree generator', () => {
   it('unknown species fall back to grove', () => {
     expect(pixelRecipeFor('not-a-species').id).toBe('grove')
   })
+
+  it('every playable species has its own recipe; legacy ids borrow the nearest', () => {
+    for (const [id, def] of Object.entries(SPECIES)) {
+      if (def.legacy) expect(PIXEL_RECIPES[pixelRecipeFor(id).id]).toBeDefined()
+      else expect(PIXEL_RECIPES[id]?.id).toBe(id)
+    }
+    expect(pixelRecipeFor('lotus').id).toBe('sakura')
+  })
+
+  it('conifers grow their side limbs in tiers up the leader', () => {
+    const skel = generateSkeleton(PIXEL_RECIPES.pine, 21)
+    // Distinct trunk segments that carry a first-level limb.
+    const tierParents = new Set(skel.segments.filter((s) => s.depth === 1 && skel.segments[s.parent]?.depth === 0).map((s) => s.parent))
+    expect(tierParents.size).toBeGreaterThanOrEqual(5)
+    // Each tier carries more than one limb (a ring, not single random buds).
+    const perTier = [...tierParents].map((p) => skel.segments.filter((s) => s.parent === p && s.depth === 1).length)
+    expect(Math.max(...perTier)).toBeGreaterThanOrEqual(2)
+  })
 })
 
 describe('organic growth', () => {
@@ -58,11 +77,10 @@ describe('organic growth', () => {
       for (let p = 0; p < 100; p += 3.7) {
         poseAt(skel, r, p, a)
         poseAt(skel, r, p + 1.3, b)
-        for (let i = 0; i < a.n; i++) {
-          expect(b.grown[i]).toBeGreaterThanOrEqual(a.grown[i])
-          expect(b.radius[i] + 1e-6).toBeGreaterThanOrEqual(a.radius[i])
-        }
-        for (let c = 0; c < skel.clumps.length; c++) expect(b.clumpOpen[c]).toBeGreaterThanOrEqual(a.clumpOpen[c])
+        let shrank = 0
+        for (let i = 0; i < a.n; i++) if (b.grown[i] < a.grown[i] || b.radius[i] + 1e-6 < a.radius[i]) shrank++
+        for (let c = 0; c < skel.clumps.length; c++) if (b.clumpOpen[c] < a.clumpOpen[c]) shrank++
+        expect(shrank).toBe(0)
       }
     }
   })

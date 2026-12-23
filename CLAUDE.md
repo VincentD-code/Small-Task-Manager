@@ -337,7 +337,7 @@ Spec: `docs/briefs/pixel-tree-brief.md`. Session log:
 - [x] 1. Spike on the Dev tab (grove, willow, pine): generator with birth
       values, rasterizer, springs + wind, lab with growth/wind sliders and
       an infuse button. **Stop for the user's review of the look.**
-- [ ] 2. All ten species + tests (determinism, caps, monotonic growth,
+- [x] 2. All ten species + tests (determinism, caps, monotonic growth,
       stable fruit anchors).
 - [ ] 3. Switch every view (live with infusion, fruits, hover/tap, wilt,
       Taskwood; Grove; full-size; time-lapse; pictures).

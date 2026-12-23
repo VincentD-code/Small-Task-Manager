@@ -37,6 +37,8 @@ export interface PixelSegment {
   birth: number
   /** True if any segment continues from or branches off this one. */
   hasChildren: boolean
+  /** Height of its start in the full-grown rest pose (px), for trunk shape. */
+  restY: number
 }
 
 export interface PixelClump {
@@ -113,6 +115,7 @@ export function generateSkeleton(recipe: PixelRecipe, seed: number): PixelSkelet
     let t = t0
     let prev = parent
     let side = rng.next() < 0.5 ? -1 : 1
+    let lastTier = 0
     for (let j = 0; j < n && !full(); j++) {
       // Bend: seeded wander, reach for the light, droop on outer wood.
       a += (rng.next() - 0.5) * 2 * recipe.wander
@@ -125,11 +128,30 @@ export function generateSkeleton(recipe: PixelRecipe, seed: number): PixelSkelet
       const id = segs.length - 1
       prev = id
 
-      // Leaves along outer twigs.
-      if (depth >= recipe.leafDepth && depth > 0 && rng.next() < recipe.leafChance) addClump(id, recipe.clumpSize * (0.6 + rng.next() * 0.3), t)
+      const h = (j + 1) / n
+      // Leaves along outer twigs (only past leafStart along the limb).
+      if (depth >= recipe.leafDepth && depth > 0 && h >= (recipe.leafStart ?? 0) && rng.next() < recipe.leafChance) addClump(id, recipe.clumpSize * (0.6 + rng.next() * 0.3), t)
+
+      // Conifer tiers: a ring of side limbs at regular spacing up the leader.
+      const tier = recipe.tierSpacing ?? 0
+      if (isLeader && depth === 0 && tier > 0) {
+        const along = (j + 1) * (length / n)
+        if (depth < recipe.maxDepth && h >= recipe.branchStart && j < n - 1 && along - lastTier >= tier * (0.85 + rng.next() * 0.3)) {
+          lastTier = along
+          const ring = Math.max(2, recipe.whorl ?? 2)
+          const tierLen = Math.max(SEG_LEN * 2, length * recipe.decay * Math.pow(1 - h, recipe.coneExp))
+          for (let w = 0; w < ring; w++) {
+            const s = w % 2 === 0 ? -1 : 1
+            // Limbs 3+ point toward or away from the viewer: drawn steeper and shorter.
+            const front = w >= 2
+            const ang = a + s * (recipe.branchAngle * (front ? 0.55 : 1) + (rng.next() - 0.5) * 2 * recipe.angleJitter)
+            spawn(id, ang, tierLen * (front ? 0.55 : 0.85 + rng.next() * 0.3), depth + 1, t + SEG_LEN * 1.5 / vigor, false)
+          }
+        }
+        continue
+      }
 
       // Buds break into side limbs past branchStart.
-      const h = (j + 1) / n
       if (depth < recipe.maxDepth && h >= recipe.branchStart && j < n - 1 && rng.next() < recipe.budChance) {
         side = -side
         const childAngle = a + side * (recipe.branchAngle + (rng.next() - 0.5) * 2 * recipe.angleJitter)
@@ -185,6 +207,13 @@ export function generateSkeleton(recipe: PixelRecipe, seed: number): PixelSkelet
   const hasChildren = new Array<boolean>(segs.length).fill(false)
   for (const s of segs) if (s.parent >= 0) hasChildren[s.parent] = true
 
+  const restTop = new Float64Array(segs.length)
+  const restY = new Float64Array(segs.length)
+  for (let i = 0; i < segs.length; i++) {
+    const p = segs[i].parent
+    restY[i] = p >= 0 ? restTop[p] : 0
+    restTop[i] = restY[i] + Math.cos(segs[i].abs) * segs[i].length
+  }
   const segments: PixelSegment[] = segs.map((s, i) => ({
     id: i,
     parent: s.parent,
@@ -194,6 +223,7 @@ export function generateSkeleton(recipe: PixelRecipe, seed: number): PixelSkelet
     length: s.length,
     birth: birth[i],
     hasChildren: hasChildren[i],
+    restY: restY[i],
   }))
   const out: PixelClump[] = kept.map((c, i) => ({
     id: i,

@@ -23,8 +23,16 @@ See CLAUDE.md step 11 (phases 0–5).
   wood never thins when a twig is born (found by the monotonic test).
   Perf: generate ≤ 2 ms, full frame 2–5.5 ms at 320×200. 10 tests.
 
+- 2026-12-24 — User approved the look; asked for more detail and said
+  pine's leaves hid its branches ("a trunk with a bush on it"). Added:
+  conifer tiers (rings of limbs, `tierSpacing`/`whorl`), `leafStart`
+  (needles on outer limbs only), contours between leaf clumps (owner
+  layer), stray single leaves, bark streaks, trunk flare/bottle swell from
+  rest heights (keeps growth monotonic), accent pixels (blossom, berries,
+  glow). Phase 2: all ten recipes (+ legacy mapping), tuned in Chrome;
+  pipe exponent 0.35 and flare 0.3 (broadleaf trunks bulged). 12 tests.
+
 ## Current status
-Phase 1 done; **waiting for the user's review of the look** (Dev tab →
-"Pixel tree (spike)"). Known spike gaps: pine's cone not sharp yet, big
-crowns read as one mass (inner clump contours would help), no fruits,
-no tap-to-shake on the canvas (button only).
+Phases 1–2 done. Next: phase 3, switch every view to the pixel tree
+(live with infusion, fruits, hover/tap, wilt, Taskwood; Grove;
+full-size; time-lapse; pictures).
