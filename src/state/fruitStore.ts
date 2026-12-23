@@ -1,26 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Difficulty } from '../domain/types'
 import type { TaskFruit } from '../engine/fruits'
-import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
-
-function clampDifficulty(n: unknown): Difficulty {
-  const d = Math.floor(toFiniteNumber(n, 1))
-  return (Math.min(10, Math.max(1, d)) || 1) as Difficulty
-}
-
-function sanitizeFruit(raw: unknown): TaskFruit | null {
-  const r = asRecord(raw)
-  if (typeof r.id !== 'string' || !r.id) return null
-  if (typeof r.taskId !== 'string' || !r.taskId) return null
-  return {
-    id: r.id,
-    taskId: r.taskId,
-    taskName: typeof r.taskName === 'string' ? r.taskName : 'Untitled',
-    difficulty: clampDifficulty(r.difficulty),
-    completedAt: typeof r.completedAt === 'string' ? r.completedAt : new Date().toISOString(),
-  }
-}
+import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON } from './persist'
+import { clampDifficulty, sanitizeFruits } from '../domain/sanitize'
 
 interface FruitStore {
   /** One entry per completion — repeats grow a new fruit each cycle. */
@@ -86,7 +68,7 @@ export const useFruitStore = create<FruitStore>()(
         if (isNewerPersistedVersion(version)) return { fruits: [] } as unknown as FruitStore
         const r = asRecord(persisted)
         const raw = Array.isArray(r.fruits) ? r.fruits : []
-        return { fruits: raw.map(sanitizeFruit).filter((f): f is TaskFruit => f !== null) } as unknown as FruitStore
+        return { fruits: sanitizeFruits(raw) } as unknown as FruitStore
       },
     },
   ),

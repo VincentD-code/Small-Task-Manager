@@ -1,4 +1,5 @@
 import type { Difficulty } from './types'
+import { clampDifficulty } from './sanitize'
 
 /**
  * Rainbow difficulty spectrum. Difficulty 1-10 maps to a hue sweep
@@ -40,7 +41,7 @@ const SPECTRUM: SpectrumEntry[] = [
 ]
 
 export function spectrumFor(difficulty: number): SpectrumEntry {
-  const d = Math.min(10, Math.max(1, Math.floor(difficulty) || 1)) as Difficulty
+  const d = clampDifficulty(difficulty)
   return SPECTRUM[d - 1]
 }
 

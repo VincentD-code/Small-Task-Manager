@@ -10,6 +10,7 @@ import {
 } from '../engine/tree-growth'
 import type { TaskFruit } from '../engine/fruits'
 import { isKnownSpecies } from '../engine/tree-growth'
+import { sanitizeFruits } from '../domain/sanitize'
 import { sanitizeUnlocked } from '../domain/species-unlocks'
 import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
@@ -175,25 +176,6 @@ export function sanitizeTree(raw: unknown): TreeGrowthState | null {
     nodes,
     points,
   }
-}
-
-function sanitizeFruits(raw: unknown): TaskFruit[] {
-  if (!Array.isArray(raw)) return []
-  const out: TaskFruit[] = []
-  for (const e of raw.slice(0, 5000)) {
-    const r = asRecord(e)
-    if (typeof r.id !== 'string' || !r.id) continue
-    if (typeof r.taskId !== 'string' || !r.taskId) continue
-    const d = Math.floor(toFiniteNumber(r.difficulty, 1))
-    out.push({
-      id: r.id,
-      taskId: r.taskId,
-      taskName: typeof r.taskName === 'string' ? r.taskName : 'Untitled',
-      difficulty: (Math.min(10, Math.max(1, d)) || 1) as TaskFruit['difficulty'],
-      completedAt: typeof r.completedAt === 'string' ? r.completedAt : new Date().toISOString(),
-    })
-  }
-  return out
 }
 
 function sanitizeArchive(raw: unknown): ArchivedTree[] {

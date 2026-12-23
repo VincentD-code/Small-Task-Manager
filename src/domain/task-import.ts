@@ -4,7 +4,7 @@
  * Format and merge rules: docs/product/tasks.md → "Import".
  */
 import type { NewTaskInput, RepeatType, Task, TaskUpdate } from './types'
-import { MAX_JSON_FILE_BYTES, asRecord, clampDifficulty, clampInt } from '../state/persist'
+import { MAX_JSON_FILE_BYTES, asRecord, clampDifficulty, clampInt } from './sanitize'
 import { parseDueDate, toDateInputValue } from './task-fields'
 
 export const TASK_IMPORT_FORMAT = 'task-tree-tasks'

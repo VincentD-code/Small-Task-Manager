@@ -1,4 +1,4 @@
-import type { Difficulty, TreeStage } from '../domain/types'
+import type { Difficulty, TaskFruit, TreeStage } from '../domain/types'
 import { hueToHex, spectrumFor } from '../domain/difficulty-spectrum'
 import { GROUND_Y, TRUNK_X } from './tree-growth'
 
@@ -8,14 +8,7 @@ import { GROUND_Y, TRUNK_X } from './tree-growth'
  * deletion (the garden remembers) but un-completing removes the latest
  * fruit for that task (honest state).
  */
-export interface TaskFruit {
-  /** Unique per completion: `${taskId}:${completedAt}` (or suffixed). */
-  id: string
-  taskId: string
-  taskName: string
-  difficulty: Difficulty
-  completedAt: string
-}
+export type { TaskFruit } from '../domain/types'
 
 export interface FruitMark {
   fruitId: string
