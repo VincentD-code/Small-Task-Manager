@@ -337,7 +337,7 @@ function SubtaskEditor({
                 value={s.name}
                 onChange={(e) => update(s.id, { name: e.target.value })}
                 aria-label={`Subtask ${i + 1} name`}
-                className={`flex-1 min-w-0 px-2 py-1 rounded bg-stone-900 border border-stone-700 text-stone-100 ${s.isCompleted ? 'line-through text-stone-500' : ''}`}
+                className={`flex-1 min-w-0 px-2 py-1 rounded bg-stone-900 border border-stone-700 text-stone-100 ${s.isCompleted ? 'line-through text-stone-400' : ''}`}
               />
               <button
                 type="button"
@@ -361,7 +361,7 @@ function SubtaskEditor({
                 type="button"
                 onClick={() => removeSubtask(s.id)}
                 aria-label={`Remove subtask: ${s.name}`}
-                className="min-w-6 min-h-6 text-stone-500 hover:text-red-400"
+                className="min-w-6 min-h-6 text-stone-400 hover:text-red-400"
               >
                 ✕
               </button>

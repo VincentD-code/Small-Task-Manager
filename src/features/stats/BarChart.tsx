@@ -63,7 +63,7 @@ export function BarChart({ bars, unit, title, height = 140 }: BarChartProps) {
   return (
     <figure className="m-0">
       <div className="relative flex gap-1">
-        <div className="flex flex-col justify-between text-[10px] text-stone-500 tabular-nums text-right pr-1" style={{ height: H }} aria-hidden="true">
+        <div className="flex flex-col justify-between text-xs text-stone-400 tabular-nums text-right pr-1" style={{ height: H }} aria-hidden="true">
           {[...ticks].reverse().map((t) => (
             <span key={t} className="leading-none">{Number.isInteger(t) ? t : t.toFixed(1)}</span>
           ))}
@@ -113,7 +113,7 @@ export function BarChart({ bars, unit, title, height = 140 }: BarChartProps) {
           {/* Selective direct label: the peak only. */}
           {bars[peak] && bars[peak].value > 0 && active === null && (
             <span
-              className="pointer-events-none absolute -translate-x-1/2 text-[10px] text-stone-300 tabular-nums"
+              className="pointer-events-none absolute -translate-x-1/2 text-xs text-stone-300 tabular-nums"
               style={{ left: `${((peak + 0.5) / bars.length) * 100}%`, top: Math.max(0, H - (bars[peak].value / max) * H - 14) }}
             >
               {bars[peak].value}
@@ -122,24 +122,24 @@ export function BarChart({ bars, unit, title, height = 140 }: BarChartProps) {
           {active !== null && bars[active] && (
             <div
               role="tooltip"
-              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded border border-stone-700 bg-stone-900 px-2 py-1 text-[11px] whitespace-nowrap shadow"
+              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded border border-stone-700 bg-stone-900 px-2 py-1 text-xs whitespace-nowrap shadow"
               style={{ left: `${((active + 0.5) / bars.length) * 100}%`, top: Math.max(14, H - (bars[active].value / max) * H - 4) }}
             >
               <div className="text-stone-100 font-semibold tabular-nums">
                 {bars[active].value} {unit}
               </div>
               <div className="text-stone-400">{bars[active].label}</div>
-              {bars[active].detail && <div className="text-stone-500">{bars[active].detail}</div>}
+              {bars[active].detail && <div className="text-stone-400">{bars[active].detail}</div>}
             </div>
           )}
-          <div className="mt-1 flex text-[10px] text-stone-500" aria-hidden="true">
+          <div className="mt-1 flex text-xs text-stone-400" aria-hidden="true">
             {bars.map((b) => (
               <span key={b.key} className="flex-1 text-center truncate">{b.axisLabel}</span>
             ))}
           </div>
         </div>
       </div>
-      <details className="mt-1 text-[11px] text-stone-500">
+      <details className="mt-1 text-xs text-stone-400">
         <summary className="cursor-pointer select-none">Show as table</summary>
         <table id={tableId} className="mt-1 w-full text-left">
           <caption className="sr-only">{title}</caption>

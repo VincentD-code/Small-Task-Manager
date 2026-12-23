@@ -354,7 +354,7 @@ export function TreeDisplay() {
         tabIndex={0}
       >
         {initError && !ready && (
-          <p className="py-8 px-4 text-center text-sm text-stone-500">
+          <p className="py-8 px-4 text-center text-sm text-stone-400">
             Tree view unavailable — graphics failed to start (see console).
             Your tasks and fruits still save.
           </p>
@@ -362,10 +362,10 @@ export function TreeDisplay() {
       </div>
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
         <p className="text-lg font-semibold text-stone-200">{stageName(canopyStage ?? 0)}</p>
-        <p className="text-xs text-stone-500">
+        <p className="text-xs text-stone-400">
           Canopy {canopyStage ?? '—'} · {points} pts · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'} · Season {generation + 1}
         </p>
-        <p className="text-sm text-stone-500">
+        <p className="text-sm text-stone-400">
           {targetStage >= 10
             ? 'World Tree — fully grown'
             : `${deficit} ${deficit === 1 ? 'pt' : 'pts'} to stage ${targetStage + 1}${finisher === null ? ' — hardest tasks finish it' : ` — a D${finisher} finishes it`}`}
@@ -373,7 +373,7 @@ export function TreeDisplay() {
 
         <div className="mt-2 flex gap-1 justify-start flex-nowrap overflow-x-auto max-w-full px-1" aria-label="Difficulty spectrum legend">
           {fullSpectrum().map((s) => (
-            <span key={s.difficulty} className="inline-flex items-center gap-1 text-[10px] text-stone-400">
+            <span key={s.difficulty} className="inline-flex items-center gap-1 text-xs text-stone-400">
               <span aria-hidden="true" className="inline-block w-2 h-2 rounded-full" style={{ background: s.css }} />
               {s.difficulty}
             </span>
@@ -392,7 +392,7 @@ export function TreeDisplay() {
               <button
                 onClick={() => setInspectedId(null)}
                 aria-label="Dismiss fruit details"
-                className="ml-auto text-stone-500 hover:text-stone-300 text-sm px-1"
+                className="ml-auto text-stone-400 hover:text-stone-300 text-sm px-1"
               >
                 <span aria-hidden="true">✕</span>
               </button>
@@ -466,7 +466,7 @@ export function TreeDisplay() {
           <p role="status" className="mt-1 text-xs text-emerald-400">{seasonDone}</p>
         )}
         {fruitMarks.length === 0 && fruits.length > 0 && (
-          <p className="mt-1 text-xs text-stone-500">Fruits appear once branches grow.</p>
+          <p className="mt-1 text-xs text-stone-400">Fruits appear once branches grow.</p>
         )}
         {fruits.length === 0 && (
           <p className="mt-1 text-xs text-stone-400">
@@ -484,7 +484,7 @@ export function TreeDisplay() {
             {archive.map((entry) => (
               <div key={`${entry.seed}-${entry.archivedAt}`} className="flex-shrink-0 w-24">
                 <ArchiveThumb entry={entry} taskwood={taskwood} lightSign={lightRight ? 1 : -1} />
-                <div className="mt-1 text-[10px] text-stone-500 text-center leading-tight">
+                <div className="mt-1 text-xs text-stone-400 text-center leading-tight">
                   <div>Season {entry.generation + 1} · {speciesName(entry.species)}</div>
                   <div>Stage {entry.finalGrowthStage} · {(entry.fruits ?? []).length} fruits</div>
                 </div>

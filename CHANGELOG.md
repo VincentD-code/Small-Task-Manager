@@ -14,6 +14,8 @@ The app shows its version under the title. Bump `version` in
   do next.
 - The task editor stacks its fields on phones.
 - **Update notice**: when a new version is ready, a toast offers Reload.
+- Easier to read: no text below 12 px, and hints and locked items meet
+  the 4.5:1 contrast minimum.
 
 ## 0.3.0 — 2026-12-23
 

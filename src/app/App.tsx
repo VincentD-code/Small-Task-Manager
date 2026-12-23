@@ -72,14 +72,14 @@ function App() {
             <h1 className="text-2xl font-bold text-emerald-400">
               Task Tree
               {showDev && (
-                <span className="ml-2 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-800 text-red-200" title="Developer mode: cheats enabled, state tainted for testing">
+                <span className="ml-2 align-middle text-xs font-bold px-1.5 py-0.5 rounded bg-red-800 text-red-200" title="Developer mode: cheats enabled, state tainted for testing">
                   DEV
                 </span>
               )}
             </h1>
-            <p className="text-sm text-stone-500">
+            <p className="text-sm text-stone-400">
               Complete tasks. Grow your tree.{' '}
-              <span className="text-stone-600" title="App version (see CHANGELOG.md)">v{__APP_VERSION__}</span>
+              <span className="text-stone-400" title="App version (see CHANGELOG.md)">v{__APP_VERSION__}</span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -131,7 +131,7 @@ function App() {
             className={`relative px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
               tab === id
                 ? 'border-emerald-500 text-emerald-400'
-                : 'border-transparent text-stone-500 hover:text-stone-300'
+                : 'border-transparent text-stone-400 hover:text-stone-300'
             }`}
           >
             {label}
@@ -142,7 +142,7 @@ function App() {
       {tab === 'tree' ? (
         <main id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" tabIndex={0} className="flex-1 overflow-y-auto px-6 py-4">
           <ChunkErrorBoundary what="the tree view">
-            <Suspense fallback={<p className="py-8 text-center text-sm text-stone-500">Loading tree…</p>}>
+            <Suspense fallback={<p className="py-8 text-center text-sm text-stone-400">Loading tree…</p>}>
               <TreeDisplay />
             </Suspense>
           </ChunkErrorBoundary>

@@ -1,4 +1,10 @@
 /**
+ * Type scale: text-xs (12 px) is the smallest size; hints and secondary
+ * text use text-stone-400 or lighter (>= 4.5:1 on the near-black
+ * backgrounds; stone-500 is about 4:1, stone-600 about 2.5:1). Use stone-500
+ * only for inactive/decorative text.
+ */
+/**
  * Shared Tailwind class strings: one place for the app's form fields,
  * buttons and chips, so screens stay consistent (review O7).
  */

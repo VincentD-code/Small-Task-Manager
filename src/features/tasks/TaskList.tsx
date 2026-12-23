@@ -213,7 +213,7 @@ export function TaskList() {
 
       <div className="flex items-center justify-between">
         <div role="group" aria-label="Task view" className="flex items-center gap-1 text-sm">
-          <span className="text-stone-500 mr-1">View:</span>
+          <span className="text-stone-400 mr-1">View:</span>
           <button
             type="button"
             aria-pressed={sortMode === 'manual'}
@@ -330,7 +330,7 @@ export function TaskList() {
                     {rows.map((task) => renderRow(task, rowIndex.get(task.id) ?? 0))}
                   </ul>
                 ) : (
-                  <p className="text-xs text-stone-600 py-1">{empty}</p>
+                  <p className="text-xs text-stone-400 py-1">{empty}</p>
                 )}
               </section>
             )
@@ -349,7 +349,7 @@ export function TaskList() {
       )}
 
       {completedTasks.length > 0 && (
-        <details className="text-stone-500">
+        <details className="text-stone-400">
           <summary className="cursor-pointer text-sm hover:text-stone-300">
             Completed ({completedTasks.length})
           </summary>
@@ -366,7 +366,7 @@ export function TaskList() {
             </div>
             <ul aria-label="Completed tasks" className="space-y-1">
               {completedTasks.map((task) => (
-                <li key={task.id} className="flex items-center gap-2 p-2 text-sm text-stone-500">
+                <li key={task.id} className="flex items-center gap-2 p-2 text-sm text-stone-400">
                   <button
                     onClick={() => handleToggle(task.id)}
                     aria-label={`Un-complete task: ${task.name}`}

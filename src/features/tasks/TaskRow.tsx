@@ -35,7 +35,7 @@ function TaskTimer({ task }: { task: Task }) {
         </span>
       ) : (
         est && (
-          <span className="text-stone-500" title="Estimated time">
+          <span className="text-stone-400" title="Estimated time">
             <span aria-hidden="true">⏱ </span>
             <span className="sr-only">Estimate: </span>
             {est}
@@ -48,7 +48,7 @@ function TaskTimer({ task }: { task: Task }) {
         aria-pressed={running}
         aria-label={`${running ? 'Stop' : 'Start'} timer for ${task.name}`}
         title={running ? 'Stop the timer' : 'Start a timer (stops any other)'}
-        className={`min-w-6 min-h-6 px-1 rounded ${running ? 'text-emerald-300 bg-emerald-900/40' : 'text-stone-500 hover:text-stone-200'}`}
+        className={`min-w-6 min-h-6 px-1 rounded ${running ? 'text-emerald-300 bg-emerald-900/40' : 'text-stone-400 hover:text-stone-200'}`}
       >
         {running ? '■' : '▶'}
       </button>
@@ -176,7 +176,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
               onMoveDown?.()
             }
           }}
-          className="mt-0.5 cursor-grab active:cursor-grabbing text-stone-500 hover:text-stone-200 select-none focus-visible:outline-2 focus-visible:outline-emerald-500 rounded"
+          className="mt-0.5 cursor-grab active:cursor-grabbing text-stone-400 hover:text-stone-200 select-none focus-visible:outline-2 focus-visible:outline-emerald-500 rounded"
         >
           <span aria-hidden="true">⠿</span>
         </span>
@@ -269,7 +269,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
         )}
 
         {repeatLabel(task) && !expanded && (
-          <span className="text-xs text-stone-500 mt-1 block">{repeatLabel(task)} · each cycle roots a new fruit</span>
+          <span className="text-xs text-stone-400 mt-1 block">{repeatLabel(task)} · each cycle roots a new fruit</span>
         )}
 
         {expanded && fields && (

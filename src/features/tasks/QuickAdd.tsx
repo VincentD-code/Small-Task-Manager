@@ -86,7 +86,7 @@ export function QuickAdd() {
         onChange={(e) => setName(e.target.value)}
         placeholder="Add a task… e.g. GEE ch. 3 tomorrow 2h d7"
         aria-label="Task name"
-        className="basis-full sm:basis-auto flex-1 min-w-0 px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100 placeholder:text-stone-500"
+        className="basis-full sm:basis-auto flex-1 min-w-0 px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100 placeholder:text-stone-400"
       />
       <div className="flex items-center gap-1" role="radiogroup" aria-label="Difficulty">
         {fullSpectrum().map((s) => {

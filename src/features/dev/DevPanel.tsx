@@ -79,7 +79,7 @@ export function DevPanel() {
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-semibold text-red-300">Developer Mode</h2>
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-stone-400">
         Every button below calls the real store actions (same pipeline as gameplay, including tree growth
         and seasons). State here is tainted for testing — wipe before real play.
       </p>

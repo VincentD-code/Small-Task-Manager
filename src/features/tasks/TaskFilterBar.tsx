@@ -40,7 +40,7 @@ export const TaskFilterBar = forwardRef<HTMLInputElement, Props>(function TaskFi
         }}
         placeholder="Search tasks…  ( / )"
         aria-label="Search tasks"
-        className="flex-1 min-w-40 px-3 py-1.5 rounded bg-stone-900 border border-stone-700 text-sm text-stone-100 placeholder:text-stone-500"
+        className="flex-1 min-w-40 px-3 py-1.5 rounded bg-stone-900 border border-stone-700 text-sm text-stone-100 placeholder:text-stone-400"
       />
       <select aria-label="Filter by category" value={filter.category} onChange={(e) => set({ category: e.target.value })} className={select}>
         <option value="">All categories</option>

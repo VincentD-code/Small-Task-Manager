@@ -15,7 +15,7 @@ function Tile({ label, value, hint }: { label: string; value: string | number; h
     <div className="rounded-lg border border-stone-800 bg-stone-900/60 px-3 py-2">
       <div className="text-2xl font-semibold text-stone-100 tabular-nums">{value}</div>
       <div className="text-xs text-stone-400">{label}</div>
-      {hint && <div className="text-[10px] text-stone-500">{hint}</div>}
+      {hint && <div className="text-xs text-stone-400">{hint}</div>}
     </div>
   )
 }
@@ -59,7 +59,7 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
     return (
       <section aria-labelledby="stats-heading" className="py-8 text-center">
         <h2 id="stats-heading" className="text-lg font-semibold text-stone-100">Statistics</h2>
-        <p className="mt-2 text-sm text-stone-500">Complete a task to start your statistics. Every fruit counts.</p>
+        <p className="mt-2 text-sm text-stone-400">Complete a task to start your statistics. Every fruit counts.</p>
         <div className="mt-8 text-left">
           <AchievementsSection />
         </div>
@@ -130,7 +130,7 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
                 <tr key={`${r.generation}-${r.archivedAt ?? 'now'}`} className="border-t border-stone-800">
                   <td className="py-1 whitespace-nowrap">
                     {r.generation + 1}
-                    {r.current ? <span className="ml-1 text-emerald-400">(now)</span> : <span className="ml-1 text-stone-500">{shortDate(r.archivedAt!)}</span>}
+                    {r.current ? <span className="ml-1 text-emerald-400">(now)</span> : <span className="ml-1 text-stone-400">{shortDate(r.archivedAt!)}</span>}
                   </td>
                   <td className="py-1">{speciesName(r.species)}</td>
                   <td className="py-1 text-right tabular-nums">{r.stage}</td>
@@ -143,7 +143,7 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-1 text-[10px] text-stone-500">History covers the current season plus the last 12 Grove seasons.</p>
+        <p className="mt-1 text-xs text-stone-400">History covers every season: the current one, the Grove and older seasons.</p>
       </div>
     </section>
   )

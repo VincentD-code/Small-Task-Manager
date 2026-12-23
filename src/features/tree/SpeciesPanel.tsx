@@ -63,7 +63,7 @@ export function SpeciesPanel({ nextSpecies, onNextSpeciesChange }: SpeciesPanelP
           {statuses.map((s) => (
             <li
               key={s.species}
-              className={`rounded border px-2 py-1.5 ${s.unlocked ? 'border-emerald-800 bg-emerald-950/40 text-stone-200' : 'border-stone-800 bg-stone-900/60 text-stone-500'}`}
+              className={`rounded border px-2 py-1.5 ${s.unlocked ? 'border-emerald-800 bg-emerald-950/40 text-stone-200' : 'border-stone-800 bg-stone-900/60 text-stone-400'}`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{s.unlocked ? s.name : `🔒 ${s.name}`}</span>
@@ -73,7 +73,7 @@ export function SpeciesPanel({ nextSpecies, onNextSpeciesChange }: SpeciesPanelP
                   </span>
                 )}
               </div>
-              <div className="text-[11px] leading-snug">{s.milestone}</div>
+              <div className="text-xs leading-snug">{s.milestone}</div>
               {!s.unlocked && s.goal > 0 && (
                 <div className="mt-1 h-1 rounded bg-stone-800" aria-hidden="true">
                   <div className="h-1 rounded bg-amber-500/70" style={{ width: `${(s.value / s.goal) * 100}%` }} />

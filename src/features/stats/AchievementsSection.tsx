@@ -33,14 +33,14 @@ export function AchievementsSection() {
   return (
     <section aria-labelledby="achievements-heading">
       <h3 id="achievements-heading" className={sectionHeading}>
-        Achievements <span className="text-stone-500 font-normal tabular-nums">{done}/{statuses.length}</span>
+        Achievements <span className="text-stone-400 font-normal tabular-nums">{done}/{statuses.length}</span>
       </h3>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
         {statuses.map((a) => (
           <li
             key={a.id}
             className={`rounded border px-2.5 py-1.5 text-xs ${
-              a.unlockedAt ? 'border-amber-800/70 bg-amber-950/30 text-stone-200' : 'border-stone-800 bg-stone-900/60 text-stone-500'
+              a.unlockedAt ? 'border-amber-800/70 bg-amber-950/30 text-stone-200' : 'border-stone-800 bg-stone-900/60 text-stone-400'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -50,12 +50,12 @@ export function AchievementsSection() {
                 <span className="sr-only">{a.unlockedAt ? ' (unlocked)' : ' (locked)'}</span>
               </span>
               {a.unlockedAt ? (
-                <span className="text-[10px] text-stone-400">{fmtDate(a.unlockedAt)}</span>
+                <span className="text-xs text-stone-400">{fmtDate(a.unlockedAt)}</span>
               ) : (
-                a.goal > 1 && <span className="tabular-nums text-[10px]">{a.value}/{a.goal}</span>
+                a.goal > 1 && <span className="tabular-nums text-xs">{a.value}/{a.goal}</span>
               )}
             </div>
-            <div className="text-[11px] leading-snug">{a.description}</div>
+            <div className="text-xs leading-snug">{a.description}</div>
             {!a.unlockedAt && a.goal > 1 && (
               <div className="mt-1 h-1 rounded bg-stone-800" aria-hidden="true">
                 <div className="h-1 rounded bg-amber-500/70" style={{ width: `${(a.value / a.goal) * 100}%` }} />

@@ -125,7 +125,7 @@ export function ImportTasks({ onError, onStatus }: Props) {
               </ul>
             </div>
           )}
-          <p className="text-xs text-stone-500">Only your task list changes. The tree, fruits and achievements stay as they are.</p>
+          <p className="text-xs text-stone-400">Only your task list changes. The tree, fruits and achievements stay as they are.</p>
         </ConfirmDialog>
       )}
     </>
