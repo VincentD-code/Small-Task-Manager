@@ -4,7 +4,7 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
-## Unreleased
+## 0.7.0 — 2026-12-23
 
 - **Reminder notifications**: allow them in Settings → Notifications and
   reminders also pop up as system notifications while Task Tree is

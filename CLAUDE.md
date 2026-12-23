@@ -20,7 +20,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-23: 460/460 tests pass, and lint,
+green before a commit.** As of 2026-12-23: 466/466 tests pass, and lint,
 typecheck and build are clean.
 
 ## Architecture
@@ -203,13 +203,15 @@ between devices.
       data batch, tasks batch (v0.3.0), UX + accessibility batch (v0.4.0),
       game batch (v0.5.0).
 - [x] Visuals batch (v0.6.0).
-- [ ] P2: see step 10 below.
+- [x] P2 reminder notifications (v0.7.0).
 
 ### 10. Remaining plan (written 2026-12-23, start here next session)
 
-**Where things stand:** v0.6.0 is on `main` and deployed (visuals done). Schema is
-**v12**. 460/460 tests pass and lint, typecheck and build are clean. Every
-ticked review item is done except the six visual items and P2. Wild ideas
+**Where things stand:** v0.7.0 is on `main` and deployed. Schema is
+**v12**. 466/466 tests pass and lint, typecheck and build are clean.
+**Every ticked review item is done** (visuals in v0.6.0, P2 in v0.7.0).
+What's left is the "Also open" list below; after that, ask the user
+which wild ideas or new work they want. Wild ideas
 (`docs/product/wild-ideas.md`) stay parked until the user picks some.
 
 **How to work (unchanged):**

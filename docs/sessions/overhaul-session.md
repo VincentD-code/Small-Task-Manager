@@ -148,5 +148,6 @@ to `docs/product/wild-ideas.md` (not scheduled).
   clicked in Chrome (the user's browser decision); flow covered by tests.
 
 ## Current status
-UX, game and visuals batches done (v0.6.0, 460 tests). Next: P2
-(background reminders), then the open checks in CLAUDE.md step 10.
+All ticked improvements done (v0.7.0, 466 tests). Left: the open checks
+in CLAUDE.md step 10 (live offline check, streak ring, the "21.12."
+quick-add question), then whatever the user picks next (wild ideas).
