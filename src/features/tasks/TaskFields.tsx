@@ -221,7 +221,7 @@ function RepeatFields({
   onChange: (patch: { repeatType?: RepeatType; repeatInterval?: number }) => void
 }) {
   return (
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
         <label htmlFor={`${idPrefix}-repeat`} className={fieldLabel}>
           Repeat
@@ -303,7 +303,7 @@ function SubtaskEditor({
           type="text"
           value={subtaskInput}
           onChange={(e) => setSubtaskInput(e.target.value)}
-          className="flex-1 px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+          className="flex-1 min-w-0 px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
           placeholder="Add a subtask"
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -316,7 +316,7 @@ function SubtaskEditor({
           type="button"
           onClick={addSubtask}
           aria-label="Add subtask"
-          className="px-3 py-2 bg-emerald-700 rounded hover:bg-emerald-600 text-white"
+          className="shrink-0 px-3 py-2 bg-emerald-700 rounded hover:bg-emerald-600 text-white"
         >
           +
         </button>
@@ -388,7 +388,7 @@ export function TaskFields({ value, onChange, idPrefix, slim }: TaskFieldsProps)
           description={value.description}
           onChange={(description) => set({ description })}
         />
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <EstimateField
             idPrefix={idPrefix}
             estimatedTime={value.estimatedTime}
@@ -433,7 +433,7 @@ export function TaskFields({ value, onChange, idPrefix, slim }: TaskFieldsProps)
             description={value.description}
             onChange={(description) => set({ description })}
           />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <EstimateField
               idPrefix={idPrefix}
               estimatedTime={value.estimatedTime}
