@@ -15,6 +15,9 @@ import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../platfor
 import { RESET_KEYS, reloadWhenSaved, safeStorage } from '../platform/storage'
 import { applyBackup, downloadBackup, parseBackup, summarizeStores, collectStores, type ParsedBackup } from '../platform/backup'
 import { describeBackup } from '../ui/backup-text'
+import { snapshotBackend } from '../platform/idb'
+import { takeSafetySnapshot } from '../platform/snapshots'
+import { RestoreChooser } from './RestoreChooser'
 import { buttonSmall, toggleSmall } from '../ui/styles'
 import { canInstall, promptInstall, subscribeInstall } from '../platform/pwa/install'
 import { subscribeLaunch, takeLaunchTab } from '../platform/pwa/launch'
@@ -48,6 +51,8 @@ function App() {
   const [resetBackedUp, setResetBackedUp] = useState(false)
   const [sound, setSound] = useState(readSoundFlag)
   const [pendingRestore, setPendingRestore] = useState<ParsedBackup | null>(null)
+  const [choosingRestore, setChoosingRestore] = useState(false)
+  const [snapshots] = useState(snapshotBackend)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false)
@@ -68,8 +73,11 @@ function App() {
   }, [tab])
 
   const handleReset = () => {
-    wipeAllProgress()
-    reloadWhenSaved()
+    // Keep a copy first: Reset is the one action with no undo otherwise.
+    void keepSafetyCopy().then(() => {
+      wipeAllProgress()
+      reloadWhenSaved()
+    })
   }
 
   const showStatus = (message: string) => {
@@ -98,21 +106,29 @@ function App() {
       .text()
       .then((text) => {
         const parsed = parseBackup(text)
-        if (parsed.ok) setPendingRestore(parsed.backup)
+        if (parsed.ok) {
+          setChoosingRestore(false)
+          setPendingRestore(parsed.backup)
+        }
         else setImportError(`Restore failed: ${parsed.error}`)
       })
       .catch(() => setImportError('Restore failed: the file could not be read.'))
   }
 
+  const keepSafetyCopy = () => (snapshots ? takeSafetySnapshot(snapshots).catch(() => undefined) : Promise.resolve())
+
   const handleConfirmRestore = () => {
-    if (!pendingRestore) return
-    try {
-      applyBackup(pendingRestore.stores)
-      reloadWhenSaved()
-    } catch (err) {
-      setPendingRestore(null)
-      setImportError(err instanceof Error ? err.message : 'Restore failed.')
-    }
+    const backup = pendingRestore
+    if (!backup) return
+    void keepSafetyCopy().then(() => {
+      try {
+        applyBackup(backup.stores)
+        reloadWhenSaved()
+      } catch (err) {
+        setPendingRestore(null)
+        setImportError(err instanceof Error ? err.message : 'Restore failed.')
+      }
+    })
   }
 
   const showDev = isDevMode()
@@ -178,8 +194,8 @@ function App() {
               Backup
             </button>
             <button
-              onClick={() => fileRef.current?.click()}
-              aria-label="Import progress backup from JSON"
+              onClick={() => setChoosingRestore(true)}
+              aria-label="Restore progress from a backup file or snapshot"
               className={buttonSmall}
             >
               Restore
@@ -206,6 +222,22 @@ function App() {
           </div>
         </div>
       </header>
+
+      {choosingRestore && (
+        <RestoreChooser
+          snapshots={snapshots}
+          onChooseFile={() => fileRef.current?.click()}
+          onPick={(b) => {
+            setChoosingRestore(false)
+            setPendingRestore(b)
+          }}
+          onError={(m) => {
+            setChoosingRestore(false)
+            setImportError(m)
+          }}
+          onCancel={() => setChoosingRestore(false)}
+        />
+      )}
 
       {pendingRestore && (
         <ConfirmDialog

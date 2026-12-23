@@ -4,6 +4,7 @@
  * `memoryBackend`, and the real thing is checked in the browser.
  */
 import type { DurableBackend } from './durable'
+import type { SnapshotBackend, SnapshotEntry } from './snapshots'
 
 /** One database for the app: `kv` holds the stores, `snapshots` daily copies. */
 export const IDB_NAME = 'TaskTree'
@@ -67,4 +68,30 @@ export function idbBackend(): DurableBackend {
     put: (key, value) => idbRequest(KV_STORE, 'readwrite', (s) => s.put(value, key)).then(() => undefined),
     remove: (key) => idbRequest(KV_STORE, 'readwrite', (s) => s.delete(key)).then(() => undefined),
   }
+}
+
+/** Snapshots live in the same database (`snapshots` object store, JSON text). */
+export function idbSnapshots(): SnapshotBackend {
+  return {
+    async all() {
+      const values = await idbRequest<unknown[]>(SNAPSHOT_STORE, 'readonly', (s) => s.getAll())
+      const out: SnapshotEntry[] = []
+      for (const v of values) {
+        try {
+          const e = JSON.parse(String(v)) as SnapshotEntry
+          if (e && typeof e.id === 'string' && e.file && typeof e.file.exportedAt === 'string') out.push(e)
+        } catch {
+          // skip a damaged snapshot
+        }
+      }
+      return out
+    },
+    put: (e) => idbRequest(SNAPSHOT_STORE, 'readwrite', (s) => s.put(JSON.stringify(e), e.id)).then(() => undefined),
+    remove: (id) => idbRequest(SNAPSHOT_STORE, 'readwrite', (s) => s.delete(id)).then(() => undefined),
+  }
+}
+
+/** Snapshots where the browser has IndexedDB, otherwise none. */
+export function snapshotBackend(): SnapshotBackend | null {
+  return typeof indexedDB === 'undefined' ? null : idbSnapshots()
 }

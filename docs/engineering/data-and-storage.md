@@ -35,6 +35,14 @@ current) and a sanitizer that repairs every field on load. A save from a
 
 ### Keeping data safe
 
+**Automatic snapshots** (`src/platform/snapshots.ts`): a copy of the four
+stores at the start of each day the app is used (kept 7 days, taken by
+`TaskScheduler` before the day's changes), plus one just before every
+Restore or Reset (kept 3). They live in the `snapshots` object store of
+the same IndexedDB database. **Restore** lists them beside "From a backup
+file…", and both go through the same checks and preview. Clearing the
+browser's site data removes them too, so Backup files still matter.
+
 Production builds call `navigator.storage.persist()` at boot
 (`platform/pwa/install.ts`), so the browser doesn't evict the stores under
 disk pressure; installed apps get this without a prompt. Backup files
@@ -56,7 +64,8 @@ still load.
 
 - **Backup** downloads `{ app: 'task-tree', version: 1, exportedAt, stores:
   { key → raw JSON } }` for the four store keys (`src/platform/backup.ts`).
-- **Restore** reads the file and checks it first (app name, file version,
+- **Restore** offers a backup file or an automatic snapshot. It checks the
+  choice first (app name, file version,
   no store from a newer schema, no damaged store; nothing is written on
   failure), then shows what it holds next to what is on the device
   (tasks, fruits, Grove seasons, achievements, save date). Only on

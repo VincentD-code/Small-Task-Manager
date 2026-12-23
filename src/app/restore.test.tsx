@@ -24,4 +24,13 @@ describe('Restore', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(localStorage.getItem('task-store')).toBe(before)
   })
+
+  it('the Restore button offers a file or automatic snapshots', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Restore progress from a backup file or snapshot' }))
+    const dialog = screen.getByRole('dialog', { name: 'Restore' })
+    expect(dialog).toHaveTextContent('From a backup file…')
+    // jsdom has no IndexedDB, so there are no snapshots to list.
+    expect(dialog).toHaveTextContent('None yet.')
+  })
 })
