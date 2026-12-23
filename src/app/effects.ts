@@ -19,7 +19,7 @@ export function installEffects(): () => void {
       if (spec.glow) dispatchCompletionBurst([hueToHex(spec.hue), 0xffffff])
       else if (worldTree) dispatchCompletionBurst()
     }),
-    on('tasks-removed', ({ text, undo }) => toast({ text, tone: 'info', action: { label: 'Undo', run: undo } })),
+    on('tasks-undoable', ({ text, undo }) => toast({ text, tone: 'info', action: { label: 'Undo', run: undo } })),
     on('season-started', () => play(seasonNotes())),
     on('unlocked', ({ kind, text }) => {
       toast({ text, tone: kind })

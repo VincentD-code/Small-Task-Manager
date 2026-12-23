@@ -120,6 +120,15 @@ still blocks forged completion state.
 
 ---
 
+## Plan strip
+
+Above the list (when anything is due within 7 days): **Today** (overdue +
+due today) and **Next 7 days**, each with a task count and the sum of
+estimates ("3 h 30 min planned", "+2 without estimate"). When tasks are
+overdue it offers **Move all to today / to tomorrow**: due dates move to
+that day and reminders by the same number of days (same time of day);
+the toast offers Undo. Code: `src/domain/plan.ts`.
+
 ## Search, filters and categories
 
 - **Search** (`/` focuses it): every word must appear in the name,

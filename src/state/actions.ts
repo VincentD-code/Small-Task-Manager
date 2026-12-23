@@ -4,6 +4,7 @@
  * rules: complete → fruit → growth → effects.
  */
 import type { NewTaskInput, Task } from '../domain/types'
+import { rescheduleOverdue } from '../domain/plan'
 import { targetStageForFruits } from '../engine/fruits'
 import { GROVE_SPECIES } from '../engine/tree-growth'
 import { emit } from '../platform/events'
@@ -90,7 +91,7 @@ export function deleteTask(id: string): void {
   const task = useTaskStore.getState().tasks.find((t) => t.id === id)
   if (!task) return
   useTaskStore.getState().removeTask(id)
-  emit('tasks-removed', { text: `Deleted "${task.name}"`, undo: () => useTaskStore.getState().restoreTasks([task]) })
+  emit('tasks-undoable', { text: `Deleted "${task.name}"`, undo: () => useTaskStore.getState().restoreTasks([task]) })
 }
 
 /** Clear completed tasks; the toast offers Undo. Their fruits stay. */
@@ -98,10 +99,25 @@ export function clearCompletedTasks(): void {
   const done = useTaskStore.getState().tasks.filter((t) => t.isCompleted)
   if (done.length === 0) return
   useTaskStore.getState().clearCompleted()
-  emit('tasks-removed', {
+  emit('tasks-undoable', {
     text: `Cleared ${done.length} completed task${done.length === 1 ? '' : 's'}`,
     undo: () => useTaskStore.getState().restoreTasks(done),
   })
+}
+
+/** Move every overdue task to `day` (a local day key); the toast offers Undo. */
+export function moveOverdueTo(day: string, label: string, nowMs = Date.now()): number {
+  const tasks = useTaskStore.getState().tasks
+  const changes = rescheduleOverdue(tasks, day, nowMs)
+  if (changes.length === 0) return 0
+  const ids = new Set(changes.map((c) => c.id))
+  const before = tasks.filter((t) => ids.has(t.id))
+  for (const c of changes) useTaskStore.getState().updateTask(c.id, { dueDate: c.dueDate, reminder: c.reminder })
+  emit('tasks-undoable', {
+    text: `Moved ${changes.length} overdue task${changes.length === 1 ? '' : 's'} to ${label}`,
+    undo: () => useTaskStore.getState().restoreTasks(before),
+  })
+  return changes.length
 }
 
 /** The checkbox: complete an active task or un-complete a finished one. */

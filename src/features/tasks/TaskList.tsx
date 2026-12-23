@@ -7,6 +7,7 @@ import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { clearCompletedTasks, toggleTaskCompletion } from '../../state/actions'
 import { TaskForm } from './TaskForm'
 import { QuickAdd } from './QuickAdd'
+import { PlanStrip } from './PlanStrip'
 import { TaskRow } from './TaskRow'
 import { safeStorage } from '../../platform/storage'
 import { buttonPrimary } from '../../ui/styles'
@@ -165,6 +166,8 @@ export function TaskList() {
       )}
 
       <QuickAdd />
+
+      <PlanStrip />
 
       <div className="flex items-center justify-between">
         <div role="group" aria-label="Sort tasks" className="flex items-center gap-1 text-sm">

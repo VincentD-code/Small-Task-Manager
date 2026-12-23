@@ -80,7 +80,7 @@ describe('game actions', () => {
 
   it('delete and clear completed can be undone; fruits are never touched', () => {
     const removed: { text: string; undo: () => void }[] = []
-    off = on('tasks-removed', (e) => removed.push(e))
+    off = on('tasks-undoable', (e) => removed.push(e))
     useTaskStore.getState().addTask(input({ name: 'Keep me' }))
     const id = useTaskStore.getState().tasks[0].id
     addAndCompleteTask(input({ name: 'Done 1' }))
