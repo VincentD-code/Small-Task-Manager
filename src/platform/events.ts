@@ -15,6 +15,8 @@ export interface AppEvents {
   unlocked: { kind: 'species' | 'achievement'; text: string }
   /** A save to durable storage failed (disk full, storage blocked). */
   'storage-failed': { key: string }
+  /** A new app version is installed and waiting; `apply` switches and reloads. */
+  'update-ready': { apply: () => void }
 }
 
 type Handler<K extends keyof AppEvents> = (payload: AppEvents[K]) => void

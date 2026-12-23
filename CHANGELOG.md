@@ -4,6 +4,17 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## Unreleased
+
+- **Settings tab**: sound, tree display (light direction, wind,
+  particles), Data (Backup, Restore, Import/Export tasks, Reset) and app
+  info. The header keeps only the notification bell and Install app.
+- **Notification bell**: the last 20 notifications of this session.
+- **First-run welcome** in three steps, and empty states that say what to
+  do next.
+- The task editor stacks its fields on phones.
+- **Update notice**: when a new version is ready, a toast offers Reload.
+
 ## 0.3.0 — 2026-12-23
 
 **Your data is safer**

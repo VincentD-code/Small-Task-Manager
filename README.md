@@ -67,7 +67,8 @@ A static build with a relative `base`, deployed to **GitHub Pages** by
 `.github/workflows/ci.yml` after every green push to `main`
 (https://vincentd-code.github.io/Small-Task-Manager/). A service worker
 precaches the app, so it opens offline after the first visit; a new
-version takes over once every old tab is closed. Reminders fire only while
+version shows a "Reload" notice (it also takes over once every old tab
+is closed). Reminders fire only while
 the app is open.
 
 ## Install as a desktop app

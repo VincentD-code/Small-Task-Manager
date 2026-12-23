@@ -5,8 +5,9 @@
  * Strategy (kept deliberately small, CSP-safe — served as same-origin
  * `sw.js`, no eval):
  *  - install: precache every build asset + the app shell (`./`, index.html).
- *    No `skipWaiting`: a new version takes over only once every tab of the
- *    old one is closed, so a running page never loses its lazy chunks.
+ *    No automatic `skipWaiting`: a new version waits until every old tab is
+ *    closed, or until the page asks (message SKIP_WAITING) because the user
+ *    pressed "Reload" on the update toast.
  *  - activate: drop caches from older versions, claim clients.
  *  - fetch (same-origin GET only):
  *      navigations → network-first, offline falls back to the cached shell;
@@ -41,6 +42,10 @@ self.addEventListener('activate', (event) => {
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (event) => {

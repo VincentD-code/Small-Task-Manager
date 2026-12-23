@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { buildServiceWorker, hashVersion, SW_CACHE_PREFIX } from './service-worker'
-import { registerServiceWorker } from './register'
+import { registerServiceWorker, watchForUpdates } from './register'
+import { on } from '../events'
 
-type Handler = (event: { request?: unknown; waitUntil: (p: Promise<unknown>) => void; respondWith: (p: Promise<unknown>) => void }) => void
+type Handler = (event: { data?: unknown; request?: unknown; waitUntil: (p: Promise<unknown>) => void; respondWith: (p: Promise<unknown>) => void }) => void
 
 /** Minimal fake SW global: in-memory CacheStorage + mock fetch. */
 function runWorker(script: string, fetchImpl: (req: unknown) => Promise<unknown>) {
@@ -33,6 +34,7 @@ function runWorker(script: string, fetchImpl: (req: unknown) => Promise<unknown>
   const self = {
     location: { href: ORIGIN + '/app/sw.js', origin: ORIGIN },
     clients: { claim: vi.fn(async () => {}) },
+    skipWaiting: vi.fn(),
     addEventListener: (type: string, h: Handler) => void (handlers[type] = h),
   }
   const ResponseStub = { error: () => ({ error: true }) }
@@ -45,7 +47,7 @@ function runWorker(script: string, fetchImpl: (req: unknown) => Promise<unknown>
     await waited
     return responded ? await responded : undefined
   }
-  return { fire, stores, self }
+  return { fire, stores, self, handlers }
 }
 
 const ORIGIN = 'https://example.test'
@@ -109,6 +111,78 @@ describe('service worker generator', () => {
     const w = runWorker(buildServiceWorker('v1', files), vi.fn())
     expect(await w.fire('fetch', req('/app/x', 'cors', 'POST'))).toBeUndefined()
     expect(await w.fire('fetch', { url: 'https://cdn.other/x.js', mode: 'cors', method: 'GET' })).toBeUndefined()
+  })
+})
+
+describe('updates', () => {
+  it('the worker skips waiting only when the page asks', () => {
+    const { handlers, self } = runWorker(buildServiceWorker('v1', []), vi.fn())
+    const noop = () => {}
+    handlers.message({ data: { type: 'other' }, waitUntil: noop, respondWith: noop })
+    expect(self.skipWaiting).not.toHaveBeenCalled()
+    handlers.message({ data: { type: 'SKIP_WAITING' }, waitUntil: noop, respondWith: noop })
+    expect(self.skipWaiting).toHaveBeenCalledOnce()
+  })
+
+  function fakes(controlled: boolean) {
+    const listeners: Record<string, () => void> = {}
+    const worker = { state: 'installing', postMessage: vi.fn(), addEventListener: (_: string, l: () => void) => void (listeners.state = l) }
+    const reg: { waiting: typeof worker | null; installing: typeof worker; update: () => Promise<void>; addEventListener: (t: string, l: () => void) => void } = {
+      waiting: null,
+      installing: worker,
+      update: vi.fn(async () => {}),
+      addEventListener: (_: string, l: () => void) => void (listeners.found = l),
+    }
+    const container = {
+      controller: controlled ? ({} as ServiceWorker) : null,
+      addEventListener: vi.fn((_: string, l: () => void) => void (listeners.change = l)),
+    }
+    return { listeners, worker, reg, container }
+  }
+
+  it('announces an installed update; Reload switches workers and reloads', () => {
+    const { listeners, worker, reg, container } = fakes(true)
+    const reload = vi.fn()
+    const seen: Array<() => void> = []
+    const off = on('update-ready', ({ apply }) => seen.push(apply))
+    watchForUpdates(reg, container as never, reload)
+    listeners.found()
+    worker.state = 'installed'
+    listeners.state()
+    expect(seen).toHaveLength(1)
+    seen[0]()
+    expect(worker.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+    listeners.change()
+    expect(reload).toHaveBeenCalledOnce()
+    off()
+  })
+
+  it('Reload asks the newest waiting worker when a later update replaced the announced one', () => {
+    const { listeners, worker, reg, container } = fakes(true)
+    const seen: Array<() => void> = []
+    const off = on('update-ready', ({ apply }) => seen.push(apply))
+    watchForUpdates(reg, container as never, vi.fn())
+    listeners.found()
+    worker.state = 'installed'
+    listeners.state()
+    const newer = { ...worker, postMessage: vi.fn() }
+    reg.waiting = newer
+    seen[0]()
+    expect(newer.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+    expect(worker.postMessage).not.toHaveBeenCalled()
+    off()
+  })
+
+  it('stays quiet on the very first install', () => {
+    const { listeners, worker, reg, container } = fakes(false)
+    const seen = vi.fn()
+    const off = on('update-ready', seen)
+    watchForUpdates(reg, container as never, vi.fn())
+    listeners.found()
+    worker.state = 'installed'
+    listeners.state()
+    expect(seen).not.toHaveBeenCalled()
+    off()
   })
 })
 

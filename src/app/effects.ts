@@ -25,6 +25,9 @@ export function installEffects(): () => void {
       toast({ text, tone: kind })
       play(fanfareNotes())
     }),
+    on('update-ready', ({ apply }) =>
+      toast({ text: 'A new version of Task Tree is ready.', tone: 'info', ms: 120_000, action: { label: 'Reload', run: apply } }),
+    ),
     // Say it once per session: every later write would fail the same way.
     on('storage-failed', () => {
       if (warnedSave) return
