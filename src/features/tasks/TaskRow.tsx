@@ -131,6 +131,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
       <button
         onClick={() => onToggle(task.id)}
         aria-label={`Complete task: ${task.name}`}
+        data-row-toggle
         className="mt-0.5 w-6 h-6 sm:w-5 sm:h-5 border-2 border-stone-500 rounded flex-shrink-0 hover:border-emerald-500 focus-visible:border-emerald-500 focus-visible:outline-2 focus-visible:outline-emerald-500 transition-colors"
       />
       <div className="flex-1 min-w-0">

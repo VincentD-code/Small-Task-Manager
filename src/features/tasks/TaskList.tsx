@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTaskStore } from '../../state/taskStore'
 import type { Task } from '../../domain/types'
 import { DATE_GROUPS, dateGroup, sortByDue, sortByManual } from '../../domain/task-dates'
@@ -12,6 +12,8 @@ import { TaskRow } from './TaskRow'
 import { safeStorage } from '../../platform/storage'
 import { buttonPrimary } from '../../ui/styles'
 import { TaskFilterBar } from './TaskFilterBar'
+import { TASK_SHORTCUTS, useTaskShortcuts } from './use-task-shortcuts'
+import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { EMPTY_FILTER, filterTasks, isFilterActive } from '../../domain/task-filter'
 import { categoriesOf, categoryColors, categoryKey } from '../../domain/categories'
 
@@ -32,6 +34,9 @@ export function TaskList() {
   const [sortMode, setSortMode] = useState<SortMode>(initialSort)
   const [filter, setFilter] = useState(EMPTY_FILTER)
   const searchRef = useRef<HTMLInputElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [showKeys, setShowKeys] = useState(false)
+  useTaskShortcuts(rootRef, useCallback(() => setShowKeys(true), []))
   const filtering = isFilterActive(filter)
   const [dragId, setDragId] = useState<string | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
@@ -144,9 +149,42 @@ export function TaskList() {
   )
 
   return (
-    <div className="space-y-6">
+    <div ref={rootRef} className="space-y-6">
+      {showKeys && (
+        <ConfirmDialog
+          title="Keyboard shortcuts"
+          summary="On the Tasks tab, when you are not typing in a field."
+          confirmLabel="Close"
+          cancelLabel="Close"
+          hideConfirm
+          onConfirm={() => setShowKeys(false)}
+          onCancel={() => setShowKeys(false)}
+        >
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            {TASK_SHORTCUTS.map((s) => (
+              <div key={s.keys} className="contents">
+                <dt>
+                  <kbd className="px-1.5 py-0.5 rounded bg-stone-800 border border-stone-600 text-stone-200">{s.keys}</kbd>
+                </dt>
+                <dd className="text-stone-300">{s.does}</dd>
+              </div>
+            ))}
+          </dl>
+        </ConfirmDialog>
+      )}
       <div className="flex justify-between items-center">
-        <h2 className="text-xl font-semibold text-stone-100">Tasks</h2>
+        <h2 className="text-xl font-semibold text-stone-100">
+          Tasks
+          <button
+            type="button"
+            onClick={() => setShowKeys(true)}
+            className="ml-2 align-middle text-xs font-normal px-1.5 py-0.5 rounded border border-stone-700 text-stone-400 hover:text-stone-200"
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+          >
+            ⌨
+          </button>
+        </h2>
         <button
           onClick={() => setShowForm(!showForm)}
           className={buttonPrimary}

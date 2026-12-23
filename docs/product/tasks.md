@@ -147,6 +147,14 @@ the toast offers Undo. Code: `src/domain/plan.ts`.
 - **Category view** (Sort: Category): one section per category, most
   active first, then No category; your manual order inside each.
 
+## Keyboard shortcuts
+
+On the Tasks tab, when not typing in a field and no dialog is open:
+**N** new task (focus quick add), **/** search, **J/K** next/previous
+task, **X** complete the focused task (focus stays in place), **?** the
+list (also the ⌨ button by the heading). Code:
+`src/features/tasks/use-task-shortcuts.ts`.
+
 ## Slim form
 
 - The **New Task form** opens slim: Name + difficulty + due date up front,
