@@ -31,7 +31,9 @@ describe('ImportTasks', () => {
     chooseFile(fixtureText)
     const dialog = await screen.findByRole('dialog', { name: 'Import tasks?' })
     expect(dialog).toHaveTextContent('Add 107 · Update 0 · Skip 0 — from Exam prep WiSe 26/27 study plan')
-    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    // Focus (and the Escape listener) are set in an effect after the async
+    // file read, so wait for them instead of asserting on the first render.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus())
     expect(useTaskStore.getState().tasks).toHaveLength(1) // nothing written before confirming
 
     fireEvent.click(screen.getByRole('button', { name: 'Import' }))
@@ -63,6 +65,7 @@ describe('ImportTasks', () => {
     render(<ImportTasks onError={vi.fn()} onStatus={vi.fn()} />)
     chooseFile(fixtureText)
     await screen.findByRole('dialog')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus())
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(useTaskStore.getState().tasks).toHaveLength(0)
