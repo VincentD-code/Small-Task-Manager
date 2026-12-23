@@ -89,6 +89,13 @@ fruits, same pure derivations as the live view) and plants a fresh seed of
 the chosen species. The Grove draws the last 12 seasons; older seasons keep their fruits and summary (without branches), so Stats and achievements count every season. Generation only bumps when a
 grown tree was actually archived — seed-stage rollovers don't inflate it.
 
+Click a Grove thumbnail to open that season full size (`GroveTreeView`):
+title (goal name), species, stage, fruit count, end date, the tree at up
+to 520 px (sharp on high-DPI screens) and its fruit list. It is painted by
+the same Canvas 2D painter as the thumbnail rather than a second Pixi app,
+so it matches the thumbnail exactly and shows no live-only effects (wilt,
+weather, birds).
+
 ## Inspecting fruits
 
 Tap any fruit on the live tree (or one of the recent-fruit chips below it)

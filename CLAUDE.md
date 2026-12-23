@@ -240,7 +240,8 @@ ticked review item is done except the six visual items and P2. Wild ideas
         tooltip positioned from the mark's x/y. Only when
         `matchMedia('(hover: hover)')`.
       - Keep tap and the keyboard chips as they are.
-- [ ] **V1: bigger Grove** (M). Clicking a Grove thumbnail opens that
+- [x] **V1: bigger Grove** (M). Done with the 2D thumbnail painter at
+      full size instead of Pixi (exact parity, no live-only effects). Clicking a Grove thumbnail opens that
       season's tree full size, read-only, with its fruits.
       - Reuse the live renderer (`drawWindTree` / `drawTree` from
         `engine/render/scene.ts`) with the archived `nodes`.

@@ -12,6 +12,8 @@ interface Props {
   tone?: 'default' | 'danger'
   /** Hide the confirm button (e.g. "nothing to do", Cancel becomes Close). */
   hideConfirm?: boolean
+  /** 'wide' for content-heavy dialogs (e.g. a full-size Grove tree). */
+  size?: 'default' | 'wide'
   onConfirm: () => void
   onCancel: () => void
 }
@@ -29,6 +31,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   tone = 'default',
   hideConfirm = false,
+  size = 'default',
   onConfirm,
   onCancel,
 }: Props) {
@@ -64,7 +67,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-summary`}
-        className="bg-stone-900 border border-stone-700 rounded-xl max-w-md w-full p-6 space-y-4"
+        className={`bg-stone-900 border border-stone-700 rounded-xl w-full p-6 space-y-4 ${size === 'wide' ? 'max-w-2xl max-h-[92vh] overflow-y-auto' : 'max-w-md'}`}
       >
         <h2 id={`${id}-title`} className="text-lg font-semibold text-stone-100">{title}</h2>
         <div id={`${id}-summary`} className="text-sm text-stone-300">{summary}</div>

@@ -123,7 +123,10 @@ to `docs/product/wild-ideas.md` (not scheduled).
 
 - 2026-12-23 — Step 12, visuals batch: V4 fruit labels on hover (mouse
   only, shared screen-space hit test `fruitAtScreenPoint`, checked in
-  Chrome).
+  Chrome). V1 bigger Grove: thumbnails are buttons opening a wide dialog
+  painted by the thumbnail painter at 520 px × DPR (chosen over a second
+  Pixi app: exact parity, no live-only effects, nothing new under the
+  CSP); `ConfirmDialog` gained `size="wide"`.
 
 ## Current status
 UX and game batches done. Next: visuals (V4 fruit labels on hover, V1

@@ -10,6 +10,7 @@ import { GROVE_SPECIES, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
 import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/render/particles'
 import { FruitList } from './FruitList'
+import { GroveTreeView } from './GroveTreeView'
 import { FocusBirds } from './FocusBirds'
 import { WeatherLayer } from './WeatherLayer'
 import { readWeatherPref } from '../../platform/flags'
@@ -58,6 +59,7 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
 export function TreeDisplay() {
   const fruits = useFruitStore((s) => s.fruits)
   const archive = useTreeGrowthStore((s) => s.archive)
+  const [openSeason, setOpenSeason] = useState<ArchivedTree | null>(null)
   const generation = useTreeGrowthStore((s) => s.generation)
   const canvasRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -572,11 +574,18 @@ export function TreeDisplay() {
 
       {archive.length > 0 && (
         <div className="px-4 py-3 border-t border-stone-800 bg-stone-950/60">
-          <p className="text-xs font-semibold text-stone-400 mb-2">Grove — past seasons</p>
+          <p className="text-xs font-semibold text-stone-400 mb-2">Grove — past seasons <span className="font-normal">(open one to see it full size)</span></p>
           <div className="flex gap-3 overflow-x-auto pb-1">
             {archive.map((entry) => (
               <div key={`${entry.seed}-${entry.archivedAt}`} className="flex-shrink-0 w-24">
-                <ArchiveThumb entry={entry} taskwood={taskwood} lightSign={lightRight ? 1 : -1} />
+                <button
+                  type="button"
+                  onClick={() => setOpenSeason(entry)}
+                  aria-label={`Open ${seasonTitle(entry.generation, entry.goal)} full size`}
+                  className="block rounded hover:ring-2 hover:ring-emerald-500/60 focus-visible:ring-2 focus-visible:ring-emerald-500"
+                >
+                  <ArchiveThumb entry={entry} taskwood={taskwood} lightSign={lightRight ? 1 : -1} />
+                </button>
                 <div className="mt-1 text-xs text-stone-400 text-center leading-tight">
                   <div className="truncate" title={seasonTitle(entry.generation, entry.goal)}>
                     {entry.goal?.name || `Season ${entry.generation + 1}`}
@@ -588,6 +597,14 @@ export function TreeDisplay() {
             ))}
           </div>
         </div>
+      )}
+      {openSeason && (
+        <GroveTreeView
+          entry={openSeason}
+          taskwood={taskwood}
+          lightSign={lightRight ? 1 : -1}
+          onClose={() => setOpenSeason(null)}
+        />
       )}
     </div>
   )
