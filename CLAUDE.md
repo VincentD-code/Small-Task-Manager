@@ -31,7 +31,7 @@ pass, and lint, typecheck and build are clean.
 | `src/engine/tree-renderer.ts` | Pixi painting (`paintFoliage`, wind ticker, `shadeCss`) |
 | `src/engine/task-ornaments.ts` | Fruit derivation + growth curve (quadratic thresholds) |
 | `src/engine/branch-mesh.ts`, `tree-particles.ts` | Tapered branch strips, particle layer |
-| `src/store/` | Three `zustand/persist` stores (`task-store`, `tree-growth-store`, `fruit-store`), **schema v6**, with `migrate` + `partialize` + sanitizers; `persist.ts` is shared plumbing |
+| `src/store/` | Three `zustand/persist` stores (`task-store`, `tree-growth-store`, `fruit-store`), **schema v7**, with `migrate` + `partialize` + sanitizers; `persist.ts` is shared plumbing |
 | `src/components/tree/TreeDisplay.tsx` | Lazy-loaded live Pixi view + `ArchiveThumb` (Grove 2D thumbnails) |
 | `src/components/tasks/` | QuickAdd, TaskList/Row/Form/Fields, ImportTasks (header button + confirm) |
 | `src/lib/task-import.ts` | Pure `task-tree-tasks` v1 parser + merge planner (`parseTaskImport`, `planTaskImport`); applied by `taskStore.importTasks` |

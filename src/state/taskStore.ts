@@ -32,7 +32,8 @@ export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
     id,
     name,
     description: typeof r.description === 'string' ? r.description : '',
-    category: typeof r.category === 'string' ? r.category : 'general',
+    // v7: the old 'general' default means "no category".
+    category: typeof r.category === 'string' && r.category !== 'general' ? r.category.trim() : '',
     difficulty: clampDifficulty(r.difficulty),
     estimatedTime: clampInt(r.estimatedTime, 0, 10080, 30),
     dueDate: dueDate ?? legacyDeadline,

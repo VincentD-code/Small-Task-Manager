@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Task } from '../../domain/types'
 import { useTaskStore } from '../../state/taskStore'
 import { dueLabel, estimateLabel, isOverdue } from '../../domain/task-dates'
+import { repeatLabel } from '../../domain/recurrence'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { TaskFields } from './TaskFields'
 import { fieldsToUpdateInput, taskToFields, type TaskFieldsValue } from '../../domain/task-fields'
@@ -206,8 +207,8 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
           </div>
         )}
 
-        {task.repeatType !== 'none' && !expanded && (
-          <span className="text-xs text-stone-500 mt-1 block">Repeats: {task.repeatType} · each cycle roots a new fruit</span>
+        {repeatLabel(task) && !expanded && (
+          <span className="text-xs text-stone-500 mt-1 block">{repeatLabel(task)} · each cycle roots a new fruit</span>
         )}
 
         {expanded && fields && (

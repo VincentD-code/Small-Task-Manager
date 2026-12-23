@@ -35,6 +35,8 @@ describe('QuickAdd', () => {
     const tasks = useTaskStore.getState().tasks
     expect(tasks).toHaveLength(1)
     expect(tasks[0].name).toBe('Water plants')
+    // No estimate nobody chose (review E19): the row shows no time chip.
+    expect(tasks[0].estimatedTime).toBe(0)
     // Chaining: cleared + refocused.
     expect(input).toHaveValue('')
     expect(document.activeElement).toBe(input)

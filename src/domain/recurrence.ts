@@ -77,3 +77,21 @@ function shiftReminder(iso: string | null, days: number): string | null {
   d.setDate(d.getDate() + days)
   return d.toISOString()
 }
+
+/** Human label: "Repeats daily", "Repeats every 3 days"; null for none. */
+export function repeatLabel(t: Pick<Task, 'repeatType' | 'repeatInterval'>): string | null {
+  switch (t.repeatType) {
+    case 'daily':
+      return 'Repeats daily'
+    case 'weekly':
+      return 'Repeats weekly'
+    case 'monthly':
+      return 'Repeats monthly'
+    case 'every_x_days': {
+      const n = repeatStepDays(t)
+      return n === 1 ? 'Repeats daily' : `Repeats every ${n} days`
+    }
+    default:
+      return null
+  }
+}

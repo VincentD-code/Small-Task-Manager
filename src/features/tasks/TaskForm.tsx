@@ -1,21 +1,11 @@
 import { useState } from 'react'
 import { TaskFields } from './TaskFields'
+import type { NewTaskInput } from '../../domain/types'
 import { emptyTaskFields, fieldsToCreateInput, type TaskFieldsValue } from '../../domain/task-fields'
 import { buttonPrimary } from '../../ui/styles'
 
 interface TaskFormProps {
-  onSubmit: (task: {
-    name: string
-    description: string
-    category: string
-    difficulty: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
-    estimatedTime: number
-    dueDate: string | null
-    reminder: string | null
-    repeatType: 'none' | 'daily' | 'weekly' | 'monthly' | 'every_x_days'
-    repeatInterval: number
-    subtasks: { name: string; isCompleted: boolean; id: string }[]
-  }) => void
+  onSubmit: (task: NewTaskInput) => void
   onCancel: () => void
 }
 
@@ -25,7 +15,7 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!fields.name.trim()) return
-    onSubmit(fieldsToCreateInput({ ...fields, name: fields.name.trim() }) as Parameters<typeof onSubmit>[0])
+    onSubmit(fieldsToCreateInput({ ...fields, name: fields.name.trim() }))
   }
 
   return (

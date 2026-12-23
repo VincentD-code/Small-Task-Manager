@@ -62,7 +62,7 @@ export function taskToFields(t: Task): TaskFieldsValue {
   return {
     name: t.name,
     description: t.description,
-    category: t.category === 'general' ? '' : t.category,
+    category: t.category,
     difficulty: t.difficulty,
     estimatedTime: t.estimatedTime,
     dueDate: toDateInputValue(t.dueDate),

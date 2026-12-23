@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RepeatType } from './types'
 import { localDayKey } from './dates'
-import { nextRecurrence, repeatStepDays } from './recurrence'
+import { nextRecurrence, repeatLabel, repeatStepDays } from './recurrence'
 
 const at = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min).toISOString()
 
@@ -73,5 +73,14 @@ describe('nextRecurrence', () => {
     expect(repeatStepDays({ repeatType: 'none', repeatInterval: 0 })).toBe(1)
     expect(repeatStepDays({ repeatType: 'weekly', repeatInterval: 0 })).toBe(7)
     expect(repeatStepDays({ repeatType: 'every_x_days', repeatInterval: 4 })).toBe(4)
+  })
+})
+
+describe('repeatLabel', () => {
+  it('reads like a sentence, never the raw enum', () => {
+    expect(repeatLabel({ repeatType: 'none', repeatInterval: 0 })).toBeNull()
+    expect(repeatLabel({ repeatType: 'weekly', repeatInterval: 0 })).toBe('Repeats weekly')
+    expect(repeatLabel({ repeatType: 'every_x_days', repeatInterval: 3 })).toBe('Repeats every 3 days')
+    expect(repeatLabel({ repeatType: 'every_x_days', repeatInterval: 0 })).toBe('Repeats daily')
   })
 })

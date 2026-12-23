@@ -332,12 +332,14 @@ describe('externalId (schema v6)', () => {
     await useTaskStore.persist.rehydrate()
     const [t] = useTaskStore.getState().tasks
     expect(t).toMatchObject({ id: 'old-1', name: 'Old task', isCompleted: true, streakCount: 2, externalId: null })
+    // v7: the legacy 'general' default becomes "no category".
+    expect(t.category).toBe('')
   })
 
   it('round-trips externalId through persistence (backup → restore)', async () => {
     useTaskStore.getState().addTask(makeTask({ externalId: 'plan:S002' }))
     const saved = localStorage.getItem('task-store')!
-    expect(JSON.parse(saved).version).toBe(6)
+    expect(JSON.parse(saved).version).toBe(7)
     useTaskStore.setState({ tasks: [] })
     localStorage.setItem('task-store', saved)
     await useTaskStore.persist.rehydrate()

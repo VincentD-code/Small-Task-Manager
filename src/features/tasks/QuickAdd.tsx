@@ -22,7 +22,7 @@ export function QuickAdd() {
       description: '',
       category: '',
       difficulty,
-      estimatedTime: 30,
+      estimatedTime: 0,
       dueDate: null,
       reminder: null,
       repeatType: 'none',

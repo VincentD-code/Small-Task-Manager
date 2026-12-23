@@ -6,7 +6,7 @@ loading. Everything is local: there is no server.
 ## Stores
 
 Four `zustand/persist` stores in `localStorage`, all on the shared
-**schema version 6** (`STORE_SCHEMA_VERSION` in `src/store/persist.ts`):
+**schema version 7** (`STORE_SCHEMA_VERSION` in `src/store/persist.ts`):
 
 | Key | Store | Holds |
 |---|---|---|
@@ -29,6 +29,7 @@ still load.
 |---|---|
 | 5 | `ArchivedTree.nodes[].order` persisted |
 | 6 | `Task.externalId` (task import) |
+| 7 | the old `'general'` category default becomes `''` (no category) |
 
 ## Backup, Restore, Reset (header)
 

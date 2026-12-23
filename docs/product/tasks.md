@@ -65,7 +65,7 @@ Study Physics
 
 - **Quick-add row** (always visible): type a name, pick a difficulty dot,
   hit Enter. The row clears and keeps focus so Enter chains into the next
-  task. Defaults: 30 min estimate, no due date/reminder, no repeat.
+  task. Defaults: no estimate, no due date/reminder, no repeat.
 - **Inline rename**: click a task title to edit it in place. Enter/blur
   saves, Escape cancels; empty names are ignored.
 - **Row expander (▾)**: opens the full detail editor (name, description,
