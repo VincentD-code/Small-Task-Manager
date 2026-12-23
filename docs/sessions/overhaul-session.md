@@ -92,6 +92,16 @@ to `docs/product/wild-ideas.md` (not scheduled).
   because the shell chain didn't stop on `npm run check`; fixed in the
   next commit. Commits now run only when the check exits 0.
 
+- 2026-12-23 — Step 11, UX batch part 1 (each pushed green): Settings
+  tab with sound, tree switches, Data and App; header slimmed; Light
+  toggle moved off the tree view (U1, U2, V7). Notification bell (U4).
+  First-run welcome + guiding empty states (U5, U6). Editor stacks at
+  390 px, subtask row fixed (U7). Update toast with Reload (U8): a real
+  two-build test in Chrome found Reload messaging a superseded worker;
+  fixed to ask whichever worker waits now. 392 tests.
+
 ## Current status
-Next: step 11 UX batch (U1/U2/V7 Settings page incl. the manual toggle
-for V3, U4 history, U5/U6, U7, U8, U9, U3, A1–A4), then game, visuals, P2.
+Next: UX batch part 2 (U9 type scale, U3 light theme following the
+system with a Settings choice, A1–A4), then game, visuals (incl. V3 with
+its manual toggle in Settings), P2. CHANGELOG has an Unreleased section
+to release as 0.4.0 at the end of the UX batch.
