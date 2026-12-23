@@ -5,6 +5,8 @@
  * an earned achievement never does).
  */
 
+import { dayKeyOf } from './dates'
+
 export interface AchievementContext {
   /** Every visible fruit: current season + Grove archive. */
   fruits: readonly { difficulty: number; completedAt: string }[]
@@ -25,12 +27,7 @@ export interface Achievement {
   progress: (c: AchievementContext) => number
 }
 
-function localDay(iso: string): string | null {
-  const t = Date.parse(iso)
-  if (!Number.isFinite(t)) return null
-  const d = new Date(t)
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
-}
+const localDay = dayKeyOf
 
 function maxPerDay(c: AchievementContext): number {
   const per = new Map<string, number>()

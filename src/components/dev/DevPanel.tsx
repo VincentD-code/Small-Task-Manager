@@ -3,6 +3,7 @@ import { useTaskStore } from '../../store/taskStore'
 import { useFruitStore } from '../../store/fruitStore'
 import { useTreeGrowthStore } from '../../store/treeGrowthStore'
 import { GROVE_SPECIES, exportCanopyPreset, getSpeciesCanopy, importCanopyPreset, registerCustomCanopy, resetCustomCanopy } from '../../engine/tree-growth'
+import { addDays, dayKeyOf, isDayKey } from '../../lib/dates'
 import { growthPointsFor, targetStageForFruits } from '../../engine/task-ornaments'
 import { spectrumFor } from '../../lib/difficulty-spectrum'
 import { BRANCH_MESH_FLAG } from '../../engine/branch-mesh'
@@ -127,10 +128,7 @@ export function DevPanel() {
               if (!iso) return iso
               return new Date(new Date(iso).getTime() - 86400000).toISOString()
             }
-            const dayKey = (iso: string | null) => {
-              const d = day(iso)
-              return d ? d.slice(0, 10) : d
-            }
+            const dayKey = (key: string | null) => (key && isDayKey(key) ? addDays(key, -1) : dayKeyOf(day(key)))
             useTaskStore.setState((s) => ({
               // Shift both timestamps so streak-continuation testing matches
               // the real path (toggleTask reads lastStreakDay, not just

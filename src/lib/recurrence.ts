@@ -1,0 +1,79 @@
+import type { RepeatType, Task } from '../types'
+import { addDays, addMonths, dayDiff, dayKeyOf, dayKeyToDate } from './dates'
+
+/** Days between occurrences, for streaks: how late can the next one be. */
+export function repeatStepDays(t: Pick<Task, 'repeatType' | 'repeatInterval'>): number {
+  switch (t.repeatType) {
+    case 'daily':
+      return 1
+    case 'weekly':
+      return 7
+    case 'monthly':
+      return 31
+    case 'every_x_days':
+      return Math.max(1, Math.floor(t.repeatInterval) || 1)
+    default:
+      return 1
+  }
+}
+
+/** The k-th occurrence after `anchor` (k ≥ 1). Monthly counts from the anchor
+ * so a 31st doesn't drift to the 28th within one step chain. */
+function occurrence(anchor: string, type: RepeatType, interval: number, k: number): string {
+  if (type === 'monthly') return addMonths(anchor, k)
+  const step = type === 'weekly' ? 7 : type === 'every_x_days' ? Math.max(1, Math.floor(interval) || 1) : 1
+  return addDays(anchor, step * k)
+}
+
+/** Hard cap on stepping (a 1-day repeat left 10 years: 3650 steps). */
+const MAX_STEPS = 5000
+
+export interface Recurrence {
+  /** Local day the task comes back (becomes active again). */
+  day: string
+  /** New due date (local midnight ISO), or null when the task had none. */
+  dueDate: string | null
+  /** Reminder moved by the same number of days, time of day kept; or null. */
+  reminder: string | null
+}
+
+/**
+ * When a completed repeating task comes back, and with which dates.
+ *
+ * The schedule is anchored on the due date (else the reminder's day, else
+ * the completion day). The next occurrence is the first one strictly after
+ * the day it was completed, so finishing late doesn't leave it overdue, and
+ * finishing early doesn't make it come back before its next slot.
+ * Returns null for non-repeating, uncompleted or unreadable tasks.
+ */
+export function nextRecurrence(
+  t: Pick<Task, 'repeatType' | 'repeatInterval' | 'isCompleted' | 'completedAt' | 'dueDate' | 'reminder'>,
+): Recurrence | null {
+  if (t.repeatType === 'none' || !t.isCompleted) return null
+  const doneDay = dayKeyOf(t.completedAt)
+  if (!doneDay) return null
+  const dueDay = dayKeyOf(t.dueDate)
+  const reminderDay = dayKeyOf(t.reminder)
+  const anchor = dueDay ?? reminderDay ?? doneDay
+  let next = anchor
+  for (let k = 1; k <= MAX_STEPS; k++) {
+    next = occurrence(anchor, t.repeatType, t.repeatInterval, k)
+    if (next > doneDay) break
+  }
+  const shift = dayDiff(anchor, next)
+  return {
+    day: next,
+    dueDate: dueDay ? dayKeyToDate(next).toISOString() : null,
+    reminder: shiftReminder(t.reminder, shift),
+  }
+}
+
+/** Move an ISO datetime by whole local days, keeping its wall-clock time. */
+function shiftReminder(iso: string | null, days: number): string | null {
+  if (!iso) return null
+  const t = Date.parse(iso)
+  if (!Number.isFinite(t)) return null
+  const d = new Date(t)
+  d.setDate(d.getDate() + days)
+  return d.toISOString()
+}

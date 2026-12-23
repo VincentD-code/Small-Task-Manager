@@ -24,12 +24,14 @@ export interface Task {
   isCompleted: boolean
   completedAt: string | null
   /**
-   * Consecutive-day completion streak (UTC calendar days). Incremented only
-   * when completing on a new day after the previous streak day; reset to 1
-   * after a gap longer than 1 day. Un-completing never changes it.
+   * Completion streak, counted in LOCAL calendar days. Grows when the task is
+   * completed on a new day no more than one repeat step after the previous
+   * streak day (1 day for daily/non-repeating, 7 weekly, X every-X-days, 31
+   * monthly); otherwise restarts at 1. Un-completing never changes it.
    */
   streakCount: number
-  /** UTC day key (YYYY-MM-DD) of the last completion that counted toward the streak. */
+  /** Local day key (YYYY-MM-DD) of the last completion that counted toward the
+   * streak. Saves before 2026-12-23 hold UTC keys; at most one day off once. */
   lastStreakDay: string | null
   createdAt: string
   /**

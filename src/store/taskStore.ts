@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { NewTaskInput, Task, TaskUpdate } from '../types'
 import type { ImportPlan } from '../lib/task-import'
+import { dayDiff, dayKeyOf, isDayKey, localDayKey } from '../lib/dates'
+import { nextRecurrence, repeatStepDays } from '../lib/recurrence'
 import { STORE_SCHEMA_VERSION, asRecord, clampDifficulty, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
 /** Non-empty string (trimmed, capped) or null. v5 and older saves have none. */
@@ -12,8 +14,7 @@ export function sanitizeExternalId(raw: unknown): string | null {
 }
 
 function sanitizeDayKey(raw: unknown): string | null {
-  if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null
-  return raw
+  return isDayKey(raw) ? raw : null
 }
 
 export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
@@ -68,23 +69,20 @@ function makeTaskId(): string {
   return `${Date.now().toString(36)}-${Math.floor(Math.random() * 0xffffffff).toString(36)}`
 }
 
-function toDayKey(iso: string | null): string | null {
-  if (!iso) return null
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return null
-  return d.toISOString().slice(0, 10)
-}
-
-function utcDayDiff(fromKey: string, toKey: string): number {
-  const msPerDay = 86400000
-  return Math.round(Date.parse(`${toKey}T00:00:00Z`) / msPerDay - Date.parse(`${fromKey}T00:00:00Z`) / msPerDay)
-}
-
-/** Next streak value if this task were completed today (pure, for previews). */
-export function previewNextStreak(t: Pick<Task, 'streakCount' | 'lastStreakDay' | 'completedAt'>, todayKey: string): number {
-  const lastKey = t.lastStreakDay ?? toDayKey(t.completedAt)
+/**
+ * Next streak value if this task were completed on `todayKey` (pure, for
+ * previews). Days are LOCAL. The streak continues when this completion is
+ * no later than one repeat step after the last one (1 day for daily and
+ * non-repeating tasks, 7 for weekly, X for every-X-days, 31 for monthly).
+ */
+export function previewNextStreak(
+  t: Pick<Task, 'streakCount' | 'lastStreakDay' | 'completedAt'> & Partial<Pick<Task, 'repeatType' | 'repeatInterval'>>,
+  todayKey: string,
+): number {
+  const lastKey = t.lastStreakDay ?? dayKeyOf(t.completedAt)
   if (lastKey === todayKey) return t.streakCount
-  if (lastKey !== null && utcDayDiff(lastKey, todayKey) <= 1) return t.streakCount + 1
+  const step = repeatStepDays({ repeatType: t.repeatType ?? 'none', repeatInterval: t.repeatInterval ?? 0 })
+  if (lastKey !== null && dayDiff(lastKey, todayKey) <= step) return t.streakCount + 1
   return 1
 }
 
@@ -106,8 +104,11 @@ interface TaskStore {
    * renormalized dense (0..n-1) so the field never drifts.
    */
   moveTask: (id: string, toIndex: number) => void
-  /** Reset repeating tasks completed on a previous day so they recur. */
-  checkRepeatingTasks: () => void
+  /**
+   * Bring back completed repeating tasks whose next occurrence has arrived
+   * (see nextRecurrence): active again, due date and reminder moved to it.
+   */
+  checkRepeatingTasks: (nowMs?: number) => void
   /**
    * Apply a planTaskImport result in ONE set() (one persist write). Adds
    * append to manual order in plan order; updates go through the same
@@ -199,7 +200,7 @@ export const useTaskStore = create<TaskStore>()(
               // same-day re-complete cannot inflate it again.
               return { ...t, isCompleted: false, completedAt: null }
             }
-            const todayKey = new Date().toISOString().slice(0, 10)
+            const todayKey = localDayKey(new Date())
             const streakCount = previewNextStreak(t, todayKey)
             return { ...t, isCompleted: true, completedAt: now, streakCount, lastStreakDay: todayKey }
           }),
@@ -298,17 +299,20 @@ export const useTaskStore = create<TaskStore>()(
         return { added, updated }
       },
 
-      checkRepeatingTasks: () => {
-        const today = new Date().toISOString().slice(0, 10)
+      checkRepeatingTasks: (nowMs = Date.now()) => {
+        const today = localDayKey(nowMs)
         let changed = false
         const tasks = get().tasks.map((t) => {
-          if (t.repeatType === 'none' || !t.isCompleted) return t
-          const doneDay = toDayKey(t.completedAt)
-          if (doneDay === today) return t
-          // Daily repeats recur every day; weekly/monthly/every_x_days recur
-          // once the previous completion is on an earlier day (minimal).
+          const next = nextRecurrence(t)
+          if (!next || next.day > today) return t
           changed = true
-          return { ...t, isCompleted: false, completedAt: null }
+          return {
+            ...t,
+            isCompleted: false,
+            completedAt: null,
+            dueDate: next.dueDate ?? t.dueDate,
+            reminder: next.reminder,
+          }
         })
         if (changed) set({ tasks })
       },

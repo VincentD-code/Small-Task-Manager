@@ -1,5 +1,6 @@
 /** Pure task-form field model + conversions shared by TaskForm and TaskRow. */
 import type { Difficulty, NewTaskInput, RepeatType, Task, TaskUpdate } from '../types'
+import { dayKeyOf } from './dates'
 
 export interface TaskFieldSubtask {
   name: string
@@ -46,9 +47,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
  */
 export function toDateInputValue(iso: string | null): string {
   if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+  return dayKeyOf(iso) ?? ''
 }
 
 /** datetime-local inputs are local wall-clock time, like parseReminder reads them. */

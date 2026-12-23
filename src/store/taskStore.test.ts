@@ -3,6 +3,7 @@ import type { NewTaskInput, Task } from '../types'
 import type { ImportItem } from '../lib/task-import'
 import { previewNextStreak, sanitizeTask, useTaskStore } from './taskStore'
 import { useFruitStore } from './fruitStore'
+import { addDays, localDayKey } from '../lib/dates'
 
 type NewTask = NewTaskInput
 
@@ -45,7 +46,7 @@ describe('taskStore', () => {
     expect(t.isCompleted).toBe(true)
     expect(t.completedAt).toBeTruthy()
     expect(t.streakCount).toBe(1)
-    expect(t.lastStreakDay).toBe(new Date().toISOString().slice(0, 10))
+    expect(t.lastStreakDay).toBe(localDayKey(new Date()))
     useTaskStore.getState().toggleTask(id)
     t = useTaskStore.getState().tasks[0]
     expect(t.isCompleted).toBe(false)
@@ -90,6 +91,64 @@ describe('taskStore', () => {
   })
 })
 
+describe('repeats and streaks use local days (E1–E3)', () => {
+  const local = (d: number, h = 0, min = 0) => new Date(2026, 11, d, h, min)
+  beforeEach(() => {
+    localStorage.clear()
+    useTaskStore.setState({ tasks: [] })
+  })
+
+  function completedRepeat(over: Partial<Task>): string {
+    useTaskStore.getState().addTask(makeTask({ repeatType: 'daily' }))
+    const id = useTaskStore.getState().tasks[0].id
+    useTaskStore.setState((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, isCompleted: true, ...over } : t)) }))
+    return id
+  }
+
+  it('a daily task completed at 00:30 does not come back the same day', () => {
+    completedRepeat({ completedAt: local(24, 0, 30).toISOString() })
+    useTaskStore.getState().checkRepeatingTasks(local(24, 23, 0).getTime())
+    expect(useTaskStore.getState().tasks[0].isCompleted).toBe(true)
+    useTaskStore.getState().checkRepeatingTasks(local(25, 0, 1).getTime())
+    expect(useTaskStore.getState().tasks[0].isCompleted).toBe(false)
+  })
+
+  it('recurring moves the due date and reminder forward', () => {
+    completedRepeat({
+      completedAt: local(23, 20).toISOString(),
+      dueDate: local(22).toISOString(),
+      reminder: local(22, 9).toISOString(),
+    })
+    useTaskStore.getState().checkRepeatingTasks(local(24, 6).getTime())
+    const t = useTaskStore.getState().tasks[0]
+    expect(t.isCompleted).toBe(false)
+    expect(t.dueDate).toBe(local(24).toISOString())
+    expect(t.reminder).toBe(local(24, 9).toISOString())
+  })
+
+  it('a weekly task waits for its next due day', () => {
+    completedRepeat({ repeatType: 'weekly', completedAt: local(21, 10).toISOString(), dueDate: local(21).toISOString() })
+    useTaskStore.getState().checkRepeatingTasks(local(22, 10).getTime())
+    expect(useTaskStore.getState().tasks[0].isCompleted).toBe(true)
+    useTaskStore.getState().checkRepeatingTasks(local(28, 0, 5).getTime())
+    expect(useTaskStore.getState().tasks[0].isCompleted).toBe(false)
+    expect(useTaskStore.getState().tasks[0].dueDate).toBe(local(28).toISOString())
+  })
+
+  it('toggleTask records the LOCAL day as the streak day', () => {
+    useTaskStore.getState().addTask(makeTask())
+    useTaskStore.getState().toggleTask(useTaskStore.getState().tasks[0].id)
+    const t = useTaskStore.getState().tasks[0]
+    expect(t.lastStreakDay).toBe(localDayKey(new Date()))
+  })
+
+  it('weekly streaks continue across a 7-day gap, daily ones do not', () => {
+    const base = { streakCount: 2, lastStreakDay: '2026-12-14', completedAt: null }
+    expect(previewNextStreak({ ...base, repeatType: 'weekly', repeatInterval: 0 }, '2026-12-21')).toBe(3)
+    expect(previewNextStreak({ ...base, repeatType: 'daily', repeatInterval: 0 }, '2026-12-21')).toBe(1)
+  })
+})
+
 describe('sanitizeTask', () => {
   it('migrates legacy deadline to dueDate and clamps difficulty', () => {
     const t = sanitizeTask({ name: 'x', deadline: '2026-01-01', difficulty: 99 })
@@ -105,8 +164,8 @@ describe('sanitizeTask', () => {
 })
 
 describe('previewNextStreak', () => {
-  const today = new Date().toISOString().slice(0, 10)
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
+  const today = localDayKey(new Date())
+  const yesterday = addDays(today, -1)
 
   it('starts at 1, continues consecutive days, ignores same-day', () => {
     expect(previewNextStreak({ streakCount: 0, lastStreakDay: null, completedAt: null }, today)).toBe(1)
@@ -115,7 +174,7 @@ describe('previewNextStreak', () => {
   })
 
   it('resets after a gap', () => {
-    const longAgo = new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10)
+    const longAgo = addDays(today, -5)
     expect(previewNextStreak({ streakCount: 30, lastStreakDay: longAgo, completedAt: null }, today)).toBe(1)
   })
 })

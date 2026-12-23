@@ -4,6 +4,8 @@
  * History reaches as far back as the Grove keeps seasons (12).
  */
 
+import { localDayKey } from './dates'
+
 export interface StatFruit {
   id: string
   taskId: string
@@ -136,8 +138,7 @@ export function totals(seasons: readonly StatSeason[], seasonsArchived: number):
   for (const f of all) {
     const t = timeOf(f)
     if (!Number.isFinite(t)) continue
-    const d = new Date(t)
-    days.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`)
+    days.add(localDayKey(t))
   }
   return {
     fruits: all.length,

@@ -1,4 +1,5 @@
 import type { Task } from '../types'
+import { localDayKey as toLocalDayKey } from './dates'
 
 /** Web reminders fire only while the tab is open (foreground poller). */
 export const REMINDER_POLL_MS = 60_000
@@ -55,12 +56,6 @@ export function sortByManual<T extends Pick<Task, 'order' | 'createdAt'>>(tasks:
 
 /** Date-group keys for the Due-date view (calendar days, local timezone). */
 export type DateGroup = 'overdue' | 'today' | 'upcoming' | 'nodate'
-
-function toLocalDayKey(d: Date): string {
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${m}-${day}`
-}
 
 /**
  * Calendar-day group for a task's due date: past days → overdue, same day →
