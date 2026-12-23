@@ -134,11 +134,13 @@ render-only legacy ids from pre-pivot saves.
 
 ## Stats and achievements
 
-The **Stats** tab shows totals, fruits per week (last 12 local Monday
-weeks), the difficulty mix, the hardest tasks, and a per-season table,
-covering the current season plus the Grove. Each chart has a "Show as
-table" view. Sixteen achievements (`src/domain/achievements.ts`) are listed
-there too; unlocks (and new species) appear as toasts on any tab, and an
+The **Stats** tab opens with the weekly review, then totals, fruits per
+week (last 12 local Monday weeks), the difficulty mix, the hardest tasks,
+and a per-season table, covering every season. Each chart has a "Show as
+table" view. Twenty achievements (`src/domain/achievements.ts`) are listed
+there too, including consistency (Five-Day Run, Fortnight: days in a row)
+and planning (Week Planner: tasks due on 5 of the next 7 days; Focused: a
+full three-task daily focus); unlocks (and new species) appear as toasts on any tab, and an
 earned achievement is never lost.
 
 ## Sound

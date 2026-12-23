@@ -16,6 +16,9 @@ The app shows its version under the title. Bump `version` in
 - **This week** card on Stats: fruits and points against last week,
   active days, hardest task, streaks kept, and a one-line reflection
   (last week's line is shown back to you).
+- **Four new achievements**: Five-Day Run and Fortnight (tasks done days
+  in a row), Week Planner (tasks due on 5 of the next 7 days), Focused (a
+  full three-task daily focus).
 - **Streak tiers**: Fresh, Warming up, Committed, Rooted, Legendary on the
   streak chip, with a coloured ring around the checkbox from 5 days on.
 - Everyday examples in the add box and the welcome.

@@ -5,7 +5,7 @@
  * an earned achievement never does).
  */
 
-import { dayKeyOf } from './dates'
+import { addDays, dayDiff, dayKeyOf } from './dates'
 
 export interface AchievementContext {
   /** Every visible fruit: current season + Grove archive. */
@@ -17,6 +17,10 @@ export interface AchievementContext {
   bestStreak: number
   speciesUnlocked: number
   speciesTotal: number
+  /** Planning (I-G8): distinct days in the next 7 with an open task due. */
+  upcomingDueDays?: number
+  /** Today's focus was three tasks and all are done. */
+  fullFocusDone?: boolean
 }
 
 export interface Achievement {
@@ -47,6 +51,30 @@ function activeDays(c: AchievementContext): number {
   return days.size
 }
 
+/** Longest run of consecutive local days with at least one fruit. */
+function longestDayRun(c: AchievementContext): number {
+  const days = [...new Set(c.fruits.map((f) => localDay(f.completedAt)).filter((k): k is string => k !== null))].sort()
+  let best = 0
+  let run = 0
+  for (let i = 0; i < days.length; i++) {
+    run = i > 0 && dayDiff(days[i - 1], days[i]) === 1 ? run + 1 : 1
+    best = Math.max(best, run)
+  }
+  return best
+}
+
+/** Distinct days among the next 7 (today included) with an open task due. */
+export function upcomingDueDays(tasks: readonly { isCompleted?: boolean; dueDate?: string | null }[], today: string): number {
+  const last = addDays(today, 6)
+  const days = new Set<string>()
+  for (const t of tasks) {
+    if (t.isCompleted) continue
+    const k = dayKeyOf(t.dueDate ?? null)
+    if (k && k >= today && k <= last) days.add(k)
+  }
+  return days.size
+}
+
 const distinctDifficulties = (c: AchievementContext) => new Set(c.fruits.map((f) => Math.round(f.difficulty))).size
 const hardCount = (c: AchievementContext) => c.fruits.filter((f) => f.difficulty >= 10).length
 
@@ -62,6 +90,10 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'turn-of-seasons', name: 'Turn of Seasons', description: 'Archive your first season', goal: 1, progress: (c) => c.seasonsArchived },
   { id: 'full-spectrum', name: 'Full Spectrum', description: 'Root a fruit of every difficulty, 1 to 10', goal: 10, progress: distinctDifficulties },
   { id: 'world-tree', name: 'World Tree', description: 'Grow a tree to canopy stage 10', goal: 10, progress: (c) => c.bestStage },
+  { id: 'five-day-run', name: 'Five-Day Run', description: 'Complete tasks 5 days in a row', goal: 5, progress: longestDayRun },
+  { id: 'week-planner', name: 'Week Planner', description: 'Have tasks due on 5 of the next 7 days', goal: 5, progress: (c) => c.upcomingDueDays ?? 0 },
+  { id: 'focused', name: 'Focused', description: "Finish a full daily focus of 3 tasks", goal: 1, progress: (c) => (c.fullFocusDone ? 1 : 0) },
+  { id: 'fortnight', name: 'Fortnight', description: 'Complete tasks 14 days in a row', goal: 14, progress: longestDayRun },
   { id: 'devoted', name: 'Devoted', description: 'Complete tasks on 30 different days', goal: 30, progress: activeDays },
   { id: 'hundredfold', name: 'Hundredfold', description: 'Root 100 fruits', goal: 100, progress: (c) => c.fruits.length },
   { id: 'botanist', name: 'Botanist', description: 'Unlock 5 tree species', goal: 5, progress: (c) => c.speciesUnlocked },
@@ -110,9 +142,12 @@ export function achievementContextFrom(input: {
   archive: readonly { finalGrowthStage: number; fruits?: readonly { difficulty: number; completedAt: string }[] }[]
   generation: number
   currentStage: number
-  tasks: readonly { streakCount: number }[]
+  tasks: readonly { streakCount: number; isCompleted?: boolean; dueDate?: string | null }[]
   speciesUnlocked: number
   speciesTotal: number
+  /** Local day key, for planning achievements (omit to skip them). */
+  today?: string
+  fullFocusDone?: boolean
 }): AchievementContext {
   return {
     fruits: [...input.archive.flatMap((a) => a.fruits ?? []), ...input.currentFruits],
@@ -121,5 +156,7 @@ export function achievementContextFrom(input: {
     bestStreak: Math.max(0, ...input.tasks.map((t) => (Number.isFinite(t.streakCount) ? t.streakCount : 0))),
     speciesUnlocked: input.speciesUnlocked,
     speciesTotal: input.speciesTotal,
+    upcomingDueDays: input.today ? upcomingDueDays(input.tasks, input.today) : 0,
+    fullFocusDone: input.fullFocusDone ?? false,
   }
 }

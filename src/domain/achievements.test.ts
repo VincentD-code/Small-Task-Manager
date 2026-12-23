@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACHIEVEMENTS, achievementContextFrom, achievementStatuses, evaluateAchievements, type AchievementContext } from './achievements'
+import { ACHIEVEMENTS, achievementContextFrom, achievementStatuses, evaluateAchievements, upcomingDueDays, type AchievementContext } from './achievements'
 
 const base: AchievementContext = { fruits: [], seasonsArchived: 0, bestStage: 0, bestStreak: 0, speciesUnlocked: 1, speciesTotal: 10 }
 const f = (difficulty: number, iso = '2026-12-01T10:00:00.000Z') => ({ difficulty, completedAt: iso })
@@ -60,5 +60,25 @@ describe('achievements', () => {
     })
     expect(ctx).toMatchObject({ seasonsArchived: 4, bestStage: 10, bestStreak: 8 })
     expect(ctx.fruits).toHaveLength(3)
+  })
+
+  it('consistency: runs of consecutive days (gaps break a run)', () => {
+    const day = (d: number) => f(2, new Date(2026, 0, d, 12).toISOString())
+    const five = [1, 2, 3, 4, 5].map(day)
+    expect(has({ fruits: five }, 'five-day-run')).toBe(true)
+    expect(has({ fruits: [1, 2, 4, 5, 6].map(day) }, 'five-day-run')).toBe(false)
+    expect(has({ fruits: [...five, day(5)] }, 'five-day-run')).toBe(true) // same day twice counts once
+    expect(has({ fruits: Array.from({ length: 14 }, (_, i) => day(10 + i)) }, 'fortnight')).toBe(true)
+  })
+
+  it('planning: tasks due on 5 of the next 7 days; a full focus', () => {
+    const due = (k: string, isCompleted = false) => ({ dueDate: `${k}T00:00:00`, isCompleted })
+    const today = '2026-12-23'
+    const tasks = ['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-27', '2026-12-29', '2026-12-30', '2026-12-22'].map((k) => due(k))
+    expect(upcomingDueDays(tasks, today)).toBe(5) // 30th is day 8, the 22nd is past
+    expect(upcomingDueDays([due('2026-12-24', true)], today)).toBe(0)
+    expect(has({ upcomingDueDays: 5 }, 'week-planner')).toBe(true)
+    expect(has({ upcomingDueDays: 4 }, 'week-planner')).toBe(false)
+    expect(has({ fullFocusDone: true }, 'focused')).toBe(true)
   })
 })

@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { safeStorage } from '../platform/storage'
 import { localDayKey } from '../domain/dates'
-import { parseFocus, toggleFocus, type Focus } from '../domain/focus'
+import { focusStatus, MAX_FOCUS, parseFocus, toggleFocus, type Focus } from '../domain/focus'
+import { useTaskStore } from './taskStore'
+import { useFruitStore } from './fruitStore'
 
 export const FOCUS_KEY = 'task-tree-focus'
 
@@ -31,4 +33,14 @@ export function toggleTodayFocus(taskId: string, now = Date.now()): boolean {
   safeStorage.set(FOCUS_KEY, JSON.stringify(next))
   for (const l of listeners) l()
   return true
+}
+
+/** For achievements: today's key and whether a full three-task focus is done. */
+export function usePlanningSignals(): { today: string; fullFocusDone: boolean } {
+  const focus = useFocus()
+  const tasks = useTaskStore((s) => s.tasks)
+  const fruits = useFruitStore((s) => s.fruits)
+  const today = localDayKey(Date.now())
+  const status = focusStatus(focus, tasks, fruits, today)
+  return { today, fullFocusDone: status.complete && status.items.length === MAX_FOCUS }
 }

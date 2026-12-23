@@ -160,7 +160,7 @@ Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 s
       view. Checked visually in Chrome.
 
 ### 5. Achievements — M (Phase 3)
-- [x] 16 achievements in `src/domain/achievements.ts` (pure, computed from
+- [x] 16 achievements (20 since I-G8) in `src/domain/achievements.ts` (pure, computed from
       history: fruits, difficulty, per-day, active days, streaks, stages,
       seasons, species).
 - [x] `achievement-store` (id → unlock date, only grows, sanitized; added to

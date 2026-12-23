@@ -1,3 +1,4 @@
+import { usePlanningSignals } from '../state/focus'
 import { useEffect, useMemo } from 'react'
 import { useHistory } from '../state/hooks'
 import { useTreeGrowthStore } from '../state/treeGrowthStore'
@@ -20,6 +21,7 @@ function listText(names: string[]): string {
 export function UnlockWatcher() {
   const { fruits, seasons, generation, stage, unlockedSpecies } = useHistory()
   const tasks = useTaskStore((s) => s.tasks)
+  const { today, fullFocusDone } = usePlanningSignals()
 
   const speciesCtx = useMemo(() => unlockContextFrom(seasons, generation, { stage, fruits }), [seasons, generation, stage, fruits])
 
@@ -38,13 +40,15 @@ export function UnlockWatcher() {
       tasks,
       speciesUnlocked: unlockedSpecies.length,
       speciesTotal: SPECIES_LADDER.length,
+      today,
+      fullFocusDone,
     })
     const added = useAchievementStore.getState().record(evaluateAchievements(ctx))
     if (added.length > 0) {
       emit('unlocked', { kind: 'achievement', text: `${added.length > 1 ? `${added.length} achievements unlocked` : 'Achievement unlocked'}: ${listText(added.map(achievementName))}` })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fruits, seasons, generation, stage, tasks, unlockedSpecies])
+  }, [fruits, seasons, generation, stage, tasks, unlockedSpecies, today, fullFocusDone])
 
   return null
 }

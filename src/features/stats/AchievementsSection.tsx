@@ -1,3 +1,4 @@
+import { usePlanningSignals } from '../../state/focus'
 import { useMemo } from 'react'
 import { useHistory } from '../../state/hooks'
 import { useTaskStore } from '../../state/taskStore'
@@ -12,6 +13,7 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { y
 export function AchievementsSection() {
   const { fruits, seasons, generation, stage, unlockedSpecies } = useHistory()
   const tasks = useTaskStore((s) => s.tasks)
+  const { today, fullFocusDone } = usePlanningSignals()
   const unlocked = useAchievementStore((s) => s.unlocked)
 
   const statuses = useMemo(() => {
@@ -23,10 +25,12 @@ export function AchievementsSection() {
       tasks,
       speciesUnlocked: unlockedSpecies.length,
       speciesTotal: SPECIES_LADDER.length,
+      today,
+      fullFocusDone,
     })
     const all = achievementStatuses(ctx, unlocked)
     return [...all.filter((a) => a.unlockedAt), ...all.filter((a) => !a.unlockedAt)]
-  }, [fruits, seasons, generation, stage, tasks, unlockedSpecies, unlocked])
+  }, [fruits, seasons, generation, stage, tasks, unlockedSpecies, unlocked, today, fullFocusDone])
 
   const done = statuses.filter((a) => a.unlockedAt).length
 
