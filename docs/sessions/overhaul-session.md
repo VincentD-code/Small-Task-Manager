@@ -23,12 +23,12 @@ User ticked (2026-12-23): all E, D, O; all I-G, I-T, I-U, I-V, I-A, I-D,
 I-P. Delegated C/Q/R to Claude (decisions in the review). Wild ideas moved
 to `docs/product/wild-ideas.md` (not scheduled).
 
-1. [ ] Repo hygiene: R5 `.gitattributes`, O10 `npm run check`, Q5 canvas stub.
-2. [ ] E1+E10 one `localDayKey`; E2+E3 recurrence advances due/reminder.
-3. [ ] E4 app-level scheduler; Q2 TZ matrix in CI; O9 CI dedupe.
-4. [ ] E5 season confirm.
-5. [ ] D1–D10 + O8 docs tree + R2 python prototype to a tag.
-6. [ ] O1 feature folders (pure moves), O6 test renames.
+1. [x] Repo hygiene: R5 `.gitattributes`, O10 `npm run check`, Q5 canvas stub.
+2. [x] E1+E10 one `localDayKey`; E2+E3 recurrence advances due/reminder.
+3. [x] E4 app-level scheduler; Q2 TZ matrix in CI; O9 CI dedupe.
+4. [x] E5 season confirm.
+5. [x] D1, D2, D5, D7–D10 + O8 + R2 (D3, D4, D6 = README/architecture/CLAUDE rewrite, after step 8) docs tree + R2 python prototype to a tag.
+6. [x] O1 feature folders (pure moves), O6 test renames.
 7. [ ] O2 storage-key registry (+E7, C3); O3 actions (+E6, C4); C5.
 8. [ ] O5 species registry (+E12); O4 engine splits (+E14, E13).
 9. [ ] O7 UI kit (+E16); E8, E9, E11, E15, E17, E18, E19, E20; C2.
@@ -44,5 +44,12 @@ to `docs/product/wild-ideas.md` (not scheduled).
   Europe/Berlin (completed 00:30 → reset 01:30 the same day). Wrote
   `docs/sessions/overhaul-review.md`. No code changed yet.
 
+- 2026-12-23 — Steps 1–6 done, each pushed green: vitest merged into
+  vite config, `npm run check`, `npm run test:tz`, canvas stub; local-day
+  `dates.ts` + `recurrence.ts` (E1–E3, E10); `TaskScheduler` in App (E4);
+  `ui/ConfirmDialog` + season confirm (E5); one `ci.yml` with TZ matrix and
+  deploy after checks (O9, Q2); docs tree + `data-and-storage.md`; source
+  regrouped into app/domain/state/engine/features/platform/ui (O1, O6).
+
 ## Current status
-Ticks received. Working through the ranked plan from step 1.
+Next: step 7 (O2 storage-key registry with E7 + C3, then O3 actions with E6 + C4, C5).
