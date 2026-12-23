@@ -17,7 +17,7 @@ npm run build      # tsc -b && vite build -> dist/
 ```
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → test → build on Node 22.
-**All four must stay green before a commit.** As of 2026-12-06: 184/184 tests
+**All four must stay green before a commit.** As of 2026-12-23: 278/278 tests
 pass, and lint, typecheck and build are clean.
 
 
@@ -31,9 +31,10 @@ pass, and lint, typecheck and build are clean.
 | `src/engine/tree-renderer.ts` | Pixi painting (`paintFoliage`, wind ticker, `shadeCss`) |
 | `src/engine/task-ornaments.ts` | Fruit derivation + growth curve (quadratic thresholds) |
 | `src/engine/branch-mesh.ts`, `tree-particles.ts` | Tapered branch strips, particle layer |
-| `src/store/` | Three `zustand/persist` stores (`task-store`, `tree-growth-store`, `fruit-store`), **schema v5**, with `migrate` + `partialize` + sanitizers; `persist.ts` is shared plumbing |
+| `src/store/` | Three `zustand/persist` stores (`task-store`, `tree-growth-store`, `fruit-store`), **schema v6**, with `migrate` + `partialize` + sanitizers; `persist.ts` is shared plumbing |
 | `src/components/tree/TreeDisplay.tsx` | Lazy-loaded live Pixi view + `ArchiveThumb` (Grove 2D thumbnails) |
-| `src/components/tasks/` | QuickAdd, TaskList/Row/Form/Fields |
+| `src/components/tasks/` | QuickAdd, TaskList/Row/Form/Fields, ImportTasks (header button + confirm) |
+| `src/lib/task-import.ts` | Pure `task-tree-tasks` v1 parser + merge planner (`parseTaskImport`, `planTaskImport`); applied by `taskStore.importTasks` |
 | `src/components/dev/DevPanel.tsx` | Dev tools (simulate completions, stage, canopy tuning, layer solo, presets) |
 | `docs/` | Design docs; `canopy-params.md` documents canopy knobs |
 
@@ -68,6 +69,12 @@ pass, and lint, typecheck and build are clean.
   picked freely. Details are in step 3 below as they're designed.
 - 2026-12-06 — **Scope:** steps 0–6 run autonomously. Step 7 (online) stays
   out of scope.
+- 2026-12-23 — **Task import:** import is merge-only, keyed by
+  `externalId`; Restore stays whole-store. Completion is never imported.
+  The importer stays neutral about difficulty, even though the study plan
+  (763 pts) overshoots World Tree (100) by about New Year. The user
+  archives a season after each exam instead. Spec and log:
+  `docs/task-import-brief.md`, `docs/task-import-session.md`.
 
 ## Steps to completion
 
@@ -148,6 +155,13 @@ Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 s
       24px touch targets, and every control has an accessible name.
 - [x] Bug found in the pass: tasks due *today* showed "Overdue" from
       midnight. `isOverdue`/`dueLabel` now compare local days ("Due today").
+
+### 8. Task import — M (Phase 5)
+- [x] Fixed first: the edit form read due dates/reminders back in UTC, so
+      every save moved a task a day earlier east of UTC.
+- [x] `Task.externalId` (schema v6), pure parser + planner, `importTasks`,
+      header **Import tasks** with a confirm step, estimate chip on rows.
+      Checked in Chrome with the 107-task study plan.
 
 ### 7. Online features — XL, optional (Phase 4)
 Cloud save, multiple devices, friends, garden sharing, seasonal events. This

@@ -109,6 +109,78 @@ still blocks forged completion state.
 
 ---
 
+## Import (Phase 5)
+
+**Import tasks** (header) merges tasks from a JSON file into the list. It is
+merge-only and keyed by `externalId`. **Restore** is unrelated: it replaces
+every store, the tree included. Code: `src/lib/task-import.ts` (pure parse +
+plan), `importTasks` in `taskStore`, and the `ImportTasks` component.
+Example file and test fixture: `docs/examples/study-plan-tasks.json`.
+
+### Format: `task-tree-tasks` v1
+
+```ts
+{
+  format: 'task-tree-tasks', version: 1,
+  source: string,        // label shown in the confirm step
+  sourceId: string,      // stable id of the plan
+  exportedAt: string,    // ISO datetime (info)
+  timeZone?: string,     // IANA zone it was planned in (info)
+  tasks: Array<{
+    externalId: string,  // "<sourceId>:<key>", unique in the file
+    name, description, category: string,
+    difficulty: number,  // 1–10
+    estimatedTime: number, // minutes
+    dueDate: string | null,  // LOCAL date "YYYY-MM-DD"
+    reminder: string | null, // ISO datetime
+    repeatType: 'none' | 'daily' | 'weekly' | 'monthly' | 'every_x_days',
+    repeatInterval: number,
+    subtasks: { name: string, isCompleted: boolean }[],
+    isCompleted: boolean, // informational in v1
+  }>
+}
+```
+
+### Validation
+
+- **The whole file is refused** for: invalid JSON, a wrong `format` or
+  `version`, no `sourceId`, no `tasks` array, more than 1000 tasks, a file
+  over 20 MB, or a **duplicate `externalId`**.
+- **An item is skipped, with a named reason,** for: not an object, no
+  `externalId`, or an `externalId` without the `<sourceId>:` prefix.
+- **A field is repaired** the way `sanitizeTask` does it:
+  - difficulty, estimate and repeat interval are clamped;
+  - an empty name becomes "Untitled";
+  - an invalid `dueDate` (including impossible dates like 02-30) or an
+    invalid reminder becomes `null`;
+  - empty subtasks are dropped.
+- `dueDate` becomes local midnight through `parseDueDate`, the same
+  conversion the New Task form uses.
+
+### Merge rules
+
+- **New `externalId`:** added as an active task at the end of manual order,
+  in file order. The example file is date-sorted, so Manual sort comes out
+  chronological.
+- **Matches an active task:** only the plan-owned fields that differ are
+  updated: name, description, category, difficulty, estimate, due date,
+  reminder, repeat and subtasks. Due dates are compared by local day.
+  Subtasks merge by name: a name that still exists keeps its id and your
+  tick, and names the file dropped are removed. **Order and completion
+  never change.**
+- **Matches a completed task:** left untouched, and counted.
+- **An active task of this source that the file no longer lists:** kept and
+  counted. Delete it by hand if you want it gone.
+- **Completion is never imported.** A new item with `isCompleted: true`
+  is added as active, and the confirm step counts it as "marked done in
+  source". Fruits and streaks only come from really ticking tasks off.
+- The confirm step shows `Add n · Update n · Skip n — from <source>`. The
+  import is one store write, needs no reload, and never touches the tree,
+  fruits or achievements.
+- Re-importing the same file adds nothing and changes nothing.
+
+---
+
 ## Task Difficulty (Rainbow Spectrum)
 
 The player chooses a difficulty from 1-10, shown as rainbow swatches in

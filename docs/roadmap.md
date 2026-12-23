@@ -40,6 +40,8 @@
 - [x] Achievements (16, Stats tab; unlock toasts app-wide)
 - [x] Statistics tab: fruits per week, difficulty mix, hardest tasks, season summaries
 - [x] Audio (opt-in, synthesized) and mobile/a11y polish
+- [x] Task import (merge-only `task-tree-tasks` JSON keyed by `externalId`;
+      first file: the exam study plan in `docs/examples/`)
 
 ## Phase 4 — Online Features (Optional)
 - [ ] Cloud save

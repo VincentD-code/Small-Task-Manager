@@ -35,8 +35,8 @@ instead of duplicating it. Spec: `docs/task-import-brief.md`. First file:
 3. [x] `parseTaskImport` in `src/lib/task-import.ts`.
 4. [x] `planTaskImport` (pure merge plan) + tests.
 5. [x] `importTasks(plan)` store action.
-6. [ ] Header Import button + confirm dialog + status line (check in Chrome).
-7. [ ] Docs (task-system, roadmap, CLAUDE.md) + manual acceptance check.
+6. [x] Header Import button + confirm dialog + status line (check in Chrome).
+7. [x] Docs (task-system, roadmap, CLAUDE.md) + manual acceptance check.
 
 ## Process log
 - 2026-12-22 — Step 0 committed (`ab1be53`). Step 1: fixture moved to
@@ -60,6 +60,22 @@ instead of duplicating it. Spec: `docs/task-import-brief.md`. First file:
   only if its id still exists. Tests: order/append, in-place update with
   forged fields, stale guard, single write. (A power cut interrupted the
   session; the uncommitted edit survived intact.)
+- 2026-12-23 — Step 6: the `ImportTasks` component (button, hidden input,
+  confirm dialog with focus on Cancel, Escape and backdrop close) wired into
+  the header. It re-plans on confirm against the live list. 3 component
+  tests. Chrome check on a separate dev port (empty data): 2 own tasks +
+  1 completed (stage 2, 1 fruit) → import showed "Add 107 · Update 0 ·
+  Skip 0", then 109 tasks with stage and fruits unchanged; the Due view
+  showed Today 3 / Upcoming 104; re-import showed Add 0 / Update 0; a
+  renamed session updated in place (same id, order 3, subtask tick kept);
+  it all survived a reload; the edit form showed 2026-12-26 (the date fix);
+  a bad item showed in "Skipped entries"; no console errors. Found in the
+  check: rows never showed the estimate. Added an `estimateLabel` chip
+  (separate commit). Not checked: 390px width (Chrome refused the resize).
+  The dialog reuses the Reset dialog's responsive classes.
+- 2026-12-23 — Step 7: docs (task-system "Import (Phase 5)", roadmap,
+  CLAUDE.md row, decision and step 8).
 
 ## Current status
-Steps 0–5 done. Next: step 6 (header button + confirm dialog).
+All steps done. Open: none for the importer. Later ideas: an export from
+the app, and a per-exam season prompt if archiving by hand gets tedious.
