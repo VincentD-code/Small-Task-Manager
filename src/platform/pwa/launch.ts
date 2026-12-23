@@ -67,6 +67,11 @@ export function takeNewTaskIntent(): boolean {
   return n
 }
 
+/** Whether files are waiting (without taking them). */
+export function hasLaunchFiles(): boolean {
+  return fileIntent.length > 0
+}
+
 /** Files the app was opened with, once. */
 export function takeLaunchFiles(): File[] {
   const f = fileIntent

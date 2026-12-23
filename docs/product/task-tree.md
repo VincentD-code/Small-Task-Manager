@@ -143,7 +143,7 @@ earned achievement is never lost.
 
 ## Sound
 
-Off by default. The header **Sound** toggle turns on synthesized chimes
+Off by default. The **Sound effects** switch in Settings turns on synthesized chimes
 (Web Audio, no files): completions ring brighter and with more notes as
 difficulty rises, unlocks play a short fanfare, and new seasons a low
 swell.

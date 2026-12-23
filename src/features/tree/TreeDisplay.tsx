@@ -12,12 +12,11 @@ import { prefersReducedMotion } from '../../engine/render/particles'
 import { startParticleLayer } from '../../engine/render/particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
 import { fullSpectrum, spectrumFor, stageName } from '../../domain/difficulty-spectrum'
-import { readLightDir, readTaskwoodFlag, LIGHT_KEY, TASKWOOD_KEY } from '../../platform/flags'
+import { readLightDir, readTaskwoodFlag, TASKWOOD_KEY } from '../../platform/flags'
 import { speciesName } from '../../domain/species-unlocks'
 import { SpeciesPanel } from './SpeciesPanel'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { safeStorage } from '../../platform/storage'
-import { setRenderOptions } from '../../engine/render/options'
 import { startSeason } from '../../state/actions'
 import { paintThumbnail } from '../../engine/render/thumbnail'
 import { buttonSmall, toggleSmall } from '../../ui/styles'
@@ -63,7 +62,8 @@ export function TreeDisplay() {
   const [confirmSeason, setConfirmSeason] = useState(false)
   const [inspectedId, setInspectedId] = useState<string | null>(null)
   const [taskwood, setTaskwood] = useState(readTaskwoodFlag)
-  const [lightRight, setLightRight] = useState(() => readLightDir() === 'right')
+  // Light direction is a Settings pref; the tab remounts this view, so read once.
+  const [lightRight] = useState(() => readLightDir() === 'right')
   const [nextSpecies, setNextSpecies] = useState(() => useTreeGrowthStore.getState().tree?.species ?? GROVE_SPECIES)
   const style = taskwood ? TASKWOOD_STYLE : FULL_STYLE
 
@@ -309,13 +309,6 @@ export function TreeDisplay() {
     safeStorage.set(TASKWOOD_KEY, next ? 'on' : 'off')
   }
 
-  const handleLightToggle = () => {
-    const next = !lightRight
-    setLightRight(next)
-    safeStorage.set(LIGHT_KEY, next ? 'right' : 'left')
-    setRenderOptions({ lightSign: next ? 1 : -1 })
-  }
-
   const handleNewSeason = () => {
     setConfirmSeason(false)
     try {
@@ -442,15 +435,6 @@ export function TreeDisplay() {
             className={toggleSmall(taskwood)}
           >
             {taskwood ? 'Taskwood ✓' : 'Taskwood'}
-          </button>
-          <button
-            onClick={handleLightToggle}
-            aria-pressed={lightRight}
-            aria-label="Flip the light direction for leaf and fruit highlights"
-            title="Flip light: highlights fall from the left or right"
-            className={toggleSmall(lightRight)}
-          >
-            {lightRight ? 'Light →' : '← Light'}
           </button>
           <button
             onClick={() => setConfirmSeason(true)}

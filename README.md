@@ -54,10 +54,11 @@ Details: [`docs/engineering/architecture.md`](docs/engineering/architecture.md).
 
 ## Data
 
-Everything stays on your device in `localStorage`: four stores on schema
-v7, plus a few preferences. **Backup** downloads a JSON file, **Restore**
-replaces everything from one, **Import tasks** merges a task list, and
-**Reset** clears everything. See
+Everything stays on your device: four stores (schema v9) in IndexedDB,
+plus a few preferences in `localStorage`. **Settings → Data** has
+**Backup** (download everything as a JSON file), **Restore** (from a file
+or an automatic daily snapshot), **Import / Export tasks** (task lists) and
+**Reset**. See
 [`docs/engineering/data-and-storage.md`](docs/engineering/data-and-storage.md).
 
 ## Hosting
@@ -72,7 +73,7 @@ the app is open.
 ## Install as a desktop app
 
 Open the live site in Chrome or Edge and press **Install app** in the
-header (or the install icon in the address bar). Task Tree then has its own
+header or in Settings (or the install icon in the address bar). Task Tree then has its own
 window and a desktop/Start-menu icon, opens offline, and keeps everything
 between launches: data is saved on every change, and the browser is asked
 never to evict it. Opening it again focuses the open window. Right-click

@@ -62,7 +62,7 @@ still load.
 | 8 | `pastSeasons`: seasons beyond the Grove's 12 keep fruits + summary (no branches), so stats never lose history |
 | 9 | `Task.trackedSeconds` + `Task.timerStartedAt` (task timer) |
 
-## Backup, Restore, Reset (header)
+## Backup, Restore, Reset (Settings → Data)
 
 - **Backup** downloads `{ app: 'task-tree', version: 1, exportedAt, stores:
   { key → raw JSON } }` for the four store keys (`src/platform/backup.ts`).

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ConfirmDialog } from '../ui/ConfirmDialog'
-import { parseBackup, type ParsedBackup } from '../platform/backup'
-import { getSnapshot, listSnapshots, type SnapshotBackend, type SnapshotInfo } from '../platform/snapshots'
-import { describeBackup } from '../ui/backup-text'
-import { buttonSmall } from '../ui/styles'
+import { ConfirmDialog } from '../../ui/ConfirmDialog'
+import { parseBackup, type ParsedBackup } from '../../platform/backup'
+import { getSnapshot, listSnapshots, type SnapshotBackend, type SnapshotInfo } from '../../platform/snapshots'
+import { describeBackup } from '../../ui/backup-text'
+import { buttonSmall } from '../../ui/styles'
 
 interface Props {
   snapshots: SnapshotBackend | null

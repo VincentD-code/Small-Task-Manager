@@ -1,0 +1,146 @@
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { DataSection } from './DataSection'
+import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../../platform/sound'
+import { safeStorage } from '../../platform/storage'
+import { LIGHT_KEY, PARTICLE_FLAG_KEY, WIND_FLAG, applyRenderPrefs, readLightDir, readParticlesFlag, readWindFlag } from '../../platform/flags'
+import { canInstall, promptInstall, subscribeInstall } from '../../platform/pwa/install'
+import { toast } from '../../ui/toast-store'
+import { buttonSmall, sectionHeading, toggleSmall } from '../../ui/styles'
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={`settings-${title}`} className="p-4 rounded-lg border border-stone-800 bg-stone-900/40 space-y-3">
+      <h3 id={`settings-${title}`} className={sectionHeading}>
+        {title}
+      </h3>
+      {children}
+    </section>
+  )
+}
+
+/** One labelled on/off switch row. */
+function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <p className="text-sm text-stone-200">{label}</p>
+        <p className="text-xs text-stone-400">{hint}</p>
+      </div>
+      <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={toggleSmall(on)}>
+        {on ? 'On' : 'Off'}
+      </button>
+    </div>
+  )
+}
+
+function useStorageInfo() {
+  const [info, setInfo] = useState<{ persisted: boolean | null; usedMb: number | null }>({ persisted: null, usedMb: null })
+  useEffect(() => {
+    const s = typeof navigator === 'undefined' ? undefined : navigator.storage
+    if (!s) return
+    let live = true
+    void Promise.all([s.persisted?.().catch(() => null) ?? null, s.estimate?.().catch(() => null) ?? null]).then(([persisted, est]) => {
+      if (live) setInfo({ persisted: persisted ?? null, usedMb: est?.usage != null ? est.usage / 1_048_576 : null })
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+  return info
+}
+
+/** Settings tab: sound, tree display, data, and about the app. */
+export function SettingsPanel() {
+  const [sound, setSound] = useState(readSoundFlag)
+  const [lightRight, setLightRight] = useState(() => readLightDir() === 'right')
+  const [wind, setWind] = useState(() => readWindFlag())
+  const [particles, setParticles] = useState(() => readParticlesFlag())
+  const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false)
+  const storage = useStorageInfo()
+
+  const setPref = (key: string, value: string) => {
+    safeStorage.set(key, value)
+    applyRenderPrefs()
+  }
+
+  return (
+    <div className="space-y-4">
+      <h2 className="text-xl font-semibold text-stone-100">Settings</h2>
+
+      <Section title="Sound">
+        <Toggle
+          label="Sound effects"
+          hint="Chimes for completions, unlocks and new seasons."
+          on={sound}
+          onChange={(next) => {
+            setSound(next)
+            writeSoundFlag(next)
+            // The preview chime doubles as the gesture that unlocks audio.
+            if (next) play(completionNotes(5), true)
+          }}
+        />
+      </Section>
+
+      <Section title="Tree">
+        <Toggle
+          label="Light from the right"
+          hint="Which side leaf and fruit highlights fall from."
+          on={lightRight}
+          onChange={(next) => {
+            setLightRight(next)
+            setPref(LIGHT_KEY, next ? 'right' : 'left')
+          }}
+        />
+        <Toggle
+          label="Wind"
+          hint="Leaves sway gently (always still with reduced motion)."
+          on={wind}
+          onChange={(next) => {
+            setWind(next)
+            setPref(WIND_FLAG, next ? 'on' : 'off')
+          }}
+        />
+        <Toggle
+          label="Particles"
+          hint="Drifting motes and bursts when fruits root."
+          on={particles}
+          onChange={(next) => {
+            setParticles(next)
+            setPref(PARTICLE_FLAG_KEY, next ? 'on' : 'off')
+          }}
+        />
+      </Section>
+
+      <Section title="Data">
+        <DataSection />
+      </Section>
+
+      <Section title="App">
+        <p className="text-sm text-stone-300">
+          Task Tree v{__APP_VERSION__} · everything stays on this device
+          {storage.usedMb !== null && ` · ${storage.usedMb < 1 ? '< 1' : storage.usedMb.toFixed(1)} MB used`}
+          {storage.persisted === true && ' · storage kept permanently'}
+        </p>
+        {installable ? (
+          <button
+            type="button"
+            className={buttonSmall}
+            onClick={() => {
+              void promptInstall().then((ok) => {
+                if (ok) toast({ text: 'Installed: open Task Tree from your desktop or Start menu.', tone: 'success' })
+              })
+            }}
+          >
+            Install app
+          </button>
+        ) : (
+          <p className="text-xs text-stone-400">
+            To install as an app, use Chrome or Edge on the live site (the install icon in the address bar), or Share → Add to
+            Home Screen on a phone.
+          </p>
+        )}
+        <p className="text-xs text-stone-400">Keyboard shortcuts: press ? on the Tasks tab.</p>
+      </Section>
+    </div>
+  )
+}

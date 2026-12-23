@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import App from './App'
-import { STORE_SCHEMA_VERSION } from '../state/persist'
-import { useTaskStore } from '../state/taskStore'
-import { useToastStore } from '../ui/toast-store'
+import { SettingsPanel } from './SettingsPanel'
+import { BackupReminder } from '../../app/BackupReminder'
+import { Toaster } from '../../ui/Toaster'
+import { STORE_SCHEMA_VERSION } from '../../state/persist'
+import { useTaskStore } from '../../state/taskStore'
+import { useToastStore } from '../../ui/toast-store'
 
 beforeEach(() => localStorage.clear())
 
-describe('Restore', () => {
+describe('Settings: data', () => {
   it('previews what the backup holds and changes nothing on Cancel', async () => {
-    render(<App />)
+    render(<SettingsPanel />)
     const backup = {
       app: 'task-tree',
       version: 1,
@@ -28,7 +30,7 @@ describe('Restore', () => {
   })
 
   it('the Restore button offers a file or automatic snapshots', () => {
-    render(<App />)
+    render(<SettingsPanel />)
     fireEvent.click(screen.getByRole('button', { name: 'Restore progress from a backup file or snapshot' }))
     const dialog = screen.getByRole('dialog', { name: 'Restore' })
     expect(dialog).toHaveTextContent('From a backup file…')
@@ -43,13 +45,23 @@ describe('Restore', () => {
     })
     const old = new Date(Date.now() - 20 * 86_400_000).toISOString()
     useTaskStore.setState((s) => ({ tasks: s.tasks.map((t) => ({ ...t, createdAt: old })) }))
-    const { unmount } = render(<App />)
+    const { unmount } = render(<><BackupReminder /><Toaster /></>)
     expect(await screen.findByText(/never downloaded a Backup/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Backup now' })).toBeInTheDocument()
     unmount()
     useToastStore.setState({ toasts: [] })
-    render(<App />)
+    render(<><BackupReminder /><Toaster /></>)
     expect(screen.queryByText(/never downloaded a Backup/)).toBeNull() // not again this week
     useTaskStore.setState({ tasks: [] })
+  })
+
+  it('switches save as prefs and push render options', () => {
+    render(<SettingsPanel />)
+    const wind = screen.getByRole('switch', { name: 'Wind' })
+    expect(wind).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(wind)
+    expect(localStorage.getItem('task-tree-wind')).toBe('off')
+    fireEvent.click(screen.getByRole('switch', { name: 'Light from the right' }))
+    expect(localStorage.getItem('task-tree-light')).toBe('right')
   })
 })

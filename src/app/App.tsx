@@ -1,41 +1,25 @@
-import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, useEffect, useState, useSyncExternalStore } from 'react'
 import { TaskList } from '../features/tasks/TaskList'
-import { ImportTasks } from '../features/tasks/ImportTasks'
-import { ExportTasks } from '../features/tasks/ExportTasks'
-import { MAX_JSON_FILE_BYTES } from '../state/persist'
 import { isDevMode } from '../platform/devmode'
 import { DevPanel } from '../features/dev/DevPanel'
 import { StatsPanel } from '../features/stats/StatsPanel'
+import { SettingsPanel } from '../features/settings/SettingsPanel'
 import { UnlockWatcher } from './UnlockWatcher'
 import { TaskScheduler } from './TaskScheduler'
+import { BackupReminder } from './BackupReminder'
 import { ChunkErrorBoundary } from './ChunkErrorBoundary'
 import { Toaster } from '../ui/Toaster'
-import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { toast } from '../ui/toast-store'
-import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../platform/sound'
-import { RESET_KEYS, reloadWhenSaved, safeStorage } from '../platform/storage'
-import { BACKUP_NUDGE_KEY, LAST_BACKUP_KEY, readTime, applyBackup, downloadBackup, parseBackup, summarizeStores, collectStores, type ParsedBackup } from '../platform/backup'
-import { describeBackup } from '../ui/backup-text'
-import { snapshotBackend } from '../platform/idb'
-import { takeSafetySnapshot } from '../platform/snapshots'
-import { RestoreChooser } from './RestoreChooser'
-import { backupReminder, lastBackupLabel } from '../domain/backup-reminder'
-import { useTaskStore } from '../state/taskStore'
-import { useFruitStore } from '../state/fruitStore'
-import { buttonSmall, toggleSmall } from '../ui/styles'
+import { safeStorage } from '../platform/storage'
+import { toggleSmall } from '../ui/styles'
 import { canInstall, promptInstall, subscribeInstall } from '../platform/pwa/install'
-import { subscribeLaunch, takeLaunchTab } from '../platform/pwa/launch'
-
-/** Reset: every registered key (stores, prefs, dev knobs, legacy keys). */
-function wipeAllProgress(): void {
-  for (const key of RESET_KEYS) safeStorage.remove(key)
-}
+import { hasLaunchFiles, subscribeLaunch, takeLaunchTab } from '../platform/pwa/launch'
 
 const TreeDisplay = lazy(() =>
   import('../features/tree/TreeDisplay').then((m) => ({ default: m.TreeDisplay })),
 )
 
-type Tab = 'tasks' | 'tree' | 'stats' | 'dev'
+type Tab = 'tasks' | 'tree' | 'stats' | 'settings' | 'dev'
 
 const TAB_KEY = 'task-tree-tab'
 /** Pre-rebrand tab pref; read once as fallback, then dropped. */
@@ -43,7 +27,7 @@ const LEGACY_TAB_KEY = 'spirit-bonsai-tab'
 
 function initialTab(): Tab {
   const v = safeStorage.get(TAB_KEY) ?? safeStorage.get(LEGACY_TAB_KEY)
-  if (v === 'tasks' || v === 'tree' || v === 'stats') return v
+  if (v === 'tasks' || v === 'tree' || v === 'stats' || v === 'settings') return v
   // A persisted dev tab in a non-dev session falls back to tasks.
   if (v === 'dev' && isDevMode()) return v
   return 'tasks'
@@ -51,59 +35,18 @@ function initialTab(): Tab {
 
 function App() {
   const [tab, setTab] = useState<Tab>(initialTab)
-  const [showReset, setShowReset] = useState(false)
-  const [resetBackedUp, setResetBackedUp] = useState(false)
-  const [sound, setSound] = useState(readSoundFlag)
-  const [pendingRestore, setPendingRestore] = useState<ParsedBackup | null>(null)
-  const [choosingRestore, setChoosingRestore] = useState(false)
-  const [snapshots] = useState(snapshotBackend)
-  const fileRef = useRef<HTMLInputElement>(null)
-
   const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false)
 
-  // App shortcuts ("Tree", "New task") pick the tab, on open or re-focus.
+  // App shortcuts ("Tree", "New task") pick the tab; an opened .json file
+  // goes to Settings, where Import tasks takes it.
   useEffect(() => {
     const followLaunch = () => {
       const t = takeLaunchTab()
       if (t) setTab(t)
+      if (hasLaunchFiles()) setTab('settings')
     }
     followLaunch()
     return subscribeLaunch(followLaunch)
-  }, [])
-
-  const [lastBackup, setLastBackup] = useState(() => readTime(LAST_BACKUP_KEY))
-
-  // Remind (at most weekly) when the last Backup is two weeks old.
-  useEffect(() => {
-    const times = [
-      ...useTaskStore.getState().tasks.map((t) => Date.parse(t.createdAt)),
-      ...useFruitStore.getState().fruits.map((f) => Date.parse(f.completedAt)),
-    ].filter(Number.isFinite)
-    const now = Date.now()
-    const text = backupReminder({
-      now,
-      lastBackup: readTime(LAST_BACKUP_KEY),
-      firstActivity: times.length > 0 ? Math.min(...times) : null,
-      lastNudge: readTime(BACKUP_NUDGE_KEY),
-    })
-    if (!text) return
-    safeStorage.set(BACKUP_NUDGE_KEY, String(now))
-    toast({
-      text,
-      tone: 'info',
-      ms: 15000,
-      action: {
-        label: 'Backup now',
-        run: () => {
-          try {
-            downloadBackup()
-            setLastBackup(readTime(LAST_BACKUP_KEY))
-          } catch {
-            toast({ text: 'Backup failed (storage unreadable?)', tone: 'error' })
-          }
-        },
-      },
-    })
   }, [])
 
   // Persist the active tab so restore/reset reloads land back here.
@@ -111,71 +54,12 @@ function App() {
     safeStorage.set(TAB_KEY, tab)
   }, [tab])
 
-  const handleReset = () => {
-    // Keep a copy first: Reset is the one action with no undo otherwise.
-    void keepSafetyCopy().then(() => {
-      wipeAllProgress()
-      reloadWhenSaved()
-    })
-  }
-
-  const showStatus = (message: string) => {
-    toast({ text: message, tone: 'info' })
-  }
-  const setImportError = (message: string | null) => {
-    if (message) toast({ text: message, tone: 'error' })
-  }
-
-  const handleExportBackup = () => {
-    try {
-      downloadBackup()
-      setLastBackup(readTime(LAST_BACKUP_KEY))
-      showStatus('Backup downloaded.')
-    } catch {
-      setImportError('Backup failed (storage unreadable?)')
-    }
-  }
-
-  const handleImportFile = (file: File | undefined) => {
-    if (!file) return
-    if (file.size > MAX_JSON_FILE_BYTES) {
-      setImportError('Backup file too large (>20MB).')
-      return
-    }
-    file
-      .text()
-      .then((text) => {
-        const parsed = parseBackup(text)
-        if (parsed.ok) {
-          setChoosingRestore(false)
-          setPendingRestore(parsed.backup)
-        }
-        else setImportError(`Restore failed: ${parsed.error}`)
-      })
-      .catch(() => setImportError('Restore failed: the file could not be read.'))
-  }
-
-  const keepSafetyCopy = () => (snapshots ? takeSafetySnapshot(snapshots).catch(() => undefined) : Promise.resolve())
-
-  const handleConfirmRestore = () => {
-    const backup = pendingRestore
-    if (!backup) return
-    void keepSafetyCopy().then(() => {
-      try {
-        applyBackup(backup.stores)
-        reloadWhenSaved()
-      } catch (err) {
-        setPendingRestore(null)
-        setImportError(err instanceof Error ? err.message : 'Restore failed.')
-      }
-    })
-  }
-
   const showDev = isDevMode()
   const tabs: { id: Tab; label: string }[] = [
     { id: 'tasks', label: 'Tasks' },
     { id: 'tree', label: 'Tree' },
     { id: 'stats', label: 'Stats' },
+    { id: 'settings', label: 'Settings' },
     ...(showDev ? [{ id: 'dev' as Tab, label: 'Dev' }] : []),
   ]
 
@@ -211,107 +95,9 @@ function App() {
                 Install app
               </button>
             )}
-            <button
-              onClick={() => {
-                const next = !sound
-                setSound(next)
-                writeSoundFlag(next)
-                // Preview chime doubles as the gesture that unlocks audio.
-                if (next) play(completionNotes(5), true)
-              }}
-              aria-pressed={sound}
-              aria-label="Sound effects"
-              title={sound ? 'Sound on: chimes for completions and unlocks' : 'Sound off'}
-              className={toggleSmall(sound)}
-            >
-              <span aria-hidden="true">{sound ? '🔊' : '🔇'}</span> Sound
-            </button>
-            <button
-              onClick={handleExportBackup}
-              aria-label="Export progress backup as JSON"
-              title={`Download everything as a JSON file. ${lastBackupLabel(Date.now(), lastBackup)}.`}
-              className={buttonSmall}
-            >
-              Backup
-            </button>
-            <button
-              onClick={() => setChoosingRestore(true)}
-              aria-label="Restore progress from a backup file or snapshot"
-              className={buttonSmall}
-            >
-              Restore
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="application/json"
-              className="hidden"
-              aria-label="Choose backup file"
-              onChange={(e) => {
-                handleImportFile(e.target.files?.[0])
-                e.target.value = ''
-              }}
-            />
-            <ImportTasks onError={setImportError} onStatus={showStatus} />
-            <ExportTasks onStatus={showStatus} />
-            <button
-              onClick={() => setShowReset(true)}
-              aria-label="Reset all progress"
-              className="text-xs px-3 py-1.5 rounded bg-red-900/40 hover:bg-red-800/50 text-red-400 border border-red-800/40 transition-colors"
-            >
-              Reset
-            </button>
           </div>
         </div>
       </header>
-
-      {choosingRestore && (
-        <RestoreChooser
-          snapshots={snapshots}
-          onChooseFile={() => fileRef.current?.click()}
-          onPick={(b) => {
-            setChoosingRestore(false)
-            setPendingRestore(b)
-          }}
-          onError={(m) => {
-            setChoosingRestore(false)
-            setImportError(m)
-          }}
-          onCancel={() => setChoosingRestore(false)}
-        />
-      )}
-
-      {pendingRestore && (
-        <ConfirmDialog
-          title="Replace everything with this backup?"
-          summary={describeBackup(pendingRestore)}
-          confirmLabel="Replace and reload"
-          tone="danger"
-          onConfirm={handleConfirmRestore}
-          onCancel={() => setPendingRestore(null)}
-        >
-          <p className="text-sm text-stone-400">Now on this device: {describeBackup({ exportedAt: null, summary: summarizeStores(collectStores()) })}</p>
-        </ConfirmDialog>
-      )}
-
-      {showReset && (
-        <ConfirmDialog
-          title="Reset all progress?"
-          summary="This deletes tasks, fruits and the tree on this device. It cannot be undone. Export a backup first if you might want it back."
-          confirmLabel="Delete everything"
-          tone="danger"
-          onConfirm={handleReset}
-          onCancel={() => { setShowReset(false); setResetBackedUp(false) }}
-        >
-          <button
-            type="button"
-            onClick={() => { handleExportBackup(); setResetBackedUp(true) }}
-            className="w-full px-4 py-2.5 rounded font-medium bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600 transition-colors"
-          >
-            {resetBackedUp ? 'Backed up ✓ — restore it later with Restore' : 'Download a backup first'}
-          </button>
-        </ConfirmDialog>
-      )}
 
       <div className="flex border-b border-stone-800 px-6 overflow-x-auto" role="tablist" aria-label="Main sections">
         {tabs.map(({ id, label }) => (
@@ -367,6 +153,9 @@ function App() {
           {tab === 'stats' && (
             <div id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" tabIndex={0}><StatsPanel /></div>
           )}
+          {tab === 'settings' && (
+            <div id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" tabIndex={0}><SettingsPanel /></div>
+          )}
           {tab === 'dev' && showDev && (
             <div id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" tabIndex={0}><DevPanel /></div>
           )}
@@ -374,6 +163,7 @@ function App() {
       )}
       <UnlockWatcher />
       <TaskScheduler />
+      <BackupReminder />
       <Toaster />
     </div>
   )
