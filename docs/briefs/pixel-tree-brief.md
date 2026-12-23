@@ -25,6 +25,30 @@ old style is archived on branch `archive/pixi-tree` / tag
 | Physics | **Our own spring skeleton**, not a rigid-body engine (Matter/Rapier would be floppy, heavier, and Rapier's WASM is blocked by the CSP) |
 | Renderer | **One CPU pixel rasterizer** for every view (live, Grove, full-size, time-lapse, pictures); Pixi is removed at the end |
 
+## How it is procedural (generator algorithm)
+
+Nothing is hand-drawn or stored as a shape: `(recipe, seed, P)` always
+gives the same tree; another seed gives another tree of the same species.
+
+1. **Limbs of short segments** (~3 px). Each segment's angle = the
+   previous one + seeded *wander* + *phototropism* (pull toward up) +
+   *droop* (pull down, stronger on thin outer wood; willow's weep).
+2. **Buds break into side limbs** past a species-set point on each limb:
+   alternating sides at the branch angle ± seeded jitter, length = parent ×
+   *decay*. A limb ends by forking in two or stopping; recursion to a max
+   depth. Pine: a strong leader with side limbs shortening toward the top
+   (the cone).
+3. **Growth time per segment**: thinner wood grows slower, side buds wait a
+   little, so the trunk comes first, then limbs, then twigs.
+4. **Leaf clumps** at tips and along outer twigs; size/shape from the
+   recipe with seeded variation.
+5. **Caps**: ≤ 1600 segments, ≤ 400 clumps, bounded depth.
+6. **Birth values**: segments sorted by growth time get a birth in points
+   (0–100) from the running total of wood length, so each point adds a
+   similar amount of tree. Drawing at `P` shows what is born, the newest
+   partly grown; growing tips carry a leaf tuft (seedling/sapling need no
+   special case).
+
 ## Organic growth model
 
 The core change: growth is a **continuous number**, not 11 stages.
