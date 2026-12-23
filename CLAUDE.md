@@ -20,7 +20,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-23: 329/329 tests pass, and lint,
+green before a commit.** As of 2026-12-23: 351/351 tests pass, and lint,
 typecheck and build are clean.
 
 ## Architecture

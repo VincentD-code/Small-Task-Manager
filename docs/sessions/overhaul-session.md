@@ -73,6 +73,15 @@ to `docs/product/wild-ideas.md` (not scheduled).
   is cleaned. The install prompt itself needs the live HTTPS site.
   329 tests.
 
+- 2026-12-23 — Step 11, data batch done (each pushed green): restore
+  preview via `platform/backup.ts` (D6); stores in IndexedDB behind an
+  in-memory mirror, one-time migration from localStorage, `boot.tsx`
+  loaded after storage is ready (D4); daily + safety snapshots and a
+  Restore chooser (D2); weekly-at-most backup reminder + last-backup
+  tooltip (D3); `pastSeasons` keeps history beyond the Grove, schema v8
+  (D5). Production preview checked in Chrome: v0.2.0 boots, SW registered,
+  opens offline. 351 tests.
+
 ## Current status
-Next: step 11, data batch (I-D2 automatic local snapshots, I-D3 backup
-reminder, I-D5, I-D6, I-D4), then tasks, UX, game, visuals, P2.
+Next: step 11 tasks batch (I-T1, T3, T4, T5, T6, T2, T8, T9, T10, T7,
+T11), then UX, game, visuals, P2.
