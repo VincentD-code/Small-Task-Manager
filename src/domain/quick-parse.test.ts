@@ -13,6 +13,14 @@ describe('quick add parsing', () => {
     })
   })
 
+  it('reads the examples shown in the app (add box placeholder, welcome card)', () => {
+    expect(p('Do the laundry tomorrow 1h d3')).toEqual({
+      name: 'Do the laundry', difficulty: 3, estimatedTime: 60, dueDay: '2026-12-24',
+      repeatType: 'none', repeatInterval: 0, category: null,
+    })
+    expect(p('Call the dentist friday d4')).toMatchObject({ name: 'Call the dentist', difficulty: 4, dueDay: '2026-12-25' })
+  })
+
   it('reads estimates in several spellings', () => {
     expect(p('a 45m').estimatedTime).toBe(45)
     expect(p('a 45min').estimatedTime).toBe(45)

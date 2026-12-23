@@ -1,5 +1,5 @@
 /**
- * Natural-language quick add (review I-T10): "GEE ch. 3 tomorrow 2h d7"
+ * Natural-language quick add (review I-T10): "Do the laundry tomorrow 1h d3"
  * → name "GEE ch. 3", due tomorrow, 2 h estimate, difficulty 7, category
  * GEE. Pure; `now` and the known categories are passed in.
  *

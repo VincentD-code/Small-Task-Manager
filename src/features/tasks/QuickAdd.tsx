@@ -25,7 +25,7 @@ function understood(p: QuickParse): string[] {
 
 /**
  * Persistent quick-add row: type a name, pick a difficulty dot, hit Enter.
- * The text may carry details ("GEE ch. 3 tomorrow 2h d7", see
+ * The text may carry details ("Do the laundry tomorrow 1h d3", see
  * domain/quick-parse); what was understood shows under the field.
  * Stays focused so Enter chains into the next task. Full details live in
  * the row expander / New Task form (the power path).
@@ -84,7 +84,7 @@ export function QuickAdd() {
         type="text"
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="Add a task… e.g. GEE ch. 3 tomorrow 2h d7"
+        placeholder="Add a task… e.g. Do the laundry tomorrow 1h d3"
         aria-label="Task name"
         className="basis-full sm:basis-auto flex-1 min-w-0 px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100 placeholder:text-stone-400"
       />

@@ -28,7 +28,7 @@ export function Welcome() {
                 <span key={s.difficulty} className="inline-block w-2 h-2 rounded-full" style={{ background: s.css }} />
               ))}
             </span>
-            . You can type details too: <em>Read ch. 3 tomorrow 1h d6</em>.
+            . You can type details too: <em>Call the dentist friday d4</em>.
           </span>
         </li>
         <li className="flex gap-3">
