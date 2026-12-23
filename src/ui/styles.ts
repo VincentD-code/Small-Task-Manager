@@ -27,6 +27,6 @@ export function toggleSmall(on: boolean): string {
 export const buttonPrimary = 'px-4 py-2 bg-emerald-700 rounded hover:bg-emerald-600 text-white'
 /** Item in a dropdown menu. */
 export const menuItem =
-  'w-full text-left px-3 py-1.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed'
+  'w-full text-left px-3 py-1.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-stone-50 disabled:opacity-40 disabled:cursor-not-allowed'
 /** Section heading inside a panel. */
 export const sectionHeading = 'text-sm font-semibold text-stone-300 mb-2'

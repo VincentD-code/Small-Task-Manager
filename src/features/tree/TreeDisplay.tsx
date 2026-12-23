@@ -39,7 +39,7 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
       ref={canvasRef}
       width={96}
       height={96}
-      className="rounded border border-stone-700 bg-stone-900"
+      className="rounded border border-stone-700 bg-[#1c1917]"
     />
   )
 }
@@ -340,12 +340,14 @@ export function TreeDisplay() {
 
   return (
     <div ref={containerRef} className="w-full flex flex-col gap-2">
-      {/* The tree canvas: tap a fruit to inspect it, Escape dismisses. The
+      {/* The stage keeps its night backdrop in both themes (fixed colour,
+          not a themed class): the engine's colours are tuned for it.
+          The tree canvas: tap a fruit to inspect it, Escape dismisses. The
           recent-fruit chips below are the keyboard path to the same info. */}
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={canvasRef}
-        className={`w-full shrink-0 h-[55vh] min-h-[360px] max-h-[620px] rounded-xl overflow-hidden border border-stone-800 ${fruitMarks.length > 0 ? 'cursor-pointer' : ''}`}
+        className={`w-full shrink-0 h-[55vh] min-h-[360px] max-h-[620px] rounded-xl overflow-hidden border border-stone-800 bg-[#0c0a09] ${fruitMarks.length > 0 ? 'cursor-pointer' : ''}`}
         role="img"
         aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage ?? 0}, ${points} growth points, ${fruits.length} fruits rooted${fruitMarks.length > 0 ? '. Tap a fruit to inspect it, or open the fruit list below' : ''}`}
         onPointerDown={handleCanvasPointer}

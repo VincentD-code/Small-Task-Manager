@@ -2,6 +2,10 @@ import './index.css'
 import { loadDurable } from '../platform/durable'
 import { idbBackend } from '../platform/idb'
 import { BACKUP_KEYS } from '../platform/storage'
+import { initTheme } from '../platform/theme'
+
+// The theme is a localStorage pref: apply it before anything renders.
+initTheme()
 
 /**
  * Load the stores from IndexedDB into memory first, then start the app

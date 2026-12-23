@@ -64,7 +64,7 @@ function DifficultyField({
               title={`D${s.difficulty} · ${s.name}`}
               onClick={() => onChange(s.difficulty)}
               className={`flex items-center gap-1.5 px-2 py-1.5 rounded-full border text-xs transition-all ${
-                selected ? 'border-white text-white' : 'border-stone-700 text-stone-400 hover:border-stone-500'
+                selected ? 'border-stone-50 text-stone-50' : 'border-stone-700 text-stone-400 hover:border-stone-500'
               }`}
               style={selected ? { background: s.css, color: '#09090b' } : undefined}
             >

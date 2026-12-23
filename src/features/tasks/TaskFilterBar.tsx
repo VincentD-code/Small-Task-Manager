@@ -76,7 +76,7 @@ export const TaskFilterBar = forwardRef<HTMLInputElement, Props>(function TaskFi
           <span className="text-xs text-stone-400" aria-live="polite">
             {shown} of {total} shown
           </span>
-          <button type="button" onClick={() => onChange(EMPTY_FILTER)} className="text-xs px-2 py-1 rounded text-stone-300 hover:text-white underline">
+          <button type="button" onClick={() => onChange(EMPTY_FILTER)} className="text-xs px-2 py-1 rounded text-stone-300 hover:text-stone-50 underline">
             Clear filters
           </button>
         </>

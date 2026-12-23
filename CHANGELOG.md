@@ -4,8 +4,10 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
-## Unreleased
+## 0.4.0 — 2026-12-23
 
+- **Light theme**: follows your device by default; Settings → Appearance
+  picks System, Light or Dark. The tree keeps its night stage.
 - **Settings tab**: sound, tree display (light direction, wind,
   particles), Data (Backup, Restore, Import/Export tasks, Reset) and app
   info. The header keeps only the notification bell and Install app.

@@ -104,7 +104,7 @@ export function QuickAdd() {
                 inputRef.current?.focus()
               }}
               className={`w-6 h-6 sm:w-5 sm:h-5 rounded-full border-2 transition-all ${
-                selected ? 'border-white scale-110' : 'border-transparent hover:border-stone-400'
+                selected ? 'border-stone-50 scale-110' : 'border-transparent hover:border-stone-400'
               }`}
               style={{ background: s.css }}
             />

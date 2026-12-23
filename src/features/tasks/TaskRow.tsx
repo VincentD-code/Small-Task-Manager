@@ -208,13 +208,13 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
               onClick={startTitleEdit}
               title="Click to rename"
               aria-label={`Rename task: ${task.name}`}
-              className="font-medium text-stone-200 hover:text-white text-left rounded focus-visible:outline-2 focus-visible:outline-emerald-500"
+              className="font-medium text-stone-200 hover:text-stone-50 text-left rounded focus-visible:outline-2 focus-visible:outline-emerald-500"
             >
               {task.name}
             </button>
           )}
           <span
-            className="text-xs px-2 py-0.5 rounded-full text-stone-950 font-medium"
+            className="text-xs px-2 py-0.5 rounded-full text-black font-medium"
             style={{ background: spec.css }}
             title={`${spec.name} difficulty ${task.difficulty}`}
           >
@@ -316,7 +316,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
             aria-expanded={menuOpen}
             aria-label={`More actions for ${task.name}`}
             title="More actions"
-            className="w-7 h-7 flex items-center justify-center rounded text-stone-300 hover:text-white hover:bg-stone-700/60 focus-visible:outline-2 focus-visible:outline-emerald-500"
+            className="w-7 h-7 flex items-center justify-center rounded text-stone-300 hover:text-stone-50 hover:bg-stone-700/60 focus-visible:outline-2 focus-visible:outline-emerald-500"
           >
             <span aria-hidden="true">⋯</span>
           </button>
@@ -364,7 +364,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
                 role="menuitem"
                   tabIndex={-1}
                 onClick={openDetails}
-                className="w-full text-left px-3 py-1.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-white"
+                className="w-full text-left px-3 py-1.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-stone-50"
               >
                 Edit details
               </button>

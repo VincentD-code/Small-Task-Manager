@@ -27,7 +27,7 @@ function ToastCard({ t }: { t: Toast }) {
             t.action?.run()
             dismiss(t.id)
           }}
-          className="rounded px-2 font-semibold underline underline-offset-2 hover:text-white"
+          className="rounded px-2 font-semibold underline underline-offset-2 hover:text-stone-50"
         >
           {t.action.label}
         </button>

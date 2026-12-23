@@ -35,6 +35,7 @@ export const STORAGE_KEYS: readonly StorageKey[] = [
   k('task-tree-light', 'pref', 'light direction'),
   k('task-tree-sound', 'pref', 'sound on/off'),
   k('task-tree-welcome', 'pref', 'first-run welcome dismissed'),
+  k('task-tree-theme', 'pref', 'light / dark / system'),
   k('task-tree-last-backup', 'pref', 'when a Backup was last downloaded (ms)'),
   k('task-tree-backup-nudge', 'pref', 'when the backup reminder last showed (ms)'),
   // Developer knobs.

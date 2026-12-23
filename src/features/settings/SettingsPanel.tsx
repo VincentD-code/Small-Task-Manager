@@ -6,6 +6,13 @@ import { LIGHT_KEY, PARTICLE_FLAG_KEY, WIND_FLAG, applyRenderPrefs, readLightDir
 import { canInstall, promptInstall, subscribeInstall } from '../../platform/pwa/install'
 import { toast } from '../../ui/toast-store'
 import { buttonSmall, sectionHeading, toggleSmall } from '../../ui/styles'
+import { readThemePref, setThemePref, type ThemePref } from '../../platform/theme'
+
+const THEMES: { id: ThemePref; label: string }[] = [
+  { id: 'system', label: 'System' },
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+]
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -52,6 +59,7 @@ function useStorageInfo() {
 /** Settings tab: sound, tree display, data, and about the app. */
 export function SettingsPanel() {
   const [sound, setSound] = useState(readSoundFlag)
+  const [theme, setTheme] = useState(readThemePref)
   const [lightRight, setLightRight] = useState(() => readLightDir() === 'right')
   const [wind, setWind] = useState(() => readWindFlag())
   const [particles, setParticles] = useState(() => readParticlesFlag())
@@ -66,6 +74,32 @@ export function SettingsPanel() {
   return (
     <div className="space-y-4">
       <h2 className="text-xl font-semibold text-stone-100">Settings</h2>
+
+      <Section title="Appearance">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p id="theme-label" className="text-sm text-stone-200">Theme</p>
+            <p className="text-xs text-stone-400">System follows your device's light or dark setting.</p>
+          </div>
+          <div role="radiogroup" aria-labelledby="theme-label" className="flex gap-1">
+            {THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={theme === t.id}
+                onClick={() => {
+                  setTheme(t.id)
+                  setThemePref(t.id)
+                }}
+                className={toggleSmall(theme === t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Section>
 
       <Section title="Sound">
         <Toggle

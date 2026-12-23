@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./theme-light.css";
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -6,6 +7,18 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+:root {
+  --chart-bar: #10b981;
+  --chart-bar-hover: #34d399;
+  --chart-grid: #292524;
+}
+
+html[data-theme="light"] {
+  --chart-bar: #059669;
+  --chart-bar-hover: #047857;
+  --chart-grid: #e7e5e4;
 }
 
 :focus-visible {

@@ -22,9 +22,10 @@ interface BarChartProps {
 
 // Single series → one validated hue (emerald-500 passes the dark-surface
 // lightness band + 3:1 contrast). Text stays in text inks, never bar color.
-const BAR = '#10b981'
-const BAR_HOVER = '#34d399'
-const GRID = '#292524'
+// Theme-aware (index.css): emerald-500 on dark, emerald-600 on light, both >= 3:1.
+const BAR = 'var(--chart-bar)'
+const BAR_HOVER = 'var(--chart-bar-hover)'
+const GRID = 'var(--chart-grid)'
 
 function niceMax(v: number): number {
   if (v <= 4) return 4
@@ -78,7 +79,7 @@ export function BarChart({ bars, unit, title, height = 140 }: BarChartProps) {
             onPointerLeave={() => setActive(null)}
           >
             {ticks.map((t) => (
-              <line key={t} x1={0} x2={W} y1={H - (t / max) * H} y2={H - (t / max) * H} stroke={GRID} strokeWidth={1} />
+              <line key={t} x1={0} x2={W} y1={H - (t / max) * H} y2={H - (t / max) * H} style={{ stroke: GRID }} strokeWidth={1} />
             ))}
             {bars.map((b, i) => {
               const h = (b.value / max) * H
@@ -91,7 +92,7 @@ export function BarChart({ bars, unit, title, height = 140 }: BarChartProps) {
                   : `M${x},${H} V${y + r} Q${x},${y} ${x + r},${y} H${x + barW - r} Q${x + barW},${y} ${x + barW},${y + r} V${H} Z`
               return (
                 <g key={b.key}>
-                  {d && <path d={d} fill={active === i ? BAR_HOVER : BAR} />}
+                  {d && <path d={d} style={{ fill: active === i ? BAR_HOVER : BAR }} />}
                   {/* Hit target: the full column, bigger than the mark. */}
                   <rect
                     x={i * slot}

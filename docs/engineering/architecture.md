@@ -30,7 +30,7 @@ Grouped by feature; dependencies point downward only
 | `engine/` | Deterministic tree: `growth/` (types, species registry + presets, RNG, space colonization), `foliage/` (leaves, blobs, strands and vines, adornments, op budget), `render/` (Pixi style, wood, foliage, scene, particles, branch mesh, render options, Grove `thumbnail`), `fruits.ts` (fruit marks + growth curve). `tree-growth.ts` and `tree-renderer.ts` are the public facades | Pure and seeded; never reads storage (switches come in through `render/options`) |
 | `features/` | Screens: `tasks/` (list, row, form, fields, quick add, filters, plan strip, calendar, import/export), `tree/` (live view, Grove, species picker, season dialog), `stats/` (charts, achievements), `settings/` (sound, tree switches, data, app), `dev/` (Dev tab) | Components only (fast-refresh rule) |
 | `platform/` | Browser glue: `storage.ts` (key registry + `safeStorage`), `durable.ts` + `idb.ts` (stores in IndexedDB), `backup.ts`, `flags.ts` (prefs → render options), `events.ts` (typed event bus), `sound.ts` (Web Audio), `canopy-presets.ts`, `devmode.ts`, `pwa/` | The only place that touches localStorage, audio and the service worker |
-| `ui/` | Shared kit: `ConfirmDialog`, `Toaster` + `toast-store` (one corner; polite/assertive regions), `NotificationHistory` (header bell: last 20 this session), `styles.ts` class constants | Reused by every feature |
+| `ui/` | Shared kit: `ConfirmDialog`, `Toaster` + `toast-store` (one corner; polite/assertive regions), `NotificationHistory` (header bell: last 20 this session), `menu-keys` (ARIA menu keyboard), `styles.ts` class constants | Reused by every feature |
 
 ## Flow of a completion
 
@@ -65,3 +65,15 @@ Europe/Berlin, America/Los_Angeles and Pacific/Auckland (CI does the same).
 Cloud sync, accounts and sharing would need a backend; none exists and
 none is planned (see the roadmap). If storage outgrows localStorage, the
 plan is IndexedDB with the same document shapes.
+
+## Theming
+
+The UI is written in dark-theme Tailwind classes. `platform/theme.ts`
+sets `<html data-theme="light|dark">` from the `task-tree-theme` pref
+(absent = follow the system) before anything renders, and
+`app/theme-light.css` (generated from Tailwind's palette) redefines the
+palette variables for light: neutrals mirror fully, accents mirror except
+500–700 (solid fills under white text). Text on a fixed colour (spectrum
+chips) uses `text-black`/`text-white`, which no theme remaps. The tree
+stage and Grove thumbnails keep a fixed night backdrop. Chart colours are
+`--chart-*` variables in `index.css`.
