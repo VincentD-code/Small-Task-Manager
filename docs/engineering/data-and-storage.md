@@ -41,7 +41,7 @@ stores at the start of each day the app is used (kept 7 days, taken by
 Restore or Reset (kept 3). They live in the `snapshots` object store of
 the same IndexedDB database. **Restore** lists them beside "From a backup
 file…", and both go through the same checks and preview. Clearing the
-browser's site data removes them too, so Backup files still matter.
+browser's site data removes them too, so Backup files still matter. A toast reminds (at most weekly) once the last Backup download is 14 days old (`domain/backup-reminder.ts`); the Backup button's tooltip shows when it was.
 
 Production builds call `navigator.storage.persist()` at boot
 (`platform/pwa/install.ts`), so the browser doesn't evict the stores under

@@ -13,11 +13,14 @@ import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { toast } from '../ui/toast-store'
 import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../platform/sound'
 import { RESET_KEYS, reloadWhenSaved, safeStorage } from '../platform/storage'
-import { applyBackup, downloadBackup, parseBackup, summarizeStores, collectStores, type ParsedBackup } from '../platform/backup'
+import { BACKUP_NUDGE_KEY, LAST_BACKUP_KEY, readTime, applyBackup, downloadBackup, parseBackup, summarizeStores, collectStores, type ParsedBackup } from '../platform/backup'
 import { describeBackup } from '../ui/backup-text'
 import { snapshotBackend } from '../platform/idb'
 import { takeSafetySnapshot } from '../platform/snapshots'
 import { RestoreChooser } from './RestoreChooser'
+import { backupReminder, lastBackupLabel } from '../domain/backup-reminder'
+import { useTaskStore } from '../state/taskStore'
+import { useFruitStore } from '../state/fruitStore'
 import { buttonSmall, toggleSmall } from '../ui/styles'
 import { canInstall, promptInstall, subscribeInstall } from '../platform/pwa/install'
 import { subscribeLaunch, takeLaunchTab } from '../platform/pwa/launch'
@@ -67,6 +70,41 @@ function App() {
     return subscribeLaunch(followLaunch)
   }, [])
 
+  const [lastBackup, setLastBackup] = useState(() => readTime(LAST_BACKUP_KEY))
+
+  // Remind (at most weekly) when the last Backup is two weeks old.
+  useEffect(() => {
+    const times = [
+      ...useTaskStore.getState().tasks.map((t) => Date.parse(t.createdAt)),
+      ...useFruitStore.getState().fruits.map((f) => Date.parse(f.completedAt)),
+    ].filter(Number.isFinite)
+    const now = Date.now()
+    const text = backupReminder({
+      now,
+      lastBackup: readTime(LAST_BACKUP_KEY),
+      firstActivity: times.length > 0 ? Math.min(...times) : null,
+      lastNudge: readTime(BACKUP_NUDGE_KEY),
+    })
+    if (!text) return
+    safeStorage.set(BACKUP_NUDGE_KEY, String(now))
+    toast({
+      text,
+      tone: 'info',
+      ms: 15000,
+      action: {
+        label: 'Backup now',
+        run: () => {
+          try {
+            downloadBackup()
+            setLastBackup(readTime(LAST_BACKUP_KEY))
+          } catch {
+            toast({ text: 'Backup failed (storage unreadable?)', tone: 'error' })
+          }
+        },
+      },
+    })
+  }, [])
+
   // Persist the active tab so restore/reset reloads land back here.
   useEffect(() => {
     safeStorage.set(TAB_KEY, tab)
@@ -90,6 +128,7 @@ function App() {
   const handleExportBackup = () => {
     try {
       downloadBackup()
+      setLastBackup(readTime(LAST_BACKUP_KEY))
       showStatus('Backup downloaded.')
     } catch {
       setImportError('Backup failed (storage unreadable?)')
@@ -189,6 +228,7 @@ function App() {
             <button
               onClick={handleExportBackup}
               aria-label="Export progress backup as JSON"
+              title={`Download everything as a JSON file. ${lastBackupLabel(Date.now(), lastBackup)}.`}
               className={buttonSmall}
             >
               Backup

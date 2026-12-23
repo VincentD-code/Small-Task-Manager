@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import App from './App'
 import { STORE_SCHEMA_VERSION } from '../state/persist'
+import { useTaskStore } from '../state/taskStore'
+import { useToastStore } from '../ui/toast-store'
 
 beforeEach(() => localStorage.clear())
 
@@ -32,5 +34,22 @@ describe('Restore', () => {
     expect(dialog).toHaveTextContent('From a backup file…')
     // jsdom has no IndexedDB, so there are no snapshots to list.
     expect(dialog).toHaveTextContent('None yet.')
+  })
+
+  it('reminds once about a backup when the data is two weeks old', async () => {
+    useTaskStore.getState().addTask({
+      name: 'Old', description: '', category: '', difficulty: 2, estimatedTime: 0, dueDate: null,
+      reminder: null, repeatType: 'none', repeatInterval: 0, subtasks: [],
+    })
+    const old = new Date(Date.now() - 20 * 86_400_000).toISOString()
+    useTaskStore.setState((s) => ({ tasks: s.tasks.map((t) => ({ ...t, createdAt: old })) }))
+    const { unmount } = render(<App />)
+    expect(await screen.findByText(/never downloaded a Backup/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Backup now' })).toBeInTheDocument()
+    unmount()
+    useToastStore.setState({ toasts: [] })
+    render(<App />)
+    expect(screen.queryByText(/never downloaded a Backup/)).toBeNull() // not again this week
+    useTaskStore.setState({ tasks: [] })
   })
 })
