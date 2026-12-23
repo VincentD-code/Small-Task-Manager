@@ -62,6 +62,7 @@ import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { TaskFields } from './TaskFields'
 import { fieldsToUpdateInput, taskToFields, type TaskFieldsValue } from '../../domain/task-fields'
 import { menuItem } from '../../ui/styles'
+import { useMenuKeys } from '../../ui/menu-keys'
 
 interface TaskRowProps {
   task: Task
@@ -96,24 +97,18 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
   const [fields, setFields] = useState<TaskFieldsValue | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const menu = useMenuKeys(menuOpen, setMenuOpen)
 
   const spec = spectrumFor(task.difficulty)
 
-  // Close the ⋯ menu on outside click / Escape.
+  // Close the ⋯ menu on outside click (keys: useMenuKeys).
   useEffect(() => {
     if (!menuOpen) return
     const onDown = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
     }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false)
-    }
     document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
+    return () => document.removeEventListener('mousedown', onDown)
   }, [menuOpen])
 
   const startTitleEdit = () => {
@@ -314,7 +309,9 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
         <div ref={menuRef} className="relative">
           <button
             type="button"
-            onClick={() => setMenuOpen((v) => !v)}
+            ref={menu.buttonRef}
+            onClick={() => setMenuOpen(!menuOpen)}
+            onKeyDown={menu.onButtonKeyDown}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             aria-label={`More actions for ${task.name}`}
@@ -325,17 +322,21 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
           </button>
           {menuOpen && (
             <div
+              ref={menu.menuRef}
+              tabIndex={-1}
               role="menu"
               aria-label={`Actions for ${task.name}`}
+              onKeyDown={menu.onMenuKeyDown}
               className="absolute right-0 mt-1 w-36 py-1 bg-stone-900 border border-stone-700 rounded-lg shadow-lg z-10"
             >
               {onMoveUp && (
                 <button
                   type="button"
                   role="menuitem"
+                  tabIndex={-1}
                   disabled={!canMoveUp}
                   onClick={() => {
-                    setMenuOpen(false)
+                    menu.closeToButton()
                     onMoveUp()
                   }}
                   className={menuItem}
@@ -347,9 +348,10 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
                 <button
                   type="button"
                   role="menuitem"
+                  tabIndex={-1}
                   disabled={!canMoveDown}
                   onClick={() => {
-                    setMenuOpen(false)
+                    menu.closeToButton()
                     onMoveDown()
                   }}
                   className={menuItem}
@@ -360,6 +362,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
               <button
                 type="button"
                 role="menuitem"
+                  tabIndex={-1}
                 onClick={openDetails}
                 className="w-full text-left px-3 py-1.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-white"
               >
@@ -368,6 +371,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
               <button
                 type="button"
                 role="menuitem"
+                  tabIndex={-1}
                 onClick={() => {
                   setMenuOpen(false)
                   deleteTask(task.id)
