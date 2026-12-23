@@ -8,13 +8,14 @@
  * - estimate `45m`, `45min`, `2h`, `1.5h`, `1h30`
  * - due `today`, `tomorrow`/`tmrw`, a weekday (`fri`, `friday`: the next one,
  *   today included), `in 3 days`, `24.12.`, `24.12.2026`, `2026-12-24`
+ *   (a `d.m.` over 60 days back means next year)
  * - repeat `daily`, `weekly`, `monthly`, `every 3 days`
  * - category `#GEE`; or, without a tag, a first word that is already a
  *   category (it stays in the name too)
  * An escape: anything inside "double quotes" is kept as typed.
  */
 import type { Difficulty, RepeatType } from './types'
-import { addDays, isDayKey, localDayKey } from './dates'
+import { addDays, dayDiff, isDayKey, localDayKey } from './dates'
 import { categoryKey } from './categories'
 
 export interface QuickParse {
@@ -76,8 +77,9 @@ export function parseQuickAdd(input: string, now: Date = new Date(), knownCatego
     } else if ((m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})?$/))) {
       const year = m[3] ? Number(m[3]) : now.getFullYear()
       let day = validDay(year, Number(m[2]), Number(m[1]))
-      // "5.1." in December means next January.
-      if (day && !m[3] && day < today) day = validDay(year + 1, Number(m[2]), Number(m[1]))
+      // "5.1." typed in December means next January; a date only a few
+      // weeks back means this year (overdue), not a year from now.
+      if (day && !m[3] && dayDiff(day, today) > 60) day = validDay(year + 1, Number(m[2]), Number(m[1]))
       if (day) out.dueDay = day
       else kept.push(raw)
     } else if (isDayKey(t) && validDay(Number(t.slice(0, 4)), Number(t.slice(5, 7)), Number(t.slice(8, 10)))) {

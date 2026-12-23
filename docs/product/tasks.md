@@ -16,7 +16,7 @@ Each task contains:
 - Estimated Time
 
 ### Scheduling
-- Due Date (shown as a chip; overdue in red; "Sort: Due date" orders
+- Due Date (shown as a chip; overdue in red; "View: Due date" orders
   soonest-first, undated last)
 - Reminder: a date and time. While the app is open (any tab), a due
   reminder shows an alert banner. Stale (>24 h) reminders never fire, and
@@ -144,8 +144,18 @@ the toast offers Undo. Code: `src/domain/plan.ts`.
 - **Categories** are the tasks' category text, listed once whatever the
   case ("GEE" = "gee"), each with a stable colour from its name
   (`src/domain/categories.ts`). The category field suggests the ones in use.
-- **Category view** (Sort: Category): one section per category, most
+- **Category view** (View: Category): one section per category, most
   active first, then No category; your manual order inside each.
+
+## Calendar
+
+**View: Calendar** shows a month grid (Monday first) with each active
+task on its due day (up to three, then "+N more"; past days with tasks
+tinted red), with month paging and Today. Filters apply. **Download .ics**
+saves every active dated task as all-day events for Google Calendar,
+Outlook or Apple Calendar: repeats become RRULEs and a reminder becomes an
+alarm. It is a snapshot, so download again after changes. Code:
+`src/domain/calendar.ts`.
 
 ## Timer
 

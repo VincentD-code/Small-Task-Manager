@@ -26,7 +26,8 @@ describe('quick add parsing', () => {
     expect(p('a wednesday').dueDay).toBe('2026-12-23')
     expect(p('a in 3 days').dueDay).toBe('2026-12-26')
     expect(p('a 31.12.').dueDay).toBe('2026-12-31')
-    expect(p('a 5.1.').dueDay).toBe('2027-01-05') // past date this year → next year
+    expect(p('a 5.1.').dueDay).toBe('2027-01-05') // long past this year → next year
+    expect(p('a 21.12.').dueDay).toBe('2026-12-21') // two days ago: this year, overdue
     expect(p('a 30.2.').dueDay).toBeNull()
     expect(p('a 30.2.').name).toBe('a 30.2.')
     expect(p('a 2027-02-01').dueDay).toBe('2027-02-01')

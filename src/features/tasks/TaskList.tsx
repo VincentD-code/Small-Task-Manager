@@ -8,6 +8,7 @@ import { clearCompletedTasks, toggleTaskCompletion } from '../../state/actions'
 import { TaskForm } from './TaskForm'
 import { QuickAdd } from './QuickAdd'
 import { PlanStrip } from './PlanStrip'
+import { CalendarView } from './CalendarView'
 import { TaskRow } from './TaskRow'
 import { safeStorage } from '../../platform/storage'
 import { buttonPrimary } from '../../ui/styles'
@@ -19,11 +20,11 @@ import { categoriesOf, categoryColors, categoryKey } from '../../domain/categori
 
 const SORT_KEY = 'task-tree-sort'
 
-type SortMode = 'manual' | 'due' | 'category'
+type SortMode = 'manual' | 'due' | 'category' | 'calendar'
 
 function initialSort(): SortMode {
   const v = safeStorage.get(SORT_KEY)
-  return v === 'due' || v === 'category' ? v : 'manual'
+  return v === 'due' || v === 'category' || v === 'calendar' ? v : 'manual'
 }
 
 export function TaskList() {
@@ -208,8 +209,8 @@ export function TaskList() {
       <PlanStrip />
 
       <div className="flex items-center justify-between">
-        <div role="group" aria-label="Sort tasks" className="flex items-center gap-1 text-sm">
-          <span className="text-stone-500 mr-1">Sort:</span>
+        <div role="group" aria-label="Task view" className="flex items-center gap-1 text-sm">
+          <span className="text-stone-500 mr-1">View:</span>
           <button
             type="button"
             aria-pressed={sortMode === 'manual'}
@@ -249,6 +250,19 @@ export function TaskList() {
           >
             Category
           </button>
+          <button
+            type="button"
+            aria-pressed={sortMode === 'calendar'}
+            onClick={() => setSortMode('calendar')}
+            title="Month calendar of due dates"
+            className={`px-3 py-1 rounded-full border transition-colors ${
+              sortMode === 'calendar'
+                ? 'border-emerald-600 bg-emerald-800/40 text-emerald-200'
+                : 'border-stone-700 text-stone-400 hover:border-stone-500'
+            }`}
+          >
+            Calendar
+          </button>
         </div>
         {sortMode === 'manual' && filtering && <span className="text-xs text-stone-400">Clear filters to reorder</span>}
       </div>
@@ -266,6 +280,8 @@ export function TaskList() {
           {visibleTasks.map((task) => renderRow(task, rowIndex.get(task.id) ?? 0))}
         </ul>
       )}
+
+      {sortMode === 'calendar' && activeTasks.length > 0 && <CalendarView tasks={visibleTasks} allTasks={tasks} />}
 
       {sortMode === 'category' && categoryGroups && (
         <div className="space-y-5">

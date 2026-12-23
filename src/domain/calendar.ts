@@ -1,0 +1,109 @@
+/**
+ * Calendar view and .ics export (review I-T11). Pure.
+ */
+import type { Task } from './types'
+import { addDays, localDayKey } from './dates'
+import { repeatStepDays } from './recurrence'
+
+/** Day keys of a month grid: whole Monday-first weeks covering the month. */
+export function monthGrid(year: number, month0: number): string[][] {
+  const first = new Date(year, month0, 1)
+  const back = (first.getDay() + 6) % 7 // days since Monday
+  let key = addDays(localDayKey(first), -back)
+  const lastKey = localDayKey(new Date(year, month0 + 1, 0))
+  const weeks: string[][] = []
+  while (weeks.length === 0 || key <= lastKey) {
+    const week: string[] = []
+    for (let i = 0; i < 7; i++) {
+      week.push(key)
+      key = addDays(key, 1)
+    }
+    weeks.push(week)
+  }
+  return weeks
+}
+
+/** Active tasks by local due day. */
+export function tasksByDueDay(tasks: readonly Task[]): Map<string, Task[]> {
+  const out = new Map<string, Task[]>()
+  for (const t of tasks) {
+    if (t.isCompleted || !t.dueDate) continue
+    const d = new Date(t.dueDate)
+    if (Number.isNaN(d.getTime())) continue
+    const key = localDayKey(d)
+    const list = out.get(key) ?? []
+    list.push(t)
+    out.set(key, list)
+  }
+  return out
+}
+
+// --- iCalendar (RFC 5545) ---------------------------------------------------
+
+function escapeText(s: string): string {
+  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+}
+
+/** Fold lines longer than 75 octets (continuation lines start with a space). */
+function fold(line: string): string {
+  const bytes = new TextEncoder()
+  if (bytes.encode(line).length <= 75) return line
+  const parts: string[] = []
+  let cur = ''
+  for (const ch of line) {
+    if (bytes.encode(cur + ch).length > (parts.length === 0 ? 75 : 74)) {
+      parts.push(cur)
+      cur = ''
+    }
+    cur += ch
+  }
+  parts.push(cur)
+  return parts.join('\r\n ')
+}
+
+const dateValue = (key: string) => key.replace(/-/g, '')
+const utcStamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+
+function rrule(t: Task): string | null {
+  switch (t.repeatType) {
+    case 'daily':
+      return 'FREQ=DAILY'
+    case 'weekly':
+      return 'FREQ=WEEKLY'
+    case 'monthly':
+      return 'FREQ=MONTHLY'
+    case 'every_x_days':
+      return `FREQ=DAILY;INTERVAL=${repeatStepDays(t)}`
+    default:
+      return null
+  }
+}
+
+/**
+ * An .ics calendar of the active tasks with a due date: all-day events on
+ * the due day, repeats as RRULEs, a reminder as an alarm at its time.
+ */
+export function buildIcs(tasks: readonly Task[], now: Date = new Date()): string {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Task Tree//Tasks//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Task Tree']
+  for (const t of tasks) {
+    if (t.isCompleted || !t.dueDate) continue
+    const due = new Date(t.dueDate)
+    if (Number.isNaN(due.getTime())) continue
+    const day = localDayKey(due)
+    lines.push('BEGIN:VEVENT', `UID:${t.id}@task-tree`, `DTSTAMP:${utcStamp(now)}`)
+    lines.push(`DTSTART;VALUE=DATE:${dateValue(day)}`, `DTEND;VALUE=DATE:${dateValue(addDays(day, 1))}`)
+    lines.push(`SUMMARY:${escapeText(t.name)}`)
+    const desc = [t.description, t.category && `Category: ${t.category}`, `Difficulty ${t.difficulty}`].filter(Boolean).join('\n')
+    lines.push(`DESCRIPTION:${escapeText(desc)}`)
+    if (t.category) lines.push(`CATEGORIES:${escapeText(t.category)}`)
+    const rule = rrule(t)
+    if (rule) lines.push(`RRULE:${rule}`)
+    const reminder = t.reminder ? new Date(t.reminder) : null
+    if (reminder && !Number.isNaN(reminder.getTime())) {
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(t.name)}`, `TRIGGER;VALUE=DATE-TIME:${utcStamp(reminder)}`, 'END:VALARM')
+    }
+    lines.push('END:VEVENT')
+  }
+  lines.push('END:VCALENDAR')
+  return lines.map(fold).join('\r\n') + '\r\n'
+}
