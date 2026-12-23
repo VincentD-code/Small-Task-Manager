@@ -109,8 +109,20 @@ to `docs/product/wild-ideas.md` (not scheduled).
   per theme (U3). Checked in Chrome in both themes. Released 0.4.0.
   400 tests.
 
+- 2026-12-23 — Step 11, game batch (each pushed green, checked in
+  Chrome where visual): World Tree season prompt via a take-once intent
+  (G2); overflow carry, max 16, schema v10 (G1, decision in CLAUDE.md);
+  streak tiers + checkbox ring, tier table restored (G4); today's focus
+  with birds (G5); weekly review + reflections, v11 (G6); four
+  consistency/planning achievements (G8; "cleared Today N days" isn't
+  provable from saved data, so day runs stand in); season goals, v12
+  (G3); gentle wilt as a live-only render option (G7); seasonal weather
+  with hemisphere choice (G9). Also on request: everyday examples in the
+  add box and welcome. Found and fixed: due labels lacked the year for
+  other-year dates. Released 0.5.0. 431 tests.
+
 ## Current status
-UX batch done. Next: game batch (G2, G1, G3, G4 incl. the streak doc,
-G5, G6, G8, G7, G9), then visuals (V4, V1, V5, V2, V3 with a manual
-Auto/Day/Night choice in Settings → Tree, V6), then P2 (background
-reminders).
+UX and game batches done. Next: visuals (V4 fruit labels on hover, V1
+bigger Grove, V5 PNG export, V2 time-lapse, V3 day/night sky with Auto /
+Day / Night in Settings → Tree, V6 species distinct at low stages), then
+P2 (background reminders).

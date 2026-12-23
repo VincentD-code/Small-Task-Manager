@@ -4,7 +4,7 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
-## Unreleased
+## 0.5.0 — 2026-12-23
 
 - **Season prompt**: when your tree becomes a World Tree, a message offers
   "Plant next season", which opens the Tree tab with the new-season dialog.

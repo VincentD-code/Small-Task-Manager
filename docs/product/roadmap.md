@@ -52,7 +52,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Data safety: IndexedDB, automatic snapshots, restore preview, backup reminder (v0.3.0)
 - [x] Task tools: undo, search/filters, categories, plan strip, quick-add parsing, timer, calendar + .ics, export, shortcuts (v0.3.0)
 - [x] UX and accessibility: Settings tab, light theme, notification bell, first-run welcome, update notice, keyboard menu, tree fruit list, type scale and contrast (v0.4.0)
-- [ ] Game improvements (G1–G9)
+- [x] Game: season prompt, overflow carry, season goals, streak tiers, today's focus, weekly review, gentle wilt, more achievements, seasonal weather (v0.5.0)
 - [ ] Visual improvements (V1–V6, incl. day/night sky with a manual choice)
 - [ ] Background reminders (P2)
 
