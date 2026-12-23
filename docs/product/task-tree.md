@@ -1,4 +1,9 @@
-# Task Tree
+# Task Tree — the game
+
+Single source for how fruits, growth, seasons, species, stats and sound
+work. Task fields, repeats, reminders, streaks and import live in
+[tasks.md](tasks.md).
+
 
 ```
 Create Tasks (rainbow difficulty 1-10)
@@ -7,7 +12,7 @@ Complete Tasks
     ↓
 A fruit roots on the tree (hue/size/shape = difficulty)
     ↓
-Every fruit → canopy grows one stage (Seed → World Tree, 10 fruits)
+Every fruit adds its difficulty in growth points (stage s needs s² pts; World Tree = 100)
     ↓
 Start a new season (manual)
     ↓
@@ -73,10 +78,12 @@ never shrinks — only the fruit goes.
 
 ## Seasons and the Grove
 
-Seasons are manual: **Start new season** archives the current tree with its
-fruit snapshot to the Grove (past seasons render as 2D thumbnails with
-their fruits) and plants a fresh seed. Generation only bumps when a grown
-tree was actually archived — seed-stage rollovers don't inflate it.
+Seasons are manual: **Start new season** asks for confirmation (naming the
+species to be planted), then archives the current tree with its fruit
+snapshot to the Grove (past seasons render as 2D thumbnails with their
+fruits, same pure derivations as the live view) and plants a fresh seed of
+the chosen species. Up to 12 seasons are kept. Generation only bumps when a
+grown tree was actually archived — seed-stage rollovers don't inflate it.
 
 ## Inspecting fruits
 
@@ -120,3 +127,19 @@ are persisted as a set that only grows (`unlockedSpecies` in
 `tree-growth-store`), so they survive old seasons dropping out of the
 12-season Grove. `oak`, `bamboo`, `bonsai`, `ginseng` and `lotus` remain
 render-only legacy ids from pre-pivot saves.
+
+## Stats and achievements
+
+The **Stats** tab shows totals, fruits per week (last 12 local Monday
+weeks), the difficulty mix, the hardest tasks, and a per-season table,
+covering the current season plus the Grove. Each chart has a "Show as
+table" view. Sixteen achievements (`src/lib/achievements.ts`) are listed
+there too; unlocks (and new species) appear as toasts on any tab, and an
+earned achievement is never lost.
+
+## Sound
+
+Off by default. The header **Sound** toggle turns on synthesized chimes
+(Web Audio, no files): completions ring brighter and with more notes as
+difficulty rises, unlocks play a short fanfare, and new seasons a low
+swell.

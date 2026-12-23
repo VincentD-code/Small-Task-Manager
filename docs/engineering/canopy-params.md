@@ -7,6 +7,10 @@ registered at runtime from DevPanel (Tree → Export/Import preset) and
 persist in `localStorage` under `task-tree-custom-canopies` (versioned;
 corrupt rows are skipped, never fatal).
 
+> **Careful:** a custom row with a built-in id (e.g. `maple`) replaces that
+> species for real play, not just in the Dev tab, and it is not in
+> backups. Being fixed in the overhaul (review E7).
+
 All rows pass through `clampCanopy()` on read: numbers are finited,
 densities live in 0..1, counts are integers ≥ 0, envelopes keep positive
 radii. Growth with a clamped row always terminates (fuzz-covered in

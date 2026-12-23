@@ -9,21 +9,15 @@ Peaceful. Minimal. Soft.
 - Watercolor
 - Bonsai gardens
 - Studio Ghibli forests
-- Xianxia landscapes
 
 ---
 
 ## Audio
 
-### Nature Sounds
-- Wind
-- Rain
-- Bamboo
-- Birds
-
-### Music
-- Soft guqin music
-- Flowing water
+Sound is opt-in and synthesized with Web Audio (no audio files): soft
+chimes on completion (brighter with difficulty), a short fanfare on
+unlocks, and a low swell for a new season. There is no ambient music or
+nature sound today (ideas: [wild-ideas.md](wild-ideas.md), W4).
 
 ---
 
@@ -65,7 +59,7 @@ This approach gives potentially **thousands of unique trees** without creating t
   petioles, midribs, and per-leaf shading in four families (needle, lance,
   blossom, broadleaf), one soft halo per tip when glowing. Same derivation
   feeds live rendering, growth animation (reveal-gated), and thumbnails.
-- Canopy volume (see `docs/canopy-params.md`): along-branch fill up to 3
+- Canopy volume (see `docs/engineering/canopy-params.md`): along-branch fill up to 3
   ancestors behind each tip with an outer-growth density gate, soft blob
   filler plus a guaranteed top puff, back/front depth layers, sagging
   vines between branch points, and leaf-shape silhouettes per family
@@ -81,7 +75,7 @@ This approach gives potentially **thousands of unique trees** without creating t
   GPU-cheap container breeze plus per-tip-phase foliage sway (leaves, strands,
   adornments) on a cached derivation — branches never repaint for wind.
   Reduced-motion and the `task-tree-wind` flag fall back to static.
-- One universal grove tree (legacy species envelopes still render old
-  archives). The canopy table has room for new species later; bamboo's
-  jointed-culm mode, baobab's bottle-trunk swell, and willow's hanging
-  strands remain in the engine for future species.
+- Ten playable species (grove plus nine unlocked by milestones, see
+  [task-tree.md](task-tree.md#the-tree)); `oak`, `bamboo`, `bonsai`,
+  `ginseng` and `lotus` are render-only legacy rows for old archives.
+  Bamboo's jointed-culm mode stays in the engine for a future species.

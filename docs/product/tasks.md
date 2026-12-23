@@ -1,4 +1,8 @@
-# Task System
+# Tasks
+
+Single source for task fields, repeats, reminders, streaks, ordering and
+import. What a completion does to the tree is in
+[task-tree.md](task-tree.md).
 
 ## Task Structure
 
@@ -14,8 +18,9 @@ Each task contains:
 ### Scheduling
 - Due Date (shown as a chip; overdue in red; "Sort: Due date" orders
   soonest-first, undated last)
-- Reminder (foreground toast while the tab is open; stale (>24h) reminders
-  never fire; each fires once per session)
+- Reminder: a date and time. While the app is open (any tab), a due
+  reminder shows an alert banner. Stale (>24 h) reminders never fire, and
+  each fires once per session. Nothing fires while the app is closed.
 - (Legacy `deadline` field is deprecated in favor of due date and migrated automatically)
 
 ### Repeat Options
@@ -26,6 +31,21 @@ Each task contains:
 - Every X Days
 
 Each repeat cycle that gets completed roots a **new fruit** on the tree.
+
+**When it comes back** (`src/lib/recurrence.ts`): the schedule is anchored
+on the due date (else the reminder's day, else the day it was completed).
+A completed repeating task becomes active again on its **next occurrence
+after the day it was completed**, and its due date and reminder move to
+that day (the reminder keeps its time of day):
+
+- Daily, due 20 Dec, completed 23 Dec → back on 24 Dec, due 24 Dec.
+- Weekly, due Mon 21 Dec, completed Wed 23 Dec → back Mon 28 Dec.
+- Weekly, due Mon 28 Dec, completed early on 23 Dec → back Mon 4 Jan.
+- Monthly keeps the day of month, clamped (31 Jan → 28 Feb).
+- Every X days steps by X (0 counts as 1).
+
+All days are **local** calendar days. The app checks on load, at local
+midnight, when the window regains focus, and every minute.
 
 ### Subtasks
 
@@ -206,28 +226,20 @@ so harder tasks visibly diversify the tree — and its growth weight
 
 ## Streak System
 
-Each task tracks a consecutive-day streak (UTC calendar days). Completing on a new day after the previous streak day extends it; completing again the same day or un-completing never inflates it. A gap longer than 1 day resets it to 1 on the next completion.
-
-| Streak | Note |
-|---|---|
-| 1 day | Fresh |
-| 5 days | Warming up |
-| 15 days | Committed |
-| 30 days | Rooted |
-| 100 days | Legendary |
-
-Streaks are shown as badges; they carry no currencies or grace sources.
+Each task tracks a completion streak in **local** calendar days. Completing
+on a new day extends it if the gap since the last streak day is at most one
+repeat step (1 day for daily and one-off tasks, 7 for weekly, X for every-X-
+days, 31 for monthly); a longer gap restarts it at 1. Completing again the
+same day or un-completing never inflates it. Streaks carry no currencies or
+grace sources. Saves from before 2026-12-23 stored UTC days; that can be
+one day off once, then it's local.
 
 ---
 
 ## Completion → Fruit
 
-Completing a task roots exactly one fruit:
-
-- Un-completing removes that task's latest fruit (branches stay grown).
-- Deleting a completed task keeps its fruit (the garden remembers).
-- Every fruit adds growth points toward the next canopy stage (0-10,
-  quadratic thresholds); see [Task Tree](task-tree.md).
+One completion roots one fruit; un-completing removes it. The full rules
+(growth points, deletes, seasons) are in [task-tree.md](task-tree.md#fruits).
 
 ---
 

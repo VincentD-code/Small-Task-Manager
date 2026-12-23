@@ -55,7 +55,7 @@ pass, and lint, typecheck and build are clean.
   `docs/<topic>-session.md` (Goal / Baseline / Ranked plan / Process log /
   Current status). Update it after each increment. Commits are small,
   one item each, with imperative subjects.
-- Update `docs/roadmap.md` checkboxes and the relevant doc when a feature lands.
+- Update `docs/product/roadmap.md` checkboxes and the relevant doc when a feature lands.
 
 ## Decisions log
 
@@ -74,7 +74,7 @@ pass, and lint, typecheck and build are clean.
   The importer stays neutral about difficulty, even though the study plan
   (763 pts) overshoots World Tree (100) by about New Year. The user
   archives a season after each exam instead. Spec and log:
-  `docs/task-import-brief.md`, `docs/task-import-session.md`.
+  `docs/briefs/task-import-brief.md`, `docs/sessions/task-import-session.md`.
 
 ## Steps to completion
 
@@ -165,6 +165,6 @@ Effort: **S** ≈ under half a session, **M** ≈ one session, **L** ≈ 2–3 s
 
 ### 7. Online features — XL, optional (Phase 4)
 Cloud save, multiple devices, friends, garden sharing, seasonal events. This
-needs a backend and auth (see `docs/technical.md`). **Out of scope unless the
+needs a backend and auth (see `docs/engineering/architecture.md`). **Out of scope unless the
 user asks for it.** The JSON export/import already covers manual moves
 between devices.

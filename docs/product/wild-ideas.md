@@ -1,6 +1,6 @@
 # Wild Ideas — for thinking about, not for building yet
 
-Moved out of `docs/overhaul-review.md` (2026-12-23) so they can be weighed
+Moved out of `docs/sessions/overhaul-review.md` (2026-12-23) so they can be weighed
 on their own. Nothing here is scheduled. Each idea has: what it would feel
 like, how it could work in *this* codebase, rough effort, the catch, and
 the question that decides it. Effort: **S** < half a session, **M** one,

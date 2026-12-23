@@ -1,7 +1,7 @@
 /**
  * Merge-only task import (`task-tree-tasks` v1). Pure: parsing and planning
  * have no side effects and mint no ids — the store applies the plan.
- * Format and merge rules: docs/task-system.md → "Import (Phase 5)".
+ * Format and merge rules: docs/product/tasks.md → "Import (Phase 5)".
  */
 import type { NewTaskInput, RepeatType, Task, TaskUpdate } from '../types'
 import { MAX_JSON_FILE_BYTES, asRecord, clampDifficulty, clampInt } from '../store/persist'

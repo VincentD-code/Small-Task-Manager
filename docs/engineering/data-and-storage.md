@@ -1,0 +1,63 @@
+# Data and Storage
+
+Single source for what the app saves, where, and how old saves keep
+loading. Everything is local: there is no server.
+
+## Stores
+
+Four `zustand/persist` stores in `localStorage`, all on the shared
+**schema version 6** (`STORE_SCHEMA_VERSION` in `src/store/persist.ts`):
+
+| Key | Store | Holds |
+|---|---|---|
+| `task-store` | `taskStore.ts` | tasks (fields in [../product/tasks.md](../product/tasks.md)) |
+| `fruit-store` | `fruitStore.ts` | the current season's fruits |
+| `tree-growth-store` | `treeGrowthStore.ts` | the live tree, Grove archive (≤ 12), unlocked species, generation |
+| `achievement-store` | `achievementStore.ts` | achievement id → unlock date (only grows) |
+
+Each store has `partialize` (what is written), `migrate` (old shapes →
+current) and a sanitizer that repairs every field on load. A save from a
+**newer** schema is refused rather than parsed.
+
+### Changing a persisted shape
+Bump `STORE_SCHEMA_VERSION` (all stores at once, so backups stay
+coherent), extend `migrate`, extend the sanitizer, add a test. Never break
+old saves: legacy species ids and pre-rebrand `spirit-bonsai-*` keys must
+still load.
+
+| Version | Change |
+|---|---|
+| 5 | `ArchivedTree.nodes[].order` persisted |
+| 6 | `Task.externalId` (task import) |
+
+## Backup, Restore, Reset (header)
+
+- **Backup** downloads `{ app: 'task-tree', version: 1, stores: { key → raw
+  JSON } }` for the four store keys.
+- **Restore** checks every store's schema version first (nothing is written
+  if any is newer), then replaces all four stores and reloads. It is
+  whole-store; **Import tasks** is the merge-only alternative for task lists.
+- **Reset** clears the stores, legacy cultivation keys and UI preferences.
+
+## Preferences and flags
+
+UI preferences are plain `localStorage` strings under `task-tree-*`
+(pre-rebrand `spirit-bonsai-*` keys are read once as a fallback, then
+migrated; see `src/lib/flags.ts`):
+
+| Key | Meaning |
+|---|---|
+| `task-tree-tab` | last open tab |
+| `task-tree-sort` | task list sort (manual / due) |
+| `task-tree-taskwood` | Taskwood view |
+| `task-tree-light` | light direction |
+| `task-tree-sound` | sound on/off (off by default) |
+| `task-tree-wind` | foliage wind (dev) |
+| `task-tree-particles` | particle layer (dev, default on) |
+| `task-tree-branch-mesh` | tapered branch strips (dev) |
+| `task-tree-layer-solo` | foliage layer solo lens (dev) |
+| `task-tree-dev` | show the Dev tab in production builds |
+| `task-tree-canopy`, `task-tree-custom-canopies` | dev canopy tuning |
+
+The service worker caches under `task-tree-*` cache names (Cache Storage,
+not `localStorage`).

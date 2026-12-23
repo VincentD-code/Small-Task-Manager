@@ -383,7 +383,7 @@ side effects in one place.**
   every commit currently warns "LF will be replaced by CRLF".
 
 ### Wild ideas
-Moved to [`docs/product/wild-ideas.md`](product/wild-ideas.md), each with
+Moved to [`docs/product/wild-ideas.md`](../product/wild-ideas.md), each with
 more depth, for you to think about separately.
 
 ---

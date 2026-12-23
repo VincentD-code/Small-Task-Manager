@@ -1,0 +1,37 @@
+# Docs
+
+One source of truth per topic; other docs link to it.
+
+## Product — what the app does
+- [product/task-tree.md](product/task-tree.md) — the game: fruits, growth
+  points, seasons and the Grove, species unlocks, stats, achievements, sound.
+- [product/tasks.md](product/tasks.md) — tasks: fields, repeats, reminders,
+  streaks, ordering, grouping, import format.
+- [product/art-style.md](product/art-style.md) — visual direction and how
+  trees are drawn.
+- [product/roadmap.md](product/roadmap.md) — what's done and what's next.
+- [product/wild-ideas.md](product/wild-ideas.md) — ideas to think about,
+  not scheduled.
+
+## Engineering — how it's built
+- [engineering/architecture.md](engineering/architecture.md) — stack,
+  source layout, platform (web/PWA), scheduler, testing.
+- [engineering/data-and-storage.md](engineering/data-and-storage.md) —
+  stores, schema versions, migrations, storage keys, backup/restore/reset.
+- [engineering/canopy-params.md](engineering/canopy-params.md) — the
+  species canopy knobs.
+
+## Work logs and briefs
+- `sessions/` — resumable logs of larger workstreams (Goal / Baseline /
+  Ranked plan / Process log / Current status). Current:
+  [sessions/overhaul-session.md](sessions/overhaul-session.md), with the
+  review it works from in [sessions/overhaul-review.md](sessions/overhaul-review.md).
+- `briefs/` — specs handed in from outside (task import).
+- `examples/` — sample files (the 107-task study plan).
+
+## Archive
+- [archive/cultivation/](archive/cultivation/README.md) — the pre-pivot
+  cultivation game (code on branch `archive/cultivation-system`, tag
+  `spirit-bonsai-final`).
+- The Pygame tree prototype that used to sit here is on tag
+  `python-prototype`.

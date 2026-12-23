@@ -55,7 +55,7 @@ form does (`new Date(`${d}T00:00:00`).toISOString()`, see `parseDueDate` in
 ## What to build
 
 Follow `CLAUDE.md`: pure logic in `src/lib/`, small commits, all four CI
-checks green, a session log in `docs/task-import-session.md`.
+checks green, a session log in `docs/sessions/task-import-session.md`.
 
 ### 1. Persisted field `externalId` (schema v5 → v6)
 
@@ -127,9 +127,9 @@ rules and never writes completion fields. It touches no other store.
 
 ### 5. Docs
 
-- `docs/task-system.md`: a new "Import (Phase 5)" section with the format and
+- `docs/product/tasks.md`: a new "Import (Phase 5)" section with the format and
   merge rules.
-- `docs/roadmap.md`: add a checked item.
+- `docs/product/roadmap.md`: add a checked item.
 - `CLAUDE.md`: an architecture-table row, and a decisions-log entry: "import
   is merge-only, keyed by externalId; Restore stays whole-store".
 

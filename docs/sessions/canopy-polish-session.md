@@ -9,7 +9,7 @@ Make live Pixi canopy and Grove archive thumbnails read as the same tree,
 fix small visual bugs, and keep derivations cheap + tested.
 
 ## Baseline
-- Branch: `alternative`
+- Branch: `alternative` (since folded into `main` and deleted, 2026-12-06)
 - Committed: `b5c845f Center canopy puff on crown centroid with detached-blob cull`
 - Verified clean at session start: 179/179 vitest pass, `tsc -b` clean,
   `oxlint` only pre-existing TaskFields warnings, `vite build` ok.
@@ -102,7 +102,7 @@ Full system (see code refs in log):
 ## Current status
 - All 5 items DONE. Items 1–4 committed (`c98edf2`, `91d6187`, `7f35ee2`,
   `08acacb`); item 5 is a no-change investigation, only this log is new.
-- Working tree: only `docs/canopy-polish-session.md` modified (this file).
+- Working tree: only `docs/sessions/canopy-polish-session.md` modified (this file).
 - Next: commit this log, then pick the next workstream (e.g. trunk/bark
   follow-up, or archive `order` persistence for exact thumb AO).
 - How to resume: read this file → `git log --oneline -5` → `git status --short`

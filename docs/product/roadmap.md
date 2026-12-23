@@ -12,22 +12,21 @@
 
 ## Phase 1 — Foundation
 - [x] Task creation and editing
-- [x] Daily/repeating tasks (minimal daily reset; weekly/monthly recur next-day)
+- [x] Repeating tasks: come back on their next occurrence with due date and reminder moved (local days)
 - [x] Streak tracking
 - [x] Due dates, overdue styling, web reminders (foreground poller)
 - [x] Local database (localStorage, versioned persist + backup/restore)
 - [x] Basic UI
 
-## Phase 2 — Task Tree (current)
+## Phase 2 — Task Tree
 - [x] Rainbow difficulty spectrum (1-10, hue/size/shape/glow)
 - [x] Fruits: one per completion, honest un-complete, garden remembers deletes
 - [x] Canopy growth scaling: difficulty weights (1–10 pts) + quadratic
   diminishing thresholds (World Tree at 100 pts)
 - [x] Manual seasons + Grove archive with fruit snapshots
-- [x] Single universal grove tree (legacy species ids still render)
 - [x] Fruit tooltips on the live tree (tap a fruit → task name/difficulty/date)
 - [x] Taskwood view (fade bark, fruits carry the tree)
-- [x] More species: 9 unlockable through milestones (see `task-tree.md`)
+- [x] More species: 9 unlockable through milestones (see [task-tree.md](task-tree.md))
 
 ## Phase 3 — Depth
 - [x] Task list UX Phase 1: quick-add row, inline rename, row expander
@@ -43,7 +42,12 @@
 - [x] Task import (merge-only `task-tree-tasks` JSON keyed by `externalId`;
       first file: the exam study plan in `docs/examples/`)
 
-## Phase 4 — Online Features (Optional)
+## Phase 4 — Overhaul (2026-12, current)
+Full review and the chosen improvements: `docs/sessions/overhaul-review.md`,
+progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
+[wild-ideas.md](wild-ideas.md).
+
+## Phase 5 — Online Features (Optional)
 - [ ] Cloud save
 - [ ] Multiple devices
 - [ ] Friends

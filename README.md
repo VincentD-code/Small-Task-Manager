@@ -24,8 +24,8 @@ Tree + fruits archive to the Grove; a fresh seed is planted
 Repeat — the Grove fills with past seasons
 ```
 
-See [`task-tree`](docs/task-tree.md) for the full loop,
-[`task-system`](docs/task-system.md) for tasks, streaks, and reminders.
+See [`task-tree`](docs/product/task-tree.md) for the full loop,
+[`task-system`](docs/product/tasks.md) for tasks, streaks, and reminders.
 
 ## Quick start
 
@@ -93,8 +93,8 @@ see the `archive/cultivation-system` branch era docs for history).
 
 ## Docs
 
-- [`task-tree`](docs/task-tree.md) · [`task-system`](docs/task-system.md) ·
-  [`features`](docs/features.md)
-- Reference: [`art-style`](docs/art-style.md) · [`roadmap`](docs/roadmap.md) ·
-  [`technical`](docs/technical.md)
-- Archive: [`cultivation game`](docs/archive/cultivation/README.md)
+Start at [`docs/README.md`](docs/README.md). The main ones:
+[the game](docs/product/task-tree.md) · [tasks](docs/product/tasks.md) ·
+[architecture](docs/engineering/architecture.md) ·
+[data and storage](docs/engineering/data-and-storage.md) ·
+[roadmap](docs/product/roadmap.md).

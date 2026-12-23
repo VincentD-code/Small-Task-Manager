@@ -7,7 +7,7 @@
 Merge-only import of tasks from a `task-tree-tasks` v1 JSON file into the
 existing task list, keyed by `externalId`, without touching the tree, fruits,
 achievements or any other store. A re-import updates what it imported before
-instead of duplicating it. Spec: `docs/task-import-brief.md`. First file:
+instead of duplicating it. Spec: `docs/briefs/task-import-brief.md`. First file:
 `docs/examples/study-plan-tasks.json` (107 tasks: 102 study sessions + 5 exams,
 2026-12-23 → 2027-02-05), which is also the test fixture.
 
@@ -40,7 +40,7 @@ instead of duplicating it. Spec: `docs/task-import-brief.md`. First file:
 
 ## Process log
 - 2026-12-22 — Step 0 committed (`ab1be53`). Step 1: fixture moved to
-  `docs/examples/`, the brief kept as `docs/task-import-brief.md`.
+  `docs/examples/`, the brief kept as `docs/briefs/task-import-brief.md`.
 - 2026-12-22 — Step 2: `Task.externalId`, `NewTaskInput` type, schema v6.
   `updateTask` strips it; `sanitizeExternalId` (trimmed, ≤200 chars) gives
   null for v5 saves. Tests: v5 rehydrate, persist round-trip, forged update.

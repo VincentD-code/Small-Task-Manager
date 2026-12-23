@@ -10,7 +10,7 @@ A full review and overhaul of the project (user request, 2026-12-23):
    agrees;
 3. list every possible improvement for the user to choose from.
 
-The review and choices are in `docs/overhaul-review.md` (IDs E*, D*, O*, I-*).
+The review and choices are in `docs/sessions/overhaul-review.md` (IDs E*, D*, O*, I-*).
 
 ## Baseline (2026-12-23)
 - `main` at `e2fd350`: 278/278 tests, and lint, typecheck and build clean
@@ -42,7 +42,7 @@ to `docs/product/wild-ideas.md` (not scheduled).
 - 2026-12-23 — Reviewed every file: config, CI, `src/**` (lib, store,
   components, engine outlines + hot spots), all docs. Verified E1 in
   Europe/Berlin (completed 00:30 → reset 01:30 the same day). Wrote
-  `docs/overhaul-review.md`. No code changed yet.
+  `docs/sessions/overhaul-review.md`. No code changed yet.
 
 ## Current status
 Ticks received. Working through the ranked plan from step 1.
