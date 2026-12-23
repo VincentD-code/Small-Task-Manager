@@ -260,7 +260,7 @@ ticked review item is done except the six visual items and P2. Wild ideas
         `platform/download.ts`.
       - For wallpaper size, render offscreen at that size, then destroy
         it.
-- [ ] **V2: time-lapse** (M). Replay a season's growth from the first
+- [x] **V2: time-lapse** (M). Done. Replay a season's growth from the first
       fruit to the last.
       - Growth is deterministic and seeded: replay by re-growing from
         `createNewTree(species, seed)` stage by stage

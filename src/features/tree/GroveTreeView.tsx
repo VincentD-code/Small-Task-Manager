@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ArchivedTree } from '../../state/treeGrowthStore'
 import { paintThumbnail } from '../../engine/render/thumbnail'
 import { seasonTitle } from '../../domain/season-goal'
@@ -6,6 +6,7 @@ import { speciesName } from '../../domain/species-unlocks'
 import { stageName } from '../../domain/difficulty-spectrum'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { FruitList } from './FruitList'
+import { TimelapsePlayer } from './TimelapsePlayer'
 import { saveTreePicture } from '../../platform/tree-picture'
 import { toast } from '../../ui/toast-store'
 import { buttonSmall } from '../../ui/styles'
@@ -31,13 +32,14 @@ export function GroveTreeView({
   onClose: () => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [replay, setReplay] = useState(false)
 
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
     paintThumbnail(ctx, canvas.width, entry, { taskwood, lightSign })
-  }, [entry, taskwood, lightSign])
+  }, [entry, taskwood, lightSign, replay])
 
   const dpr = Math.min(3, Math.max(1, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1))
   const backing = Math.round(VIEW_PX * dpr)
@@ -61,6 +63,16 @@ export function GroveTreeView({
       onConfirm={onClose}
       onCancel={onClose}
     >
+      {replay ? (
+        <TimelapsePlayer
+          species={entry.species}
+          seed={entry.seed}
+          finalStage={entry.finalGrowthStage}
+          fruits={fruits}
+          taskwood={taskwood}
+          lightSign={lightSign}
+        />
+      ) : (
       <canvas
         ref={canvasRef}
         width={backing}
@@ -69,7 +81,13 @@ export function GroveTreeView({
         aria-label={`${speciesName(entry.species)} tree at stage ${entry.finalGrowthStage} with ${fruits.length} fruits`}
         className="mx-auto block aspect-square w-full max-w-[520px] rounded-lg border border-stone-700 bg-[#1c1917]"
       />
-      <div className="flex justify-center">
+      )}
+      <div className="flex justify-center gap-2">
+        {fruits.length > 0 && (
+          <button type="button" className={buttonSmall} aria-pressed={replay} onClick={() => setReplay((r) => !r)}>
+            {replay ? 'Back to the tree' : 'Time-lapse'}
+          </button>
+        )}
         <button
           type="button"
           className={buttonSmall}

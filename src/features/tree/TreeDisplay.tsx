@@ -12,6 +12,7 @@ import { prefersReducedMotion } from '../../engine/render/particles'
 import { FruitList } from './FruitList'
 import { GroveTreeView } from './GroveTreeView'
 import { SavePicture } from './SavePicture'
+import { TimelapsePlayer } from './TimelapsePlayer'
 import { localDayKey } from '../../domain/dates'
 import { FocusBirds } from './FocusBirds'
 import { WeatherLayer } from './WeatherLayer'
@@ -62,6 +63,7 @@ export function TreeDisplay() {
   const fruits = useFruitStore((s) => s.fruits)
   const archive = useTreeGrowthStore((s) => s.archive)
   const [openSeason, setOpenSeason] = useState<ArchivedTree | null>(null)
+  const [timelapse, setTimelapse] = useState(false)
   const generation = useTreeGrowthStore((s) => s.generation)
   const seasonGoal = useTreeGrowthStore((s) => s.seasonGoal)
   const canvasRef = useRef<HTMLDivElement>(null)
@@ -539,6 +541,11 @@ export function TreeDisplay() {
           >
             Start new season (archive to Grove)
           </button>
+          {fruits.length > 0 && treeForMarks && (
+            <button type="button" onClick={() => setTimelapse(true)} className={buttonSmall}>
+              Time-lapse
+            </button>
+          )}
           <SavePicture
             tree={treeForMarks ? { ...treeForMarks, finalGrowthStage: treeForMarks.growthStage, fruits } : null}
             caption={`Task Tree · ${seasonTitle(generation, seasonGoal)} · ${speciesName(treeForMarks?.species ?? GROVE_SPECIES)} · ${fruits.length} ${fruits.length === 1 ? 'fruit' : 'fruits'}`}
@@ -607,6 +614,28 @@ export function TreeDisplay() {
             ))}
           </div>
         </div>
+      )}
+      {timelapse && treeForMarks && (
+        <ConfirmDialog
+          title={`Time-lapse · ${seasonTitle(generation, seasonGoal)}`}
+          summary="This season regrown from its seed, fruit by fruit in the order you finished them."
+          confirmLabel=""
+          hideConfirm
+          cancelLabel="Close"
+          size="wide"
+          onConfirm={() => setTimelapse(false)}
+          onCancel={() => setTimelapse(false)}
+        >
+          <TimelapsePlayer
+            species={treeForMarks.species}
+            seed={treeForMarks.seed}
+            finalStage={treeForMarks.growthStage}
+            fruits={fruits}
+            carry={carry}
+            taskwood={taskwood}
+            lightSign={lightRight ? 1 : -1}
+          />
+        </ConfirmDialog>
       )}
       {openSeason && (
         <GroveTreeView

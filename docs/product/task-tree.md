@@ -96,6 +96,18 @@ the same Canvas 2D painter as the thumbnail rather than a second Pixi app,
 so it matches the thumbnail exactly and shows no live-only effects (wilt,
 weather, birds).
 
+## Time-lapse
+
+**Time-lapse** (Tree tab, and in the full-size Grove view) replays a
+season: the tree regrown from its seed, one frame per fruit in completion
+order, at most 120 frames (stage changes always kept), about 9 seconds in
+all. Play / Pause / Replay, step buttons and a slider. Under reduced motion
+it does not play by itself. Growth is seeded and advances a stage at a
+time, so the regrown tree is the real one (`engine/timelapse.ts`, tested
+against the store's own growth). Grove seasons don't store their carry, so
+early frames may show a stage lower than it was; the last frame always
+matches.
+
 ## Saving a picture
 
 **Save picture** on the Tree tab saves a PNG of the current tree: square

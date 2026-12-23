@@ -6,6 +6,8 @@ The app shows its version under the title. Bump `version` in
 
 ## Unreleased
 
+- **Time-lapse**: replay a season from the seed, fruit by fruit, on the
+  Tree tab or for any Grove season.
 - **Save picture**: a PNG of your tree, square or wallpaper-sized for your
   screen; also for past seasons in the full-size Grove view.
 - **Bigger Grove**: click a past season's thumbnail to see that tree full

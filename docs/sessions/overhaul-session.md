@@ -129,6 +129,9 @@ to `docs/product/wild-ideas.md` (not scheduled).
   CSP); `ConfirmDialog` gained `size="wide"`. V5 save picture: square
   1200 or screen wallpaper (≤4K), off-screen 2D painting + caption,
   `downloadBlob`; checked in Chrome by intercepting the download link.
+  V2 time-lapse: pure `planTimelapse` (≤120 frames) + `nodesByStage`
+  regrown from the seed, `TimelapsePlayer` (2D painter); a body component
+  so the Grove view switches to it instead of stacking dialogs.
 
 ## Current status
 UX and game batches done. Next: visuals (V4 fruit labels on hover, V1
