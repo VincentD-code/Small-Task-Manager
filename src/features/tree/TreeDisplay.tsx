@@ -195,7 +195,8 @@ export function TreeDisplay() {
     app.stage.addChild(treeContainer)
 
     let cleanup: () => void
-    if (animate) {
+    // Reduced motion: new growth appears at once instead of sweeping in.
+    if (animate && !prefersReducedMotion()) {
       cleanup = startTreeAnimation(app, treeContainer, width, height, tree, marks, revealFromId, style)
     } else {
       cleanup = drawWindTree(app, treeContainer, width, height, tree, marks, style)
