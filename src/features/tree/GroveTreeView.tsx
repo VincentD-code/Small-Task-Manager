@@ -6,6 +6,9 @@ import { speciesName } from '../../domain/species-unlocks'
 import { stageName } from '../../domain/difficulty-spectrum'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { FruitList } from './FruitList'
+import { saveTreePicture } from '../../platform/tree-picture'
+import { toast } from '../../ui/toast-store'
+import { buttonSmall } from '../../ui/styles'
 
 /** CSS size of the full-size view; the backing store follows devicePixelRatio. */
 const VIEW_PX = 520
@@ -66,6 +69,26 @@ export function GroveTreeView({
         aria-label={`${speciesName(entry.species)} tree at stage ${entry.finalGrowthStage} with ${fruits.length} fruits`}
         className="mx-auto block aspect-square w-full max-w-[520px] rounded-lg border border-stone-700 bg-[#1c1917]"
       />
+      <div className="flex justify-center">
+        <button
+          type="button"
+          className={buttonSmall}
+          onClick={() => {
+            const title = seasonTitle(entry.generation, entry.goal)
+            void saveTreePicture(`task-tree-season-${entry.generation + 1}-square.png`, entry, {
+              width: 1200,
+              height: 1200,
+              taskwood,
+              lightSign,
+              caption: `Task Tree · ${title} · ${speciesName(entry.species)} · ${fruits.length} ${fruits.length === 1 ? 'fruit' : 'fruits'}`,
+            }).then((ok) =>
+              toast(ok ? { text: 'Picture saved to your downloads.', tone: 'success' } : { text: "Couldn't make the picture in this browser.", tone: 'error' }),
+            )
+          }}
+        >
+          Save picture
+        </button>
+      </div>
       <FruitList fruits={fruits} />
     </ConfirmDialog>
   )

@@ -11,6 +11,8 @@ import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_S
 import { prefersReducedMotion } from '../../engine/render/particles'
 import { FruitList } from './FruitList'
 import { GroveTreeView } from './GroveTreeView'
+import { SavePicture } from './SavePicture'
+import { localDayKey } from '../../domain/dates'
 import { FocusBirds } from './FocusBirds'
 import { WeatherLayer } from './WeatherLayer'
 import { readWeatherPref } from '../../platform/flags'
@@ -61,6 +63,7 @@ export function TreeDisplay() {
   const archive = useTreeGrowthStore((s) => s.archive)
   const [openSeason, setOpenSeason] = useState<ArchivedTree | null>(null)
   const generation = useTreeGrowthStore((s) => s.generation)
+  const seasonGoal = useTreeGrowthStore((s) => s.seasonGoal)
   const canvasRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
@@ -536,6 +539,13 @@ export function TreeDisplay() {
           >
             Start new season (archive to Grove)
           </button>
+          <SavePicture
+            tree={treeForMarks ? { ...treeForMarks, finalGrowthStage: treeForMarks.growthStage, fruits } : null}
+            caption={`Task Tree · ${seasonTitle(generation, seasonGoal)} · ${speciesName(treeForMarks?.species ?? GROVE_SPECIES)} · ${fruits.length} ${fruits.length === 1 ? 'fruit' : 'fruits'}`}
+            fileBase={`task-tree-season-${generation + 1}-${localDayKey(new Date())}`}
+            taskwood={taskwood}
+            lightSign={lightRight ? 1 : -1}
+          />
         </div>
         <SpeciesPanel nextSpecies={nextSpecies} onNextSpeciesChange={setNextSpecies} />
         {confirmSeason && (

@@ -252,7 +252,7 @@ ticked review item is done except the six visual items and P2. Wild ideas
         stage and the `FruitList`.
       - Never wilt or birds (wilt is a live-only render option: pass
         `wilt: 0`, or restore it after).
-- [ ] **V5: export the tree as PNG** (S–M). A "Save picture" button on
+- [x] **V5: export the tree as PNG** (S–M). Done (2D painter, off screen). A "Save picture" button on
       the Tree tab, with an optional wallpaper size (e.g. 1920×1080).
       - Use Pixi `app.renderer.extract.base64` or `canvas`. Check it
         works under the strict CSP (no eval). A data URL should be

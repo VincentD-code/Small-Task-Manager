@@ -6,6 +6,8 @@ The app shows its version under the title. Bump `version` in
 
 ## Unreleased
 
+- **Save picture**: a PNG of your tree, square or wallpaper-sized for your
+  screen; also for past seasons in the full-size Grove view.
 - **Bigger Grove**: click a past season's thumbnail to see that tree full
   size, with its goal, species, stage and fruits.
 - **Fruit labels on hover**: with a mouse, pointing at a fruit on the tree

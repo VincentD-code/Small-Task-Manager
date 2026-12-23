@@ -96,6 +96,17 @@ the same Canvas 2D painter as the thumbnail rather than a second Pixi app,
 so it matches the thumbnail exactly and shows no live-only effects (wilt,
 weather, birds).
 
+## Saving a picture
+
+**Save picture** on the Tree tab saves a PNG of the current tree: square
+(1200 × 1200) or wallpaper (this screen's size in device pixels, capped at
+4K), with a small caption (season, species, fruits). The full-size Grove
+view has its own **Save picture** (square). Pictures are painted off screen
+by the same 2D painter as the Grove (`platform/tree-picture.ts`, layout in
+`engine/render/picture-layout.ts`), so they need no Pixi readback, work
+under the strict CSP, and leave out live effects. Hidden until the tree has
+a branch.
+
 ## Inspecting fruits
 
 Tap any fruit on the live tree (or one of the recent-fruit chips below it)

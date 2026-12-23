@@ -126,7 +126,9 @@ to `docs/product/wild-ideas.md` (not scheduled).
   Chrome). V1 bigger Grove: thumbnails are buttons opening a wide dialog
   painted by the thumbnail painter at 520 px × DPR (chosen over a second
   Pixi app: exact parity, no live-only effects, nothing new under the
-  CSP); `ConfirmDialog` gained `size="wide"`.
+  CSP); `ConfirmDialog` gained `size="wide"`. V5 save picture: square
+  1200 or screen wallpaper (≤4K), off-screen 2D painting + caption,
+  `downloadBlob`; checked in Chrome by intercepting the download link.
 
 ## Current status
 UX and game batches done. Next: visuals (V4 fruit labels on hover, V1
