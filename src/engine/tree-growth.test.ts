@@ -15,6 +15,9 @@ import {
   foliageRamp,
   getSpeciesCanopy,
   importCanopyPreset,
+  exportCustomCanopies,
+  loadCustomCanopies,
+  setBuiltinCanopyOverrides,
   leafShapeFor,
   listCustomCanopies,
   pickLobe,
@@ -297,6 +300,30 @@ describe('foliage derivation', () => {
 })
 
 describe('canopy presets', () => {
+  it('a retune of a built-in species applies only with overrides on (dev)', () => {
+    const builtIn = getSpeciesCanopy('maple')
+    registerCustomCanopy('maple', { ...builtIn, fillDensity: 0 })
+    try {
+      setBuiltinCanopyOverrides(false)
+      expect(getSpeciesCanopy('maple').fillDensity).toBe(builtIn.fillDensity)
+      setBuiltinCanopyOverrides(true)
+      expect(getSpeciesCanopy('maple').fillDensity).toBe(0)
+    } finally {
+      setBuiltinCanopyOverrides(false)
+      resetCustomCanopy('maple')
+    }
+  })
+
+  it('round-trips custom rows through a snapshot and skips corrupt ones', () => {
+    registerCustomCanopy('snapwood', getSpeciesCanopy('grove'))
+    const snap = JSON.parse(JSON.stringify(exportCustomCanopies()))
+    resetCustomCanopy('snapwood')
+    expect(loadCustomCanopies(snap)).toBe(1)
+    expect(listCustomCanopies()).toContain('snapwood')
+    expect(loadCustomCanopies({ version: 1, rows: { 'BAD!': {}, ok_row: 5 } })).toBe(0)
+    expect(loadCustomCanopies('garbage')).toBe(0)
+  })
+
   it('exports and re-imports a species row', () => {
     const text = exportCanopyPreset('pine')
     const parsed = JSON.parse(text) as { app: string; version: number; species: string }

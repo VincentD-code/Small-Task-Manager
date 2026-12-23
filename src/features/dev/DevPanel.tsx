@@ -3,13 +3,15 @@ import { useTaskStore } from '../../state/taskStore'
 import { useFruitStore } from '../../state/fruitStore'
 import { useTreeGrowthStore } from '../../state/treeGrowthStore'
 import { GROVE_SPECIES, exportCanopyPreset, getSpeciesCanopy, importCanopyPreset, registerCustomCanopy, resetCustomCanopy } from '../../engine/tree-growth'
+import { saveCanopyPresets } from '../../platform/canopy-presets'
+import { safeStorage } from '../../platform/storage'
 import { addDays, dayKeyOf, isDayKey } from '../../domain/dates'
 import { growthPointsFor, targetStageForFruits } from '../../engine/task-ornaments'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { BRANCH_MESH_FLAG } from '../../engine/branch-mesh'
 import { WIND_FLAG } from '../../engine/tree-renderer'
 import { countFoliageOps, deriveCanopyBlobs, deriveLeafClusters, deriveVines, FOLIAGE_OP_BUDGET } from '../../engine/tree-growth'
-import { LAYER_SOLO_KEY, LAYER_SOLO_ORDER, LIGHT_KEY, readLayerSolo } from '../../platform/flags'
+import { LAYER_SOLO_KEY, LAYER_SOLO_ORDER, LIGHT_KEY, readLayerSolo, readLightDir } from '../../platform/flags'
 import type { Difficulty } from '../../domain/types'
 
 function DevSection({ title, children }: { title: string; children: React.ReactNode }) {
@@ -231,6 +233,7 @@ export function DevPanel() {
             setClusterSize(String(fixed.clusterSize ?? 1))
             setLeafSize(String(fixed.leafSize ?? 1))
             setFillDensity(String(fixed.fillDensity ?? 1))
+            saveCanopyPresets()
             useTreeGrowthStore.getState().advance(id, targetStage)
             say(`Tuned ${id}: cluster ${fixed.clusterSize} · leaf ${fixed.leafSize} · fill ${fixed.fillDensity} → stage ${targetStage}`)
           }}
@@ -298,6 +301,7 @@ export function DevPanel() {
             file.text().then((text) => {
               try {
                 const id = importCanopyPreset(text)
+                saveCanopyPresets()
                 setSpecies(id)
                 say(`Imported preset → ${id}`)
               } catch (err) {
@@ -310,7 +314,9 @@ export function DevPanel() {
           label="Reset this species to its built-in canopy"
           onClick={() => {
             const id = species.trim() === '' ? GROVE_SPECIES : species
-            say(resetCustomCanopy(id) ? `Reset ${id} to built-in` : `${id} has no custom row`)
+            const removed = resetCustomCanopy(id)
+            if (removed) saveCanopyPresets()
+            say(removed ? `Reset ${id} to built-in` : `${id} has no custom row`)
           }}
         >
           Reset preset
@@ -321,12 +327,7 @@ export function DevPanel() {
         <DevButton
           label="Toggle tapered branch strips (reloads)"
           onClick={() => {
-            try {
-              const cur = localStorage.getItem(BRANCH_MESH_FLAG)
-              localStorage.setItem(BRANCH_MESH_FLAG, cur === 'off' ? 'on' : 'off')
-            } catch {
-              // ignore
-            }
+            safeStorage.set(BRANCH_MESH_FLAG, safeStorage.get(BRANCH_MESH_FLAG) === 'off' ? 'on' : 'off')
             location.reload()
           }}
         >
@@ -335,13 +336,7 @@ export function DevPanel() {
         <DevButton
           label="Toggle foliage wind (takes effect on next tree paint)"
           onClick={() => {
-            try {
-              const cur = localStorage.getItem(WIND_FLAG)
-              localStorage.setItem(WIND_FLAG, cur === 'off' ? 'on' : 'off')
-              say(`Foliage wind ${cur === 'off' ? 'enabled' : 'disabled'}`)
-            } catch {
-              // ignore
-            }
+            safeStorage.set(WIND_FLAG, safeStorage.get(WIND_FLAG) === 'off' ? 'on' : 'off')
             location.reload()
           }}
         >
@@ -350,15 +345,8 @@ export function DevPanel() {
         <DevButton
           label="Cycle foliage layer solo (reloads)"
           onClick={() => {
-            try {
-              const order = LAYER_SOLO_ORDER
-              const cur = readLayerSolo()
-              const next = order[(order.indexOf(cur) + 1) % order.length]
-              localStorage.setItem(LAYER_SOLO_KEY, next)
-              say(`Layer solo → ${next}`)
-            } catch {
-              // ignore
-            }
+            const order = LAYER_SOLO_ORDER
+            safeStorage.set(LAYER_SOLO_KEY, order[(order.indexOf(readLayerSolo()) + 1) % order.length])
             location.reload()
           }}
         >
@@ -367,13 +355,7 @@ export function DevPanel() {
         <DevButton
           label="Flip light direction (reloads)"
           onClick={() => {
-            try {
-              const cur = localStorage.getItem(LIGHT_KEY)
-              localStorage.setItem(LIGHT_KEY, cur === 'right' ? 'left' : 'right')
-              say(`Light → ${cur === 'right' ? 'left' : 'right'}`)
-            } catch {
-              // ignore
-            }
+            safeStorage.set(LIGHT_KEY, readLightDir() === 'right' ? 'left' : 'right')
             location.reload()
           }}
         >

@@ -37,7 +37,12 @@ still load.
 - **Restore** checks every store's schema version first (nothing is written
   if any is newer), then replaces all four stores and reloads. It is
   whole-store; **Import tasks** is the merge-only alternative for task lists.
-- **Reset** clears the stores, legacy cultivation keys and UI preferences.
+- **Reset** removes every registered key: stores, preferences, dev knobs
+  and legacy keys.
+
+All three read the registry in `src/platform/storage.ts` (`STORAGE_KEYS`,
+`BACKUP_KEYS`, `RESET_KEYS`). A test scans the source for `task-tree-*`
+keys missing from it. Use `safeStorage` (never throws) for prefs.
 
 ## Preferences and flags
 
@@ -57,7 +62,7 @@ migrated; see `src/lib/flags.ts`):
 | `task-tree-branch-mesh` | tapered branch strips (dev) |
 | `task-tree-layer-solo` | foliage layer solo lens (dev) |
 | `task-tree-dev` | show the Dev tab in production builds |
-| `task-tree-canopy`, `task-tree-custom-canopies` | dev canopy tuning |
+| `task-tree-custom-canopies` | Dev-tab canopy presets (not backed up). Retunes of a built-in species apply **only in dev mode**, so they never reshape real trees |
 
 The service worker caches under `task-tree-*` cache names (Cache Storage,
 not `localStorage`).

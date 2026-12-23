@@ -13,6 +13,7 @@ import { completionNotes, play } from '../../platform/sound'
 import { TaskForm } from './TaskForm'
 import { QuickAdd } from './QuickAdd'
 import { TaskRow } from './TaskRow'
+import { safeStorage } from '../../platform/storage'
 
 function growTreeForFruits(fruits: Pick<TaskFruit, 'difficulty'>[]): void {
   try {
@@ -27,12 +28,7 @@ function growTreeForFruits(fruits: Pick<TaskFruit, 'difficulty'>[]): void {
 const SORT_KEY = 'task-tree-sort'
 
 function initialSort(): 'manual' | 'due' {
-  try {
-    if (localStorage.getItem(SORT_KEY) === 'due') return 'due'
-  } catch {
-    // ignore
-  }
-  return 'manual'
+  return safeStorage.get(SORT_KEY) === 'due' ? 'due' : 'manual'
 }
 
 export function TaskList() {
@@ -49,11 +45,7 @@ export function TaskList() {
 
   // Persisted UI pref (keys under task-tree-*); Manual is the default.
   useEffect(() => {
-    try {
-      localStorage.setItem(SORT_KEY, sortMode)
-    } catch {
-      // ignore
-    }
+    safeStorage.set(SORT_KEY, sortMode)
   }, [sortMode])
 
   const handleToggle = (id: string) => {

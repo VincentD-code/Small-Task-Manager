@@ -17,6 +17,7 @@ import { readLightDir, readTaskwoodFlag, LIGHT_KEY, TASKWOOD_KEY } from '../../p
 import { speciesName } from '../../domain/species-unlocks'
 import { SpeciesPanel } from './SpeciesPanel'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
+import { safeStorage } from '../../platform/storage'
 import { play, seasonNotes } from '../../platform/sound'
 
 function cssColor(hex: number): string {
@@ -477,21 +478,13 @@ export function TreeDisplay() {
   const handleTaskwoodToggle = () => {
     const next = !taskwood
     setTaskwood(next)
-    try {
-      localStorage.setItem(TASKWOOD_KEY, next ? 'on' : 'off')
-    } catch {
-      // persistence best-effort; the view still toggles
-    }
+    safeStorage.set(TASKWOOD_KEY, next ? 'on' : 'off')
   }
 
   const handleLightToggle = () => {
     const next = !lightRight
     setLightRight(next)
-    try {
-      localStorage.setItem(LIGHT_KEY, next ? 'right' : 'left')
-    } catch {
-      // persistence best-effort; the view still toggles
-    }
+    safeStorage.set(LIGHT_KEY, next ? 'right' : 'left')
   }
 
   const handleNewSeason = () => {

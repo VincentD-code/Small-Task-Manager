@@ -4,12 +4,14 @@ Every tree shape lives in one table: `SPECIES_CANOPY` in
 `src/engine/tree-growth.ts`. Each row is a **preset** (GenTree-style):
 tweak numbers, keep the simulation code untouched. Custom rows can be
 registered at runtime from DevPanel (Tree → Export/Import preset) and
-persist in `localStorage` under `task-tree-custom-canopies` (versioned;
+persist (via `src/platform/canopy-presets.ts`) in `localStorage` under `task-tree-custom-canopies` (versioned;
 corrupt rows are skipped, never fatal).
 
-> **Careful:** a custom row with a built-in id (e.g. `maple`) replaces that
-> species for real play, not just in the Dev tab, and it is not in
-> backups. Being fixed in the overhaul (review E7).
+A custom row with a built-in id (e.g. `maple`) is a **retune**: it applies
+only in dev mode (`setBuiltinCanopyOverrides`, set at boot by
+`platform/canopy-presets.ts`), so experiments never reshape real trees.
+Brand-new ids always use their row. Rows are local only (not in backups)
+and Reset clears them.
 
 All rows pass through `clampCanopy()` on read: numbers are finited,
 densities live in 0..1, counts are integers ≥ 0, envelopes keep positive

@@ -5,22 +5,16 @@
  * click is the user gesture that unlocks the AudioContext).
  */
 
+import { safeStorage } from './storage'
+
 export const SOUND_KEY = 'task-tree-sound'
 
 export function readSoundFlag(): boolean {
-  try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(SOUND_KEY) === 'on'
-  } catch {
-    return false
-  }
+  return safeStorage.get(SOUND_KEY) === 'on'
 }
 
 export function writeSoundFlag(on: boolean): void {
-  try {
-    localStorage.setItem(SOUND_KEY, on ? 'on' : 'off')
-  } catch {
-    // best effort
-  }
+  safeStorage.set(SOUND_KEY, on ? 'on' : 'off')
 }
 
 export interface Note {

@@ -8,14 +8,11 @@ import { StatsPanel } from '../features/stats/StatsPanel'
 import { UnlockWatcher } from './UnlockWatcher'
 import { TaskScheduler } from './TaskScheduler'
 import { ChunkErrorBoundary } from './ChunkErrorBoundary'
-import { completionNotes, play, readSoundFlag, SOUND_KEY, writeSoundFlag } from '../platform/sound'
+import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../platform/sound'
+import { BACKUP_KEYS, RESET_KEYS, safeStorage } from '../platform/storage'
 
-const STORE_KEYS = [
-  'task-store',
-  'tree-growth-store',
-  'fruit-store',
-  'achievement-store',
-]
+// Backup/Restore cover exactly the registry's backup keys (the four stores).
+const STORE_KEYS = BACKUP_KEYS
 
 function exportBackup(): void {
   const data: Record<string, string | null> = {}
@@ -118,25 +115,9 @@ function importBackup(file: File): Promise<void> {
   })
 }
 
+/** Reset: every registered key (stores, prefs, dev knobs, legacy keys). */
 function wipeAllProgress(): void {
-  const LEGACY_KEYS = [
-    'cultivation-store', 'qi-store', 'rebirth-store', 'enlightenment-store',
-    'event-store', 'collection-store',
-  ]
-  // UI prefs (current + pre-rebrand) so Reset truly starts clean.
-  const PREF_KEYS = [
-    TAB_KEY, LEGACY_TAB_KEY, 'task-tree-taskwood', 'task-tree-dev', SOUND_KEY,
-    'task-tree-wind', 'task-tree-particles', 'task-tree-branch-mesh',
-    'spirit-bonsai-dev', 'spirit-bonsai-wind',
-    'spirit-bonsai-particles', 'spirit-bonsai-branch-mesh',
-  ]
-  for (const k of [...STORE_KEYS, ...LEGACY_KEYS, ...PREF_KEYS]) {
-    try {
-      localStorage.removeItem(k)
-    } catch {
-      // ignore
-    }
-  }
+  for (const key of RESET_KEYS) safeStorage.remove(key)
 }
 
 const TreeDisplay = lazy(() =>
@@ -150,14 +131,10 @@ const TAB_KEY = 'task-tree-tab'
 const LEGACY_TAB_KEY = 'spirit-bonsai-tab'
 
 function initialTab(): Tab {
-  try {
-    const v = localStorage.getItem(TAB_KEY) ?? localStorage.getItem(LEGACY_TAB_KEY)
-    if (v === 'tasks' || v === 'tree' || v === 'stats') return v
-    // A persisted dev tab in a non-dev session falls back to tasks.
-    if (v === 'dev' && isDevMode()) return v
-  } catch {
-    // ignore
-  }
+  const v = safeStorage.get(TAB_KEY) ?? safeStorage.get(LEGACY_TAB_KEY)
+  if (v === 'tasks' || v === 'tree' || v === 'stats') return v
+  // A persisted dev tab in a non-dev session falls back to tasks.
+  if (v === 'dev' && isDevMode()) return v
   return 'tasks'
 }
 
@@ -173,11 +150,7 @@ function App() {
 
   // Persist the active tab so restore/reset reloads land back here.
   useEffect(() => {
-    try {
-      localStorage.setItem(TAB_KEY, tab)
-    } catch {
-      // ignore
-    }
+    safeStorage.set(TAB_KEY, tab)
   }, [tab])
 
   useEffect(() => {

@@ -141,8 +141,18 @@ const SPECIES_CANOPY: Record<string, SpeciesCanopy> = {
 
 export function getSpeciesCanopy(species: string): SpeciesCanopy {
   const custom = customCanopy.get(species)
-  if (custom) return custom
+  // A custom row with a built-in id is a Dev-tab retune: it applies only
+  // while overrides are on (dev mode), so experiments never reshape real
+  // trees. Brand-new custom ids always resolve to their row.
+  if (custom && (builtinOverrides || !(species in SPECIES_CANOPY))) return custom
   return clampCanopy(SPECIES_CANOPY[species] ?? SPECIES_CANOPY[GROVE_SPECIES])
+}
+
+let builtinOverrides = false
+
+/** Let custom rows retune built-in species (the app turns this on in dev mode only). */
+export function setBuiltinCanopyOverrides(enabled: boolean): void {
+  builtinOverrides = enabled
 }
 
 /**
@@ -197,8 +207,6 @@ export function clampCanopy(canopy: SpeciesCanopy): SpeciesCanopy {
 
 /** Versioned canopy preset file format (GenTree preset import/export). */
 export const CANOPY_PRESET_VERSION = 1
-/** Persisted custom canopy rows (retunes + new species). */
-export const CUSTOM_CANOPY_KEY = 'task-tree-custom-canopies'
 
 const customCanopy = new Map<string, SpeciesCanopy>()
 
@@ -206,54 +214,41 @@ function isValidSpeciesId(id: unknown): id is string {
   return typeof id === 'string' && /^[a-z0-9_]{1,24}$/.test(id)
 }
 
-function loadPersistedCustomCanopies(): void {
-  try {
-    if (typeof localStorage === 'undefined') return
-    const raw = localStorage.getItem(CUSTOM_CANOPY_KEY)
-    if (!raw) return
-    const parsed = JSON.parse(raw) as { version?: unknown; rows?: unknown }
-    if (parsed?.version !== CANOPY_PRESET_VERSION || typeof parsed.rows !== 'object' || !parsed.rows) return
-    for (const [id, row] of Object.entries(parsed.rows as Record<string, unknown>)) {
-      if (!isValidSpeciesId(id) || typeof row !== 'object' || !row) continue
-      try {
-        customCanopy.set(id, clampCanopy(row as SpeciesCanopy))
-      } catch {
-        // Skip corrupt rows; the rest still load.
-      }
+/** Persistable snapshot of the custom rows (the app layer stores it). */
+export function exportCustomCanopies(): { version: number; rows: Record<string, SpeciesCanopy> } {
+  return { version: CANOPY_PRESET_VERSION, rows: Object.fromEntries(customCanopy) }
+}
+
+/**
+ * Replace the custom rows from a stored snapshot (see exportCustomCanopies).
+ * Corrupt snapshots or rows are skipped, never fatal. Returns rows loaded.
+ */
+export function loadCustomCanopies(snapshot: unknown): number {
+  customCanopy.clear()
+  const parsed = snapshot as { version?: unknown; rows?: unknown } | null
+  if (parsed?.version !== CANOPY_PRESET_VERSION || typeof parsed.rows !== 'object' || !parsed.rows) return 0
+  for (const [id, row] of Object.entries(parsed.rows as Record<string, unknown>)) {
+    if (!isValidSpeciesId(id) || typeof row !== 'object' || !row) continue
+    try {
+      customCanopy.set(id, clampCanopy(row as SpeciesCanopy))
+    } catch {
+      // Skip corrupt rows; the rest still load.
     }
-  } catch {
-    // Corrupt persistence never breaks boot.
   }
+  return customCanopy.size
 }
 
-function persistCustomCanopies(): void {
-  try {
-    if (typeof localStorage === 'undefined') return
-    localStorage.setItem(
-      CUSTOM_CANOPY_KEY,
-      JSON.stringify({ version: CANOPY_PRESET_VERSION, rows: Object.fromEntries(customCanopy) }),
-    )
-  } catch {
-    // Persistence best-effort; the live registry still works.
-  }
-}
-
-loadPersistedCustomCanopies()
-
-/** Register (or retune) a species canopy: clamped, persisted, live. */
+/** Register (or retune) a species canopy: clamped and live (the caller persists, see platform/canopy-presets). */
 export function registerCustomCanopy(species: string, canopy: SpeciesCanopy): SpeciesCanopy {
   if (!isValidSpeciesId(species)) throw new Error(`Invalid species id: ${String(species)}`)
   const fixed = clampCanopy(canopy)
   customCanopy.set(species, fixed)
-  persistCustomCanopies()
   return fixed
 }
 
 /** Drop a custom row (built-ins are unaffected). Returns true when removed. */
 export function resetCustomCanopy(species: string): boolean {
-  const removed = customCanopy.delete(species)
-  if (removed) persistCustomCanopies()
-  return removed
+  return customCanopy.delete(species)
 }
 
 /** Ids with custom rows (for UI + tests). */
