@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { TaskList } from '../features/tasks/TaskList'
 import { ImportTasks } from '../features/tasks/ImportTasks'
+import { ExportTasks } from '../features/tasks/ExportTasks'
 import { MAX_JSON_FILE_BYTES } from '../state/persist'
 import { isDevMode } from '../platform/devmode'
 import { DevPanel } from '../features/dev/DevPanel'
@@ -252,6 +253,7 @@ function App() {
               }}
             />
             <ImportTasks onError={setImportError} onStatus={showStatus} />
+            <ExportTasks onStatus={showStatus} />
             <button
               onClick={() => setShowReset(true)}
               aria-label="Reset all progress"

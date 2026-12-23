@@ -191,6 +191,16 @@ Example file and test fixture: `docs/examples/study-plan-tasks.json`.
 }
 ```
 
+### Export
+
+**Export tasks** (header) downloads one file per source in this same
+format, in manual order, with `isCompleted`, `completedAt` and ticked
+subtasks. Imported tasks keep their `externalId`, so the plan's own tool
+can match them and importing the file back here changes nothing. Tasks
+made in the app export as source `local` (ids `local:<task id>`); that
+file is for other tools, since importing it back here would add copies.
+Code: `src/domain/task-export.ts`.
+
 ### Validation
 
 - **The whole file is refused** for: invalid JSON, a wrong `format` or

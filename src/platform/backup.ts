@@ -9,6 +9,7 @@
 import { STORE_SCHEMA_VERSION } from '../state/persist'
 import { asRecord, MAX_JSON_FILE_BYTES } from '../domain/sanitize'
 import { BACKUP_KEYS, safeStorage } from './storage'
+import { downloadJson } from './download'
 
 export const LAST_BACKUP_KEY = 'task-tree-last-backup'
 export const BACKUP_NUDGE_KEY = 'task-tree-backup-nudge'
@@ -62,16 +63,8 @@ export function backupFileName(now: Date = new Date()): string {
 
 /** Download a backup of the current stores. Throws if the browser can't. */
 export function downloadBackup(now: Date = new Date()): void {
-  const blob = new Blob([JSON.stringify(makeBackup(now), null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = backupFileName(now)
+  downloadJson(backupFileName(now), makeBackup(now))
   safeStorage.set(LAST_BACKUP_KEY, String(now.getTime()))
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 function innerState(raw: string | null | undefined): Record<string, unknown> {
