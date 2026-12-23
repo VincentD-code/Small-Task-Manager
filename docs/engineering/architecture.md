@@ -30,7 +30,7 @@ Grouped by feature; dependencies point downward only
 | `engine/` | Deterministic tree: `growth/` (types, species registry + presets, RNG, space colonization), `foliage/` (leaves, blobs, strands and vines, adornments, op budget), `render/` (Pixi style, wood, foliage, scene, particles, branch mesh, render options, Grove `thumbnail`), `fruits.ts` (fruit marks + growth curve). `tree-growth.ts` and `tree-renderer.ts` are the public facades | Pure and seeded; never reads storage (switches come in through `render/options`) |
 | `features/` | Screens: `tasks/` (list, row, form, fields, quick add, filters, plan strip, calendar, import/export), `tree/` (live view, Grove, species picker, season dialog), `stats/` (charts, achievements), `settings/` (sound, tree switches, data, app), `dev/` (Dev tab) | Components only (fast-refresh rule) |
 | `platform/` | Browser glue: `storage.ts` (key registry + `safeStorage`), `durable.ts` + `idb.ts` (stores in IndexedDB), `backup.ts`, `flags.ts` (prefs → render options), `events.ts` (typed event bus), `sound.ts` (Web Audio), `canopy-presets.ts`, `devmode.ts`, `pwa/` | The only place that touches localStorage, audio and the service worker |
-| `ui/` | Shared kit: `ConfirmDialog`, `Toaster` + `toast-store`, `styles.ts` class constants | Reused by every feature |
+| `ui/` | Shared kit: `ConfirmDialog`, `Toaster` + `toast-store` (one corner; polite/assertive regions), `NotificationHistory` (header bell: last 20 this session), `styles.ts` class constants | Reused by every feature |
 
 ## Flow of a completion
 

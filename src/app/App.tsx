@@ -9,6 +9,7 @@ import { TaskScheduler } from './TaskScheduler'
 import { BackupReminder } from './BackupReminder'
 import { ChunkErrorBoundary } from './ChunkErrorBoundary'
 import { Toaster } from '../ui/Toaster'
+import { NotificationHistory } from '../ui/NotificationHistory'
 import { toast } from '../ui/toast-store'
 import { safeStorage } from '../platform/storage'
 import { toggleSmall } from '../ui/styles'
@@ -82,6 +83,7 @@ function App() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <NotificationHistory />
             {installable && (
               <button
                 onClick={() => {
