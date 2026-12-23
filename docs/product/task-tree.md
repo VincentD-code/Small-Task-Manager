@@ -164,6 +164,26 @@ are persisted as a set that only grows (`unlockedSpecies` in
 12-season Grove. `oak`, `bamboo`, `bonsai`, `ginseng` and `lotus` remain
 render-only legacy ids from pre-pivot saves.
 
+## Young trees by species
+
+Species differ from the first day (review I-V6), drawing only, so growth,
+saves and time-lapses are unchanged:
+
+- **Seedlings (stage 0)** (`engine/foliage/sprout.ts`, shared geometry
+  for the live view and the 2D painter, at most 7 leaves): broadleaf
+  cotyledons (grove), winged samara-like seed leaves (maple), narrow
+  hanging leaves on an arching stem (willow), a needle whorl on a straight
+  leader (pine, redwood taller, juniper finer), green leaves with a pink
+  bud (cherry, sakura), a stout bottle stem (baobab), a third leaf and a
+  glowing bud (yggdrasil).
+- **Saplings (stages 1–2)** carry fewer, larger leaves
+  (`saplingLeafScale`: ×1.7, then ×1.35), so leaf shape and colour read
+  before the crown forms.
+
+Known limit: at stage 2 the broadleaf greens (grove, baobab, yggdrasil)
+and juniper still look alike apart from their shade. Their form comes
+from the growth algorithm, and changing it would reshape existing trees.
+
 ## Stats and achievements
 
 The **Stats** tab opens with the weekly review, then totals, fruits per

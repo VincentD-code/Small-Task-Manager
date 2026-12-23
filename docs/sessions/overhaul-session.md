@@ -136,6 +136,10 @@ to `docs/product/wild-ideas.md` (not scheduled).
   needed: checked day, dawn, dusk in Chrome at stage 5), Settings → Tree
   Auto/Day/Night (`task-tree-sky`), dark birds + outlined snow by day,
   no fireflies by day.
+  V6 young trees: per-species seedling geometry shared by both painters
+  (also the time-lapse's first frame) + sapling leaf scale; drawing only
+  (growth untouched so saves/time-lapse stay exact). Stage 2 broadleaf
+  greens still alike (growth-driven), noted in task-tree.md.
 
 ## Current status
 UX and game batches done. Next: visuals (V4 fruit labels on hover, V1

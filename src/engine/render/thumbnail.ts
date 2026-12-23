@@ -6,6 +6,7 @@
  */
 import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, leafShapeFor } from '../tree-growth'
 import { deriveFruitMarks } from '../fruits'
+import { SPROUT_LEAF_ALPHA, SPROUT_STEM_ALPHA, sproutGeometry } from '../foliage/sprout'
 import type { Difficulty } from '../../domain/types'
 import { canopyShade, getTreeColors, shadeCss } from '../tree-renderer'
 
@@ -42,6 +43,54 @@ export function paintThumbnail(ctx: ThumbnailContext, size: number, entry: Thumb
   // Thumbnails follow the live Taskwood flag: ghost wood, dim leaves.
   const woodAlpha = taskwood ? 0.12 : 1
   const leafAlpha = taskwood ? 0.35 : 1
+
+  // A seed (one node, e.g. a time-lapse's first frame): the species seedling,
+  // same geometry as the live view.
+  if (entry.nodes.length <= 1) {
+    const geo = sproutGeometry(entry.species, s, 0, 0)
+    ctx.globalAlpha = 0.9
+    ctx.fillStyle = cssColor(geo.mound.color)
+    ctx.beginPath()
+    ctx.ellipse(geo.mound.cx, geo.mound.cy, geo.mound.rx, geo.mound.ry, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.globalAlpha = 0.4
+    ctx.fillStyle = cssColor(geo.core.color)
+    ctx.beginPath()
+    ctx.ellipse(geo.core.cx, geo.core.cy, geo.core.rx, geo.core.ry, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.globalAlpha = SPROUT_STEM_ALPHA
+    ctx.strokeStyle = cssColor(geo.stem.color)
+    ctx.lineWidth = geo.stem.width
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(geo.stem.x0, geo.stem.y0)
+    ctx.quadraticCurveTo(geo.stem.cx, geo.stem.cy, geo.stem.x1, geo.stem.y1)
+    ctx.stroke()
+    ctx.globalAlpha = SPROUT_LEAF_ALPHA
+    for (const l of geo.leaves) {
+      ctx.fillStyle = cssColor(l.color)
+      ctx.beginPath()
+      ctx.moveTo(l.points[0], l.points[1])
+      for (let i = 2; i < l.points.length; i += 2) ctx.lineTo(l.points[i], l.points[i + 1])
+      ctx.closePath()
+      ctx.fill()
+    }
+    if (geo.bud) {
+      ctx.fillStyle = cssColor(geo.bud.color)
+      if (geo.bud.glow) {
+        ctx.globalAlpha = 0.18
+        ctx.beginPath()
+        ctx.arc(geo.bud.cx, geo.bud.cy, geo.bud.r * 2.2, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 0.95
+      ctx.beginPath()
+      ctx.arc(geo.bud.cx, geo.bud.cy, geo.bud.r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+    return
+  }
 
   const { trunk, leaf } = getTreeColors(entry.species)
   const trunkColor = cssColor(trunk)

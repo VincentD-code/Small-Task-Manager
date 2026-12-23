@@ -6,6 +6,9 @@ The app shows its version under the title. Bump `version` in
 
 ## Unreleased
 
+- **Young trees by species**: each species has its own seedling (needles,
+  winged leaves, a blossom bud …) and saplings show larger leaves, so
+  trees differ from day one.
 - **Day and night sky** behind the tree: follows your clock (dawn, day,
   dusk, night), or pick Day or Night in Settings → Tree.
 - **Time-lapse**: replay a season from the seed, fruit by fruit, on the

@@ -285,7 +285,8 @@ ticked review item is done except the six visual items and P2. Wild ideas
         parity.
       - Weather (`WeatherLayer`) and birds must stay visible on a day
         sky: the white snow and birds need a darker tint by day.
-- [ ] **V6: species distinct at low stages** (M). Today all seedlings
+- [x] **V6: species distinct at low stages** (M). Done (drawing only;
+      stage-2 broadleaf greens still alike, see task-tree.md). Today all seedlings
       look alike.
       - In `engine/growth/species-registry.ts`, give each species an
         early signature: leaf shape and colour from the start, the stem

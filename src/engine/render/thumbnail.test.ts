@@ -56,3 +56,14 @@ describe('paintThumbnail (Grove parity)', () => {
     }
   })
 })
+
+describe('paintThumbnail seed frame (I-V6)', () => {
+  it('a one-node tree paints the species seedling in its own colours', () => {
+    const { ctx, log } = fakeContext()
+    paintThumbnail(ctx, 96, { species: 'maple', seed: 1, finalGrowthStage: 0, nodes: [{ id: 0, parentId: null, x: 50, y: 88, thickness: 1 }] }, { taskwood: false, lightSign: 1 })
+    const fills = log.filter((l) => l.op === 'fill').map((l) => l.fill)
+    expect(fills).toContain('#d4722a') // maple's orange seed leaves
+    expect(log.some((l) => l.op === 'stroke')).toBe(true)
+  })
+})
+

@@ -46,6 +46,17 @@ export function foliageRamp(growthStage: number): number {
 }
 
 /**
+ * Sapling leaf scale (review I-V6): young trees carry fewer, larger leaves
+ * so each species' leaf shape and colour reads before the crown forms.
+ */
+export function saplingLeafScale(growthStage: number): number {
+  if (growthStage < 1) return 1
+  if (growthStage < 2) return 1.7
+  if (growthStage < 3) return 1.35
+  return 1
+}
+
+/**
  * Pure derivation of leaf clusters — never persisted. Each eligible tip
  * grows 3-6 leaflets arranged by golden-angle phyllotaxis around the tip,
  * plus along-branch fill: walking up to LEAF_CULL_DIST ancestors behind
@@ -65,6 +76,7 @@ export function deriveLeafClusters(
   const family = leafFamilyFor(species)
   const leafSize = getSpeciesCanopy(species).leafSize ?? 1
   const ramp = foliageRamp(growthStage)
+  const sapling = saplingLeafScale(growthStage)
   const byId = new Map<number, (typeof nodes)[number]>()
   const hasChild = new Set<number>()
   for (const n of nodes) {
@@ -100,7 +112,7 @@ export function deriveLeafClusters(
     sizeMult: number,
   ): void => {
     const baseAngle = nodeHash(anchor.id * 7 + 3, seed) * Math.PI * 2
-    const sizeScale = (family === 'needle' ? 1.25 : 1) * (order >= 3 ? 0.85 : 1) * sizeMult * leafSize
+    const sizeScale = (family === 'needle' ? 1.25 : 1) * (order >= 3 ? 0.85 : 1) * sizeMult * leafSize * sapling
     for (let k = 0; k < count; k++) {
       const angle = baseAngle + k * 2.39996 + (nodeHash(anchor.id * 13 + k, seed) - 0.5) * 0.5
       const len = (2.2 + nodeHash(anchor.id * 29 + k, seed) * 1.6) * sizeScale

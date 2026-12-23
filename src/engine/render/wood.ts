@@ -3,6 +3,7 @@ import { Graphics } from 'pixi.js'
 import type { GrowthNode, TreeGrowthState } from '../tree-growth'
 import { getSpeciesCanopy, GROUND_Y, speciesColors, orderZeroChains, TRUNK_X, WORLD_WIDTH } from '../tree-growth'
 import { stripForPath, stripForSegment } from './branch-mesh'
+import { SPROUT_LEAF_ALPHA, SPROUT_STEM_ALPHA, sproutGeometry } from '../foliage/sprout'
 import { getRenderOptions } from './options'
 import { branchAlpha, shadeColor, trunkProfileMult, viewTransform } from './style'
 import type { WoodStyle } from './style'
@@ -57,26 +58,19 @@ export function paintRoots(
   }
 }
 
-export function paintSeed(
-  g: Graphics,
-  s: number,
-  ox: number,
-  oy: number,
-  color: number,
-  leaf: number,
-): void {
-  const r = 8 * s
-  const baseY = oy + GROUND_Y * s
-  g.ellipse(ox + TRUNK_X * s, baseY, r, r * 0.7).fill({ color, alpha: 0.9 })
-  g.ellipse(ox + TRUNK_X * s, baseY, r * 0.3, r * 0.2).fill({ color: leaf, alpha: 0.4 })
-  // Ghost sprout: a first-run promise of the tree (stage grows real branches).
-  const sx = ox + TRUNK_X * s
-  const topY = baseY - r * 2.2
-  g.moveTo(sx, baseY - r * 0.5)
-    .quadraticCurveTo(sx + r * 0.2, baseY - r * 1.4, sx, topY)
-    .stroke({ width: Math.max(1, 0.8 * s), color: leaf, alpha: 0.5 })
-  g.ellipse(sx - r * 0.55, topY + r * 0.3, r * 0.5, r * 0.28).fill({ color: leaf, alpha: 0.45 })
-  g.ellipse(sx + r * 0.55, topY + r * 0.1, r * 0.5, r * 0.28).fill({ color: leaf, alpha: 0.45 })
+export function paintSeed(g: Graphics, s: number, ox: number, oy: number, species: string): void {
+  // Species seedling (I-V6): shared geometry with the 2D painter.
+  const geo = sproutGeometry(species, s, ox, oy)
+  g.ellipse(geo.mound.cx, geo.mound.cy, geo.mound.rx, geo.mound.ry).fill({ color: geo.mound.color, alpha: 0.9 })
+  g.ellipse(geo.core.cx, geo.core.cy, geo.core.rx, geo.core.ry).fill({ color: geo.core.color, alpha: 0.4 })
+  g.moveTo(geo.stem.x0, geo.stem.y0)
+    .quadraticCurveTo(geo.stem.cx, geo.stem.cy, geo.stem.x1, geo.stem.y1)
+    .stroke({ width: geo.stem.width, color: geo.stem.color, alpha: SPROUT_STEM_ALPHA, cap: 'round' })
+  for (const leaf of geo.leaves) g.poly(leaf.points).fill({ color: leaf.color, alpha: SPROUT_LEAF_ALPHA })
+  if (geo.bud) {
+    if (geo.bud.glow) g.circle(geo.bud.cx, geo.bud.cy, geo.bud.r * 2.2).fill({ color: geo.bud.color, alpha: 0.18 })
+    g.circle(geo.bud.cx, geo.bud.cy, geo.bud.r).fill({ color: geo.bud.color, alpha: 0.95 })
+  }
 }
 
 /**

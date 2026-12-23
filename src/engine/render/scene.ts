@@ -26,7 +26,7 @@ function paintAll(
 
   // Seed fallback for any ungrown/stalled single-node tree, not just stage 0.
   if (state.nodes.length <= 1) {
-    paintSeed(g, s, ox, oy, color, speciesColors(state.species).leaf)
+    paintSeed(g, s, ox, oy, state.species)
     return
   }
 
@@ -58,7 +58,7 @@ function paintStructureOnly(
   paintGround(g, width, height)
 
   if (state.nodes.length <= 1) {
-    paintSeed(g, s, ox, oy, color, speciesColors(state.species).leaf)
+    paintSeed(g, s, ox, oy, state.species)
     return
   }
 
@@ -232,7 +232,7 @@ export function startTreeAnimation(
   paintGround(g, width, height)
 
   if (state.nodes.length <= 1) {
-    paintSeed(g, s, ox, oy, color, speciesColors(state.species).leaf)
+    paintSeed(g, s, ox, oy, state.species)
     return
   }
 
