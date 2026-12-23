@@ -61,6 +61,7 @@ still load.
 | 7 | the old `'general'` category default becomes `''` (no category) |
 | 8 | `pastSeasons`: seasons beyond the Grove's 12 keep fruits + summary (no branches), so stats never lose history |
 | 9 | `Task.trackedSeconds` + `Task.timerStartedAt` (task timer) |
+| 10 | `carryPoints` in the tree store (season overflow head start, 0–16) |
 
 ## Backup, Restore, Reset (Settings → Data)
 

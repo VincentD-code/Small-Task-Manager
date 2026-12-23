@@ -148,6 +148,14 @@ Off by default. The **Sound effects** switch in Settings turns on synthesized ch
 difficulty rises, unlocks play a short fanfare, and new seasons a low
 swell.
 
+## Overflow carry
+
+Points past World Tree (100) are not wasted: when a new season starts,
+the overflow becomes its head start, capped at 16 points (stage 4,
+Growing Tree), so a new season still begins small. The new-season dialog
+says how much carries over; the Tree tab shows "N carried from last
+season". Stored as `carryPoints` in the tree store (schema v10).
+
 ## Season prompt
 
 The completion that makes the tree a World Tree (stage 10) also shows a

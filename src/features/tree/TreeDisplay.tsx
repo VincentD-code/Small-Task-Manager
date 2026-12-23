@@ -5,7 +5,7 @@ import { useMemo, useRef, useEffect, useState } from 'react'
 import { Application, Container } from 'pixi.js'
 import { useFruitStore } from '../../state/fruitStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../state/treeGrowthStore'
-import { deriveFruitMarks, growthPointsFor, minDifficultyForPoints, nearestFruitMark, pointsToNextStage, targetStageForFruits } from '../../engine/fruits'
+import { carryOver, deriveFruitMarks, growthPointsFor, minDifficultyForPoints, nearestFruitMark, pointsToNextStage, targetStageForFruits } from '../../engine/fruits'
 import { GROVE_SPECIES, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
 import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/render/particles'
@@ -78,9 +78,10 @@ export function TreeDisplay() {
   const style = taskwood ? TASKWOOD_STYLE : FULL_STYLE
 
   const canopyStage = useTreeGrowthStore((s) => s.tree?.growthStage ?? null)
-  const points = growthPointsFor(fruits)
-  const targetStage = targetStageForFruits(fruits)
-  const deficit = pointsToNextStage(fruits)
+  const carry = useTreeGrowthStore((s) => s.carryPoints)
+  const points = growthPointsFor(fruits, carry)
+  const targetStage = targetStageForFruits(fruits, carry)
+  const deficit = pointsToNextStage(fruits, carry)
   const finisher = targetStage >= 10 ? null : minDifficultyForPoints(deficit)
 
   const treeForMarks = useTreeGrowthStore((s) => s.tree)
@@ -376,7 +377,7 @@ export function TreeDisplay() {
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
         <p className="text-lg font-semibold text-stone-200">{stageName(canopyStage ?? 0)}</p>
         <p className="text-xs text-stone-400">
-          Canopy {canopyStage ?? '—'} · {points} pts · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'} · Season {generation + 1}
+          Canopy {canopyStage ?? '—'} · {points} pts{carry > 0 ? ` (${carry} carried from last season)` : ''} · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'} · Season {generation + 1}
         </p>
         <p className="text-sm text-stone-400">
           {targetStage >= 10
@@ -465,6 +466,7 @@ export function TreeDisplay() {
               <>
                 Season {generation + 1} ({fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}, stage {canopyStage ?? 0})
                 moves to the Grove and a {speciesName(nextSpecies)} seed is planted.
+                {carryOver(points) > 0 && ` It starts with ${carryOver(points)} points carried over from this season's overflow.`}
               </>
             }
             confirmLabel="Archive and plant"

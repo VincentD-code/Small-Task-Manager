@@ -263,4 +263,14 @@ describe('species unlocks in the store', () => {
     useTreeGrowthStore.getState().clear()
     expect(useTreeGrowthStore.getState().unlockedSpecies).toEqual(['grove'])
   })
+
+  it('v10: carryPoints migrates to 0 from older saves and is clamped', () => {
+    const opts = useTreeGrowthStore.persist.getOptions()
+    const old = opts.migrate!({ generation: 2 }, 9) as unknown as { carryPoints: number }
+    expect(old.carryPoints).toBe(0)
+    const big = opts.migrate!({ carryPoints: 500 }, 9) as unknown as { carryPoints: number }
+    expect(big.carryPoints).toBe(16)
+    const bad = opts.migrate!({ carryPoints: 'lots' }, 9) as unknown as { carryPoints: number }
+    expect(bad.carryPoints).toBe(0)
+  })
 })

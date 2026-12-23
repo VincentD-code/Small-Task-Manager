@@ -13,9 +13,14 @@ import { useTaskStore } from './taskStore'
 import { useTreeGrowthStore } from './treeGrowthStore'
 
 /** Grow the season's tree to the stage the fruits earn (never shrinks). */
+/** Current season's stage target: its fruits plus any carried head start. */
+function seasonStage(): number {
+  return targetStageForFruits(useFruitStore.getState().fruits, useTreeGrowthStore.getState().carryPoints)
+}
+
 function growForFruits(): void {
   try {
-    const stage = targetStageForFruits(useFruitStore.getState().fruits)
+    const stage = seasonStage()
     if (stage > 0) useTreeGrowthStore.getState().grow(stage)
   } catch {
     // Growth problems must never break completing a task.
@@ -36,7 +41,7 @@ export function completeTask(id: string): boolean {
   const done = useTaskStore.getState().tasks.find((t) => t.id === id)
   let rooted = false
   let fruitId: string | null = null
-  const stageBefore = targetStageForFruits(useFruitStore.getState().fruits)
+  const stageBefore = seasonStage()
   try {
     const before = useFruitStore.getState().fruits.length
     const known = new Set(useFruitStore.getState().fruits.map((f) => f.id))
@@ -53,7 +58,7 @@ export function completeTask(id: string): boolean {
   }
   growForFruits()
   if (rooted) {
-    const stageAfter = targetStageForFruits(useFruitStore.getState().fruits)
+    const stageAfter = seasonStage()
     emit('fruit-rooted', {
       taskId: task.id,
       taskName: task.name,
@@ -151,6 +156,8 @@ export function addAndCompleteTask(input: NewTaskInput): string | null {
 export function startSeason(nextSpecies: string): string {
   useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits, nextSpecies)
   useFruitStore.getState().clear()
+  // A carried head start grows the new seed straight away.
+  growForFruits()
   const planted = useTreeGrowthStore.getState().tree?.species ?? GROVE_SPECIES
   emit('season-started', { season: useTreeGrowthStore.getState().generation + 1, species: planted })
   return planted

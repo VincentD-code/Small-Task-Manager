@@ -8,6 +8,9 @@ The app shows its version under the title. Bump `version` in
 
 - **Season prompt**: when your tree becomes a World Tree, a message offers
   "Plant next season", which opens the Tree tab with the new-season dialog.
+- **Overflow carries over**: points past World Tree give the next season
+  a head start (up to 16 points, a Growing Tree), so big plans never
+  waste effort. The Tree tab and the new-season dialog show it.
 - Everyday examples in the add box and the welcome.
 
 ## 0.4.0 — 2026-12-23

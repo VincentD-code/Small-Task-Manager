@@ -339,7 +339,7 @@ describe('externalId (schema v6)', () => {
   it('round-trips externalId through persistence (backup → restore)', async () => {
     useTaskStore.getState().addTask(makeTask({ externalId: 'plan:S002' }))
     const saved = localStorage.getItem('task-store')!
-    expect(JSON.parse(saved).version).toBe(9)
+    expect(JSON.parse(saved).version).toBe(10)
     useTaskStore.setState({ tasks: [] })
     localStorage.setItem('task-store', saved)
     await useTaskStore.persist.rehydrate()

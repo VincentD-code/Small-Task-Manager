@@ -46,6 +46,18 @@ describe('game actions', () => {
     expect(rooted.mock.calls[10][0]).toMatchObject({ reachedWorldTree: false, worldTree: true })
   })
 
+  it('a new season starts with the overflow as a head start (capped), and grows to it', () => {
+    // 12 × D10 = 120 points: 20 past World Tree, capped at 16 (stage 4).
+    for (let i = 0; i < 12; i++) addAndCompleteTask(input({ name: `Big ${i}`, difficulty: 10 }))
+    startSeason('grove')
+    expect(useTreeGrowthStore.getState().carryPoints).toBe(16)
+    expect(useTreeGrowthStore.getState().tree?.growthStage).toBe(4)
+    // A season that ends short of World Tree carries nothing.
+    addAndCompleteTask(input({ name: 'Small', difficulty: 2 }))
+    startSeason('grove')
+    expect(useTreeGrowthStore.getState().carryPoints).toBe(0)
+  })
+
   it('uncompleteTask removes the fruit but keeps the branches', () => {
     useTaskStore.getState().addTask(input())
     const id = useTaskStore.getState().tasks[0].id

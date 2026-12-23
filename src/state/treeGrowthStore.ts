@@ -9,6 +9,7 @@ import {
   type TreeGrowthState,
 } from '../engine/tree-growth'
 import type { TaskFruit } from '../engine/fruits'
+import { carryOver, clampCarry, growthPointsFor } from '../engine/fruits'
 import { isKnownSpecies } from '../engine/tree-growth'
 import { sanitizeFruits } from '../domain/sanitize'
 import { sanitizeUnlocked } from '../domain/species-unlocks'
@@ -284,6 +285,8 @@ interface TreeGrowthStore {
   generation: number
   /** Species earned through milestones (monotonic; grove always). */
   unlockedSpecies: string[]
+  /** v10: head start carried from the last season's overflow (0–CARRY_CAP). */
+  carryPoints: number
   advance: (species: string, targetStage: number, stepsPerStage?: number) => void
   /** Manual season rollover: archive the grown tree + its fruits, plant fresh. */
   archiveAndReset: (newSpecies?: string, fruits?: TaskFruit[]) => void
@@ -310,6 +313,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       pastSeasons: [],
       generation: 0,
       unlockedSpecies: [GROVE_SPECIES],
+      carryPoints: 0,
 
       grow: (targetStage, stepsPerStage = SCA_STEPS_PER_GROWTH) => {
         const { tree, advance } = get()
@@ -382,10 +386,13 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
 
       startNewSeason: (fruits = [], nextSpecies = GROVE_SPECIES) => {
         const species = get().unlockedSpecies.includes(nextSpecies) ? nextSpecies : GROVE_SPECIES
+        // Overflow past World Tree becomes the next season's head start.
+        const carry = carryOver(growthPointsFor(fruits, get().carryPoints))
         get().archiveAndReset(species, fruits)
+        set({ carryPoints: carry })
       },
 
-      clear: () => set({ tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES] }),
+      clear: () => set({ tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES], carryPoints: 0 }),
     }),
     {
       name: 'tree-growth-store',
@@ -394,10 +401,10 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       // Full tree (nodes + attraction points with alive flags) is required to
       // continue SCA growth deterministically; archive entries are already slim
       // (nodes only, no points) and capped at MAX_ARCHIVE.
-      partialize: (s) => ({ tree: s.tree, archive: s.archive, pastSeasons: s.pastSeasons, generation: s.generation, unlockedSpecies: s.unlockedSpecies }),
+      partialize: (s) => ({ tree: s.tree, archive: s.archive, pastSeasons: s.pastSeasons, generation: s.generation, unlockedSpecies: s.unlockedSpecies, carryPoints: s.carryPoints }),
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
-        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES] } as unknown as TreeGrowthStore
+        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES], carryPoints: 0 } as unknown as TreeGrowthStore
         const r = asRecord(persisted)
         return {
           tree: r.tree ? sanitizeTree(r.tree) : null,
@@ -406,6 +413,8 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
           pastSeasons: sanitizePastSeasons(r.pastSeasons),
           generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
           unlockedSpecies: sanitizeUnlocked(r.unlockedSpecies),
+          // v10: overflow carry (none before).
+          carryPoints: clampCarry(r.carryPoints),
         } as unknown as TreeGrowthStore
       },
     },

@@ -142,3 +142,24 @@ describe('nearestFruitMark', () => {
     }
   })
 })
+
+describe('season overflow carry (I-G1)', () => {
+  it('keeps points past World Tree, capped at CARRY_CAP', async () => {
+    const { carryOver, CARRY_CAP, clampCarry } = await import('./fruits')
+    expect(carryOver(60)).toBe(0)
+    expect(carryOver(100)).toBe(0)
+    expect(carryOver(107)).toBe(7)
+    expect(carryOver(763)).toBe(CARRY_CAP)
+    expect(clampCarry('x')).toBe(0)
+    expect(clampCarry(-3)).toBe(0)
+    expect(clampCarry(99)).toBe(CARRY_CAP)
+  })
+
+  it('a carry counts toward the stage', () => {
+    const d = (difficulty: number, n: number) =>
+      Array.from({ length: n }, () => ({ difficulty: difficulty as 1 }))
+    expect(targetStageForFruits([], 16)).toBe(4)
+    expect(targetStageForFruits(d(1, 9), 0)).toBe(3)
+    expect(targetStageForFruits(d(1, 9), 16)).toBe(5)
+  })
+})
