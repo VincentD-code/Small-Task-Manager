@@ -1,21 +1,11 @@
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
 import type { AdornmentMark, CanopyBlobMark, GrowthNode, LeafClusterMark, StrandMark, TreeGrowthState, VineMark } from './tree-growth'
-import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, DENSE_LEAFLET_THRESHOLD, getSpeciesCanopy, GROUND_Y, leafShapeFor, orderZeroChains, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
+import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, DENSE_LEAFLET_THRESHOLD, getSpeciesCanopy, GROUND_Y, leafShapeFor, speciesColors, orderZeroChains, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
 import { prefersReducedMotion } from './tree-particles'
-import { isBranchMeshEnabled, stripForPath, stripForSegment } from './branch-mesh'
-import { lightSignFor, readFlag, readLayerSolo, readLightDir } from '../platform/flags'
+import { stripForPath, stripForSegment } from './branch-mesh'
+import { getRenderOptions } from './render-options'
 import type { FruitMark } from './task-ornaments'
-
-interface VisualOverrides {
-  trunkColor?: number
-  leafColor?: number
-  glowColor?: number
-  thicknessMult?: number
-  showGlow?: boolean
-}
-
-const NO_OVERRIDES: VisualOverrides = {}
 
 /**
  * Taskwood styling: how much of each layer stays visible. FULL renders the
@@ -32,75 +22,9 @@ export interface WoodStyle {
 export const FULL_STYLE: WoodStyle = { wood: 1, leaf: 1, fruit: 1 }
 export const TASKWOOD_STYLE: WoodStyle = { wood: 0.12, leaf: 0.35, fruit: 1 }
 
-const TRUNK_COLORS: Record<string, number> = {
-  grove: 0x5C3A1E,
-  oak: 0x5C3A1E,
-  willow: 0x6B4226,
-  cherry_blossom: 0x4A2C1A,
-  pine: 0x3D2B1F,
-  bamboo: 0x4A5D23,
-  maple: 0x5C3A1E,
-  juniper: 0x2D1F0E,
-  redwood: 0x4A3520,
-  bonsai: 0x6B4C2A,
-  ginseng: 0x8B6B3C,
-  lotus: 0x3E2723,
-  yggdrasil: 0x2C1810,
-  baobab: 0x5D4037,
-  sakura: 0x3E2723,
-}
-
-const LEAF_COLORS: Record<string, number> = {
-  grove: 0x4A7C3F,
-  oak: 0x4A7C3F,
-  willow: 0x6B8F5E,
-  cherry_blossom: 0xF4A4B8,
-  pine: 0x2D5A1E,
-  bamboo: 0x7BA05B,
-  maple: 0xD4722A,
-  juniper: 0x3A6B35,
-  redwood: 0x1A4A1E,
-  bonsai: 0x5A8F4F,
-  ginseng: 0x6B8F4A,
-  lotus: 0xF0E6D3,
-  yggdrasil: 0x4A8F3F,
-  baobab: 0x6B9B5A,
-  sakura: 0xFFB7C5,
-}
-
-const GLOW_COLORS: Record<string, number> = {
-  grove: 0x8BC77A,
-  oak: 0x8BC77A,
-  willow: 0xA8D49E,
-  cherry_blossom: 0xFFD0D8,
-  pine: 0x6AAF5A,
-  bamboo: 0xB5DBA0,
-  maple: 0xF0A050,
-  juniper: 0x7ABF6A,
-  redwood: 0x5A9F4A,
-  bonsai: 0x9AD48A,
-  ginseng: 0xA0C880,
-  lotus: 0xFFF8E8,
-  yggdrasil: 0x80C86E,
-  baobab: 0xA3D494,
-  sakura: 0xFFD0DA,
-}
-
-function trunkColor(overrides: VisualOverrides, species: string): number {
-  return overrides.trunkColor ?? TRUNK_COLORS[species] ?? TRUNK_COLORS.oak
-}
-
-function leafColor(overrides: VisualOverrides, species: string): number {
-  return overrides.leafColor ?? LEAF_COLORS[species] ?? LEAF_COLORS.oak
-}
-
-function glowColor(overrides: VisualOverrides, species: string): number {
-  return overrides.glowColor ?? GLOW_COLORS[species] ?? GLOW_COLORS.oak
-}
-
-function shouldGlow(overrides: VisualOverrides, state: TreeGrowthState): boolean {
-  // Matches the "Glowing Tree" stage-8 name.
-  return overrides.showGlow ?? state.growthStage >= 8
+function shouldGlow(state: TreeGrowthState): boolean {
+  // The tree glows from stage 8.
+  return state.growthStage >= 8
 }
 
 /** Uniform fit: one scale + centering so wide/short panels never stretch the tree. */
@@ -124,7 +48,6 @@ function paintRoots(
   state: TreeGrowthState,
   width: number,
   height: number,
-  overrides: VisualOverrides,
   woodAlpha = 1,
 ): void {
   const canopy = getSpeciesCanopy(state.species)
@@ -133,13 +56,13 @@ function paintRoots(
   const { s, ox, oy } = viewTransform(width, height)
   const baseX = ox + TRUNK_X * s
   const baseY = oy + GROUND_Y * s
-  const color = trunkColor(overrides, state.species)
+  const color = speciesColors(state.species).trunk
   // Progressive growth: stub roots at stages 1-2 so seedlings sit IN the
   // ground, full count from stage 3 reaching full size ~stage 7.
   const young = state.growthStage < 3
   const count = young ? Math.min(2, canopy.rootCount) : canopy.rootCount
   const growthT = young ? 0.3 : Math.min(1, Math.max(0.25, (state.growthStage - 2) / 5))
-  const mult = overrides.thicknessMult ?? 1
+  const mult = 1
 
   let h = (((state.seed * 9301 + 49297) % 233280) + 233280) % 233280
   const rng = () => {
@@ -176,18 +99,6 @@ export function swayOffset(tipId: number, seed: number, order: number, timeSec: 
   }
 }
 
-/** LocalStorage escape hatch for the foliage-wind ticker. */
-export const WIND_FLAG = 'task-tree-wind'
-/** Pre-rebrand key; read once as fallback, then migrated away. */
-const LEGACY_WIND_FLAG = 'spirit-bonsai-wind'
-
-export function isWindEnabled(storage?: { getItem: (k: string) => string | null }): boolean {
-  try {
-    return readFlag(WIND_FLAG, LEGACY_WIND_FLAG, storage ?? undefined) !== 'off'
-  } catch {
-    return true
-  }
-}
 
 export interface FoliageMarks {
   leaflets: LeafClusterMark[]
@@ -207,9 +118,9 @@ export interface FoliageMarks {
 }
 
 /** Cached per-tree foliage derivation (pure; computed once, painted often). */
-export function getFoliageMarks(state: TreeGrowthState, fruits: FruitMark[] = [], _ignored?: unknown): FoliageMarks {
-  const overrides = NO_OVERRIDES
-  const solo = readLayerSolo()
+export function getFoliageMarks(state: TreeGrowthState, fruits: FruitMark[] = []): FoliageMarks {
+  const colors = speciesColors(state.species)
+  const solo = getRenderOptions().layerSolo
   const leaflets = deriveLeafClusters(state.nodes, state.seed, state.growthStage, state.species)
   // Layer solo (debug lens): isolate one foliage layer, hide the rest.
   const soloLeaflets = solo === 'back'
@@ -234,13 +145,13 @@ export function getFoliageMarks(state: TreeGrowthState, fruits: FruitMark[] = []
       ? deriveAdornments(state.nodes, state.seed, state.growthStage, state.species)
       : [],
     fruits: solo === 'all' || solo === 'fruits' ? fruits : [],
-    lightSign: lightSignFor(readLightDir()),
+    lightSign: getRenderOptions().lightSign,
     tipPos: new Map(state.nodes.map((n) => [n.id, n])),
     species: state.species,
     seed: state.seed,
-    leaf: leafColor(overrides, state.species),
-    glow: glowColor(overrides, state.species),
-    showGlow: shouldGlow(overrides, state),
+    leaf: colors.leaf,
+    glow: colors.glow,
+    showGlow: shouldGlow(state),
   }
 }
 
@@ -643,7 +554,7 @@ function paintBarkAndCollars(
 ): void {
   const dark = shadeColor(color, 0.55)
   const light = shadeColor(color, 1.3)
-  const lightSign = lightSignFor(readLightDir())
+  const lightSign = getRenderOptions().lightSign
   const forks = forkNodeIds(state.nodes)
   const collared = new Set<number>()
   // Trunk grain follows every leader chain as three unbroken polylines, so
@@ -741,9 +652,8 @@ function paintBarkAndCollars(
   }
 }
 
-export function getTreeColors(species: string, _ignored?: unknown): { trunk: number; leaf: number; glow: number } {
-  const overrides = NO_OVERRIDES
-  return { trunk: trunkColor(overrides, species), leaf: leafColor(overrides, species), glow: glowColor(overrides, species) }
+export function getTreeColors(species: string): { trunk: number; leaf: number; glow: number } {
+  return speciesColors(species)
 }
 
 /**
@@ -764,7 +674,7 @@ function paintBranches(
   const canopy = getSpeciesCanopy(state.species)
   const taper = { start: canopy.taperStart ?? 1, end: canopy.taperEnd ?? 0.55 }
   const byId = new Map(state.nodes.map((n) => [n.id, n] as [number, GrowthNode]))
-  const meshOn = isBranchMeshEnabled()
+  const meshOn = getRenderOptions().branchMesh
   // Unified order-0 wood: every leader path (the trunk, each bamboo culm)
   // paints as ONE polygon at ONE alpha, so joints can't crack or
   // double-blend into triangle seams.
@@ -835,21 +745,20 @@ function paintAll(
   height: number,
   style: WoodStyle = FULL_STYLE,
 ): void {
-  const overrides = NO_OVERRIDES
   const { s, ox, oy } = viewTransform(width, height)
-  const color = trunkColor(overrides, state.species)
+  const color = speciesColors(state.species).trunk
 
   paintGround(g, width, height)
 
   // Seed fallback for any ungrown/stalled single-node tree, not just stage 0.
   if (state.nodes.length <= 1) {
-    paintSeed(g, s, ox, oy, color, leafColor(overrides, state.species))
+    paintSeed(g, s, ox, oy, color, speciesColors(state.species).leaf)
     return
   }
 
-  paintRoots(g, state, width, height, overrides, style.wood)
+  paintRoots(g, state, width, height, style.wood)
 
-  const mult = overrides.thicknessMult ?? 1
+  const mult = 1
   paintBranches(g, state, s, ox, oy, color, mult, style)
 
   paintFoliage(g, getFoliageMarks(state, fruits), s, ox, oy, 1, null, undefined, style)
@@ -869,20 +778,19 @@ function paintStructureOnly(
   height: number,
   style: WoodStyle = FULL_STYLE,
 ): void {
-  const overrides = NO_OVERRIDES
   const { s, ox, oy } = viewTransform(width, height)
-  const color = trunkColor(overrides, state.species)
+  const color = speciesColors(state.species).trunk
 
   paintGround(g, width, height)
 
   if (state.nodes.length <= 1) {
-    paintSeed(g, s, ox, oy, color, leafColor(overrides, state.species))
+    paintSeed(g, s, ox, oy, color, speciesColors(state.species).leaf)
     return
   }
 
-  paintRoots(g, state, width, height, overrides, style.wood)
+  paintRoots(g, state, width, height, style.wood)
 
-  const mult = overrides.thicknessMult ?? 1
+  const mult = 1
   paintBranches(g, state, s, ox, oy, color, mult, style)
 
   paintCulmJoints(g, state, s, ox, oy, color, mult, undefined, style.wood)
@@ -937,7 +845,7 @@ export function startFoliageWind(
   container.addChild(g)
   const { s, ox, oy } = viewTransform(width, height)
   const marks = getFoliageMarks(state, fruits)
-  if (prefersReducedMotion() || !isWindEnabled()) {
+  if (prefersReducedMotion() || !getRenderOptions().wind) {
     paintFoliage(g, marks, s, ox, oy, 1, null, undefined, style)
     return () => detachGraphic(container, g)
   }
@@ -1004,11 +912,10 @@ export function startTreeAnimation(
   revealFromId: number,
   style: WoodStyle = FULL_STYLE,
 ): () => void {
-  const overrides = NO_OVERRIDES
   const canopy = getSpeciesCanopy(state.species)
   const { s, ox, oy } = viewTransform(width, height)
-  const color = trunkColor(overrides, state.species)
-  const mult = overrides.thicknessMult ?? 1
+  const color = speciesColors(state.species).trunk
+  const mult = 1
   const g = new Graphics()
   container.addChild(g)
 
@@ -1024,7 +931,7 @@ export function startTreeAnimation(
   }
 
   const byId = new Map(state.nodes.map(n => [n.id, n]))
-  const meshOn = isBranchMeshEnabled()
+  const meshOn = getRenderOptions().branchMesh
   const foliageMarks = getFoliageMarks(state, fruits)
   // Depth stagger: trunk first, canopy last (progress offset by depth).
   const depthCache = new Map<number, number>()
@@ -1051,11 +958,11 @@ export function startTreeAnimation(
   paintGround(g, width, height)
 
   if (state.nodes.length <= 1) {
-    paintSeed(g, s, ox, oy, color, leafColor(overrides, state.species))
+    paintSeed(g, s, ox, oy, color, speciesColors(state.species).leaf)
     return
   }
 
-  paintRoots(g, state, width, height, overrides, style.wood)
+  paintRoots(g, state, width, height, style.wood)
 
   const revealed = new Set<number>()
   // Roots are always revealed: seed-hung fruits (tipId = root id) must not

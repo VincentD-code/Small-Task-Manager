@@ -1,5 +1,11 @@
-/** Shared localStorage flag helpers with one-release legacy-key migration. */
+/**
+ * Preference flags in localStorage (one-release legacy-key migration) and
+ * the bridge that hands render switches to the engine (applyRenderPrefs).
+ */
 import { safeStorage } from './storage'
+import { LAYER_SOLO_ORDER, lightSignFor, setRenderOptions, type LayerSolo, type LightDir } from '../engine/render-options'
+
+export { LAYER_SOLO_ORDER, lightSignFor, type LayerSolo, type LightDir }
 
 /** Persisted Taskwood view flag (faded bark, fruits carry the tree). */
 export const TASKWOOD_KEY = 'task-tree-taskwood'
@@ -11,24 +17,13 @@ export function readTaskwoodFlag(): boolean {
 /** Persisted light direction for specular highlights (`'left'` default). */
 export const LIGHT_KEY = 'task-tree-light'
 
-export type LightDir = 'left' | 'right'
-
 export function readLightDir(): LightDir {
   return safeStorage.get(LIGHT_KEY) === 'right' ? 'right' : 'left'
 }
 
-/** +1 when light comes from the right, -1 from the left. Pure for testing. */
-export function lightSignFor(dir: LightDir): 1 | -1 {
-  return dir === 'right' ? 1 : -1
-}
 
 /** Foliage layer solo for debugging (GenTree Separated mode as a lens). */
 export const LAYER_SOLO_KEY = 'task-tree-layer-solo'
-
-export type LayerSolo = 'all' | 'blobs' | 'back' | 'front' | 'vines' | 'strands' | 'adornments' | 'fruits'
-
-/** Cycle order for the DevPanel solo button (exported so UI and reader share one list). */
-export const LAYER_SOLO_ORDER: LayerSolo[] = ['all', 'blobs', 'back', 'front', 'vines', 'strands', 'adornments', 'fruits']
 
 export function readLayerSolo(): LayerSolo {
   const v = safeStorage.get(LAYER_SOLO_KEY)
@@ -60,4 +55,32 @@ export function readFlag(currentKey: string, legacyKey: string, storage?: FlagSt
     // a custom storage threw
     return null
   }
+}
+
+/** Dev knobs (default on; "off" disables). Pre-rebrand keys migrate once. */
+export const WIND_FLAG = 'task-tree-wind'
+export const PARTICLE_FLAG_KEY = 'task-tree-particles'
+export const BRANCH_MESH_FLAG = 'task-tree-branch-mesh'
+
+export function readWindFlag(storage?: FlagStorage): boolean {
+  return readFlag(WIND_FLAG, 'spirit-bonsai-wind', storage) !== 'off'
+}
+
+export function readParticlesFlag(storage?: FlagStorage): boolean {
+  return readFlag(PARTICLE_FLAG_KEY, 'spirit-bonsai-particles', storage) !== 'off'
+}
+
+export function readBranchMeshFlag(storage?: FlagStorage): boolean {
+  return readFlag(BRANCH_MESH_FLAG, 'spirit-bonsai-branch-mesh', storage) !== 'off'
+}
+
+/** Boot (and after a pref changes): push stored render switches into the engine. */
+export function applyRenderPrefs(): void {
+  setRenderOptions({
+    wind: readWindFlag(),
+    particles: readParticlesFlag(),
+    branchMesh: readBranchMeshFlag(),
+    layerSolo: readLayerSolo(),
+    lightSign: lightSignFor(readLightDir()),
+  })
 }

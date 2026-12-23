@@ -9,6 +9,7 @@ import {
   type TreeGrowthState,
 } from '../engine/tree-growth'
 import type { TaskFruit } from '../engine/task-ornaments'
+import { isKnownSpecies } from '../engine/tree-growth'
 import { sanitizeUnlocked } from '../domain/species-unlocks'
 import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
@@ -16,18 +17,13 @@ import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJS
 export const TREE_SCHEMA_VERSION = 1
 
 /**
- * Legacy species ids (oak, willow, …) stay valid so pre-pivot saves and
+ * Any registry id (live or legacy) stays valid so pre-pivot saves and
  * archives still render. Live growth keeps the season's species; new
- * seasons plant grove or a milestone-unlocked species (lib/species-unlocks).
+ * seasons plant grove or a milestone-unlocked species (domain/species-unlocks).
  */
-const LEGACY_SPECIES = new Set([
-  'oak', 'willow', 'cherry_blossom', 'pine', 'bamboo', 'maple', 'juniper',
-  'redwood', 'bonsai', 'ginseng', 'lotus', 'yggdrasil', 'baobab', 'sakura',
-])
-
 function sanitizeSpecies(id: unknown): string {
   if (id === GROVE_SPECIES) return GROVE_SPECIES
-  if (typeof id === 'string' && LEGACY_SPECIES.has(id)) return id
+  if (isKnownSpecies(id)) return id
   return GROVE_SPECIES
 }
 

@@ -9,10 +9,8 @@ import { safeStorage } from '../../platform/storage'
 import { addDays, dayKeyOf, isDayKey } from '../../domain/dates'
 import { growthPointsFor, targetStageForFruits } from '../../engine/task-ornaments'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
-import { BRANCH_MESH_FLAG } from '../../engine/branch-mesh'
-import { WIND_FLAG } from '../../engine/tree-renderer'
 import { countFoliageOps, deriveCanopyBlobs, deriveLeafClusters, deriveVines, FOLIAGE_OP_BUDGET } from '../../engine/tree-growth'
-import { LAYER_SOLO_KEY, LAYER_SOLO_ORDER, LIGHT_KEY, readLayerSolo, readLightDir } from '../../platform/flags'
+import { BRANCH_MESH_FLAG, LAYER_SOLO_KEY, LAYER_SOLO_ORDER, LIGHT_KEY, WIND_FLAG, readLayerSolo, readLightDir } from '../../platform/flags'
 import type { Difficulty } from '../../domain/types'
 
 function DevSection({ title, children }: { title: string; children: React.ReactNode }) {

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { ParticleLayer, MAX_PARTICLES, PARTICLE_FLAG_KEY } from './tree-particles'
+import { ParticleLayer, MAX_PARTICLES } from './tree-particles'
+import { resetRenderOptions } from './render-options'
 
 const palette = { glow: 0x8bc77a, leaf: 0x4a7c3f }
 
@@ -9,11 +10,7 @@ function makeLayer() {
 
 describe('ParticleLayer pool', () => {
   beforeEach(() => {
-    try {
-      localStorage.removeItem(PARTICLE_FLAG_KEY)
-    } catch {
-      // ignore
-    }
+    resetRenderOptions()
   })
 
   it('never exceeds the fixed pool', () => {

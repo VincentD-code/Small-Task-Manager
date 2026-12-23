@@ -10,23 +10,13 @@
  */
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
-import { readFlag } from '../platform/flags'
+import { getRenderOptions } from './render-options'
 
-export const PARTICLE_FLAG_KEY = 'task-tree-particles'
-/** Pre-rebrand key; read once as fallback, then migrated away. */
-const LEGACY_PARTICLE_FLAG_KEY = 'spirit-bonsai-particles'
 export const COMPLETION_BURST_EVENT = 'task-tree:completion-burst'
-/** @deprecated Pre-pivot name for COMPLETION_BURST_EVENT. */
-export const BREAKTHROUGH_EVENT = COMPLETION_BURST_EVENT
 export const MAX_PARTICLES = 220
 
 export function areParticlesEnabled(): boolean {
-  try {
-    return readFlag(PARTICLE_FLAG_KEY, LEGACY_PARTICLE_FLAG_KEY) !== 'off'
-  } catch {
-    // ignore storage issues: default on
-    return true
-  }
+  return getRenderOptions().particles
 }
 
 export function prefersReducedMotion(): boolean {
@@ -326,5 +316,3 @@ export function dispatchCompletionBurst(colors?: number[]): void {
   }
 }
 
-/** @deprecated Pre-pivot name for dispatchCompletionBurst. */
-export const dispatchBreakthroughBurst = dispatchCompletionBurst

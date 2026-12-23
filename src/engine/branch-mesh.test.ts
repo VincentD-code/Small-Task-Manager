@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
   curveControlPoint,
-  isBranchMeshEnabled,
   ROOT_FLARE,
   stripForPath,
   stripForSegment,
@@ -118,12 +117,5 @@ describe('stripForPath', () => {
       { x: 5, y: 5, width: 1 },
     ])
     for (const v of poly) expect(Number.isFinite(v)).toBe(true)
-  })
-})
-
-describe('isBranchMeshEnabled', () => {
-  it('defaults on, honors the off flag', () => {
-    expect(isBranchMeshEnabled({ getItem: () => null })).toBe(true)
-    expect(isBranchMeshEnabled({ getItem: () => 'off' })).toBe(false)
   })
 })

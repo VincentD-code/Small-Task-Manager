@@ -18,6 +18,7 @@ import { speciesName } from '../../domain/species-unlocks'
 import { SpeciesPanel } from './SpeciesPanel'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { safeStorage } from '../../platform/storage'
+import { setRenderOptions } from '../../engine/render-options'
 import { startSeason } from '../../state/actions'
 
 function cssColor(hex: number): string {
@@ -485,6 +486,7 @@ export function TreeDisplay() {
     const next = !lightRight
     setLightRight(next)
     safeStorage.set(LIGHT_KEY, next ? 'right' : 'left')
+    setRenderOptions({ lightSign: next ? 1 : -1 })
   }
 
   const handleNewSeason = () => {

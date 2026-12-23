@@ -6,7 +6,6 @@ import {
   FULL_STYLE,
   getFoliageMarks,
   getTreeColors,
-  isWindEnabled,
   paintFoliage,
   paintTaskFruits,
   shadeCss,
@@ -16,6 +15,7 @@ import {
 } from './tree-renderer'
 import { createNewTree, advanceTreeToStage } from './tree-growth'
 import { deriveFruitMarks } from './task-ornaments'
+import { resetRenderOptions, setRenderOptions } from './render-options'
 import { Graphics } from 'pixi.js'
 
 describe('viewTransform', () => {
@@ -116,12 +116,6 @@ describe('swayOffset', () => {
   })
 })
 
-describe('isWindEnabled', () => {
-  it('defaults on, honors the off flag', () => {
-    expect(isWindEnabled({ getItem: () => null })).toBe(true)
-    expect(isWindEnabled({ getItem: () => 'off' })).toBe(false)
-  })
-})
 
 describe('getFoliageMarks', () => {
   it('derives cached foliage from a grown tree', () => {
@@ -206,7 +200,7 @@ describe('getFoliageMarks', () => {
     const full = getFoliageMarks(tree, fruits)
     expect(full.leaflets.length).toBeGreaterThan(0)
     expect(full.fruits.length).toBe(1)
-    localStorage.setItem('task-tree-layer-solo', 'back')
+    setRenderOptions({ layerSolo: 'back' })
     try {
       const back = getFoliageMarks(tree, fruits)
       expect(back.leaflets.length).toBeGreaterThan(0)
@@ -218,12 +212,12 @@ describe('getFoliageMarks', () => {
       expect(() => paintFoliage(g, back, s, ox, oy, 1, null, undefined, FULL_STYLE)).not.toThrow()
       g.destroy()
     } finally {
-      localStorage.removeItem('task-tree-layer-solo')
+      resetRenderOptions()
     }
   })
 
   it('isolates strands and adornments when soloed', () => {
-    localStorage.removeItem('task-tree-layer-solo')
+    resetRenderOptions()
     let willow: ReturnType<typeof createNewTree> | null = null
     for (const seed of [7, 11, 23]) {
       const t = advanceTreeToStage(createNewTree('willow', seed), 6, 5).state
@@ -245,7 +239,7 @@ describe('getFoliageMarks', () => {
     if (!willow || !sakura) return
     const fullStrands = getFoliageMarks(willow, [])
     try {
-      localStorage.setItem('task-tree-layer-solo', 'strands')
+      setRenderOptions({ layerSolo: 'strands' })
       const solo = getFoliageMarks(willow, [])
       expect(solo.strands).toEqual(fullStrands.strands)
       expect(solo.strands.length).toBeGreaterThan(0)
@@ -254,11 +248,11 @@ describe('getFoliageMarks', () => {
       expect(solo.vines).toEqual([])
       expect(solo.adornments).toEqual([])
     } finally {
-      localStorage.removeItem('task-tree-layer-solo')
+      resetRenderOptions()
     }
     const fullAdorn = getFoliageMarks(sakura, [])
     try {
-      localStorage.setItem('task-tree-layer-solo', 'adornments')
+      setRenderOptions({ layerSolo: 'adornments' })
       const solo = getFoliageMarks(sakura, [])
       expect(solo.adornments).toEqual(fullAdorn.adornments)
       expect(solo.adornments.length).toBeGreaterThan(0)
@@ -271,7 +265,7 @@ describe('getFoliageMarks', () => {
       expect(() => paintFoliage(g, solo, s, ox, oy, 1, null, undefined, FULL_STYLE)).not.toThrow()
       g.destroy()
     } finally {
-      localStorage.removeItem('task-tree-layer-solo')
+      resetRenderOptions()
     }
   })
 })

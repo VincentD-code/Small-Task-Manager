@@ -76,3 +76,28 @@ describe('readLayerSolo', () => {
     }
   })
 })
+
+describe('render dev knobs', () => {
+  it('default on, honor the off flag', async () => {
+    const { readWindFlag, readBranchMeshFlag, readParticlesFlag } = await import('./flags')
+    for (const read of [readWindFlag, readBranchMeshFlag, readParticlesFlag]) {
+      expect(read({ getItem: () => null })).toBe(true)
+      expect(read({ getItem: () => 'off' })).toBe(false)
+    }
+  })
+
+  it('applyRenderPrefs hands stored switches to the engine', async () => {
+    const { applyRenderPrefs } = await import('./flags')
+    const { getRenderOptions, resetRenderOptions } = await import('../engine/render-options')
+    localStorage.setItem('task-tree-wind', 'off')
+    localStorage.setItem('task-tree-light', 'right')
+    localStorage.setItem('task-tree-layer-solo', 'vines')
+    try {
+      applyRenderPrefs()
+      expect(getRenderOptions()).toMatchObject({ wind: false, lightSign: 1, layerSolo: 'vines', particles: true })
+    } finally {
+      localStorage.clear()
+      resetRenderOptions()
+    }
+  })
+})
