@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { useFruitStore } from './fruitStore'
 import { useTreeGrowthStore } from './treeGrowthStore'
 import { GROVE_SPECIES, SCA_STEPS_PER_GROWTH } from '../engine/tree-growth'
-import { growthPointsFor, targetStageForFruits } from '../engine/task-ornaments'
+import { growthPointsFor, targetStageForFruits } from '../engine/fruits'
 import type { Difficulty } from '../domain/types'
 
 /**

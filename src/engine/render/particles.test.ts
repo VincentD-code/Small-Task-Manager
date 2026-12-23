@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { ParticleLayer, MAX_PARTICLES } from './tree-particles'
-import { resetRenderOptions } from './render-options'
+import { ParticleLayer, MAX_PARTICLES } from './particles'
+import { resetRenderOptions } from './options'
 
 const palette = { glow: 0x8bc77a, leaf: 0x4a7c3f }
 

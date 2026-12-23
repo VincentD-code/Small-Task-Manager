@@ -10,7 +10,7 @@
  */
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
-import { getRenderOptions } from './render-options'
+import { getRenderOptions } from './options'
 
 export const COMPLETION_BURST_EVENT = 'task-tree:completion-burst'
 export const MAX_PARTICLES = 220

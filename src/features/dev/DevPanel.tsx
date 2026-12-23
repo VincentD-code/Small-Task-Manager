@@ -7,7 +7,7 @@ import { GROVE_SPECIES, exportCanopyPreset, getSpeciesCanopy, importCanopyPreset
 import { saveCanopyPresets } from '../../platform/canopy-presets'
 import { safeStorage } from '../../platform/storage'
 import { addDays, dayKeyOf, isDayKey } from '../../domain/dates'
-import { growthPointsFor, targetStageForFruits } from '../../engine/task-ornaments'
+import { growthPointsFor, targetStageForFruits } from '../../engine/fruits'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { countFoliageOps, deriveCanopyBlobs, deriveLeafClusters, deriveVines, FOLIAGE_OP_BUDGET } from '../../engine/tree-growth'
 import { BRANCH_MESH_FLAG, LAYER_SOLO_KEY, LAYER_SOLO_ORDER, LIGHT_KEY, WIND_FLAG, readLayerSolo, readLightDir } from '../../platform/flags'

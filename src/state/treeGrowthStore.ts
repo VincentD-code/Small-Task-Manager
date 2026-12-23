@@ -8,7 +8,7 @@ import {
   SCA_STEPS_PER_GROWTH,
   type TreeGrowthState,
 } from '../engine/tree-growth'
-import type { TaskFruit } from '../engine/task-ornaments'
+import type { TaskFruit } from '../engine/fruits'
 import { isKnownSpecies } from '../engine/tree-growth'
 import { sanitizeUnlocked } from '../domain/species-unlocks'
 import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'

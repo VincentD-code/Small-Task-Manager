@@ -4,7 +4,7 @@
  * rules: complete → fruit → growth → effects.
  */
 import type { NewTaskInput } from '../domain/types'
-import { targetStageForFruits } from '../engine/task-ornaments'
+import { targetStageForFruits } from '../engine/fruits'
 import { GROVE_SPECIES } from '../engine/tree-growth'
 import { emit } from '../platform/events'
 import { useFruitStore } from './fruitStore'

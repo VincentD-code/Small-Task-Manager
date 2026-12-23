@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deriveFruitMarks, growthPointsFor, minDifficultyForPoints, nearestFruitMark, pointsForStage, pointsToNextStage, targetStageForFruits } from './task-ornaments'
+import { deriveFruitMarks, growthPointsFor, minDifficultyForPoints, nearestFruitMark, pointsForStage, pointsToNextStage, targetStageForFruits } from './fruits'
 
 const NODES = [
   { id: 0, x: 50, y: 88, isTip: false, parentId: null },

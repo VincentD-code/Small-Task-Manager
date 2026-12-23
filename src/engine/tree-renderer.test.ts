@@ -14,8 +14,8 @@ import {
   viewTransform,
 } from './tree-renderer'
 import { createNewTree, advanceTreeToStage } from './tree-growth'
-import { deriveFruitMarks } from './task-ornaments'
-import { resetRenderOptions, setRenderOptions } from './render-options'
+import { deriveFruitMarks } from './fruits'
+import { resetRenderOptions, setRenderOptions } from './render/options'
 import { Graphics } from 'pixi.js'
 
 describe('viewTransform', () => {

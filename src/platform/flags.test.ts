@@ -88,7 +88,7 @@ describe('render dev knobs', () => {
 
   it('applyRenderPrefs hands stored switches to the engine', async () => {
     const { applyRenderPrefs } = await import('./flags')
-    const { getRenderOptions, resetRenderOptions } = await import('../engine/render-options')
+    const { getRenderOptions, resetRenderOptions } = await import('../engine/render/options')
     localStorage.setItem('task-tree-wind', 'off')
     localStorage.setItem('task-tree-light', 'right')
     localStorage.setItem('task-tree-layer-solo', 'vines')

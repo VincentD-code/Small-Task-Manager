@@ -1,6 +1,6 @@
 import { on } from '../platform/events'
 import { completionNotes, fanfareNotes, play, seasonNotes } from '../platform/sound'
-import { dispatchCompletionBurst } from '../engine/tree-particles'
+import { dispatchCompletionBurst } from '../engine/render/particles'
 import { hueToHex, spectrumFor } from '../domain/difficulty-spectrum'
 import { toast } from '../ui/toast-store'
 

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Difficulty } from '../domain/types'
-import type { TaskFruit } from '../engine/task-ornaments'
+import type { TaskFruit } from '../engine/fruits'
 import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
 function clampDifficulty(n: unknown): Difficulty {

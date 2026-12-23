@@ -3,7 +3,7 @@
  * the bridge that hands render switches to the engine (applyRenderPrefs).
  */
 import { safeStorage } from './storage'
-import { LAYER_SOLO_ORDER, lightSignFor, setRenderOptions, type LayerSolo, type LightDir } from '../engine/render-options'
+import { LAYER_SOLO_ORDER, lightSignFor, setRenderOptions, type LayerSolo, type LightDir } from '../engine/render/options'
 
 export { LAYER_SOLO_ORDER, lightSignFor, type LayerSolo, type LightDir }
 
