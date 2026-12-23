@@ -10,6 +10,8 @@
     "lint:fix": "oxlint --fix",
     "typecheck": "tsc -b",
     "test": "vitest run",
+    "test:tz": "node scripts/test-tz.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "test:watch": "vitest",
     "preview": "vite preview"
   },

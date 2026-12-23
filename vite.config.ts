@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
-import { defineConfig, type Plugin } from 'vite'
+import type { Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { buildServiceWorker, hashVersion } from './src/pwa/service-worker.ts'
@@ -37,6 +38,11 @@ export default defineConfig({
   // Pages project path (/Small-Task-Manager/) without reconfiguration.
   base: './',
   plugins: [react(), tailwindcss(), taskTreeServiceWorker()],
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./vitest.setup.ts'],
+  },
   build: {
     rollupOptions: {
       output: {
