@@ -51,7 +51,10 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Installable desktop app: shortcuts, file handler, persistent storage
 - [x] Data safety: IndexedDB, automatic snapshots, restore preview, backup reminder (v0.3.0)
 - [x] Task tools: undo, search/filters, categories, plan strip, quick-add parsing, timer, calendar + .ics, export, shortcuts (v0.3.0)
-- [ ] UX, game and visual improvements (see the session log)
+- [x] UX and accessibility: Settings tab, light theme, notification bell, first-run welcome, update notice, keyboard menu, tree fruit list, type scale and contrast (v0.4.0)
+- [ ] Game improvements (G1–G9)
+- [ ] Visual improvements (V1–V6, incl. day/night sky with a manual choice)
+- [ ] Background reminders (P2)
 
 ## Phase 5 — Online Features (Optional)
 - [ ] Cloud save

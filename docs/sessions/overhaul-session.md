@@ -100,8 +100,17 @@ to `docs/product/wild-ideas.md` (not scheduled).
   two-build test in Chrome found Reload messaging a superseded worker;
   fixed to ask whichever worker waits now. 392 tests.
 
+- 2026-12-23 — Step 11, UX batch part 2 (each pushed green): type scale
+  (nothing below 12 px) + contrast (hints at stone-400, >= 4.5:1; stale
+  Stats history note fixed) (U9, A4); ⋯ menu keyboard via `useMenuKeys`
+  (A1); fruit list as the tree's text alternative (A2); growth sweep off
+  under reduced motion (A3); light theme by palette-variable remap,
+  System/Light/Dark in Settings, tree stage kept dark, chart colours
+  per theme (U3). Checked in Chrome in both themes. Released 0.4.0.
+  400 tests.
+
 ## Current status
-Next: UX batch part 2 (U9 type scale, U3 light theme following the
-system with a Settings choice, A1–A4), then game, visuals (incl. V3 with
-its manual toggle in Settings), P2. CHANGELOG has an Unreleased section
-to release as 0.4.0 at the end of the UX batch.
+UX batch done. Next: game batch (G2, G1, G3, G4 incl. the streak doc,
+G5, G6, G8, G7, G9), then visuals (V4, V1, V5, V2, V3 with a manual
+Auto/Day/Night choice in Settings → Tree, V6), then P2 (background
+reminders).
