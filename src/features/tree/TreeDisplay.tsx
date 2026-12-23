@@ -9,6 +9,7 @@ import { deriveFruitMarks, growthPointsFor, minDifficultyForPoints, nearestFruit
 import { GROVE_SPECIES, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
 import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/render/particles'
+import { FruitList } from './FruitList'
 import { startParticleLayer } from '../../engine/render/particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
 import { fullSpectrum, spectrumFor, stageName } from '../../domain/difficulty-spectrum'
@@ -346,7 +347,7 @@ export function TreeDisplay() {
         ref={canvasRef}
         className={`w-full shrink-0 h-[55vh] min-h-[360px] max-h-[620px] rounded-xl overflow-hidden border border-stone-800 ${fruitMarks.length > 0 ? 'cursor-pointer' : ''}`}
         role="img"
-        aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage ?? 0}, ${points} growth points, ${fruits.length} fruits rooted${fruitMarks.length > 0 ? '. Tap a fruit to inspect it' : ''}`}
+        aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage ?? 0}, ${points} growth points, ${fruits.length} fruits rooted${fruitMarks.length > 0 ? '. Tap a fruit to inspect it, or open the fruit list below' : ''}`}
         onPointerDown={handleCanvasPointer}
         onKeyDown={(e) => {
           if (e.key === 'Escape') setInspectedId(null)
@@ -426,6 +427,7 @@ export function TreeDisplay() {
             ))}
           </div>
         )}
+        <FruitList fruits={fruits} />
 
         <div className="mt-2 flex flex-wrap gap-2 justify-center">
           <button

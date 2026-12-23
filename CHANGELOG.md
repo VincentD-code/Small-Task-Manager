@@ -14,6 +14,10 @@ The app shows its version under the title. Bump `version` in
   do next.
 - The task editor stacks its fields on phones.
 - **Update notice**: when a new version is ready, a toast offers Reload.
+- **Accessibility**: the task ⋯ menu works fully from the keyboard; the
+  Tree tab has a "Fruits on this tree" list (by difficulty and date) for
+  screen readers and anyone who prefers text; with reduced motion, new
+  growth appears at once.
 - Easier to read: no text below 12 px, and hints and locked items meet
   the 4.5:1 contrast minimum.
 

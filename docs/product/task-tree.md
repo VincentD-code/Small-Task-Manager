@@ -147,3 +147,11 @@ Off by default. The **Sound effects** switch in Settings turns on synthesized ch
 (Web Audio, no files): completions ring brighter and with more notes as
 difficulty rises, unlocks play a short fanfare, and new seasons a low
 swell.
+
+## Accessibility
+
+The canvas has a summary label (stage, points, fruit count). Below it,
+**Fruits on this tree** lists every fruit by difficulty (hardest first)
+with its date, so the tree is readable without seeing it. With
+`prefers-reduced-motion`, the breeze, wind and growth sweep are off: new
+growth appears at once.
