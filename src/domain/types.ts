@@ -46,20 +46,24 @@ export interface Task {
    * by updateTask — so a re-import can find what it imported before.
    */
   externalId: string | null
+  /** Time tracked with the task's timer, seconds (schema v9). */
+  trackedSeconds: number
+  /** When the running timer started (ISO), or null. At most one runs. */
+  timerStartedAt: string | null
 }
 
 /** addTask input: everything the app assigns itself is left out;
  * externalId is optional (only the importer sets it). */
 export type NewTaskInput = Omit<
   Task,
-  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId'
+  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt'
 > & { externalId?: string | null }
 
 /** Safe update payload — id/createdAt/order/externalId/completion state are immutable here
  * (completion flows through toggleTask, ordering through moveTask, enforced
  * again at runtime). */
 export type TaskUpdate = Partial<
-  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay'>
+  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay' | 'trackedSeconds' | 'timerStartedAt'>
 >
 
 export interface Subtask {

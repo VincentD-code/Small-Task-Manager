@@ -2,6 +2,59 @@ import { useEffect, useRef, useState } from 'react'
 import type { Task } from '../../domain/types'
 import { deleteTask } from '../../state/actions'
 import { categoryColors } from '../../domain/categories'
+import { elapsedSeconds, isOverEstimate, trackedLabel } from '../../domain/time-tracking'
+
+/**
+ * Estimate chip plus a start/stop timer (one runs at a time). While running
+ * it re-renders every 15 s so the time moves.
+ */
+function TaskTimer({ task }: { task: Task }) {
+  const startTimer = useTaskStore((s) => s.startTimer)
+  const stopTimer = useTaskStore((s) => s.stopTimer)
+  const running = task.timerStartedAt !== null
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    if (!running) return
+    setNow(Date.now())
+    const t = setInterval(() => setNow(Date.now()), 15_000)
+    return () => clearInterval(t)
+  }, [running])
+  const seconds = elapsedSeconds(task, now)
+  const est = estimateLabel(task.estimatedTime)
+  const tracked = running || seconds > 0
+  return (
+    <span className="inline-flex items-center gap-1 text-xs">
+      {tracked ? (
+        <span
+          className={isOverEstimate(seconds, task.estimatedTime) ? 'text-amber-300' : running ? 'text-emerald-300' : 'text-stone-400'}
+          title="Time tracked with the timer, against the estimate"
+        >
+          <span aria-hidden="true">⏱ </span>
+          <span className="sr-only">Tracked: </span>
+          {trackedLabel(seconds, task.estimatedTime)}
+        </span>
+      ) : (
+        est && (
+          <span className="text-stone-500" title="Estimated time">
+            <span aria-hidden="true">⏱ </span>
+            <span className="sr-only">Estimate: </span>
+            {est}
+          </span>
+        )
+      )}
+      <button
+        type="button"
+        onClick={() => (running ? stopTimer(task.id) : startTimer(task.id))}
+        aria-pressed={running}
+        aria-label={`${running ? 'Stop' : 'Start'} timer for ${task.name}`}
+        title={running ? 'Stop the timer' : 'Start a timer (stops any other)'}
+        className={`min-w-6 min-h-6 px-1 rounded ${running ? 'text-emerald-300 bg-emerald-900/40' : 'text-stone-500 hover:text-stone-200'}`}
+      >
+        {running ? '■' : '▶'}
+      </button>
+    </span>
+  )
+}
 import { useTaskStore } from '../../state/taskStore'
 import { dueLabel, estimateLabel, isOverdue } from '../../domain/task-dates'
 import { repeatLabel } from '../../domain/recurrence'
@@ -180,13 +233,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
               {task.category.trim()}
             </span>
           )}
-          {estimateLabel(task.estimatedTime) && (
-            <span className="text-xs text-stone-500" title="Estimated time">
-              <span aria-hidden="true">⏱ </span>
-              <span className="sr-only">Estimate: </span>
-              {estimateLabel(task.estimatedTime)}
-            </span>
-          )}
+          <TaskTimer task={task} />
           {task.streakCount > 1 && (
             <span className="text-xs px-2 py-0.5 rounded bg-amber-900/40 text-amber-300" title="Consecutive-day streak">
               {task.streakCount} day streak

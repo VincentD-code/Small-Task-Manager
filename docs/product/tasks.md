@@ -147,6 +147,14 @@ the toast offers Undo. Code: `src/domain/plan.ts`.
 - **Category view** (Sort: Category): one section per category, most
   active first, then No category; your manual order inside each.
 
+## Timer
+
+Each row has a ▶ timer button. One timer runs at a time (starting
+another stops the first); completing the task stops it too. The chip then
+shows tracked time against the estimate ("25 min of 2 h"), amber once
+over. A run counts at most 24 h. Tracked time survives reloads
+(`trackedSeconds`, `timerStartedAt`, schema v9) and only the timer writes it.
+
 ## Quick add details
 
 Quick add understands details in the text, shown as chips before you

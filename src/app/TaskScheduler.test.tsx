@@ -11,7 +11,7 @@ function task(over: Partial<Task>): Task {
     id: 't1', name: 'Revise GEE', description: '', category: '', difficulty: 4, estimatedTime: 0,
     dueDate: null, reminder: null, repeatType: 'none', repeatInterval: 0, subtasks: [],
     isCompleted: false, completedAt: null, streakCount: 0, lastStreakDay: null,
-    createdAt: new Date(2026, 11, 1).toISOString(), order: 0, externalId: null, ...over,
+    createdAt: new Date(2026, 11, 1).toISOString(), order: 0, externalId: null, trackedSeconds: 0, timerStartedAt: null, ...over,
   }
 }
 

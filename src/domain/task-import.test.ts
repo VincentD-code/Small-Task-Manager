@@ -51,6 +51,8 @@ function asTask(input: ImportItem['input'], i: number, over: Partial<Task> = {})
     streakCount: 0,
     lastStreakDay: null,
     order: i,
+    trackedSeconds: 0,
+    timerStartedAt: null,
     ...over,
   }
 }

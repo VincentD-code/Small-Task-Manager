@@ -5,7 +5,7 @@ loading. Everything is local: there is no server.
 
 ## Stores
 
-Four `zustand/persist` stores, all on the shared **schema version 8**
+Four `zustand/persist` stores, all on the shared **schema version 9**
 (`STORE_SCHEMA_VERSION` in `src/state/persist.ts`). They live in
 **IndexedDB** (database `TaskTree`, object store `kv`, same keys), which
 has no 5–10 MB cap; preferences and dev knobs stay in `localStorage`.
@@ -60,6 +60,7 @@ still load.
 | 6 | `Task.externalId` (task import) |
 | 7 | the old `'general'` category default becomes `''` (no category) |
 | 8 | `pastSeasons`: seasons beyond the Grove's 12 keep fruits + summary (no branches), so stats never lose history |
+| 9 | `Task.trackedSeconds` + `Task.timerStartedAt` (task timer) |
 
 ## Backup, Restore, Reset (header)
 

@@ -339,7 +339,7 @@ describe('externalId (schema v6)', () => {
   it('round-trips externalId through persistence (backup → restore)', async () => {
     useTaskStore.getState().addTask(makeTask({ externalId: 'plan:S002' }))
     const saved = localStorage.getItem('task-store')!
-    expect(JSON.parse(saved).version).toBe(8)
+    expect(JSON.parse(saved).version).toBe(9)
     useTaskStore.setState({ tasks: [] })
     localStorage.setItem('task-store', saved)
     await useTaskStore.persist.rehydrate()
@@ -424,5 +424,31 @@ describe('importTasks', () => {
     useTaskStore.getState().importTasks({ toAdd: [imported('S1'), imported('S2'), imported('S3')], toUpdate: [] })
     unsub()
     expect(writes).toBe(1)
+  })
+})
+
+describe('task timers (schema v9)', () => {
+  const base = Date.UTC(2026, 11, 23, 9)
+  it('runs one timer at a time and adds elapsed time on stop or completion', () => {
+    useTaskStore.setState({ tasks: [] })
+    useTaskStore.getState().addTask(makeTask({ name: 'A' }))
+    useTaskStore.getState().addTask(makeTask({ name: 'B' }))
+    const [a, b] = useTaskStore.getState().tasks
+    useTaskStore.getState().startTimer(a.id, base)
+    useTaskStore.getState().startTimer(b.id, base + 600_000) // stops A after 10 min
+    const get = (id: string) => useTaskStore.getState().tasks.find((t) => t.id === id)!
+    expect(get(a.id)).toMatchObject({ trackedSeconds: 600, timerStartedAt: null })
+    expect(get(b.id).timerStartedAt).not.toBeNull()
+    useTaskStore.getState().stopTimer(b.id, base + 900_000)
+    expect(get(b.id).trackedSeconds).toBe(300)
+    // Edits can't write tracked time.
+    useTaskStore.getState().updateTask(a.id, { trackedSeconds: 99 } as never)
+    expect(get(a.id).trackedSeconds).toBe(600)
+  })
+
+  it('a v8 save loads with no tracked time; bad values are repaired', async () => {
+    localStorage.setItem('task-store', JSON.stringify({ state: { tasks: [{ id: 'x', name: 'Old' }, { id: 'y', name: 'Bad', trackedSeconds: -5, timerStartedAt: 'nope' }] }, version: 8 }))
+    await useTaskStore.persist.rehydrate()
+    expect(useTaskStore.getState().tasks.map((t) => [t.trackedSeconds, t.timerStartedAt])).toEqual([[0, null], [0, null]])
   })
 })

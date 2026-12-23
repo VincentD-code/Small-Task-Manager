@@ -30,6 +30,8 @@ function growForFruits(): void {
 export function completeTask(id: string): boolean {
   const task = useTaskStore.getState().tasks.find((t) => t.id === id)
   if (!task || task.isCompleted) return false
+  // Finishing stops the clock.
+  useTaskStore.getState().stopTimer(id)
   useTaskStore.getState().toggleTask(id)
   const done = useTaskStore.getState().tasks.find((t) => t.id === id)
   let rooted = false

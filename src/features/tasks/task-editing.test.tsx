@@ -155,4 +155,19 @@ describe('TaskRow', () => {
       ['first, renamed', false],
     ])
   })
+
+  it('starts and stops the timer from the row; completing stops it', async () => {
+    const task = seedTask({ name: 'Timed', estimatedTime: 60 })
+    const { rerender } = render(<TaskRow task={task} onToggle={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Start timer for Timed' }))
+    let live = useTaskStore.getState().tasks[0]
+    expect(live.timerStartedAt).not.toBeNull()
+    rerender(<TaskRow task={live} onToggle={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Stop timer for Timed' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('< 1 min of 1 h')).toBeInTheDocument()
+    const { completeTask } = await import('../../state/actions')
+    completeTask(live.id)
+    live = useTaskStore.getState().tasks[0]
+    expect(live.timerStartedAt).toBeNull()
+  })
 })

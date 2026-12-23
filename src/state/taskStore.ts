@@ -57,6 +57,9 @@ export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
     createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
     order,
     externalId: sanitizeExternalId(r.externalId),
+    // v9: time tracking (none before).
+    trackedSeconds: clampInt(r.trackedSeconds, 0, 10_000_000, 0),
+    timerStartedAt: typeof r.timerStartedAt === 'string' && Number.isFinite(Date.parse(r.timerStartedAt)) ? r.timerStartedAt : null,
   }
 }
 
@@ -92,6 +95,10 @@ interface TaskStore {
   addTask: (task: NewTaskInput) => void
   toggleTask: (id: string) => void
   removeTask: (id: string) => void
+  /** Start this task's timer; any other running timer stops first. */
+  startTimer: (id: string, nowMs?: number) => void
+  /** Stop a running timer, adding the elapsed time. */
+  stopTimer: (id: string, nowMs?: number) => void
   /** Undo: put tasks back as they were (same ids; an existing id is replaced). */
   restoreTasks: (tasks: readonly Task[]) => void
   /**
@@ -133,6 +140,13 @@ function maxOrderOf(tasks: Task[]): number {
   )
 }
 
+/** The task with its running timer stopped and the time added (capped at a day per run). */
+function stopped(t: Task, nowMs: number): Task {
+  const started = t.timerStartedAt ? Date.parse(t.timerStartedAt) : NaN
+  const seconds = Number.isFinite(started) ? Math.min(86_400, Math.max(0, Math.round((nowMs - started) / 1000))) : 0
+  return { ...t, trackedSeconds: t.trackedSeconds + seconds, timerStartedAt: null }
+}
+
 /** A fresh active task from addTask input (shared by addTask and importTasks). */
 function buildNewTask(task: NewTaskInput, order: number): Task {
   const cleanSubtasks = (task.subtasks ?? [])
@@ -158,6 +172,8 @@ function buildNewTask(task: NewTaskInput, order: number): Task {
     order,
     externalId: sanitizeExternalId(task.externalId),
     subtasks: cleanSubtasks,
+    trackedSeconds: 0,
+    timerStartedAt: null,
   }
 }
 
@@ -171,6 +187,8 @@ function cleanUpdate(updates: TaskUpdate): Partial<Task> {
   delete safeUpdates.createdAt
   delete safeUpdates.order
   delete safeUpdates.externalId
+  delete (safeUpdates as Partial<Task>).trackedSeconds
+  delete (safeUpdates as Partial<Task>).timerStartedAt
   if (safeUpdates.difficulty !== undefined) {
     safeUpdates.difficulty = clampDifficulty(safeUpdates.difficulty)
   }
@@ -212,6 +230,19 @@ export const useTaskStore = create<TaskStore>()(
 
       removeTask: (id) => {
         set((state) => ({ tasks: state.tasks.filter((t) => t.id !== id) }))
+      },
+
+      startTimer: (id, nowMs = Date.now()) => {
+        set((state) => ({
+          tasks: state.tasks.map((t) => {
+            if (t.id === id) return t.isCompleted || t.timerStartedAt ? t : { ...t, timerStartedAt: new Date(nowMs).toISOString() }
+            return t.timerStartedAt ? stopped(t, nowMs) : t
+          }),
+        }))
+      },
+
+      stopTimer: (id, nowMs = Date.now()) => {
+        set((state) => ({ tasks: state.tasks.map((t) => (t.id === id && t.timerStartedAt ? stopped(t, nowMs) : t)) }))
       },
 
       restoreTasks: (back) => {
