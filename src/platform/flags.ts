@@ -3,6 +3,7 @@
  * the bridge that hands render switches to the engine (applyRenderPrefs).
  */
 import { safeStorage } from './storage'
+import { parseSkyPref, type SkyPref } from '../domain/sky'
 import { LAYER_SOLO_ORDER, lightSignFor, setRenderOptions, type LayerSolo, type LightDir } from '../engine/render/options'
 
 export { LAYER_SOLO_ORDER, lightSignFor, type LayerSolo, type LightDir }
@@ -81,6 +82,13 @@ export type WeatherPrefValue = 'auto' | 'north' | 'south' | 'off'
 export function readWeatherPref(storage?: FlagStorage): WeatherPrefValue {
   const v = storage ? storage.getItem(WEATHER_KEY) : safeStorage.get(WEATHER_KEY)
   return v === 'north' || v === 'south' || v === 'off' ? v : 'auto'
+}
+
+/** Sky behind the tree (I-V3): auto (local clock), day or night. */
+export const SKY_KEY = 'task-tree-sky'
+
+export function readSkyPref(storage?: FlagStorage): SkyPref {
+  return parseSkyPref(storage ? storage.getItem(SKY_KEY) : safeStorage.get(SKY_KEY))
 }
 
 /** Boot (and after a pref changes): push stored render switches into the engine. */

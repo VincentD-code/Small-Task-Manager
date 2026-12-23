@@ -15,7 +15,7 @@ const BIRDS = [
  * birds glide over the tree for the rest of the day. Cosmetic only. A DOM
  * overlay on the stage (not engine marks); still under reduced motion.
  */
-export function FocusBirds() {
+export function FocusBirds({ bright = false }: { bright?: boolean }) {
   const focus = useFocus()
   const tasks = useTaskStore((s) => s.tasks)
   const fruits = useFruitStore((s) => s.fruits)
@@ -27,7 +27,7 @@ export function FocusBirds() {
           <path
             d={`M ${b.x - 3 * b.s} ${b.y - 1 * b.s} Q ${b.x - 1.4 * b.s} ${b.y - 1.8 * b.s} ${b.x} ${b.y + 0.5 * b.s} Q ${b.x + 1.4 * b.s} ${b.y - 1.8 * b.s} ${b.x + 3 * b.s} ${b.y - 1 * b.s}`}
             fill="none"
-            stroke="#e7e5e4"
+            stroke={bright ? '#292524' : '#e7e5e4'}
             strokeLinecap="round"
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"

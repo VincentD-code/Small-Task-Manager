@@ -2,17 +2,24 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { DataSection } from './DataSection'
 import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../../platform/sound'
 import { safeStorage } from '../../platform/storage'
-import { LIGHT_KEY, PARTICLE_FLAG_KEY, WEATHER_KEY, WIND_FLAG, applyRenderPrefs, readLightDir, readParticlesFlag, readWeatherPref, readWindFlag, type WeatherPrefValue } from '../../platform/flags'
+import { LIGHT_KEY, PARTICLE_FLAG_KEY, SKY_KEY, WEATHER_KEY, WIND_FLAG, applyRenderPrefs, readLightDir, readParticlesFlag, readSkyPref, readWeatherPref, readWindFlag, type WeatherPrefValue } from '../../platform/flags'
 import { canInstall, promptInstall, subscribeInstall } from '../../platform/pwa/install'
 import { toast } from '../../ui/toast-store'
 import { buttonSmall, sectionHeading, toggleSmall } from '../../ui/styles'
 import { readThemePref, setThemePref, type ThemePref } from '../../platform/theme'
+import type { SkyPref } from '../../domain/sky'
 
 const WEATHER_CHOICES: { id: WeatherPrefValue; label: string }[] = [
   { id: 'auto', label: 'Auto' },
   { id: 'north', label: 'Northern' },
   { id: 'south', label: 'Southern' },
   { id: 'off', label: 'Off' },
+]
+
+const SKY_CHOICES: { id: SkyPref; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'day', label: 'Day' },
+  { id: 'night', label: 'Night' },
 ]
 
 const THEMES: { id: ThemePref; label: string }[] = [
@@ -71,6 +78,7 @@ export function SettingsPanel() {
   const [wind, setWind] = useState(() => readWindFlag())
   const [particles, setParticles] = useState(() => readParticlesFlag())
   const [weather, setWeather] = useState(readWeatherPref)
+  const [sky, setSky] = useState(readSkyPref)
   const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false)
   const storage = useStorageInfo()
 
@@ -151,6 +159,30 @@ export function SettingsPanel() {
             setPref(PARTICLE_FLAG_KEY, next ? 'on' : 'off')
           }}
         />
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p id="sky-label" className="text-sm text-stone-200">Sky</p>
+            <p className="text-xs text-stone-400">Auto follows your clock: dawn, day, dusk and night. Or keep it always day or always night.</p>
+          </div>
+          <div role="radiogroup" aria-labelledby="sky-label" className="flex flex-wrap gap-1">
+            {SKY_CHOICES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={sky === c.id}
+                onClick={() => {
+                  setSky(c.id)
+                  if (c.id === 'auto') safeStorage.remove(SKY_KEY)
+                  else safeStorage.set(SKY_KEY, c.id)
+                }}
+                className={toggleSmall(sky === c.id)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </Section>
 
       <Section title="Seasons">

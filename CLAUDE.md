@@ -270,7 +270,7 @@ ticked review item is done except the six visual items and P2. Wild ideas
       - Play / pause / scrub control. Under reduced motion, show steps
         instead of animating.
       - Available for the live season and, after V1, for Grove seasons.
-- [ ] **V3: day/night sky** (M). The user asked for a **manual setting
+- [x] **V3: day/night sky** (M). Done; no engine change was needed. The user asked for a **manual setting
       in Settings**.
       - Settings → Tree gets "Sky: Auto / Day / Night", pref key
         `task-tree-sky`, registered in `platform/storage.ts`.

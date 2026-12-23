@@ -6,6 +6,8 @@ The app shows its version under the title. Bump `version` in
 
 ## Unreleased
 
+- **Day and night sky** behind the tree: follows your clock (dawn, day,
+  dusk, night), or pick Day or Night in Settings → Tree.
 - **Time-lapse**: replay a season from the seed, fruit by fruit, on the
   Tree tab or for any Grove season.
 - **Save picture**: a PNG of your tree, square or wallpaper-sized for your

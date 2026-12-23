@@ -37,6 +37,7 @@ export const STORAGE_KEYS: readonly StorageKey[] = [
   k('task-tree-welcome', 'pref', 'first-run welcome dismissed'),
   k('task-tree-theme', 'pref', 'light / dark / system'),
   k('task-tree-weather', 'pref', 'seasonal weather: auto / north / south / off'),
+  k('task-tree-sky', 'pref', 'sky behind the tree: auto / day / night'),
   k('task-tree-focus', 'pref', "today's focus tasks (one day only)"),
   k('task-tree-last-backup', 'pref', 'when a Backup was last downloaded (ms)'),
   k('task-tree-backup-nudge', 'pref', 'when the backup reminder last showed (ms)'),

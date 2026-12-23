@@ -132,6 +132,10 @@ to `docs/product/wild-ideas.md` (not scheduled).
   V2 time-lapse: pure `planTimelapse` (≤120 frames) + `nodesByStage`
   regrown from the seed, `TimelapsePlayer` (2D painter); a body component
   so the Grove view switches to it instead of stacking dialogs.
+  V3 sky: DOM gradient behind the transparent canvas (no engine change was
+  needed: checked day, dawn, dusk in Chrome at stage 5), Settings → Tree
+  Auto/Day/Night (`task-tree-sky`), dark birds + outlined snow by day,
+  no fireflies by day.
 
 ## Current status
 UX and game batches done. Next: visuals (V4 fruit labels on hover, V1

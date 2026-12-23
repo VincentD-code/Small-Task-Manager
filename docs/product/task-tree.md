@@ -190,6 +190,17 @@ Growing Tree), so a new season still begins small. The new-season dialog
 says how much carries over; the Tree tab shows "N carried from last
 season". Stored as `carryPoints` in the tree store (schema v10).
 
+## Day and night sky
+
+The stage behind the tree is a sky (`domain/sky.ts`): **Settings → Tree →
+Sky** is Auto (follows the local clock: dawn from 5:30, day from 7:30,
+dusk from 18:30, night from 20:30), Day or Night (`task-tree-sky`). Night
+is the long-standing near-black the engine's colours were tuned on; day
+is a soft mid-blue so leaves and fruits keep their contrast. On the day
+sky, snow gets a thin dark outline, the focus birds turn dark, and
+fireflies stay hidden. Same in both app themes. The Grove, time-lapse and
+saved pictures keep the night backdrop.
+
 ## Seasonal weather
 
 A light, cosmetic layer over the tree follows the real calendar: snow in

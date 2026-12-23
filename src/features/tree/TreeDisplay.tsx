@@ -16,7 +16,8 @@ import { TimelapsePlayer } from './TimelapsePlayer'
 import { localDayKey } from '../../domain/dates'
 import { FocusBirds } from './FocusBirds'
 import { WeatherLayer } from './WeatherLayer'
-import { readWeatherPref } from '../../platform/flags'
+import { readSkyPref, readWeatherPref } from '../../platform/flags'
+import { isBrightSky, localHour, SKY_BACKGROUND, skyPhase } from '../../domain/sky'
 import { useTaskStore } from '../../state/taskStore'
 import { isOverdue } from '../../domain/task-dates'
 import { wiltLevel } from '../../domain/wilt'
@@ -64,6 +65,13 @@ export function TreeDisplay() {
   const archive = useTreeGrowthStore((s) => s.archive)
   const [openSeason, setOpenSeason] = useState<ArchivedTree | null>(null)
   const [timelapse, setTimelapse] = useState(false)
+  // Sky phase: re-checked every minute (Auto follows the clock).
+  const [phase, setPhase] = useState(() => skyPhase(readSkyPref(), localHour(Date.now())))
+  useEffect(() => {
+    const id = setInterval(() => setPhase(skyPhase(readSkyPref(), localHour(Date.now()))), 60_000)
+    return () => clearInterval(id)
+  }, [])
+  const bright = isBrightSky(phase)
   const generation = useTreeGrowthStore((s) => s.generation)
   const seasonGoal = useTreeGrowthStore((s) => s.seasonGoal)
   const canvasRef = useRef<HTMLDivElement>(null)
@@ -404,15 +412,17 @@ export function TreeDisplay() {
 
   return (
     <div ref={containerRef} className="w-full flex flex-col gap-2">
-      {/* The stage keeps its night backdrop in both themes (fixed colour,
-          not a themed class): the engine's colours are tuned for it.
+      {/* The stage's sky (domain/sky.ts) is the same in both themes (fixed
+          colours, not themed classes): Auto follows the clock, or Day/Night.
           The tree canvas: tap a fruit to inspect it, Escape dismisses. The
           recent-fruit chips below are the keyboard path to the same info. */}
       <div className="relative">
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={canvasRef}
-        className={`w-full shrink-0 h-[55vh] min-h-[360px] max-h-[620px] rounded-xl overflow-hidden border border-stone-800 bg-[#0c0a09] ${fruitMarks.length > 0 ? 'cursor-pointer' : ''}`}
+        className={`w-full shrink-0 h-[55vh] min-h-[360px] max-h-[620px] rounded-xl overflow-hidden border border-stone-800 ${fruitMarks.length > 0 ? 'cursor-pointer' : ''}`}
+        style={{ background: SKY_BACKGROUND[phase] }}
+        data-sky={phase}
         role="img"
         aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage ?? 0}, ${points} growth points, ${fruits.length} fruits rooted${fruitMarks.length > 0 ? '. Tap a fruit to inspect it, or open the fruit list below' : ''}`}
         onPointerDown={handleCanvasPointer}
@@ -449,8 +459,8 @@ export function TreeDisplay() {
             </span>
           </div>
         )}
-        <WeatherLayer pref={weatherPref} seed={useTreeGrowthStore.getState().tree?.seed ?? 1} />
-        <FocusBirds />
+        <WeatherLayer pref={weatherPref} seed={useTreeGrowthStore.getState().tree?.seed ?? 1} bright={bright} />
+        <FocusBirds bright={bright} />
       </div>
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
         <p className="text-lg font-semibold text-stone-200">{stageName(canopyStage ?? 0)}</p>

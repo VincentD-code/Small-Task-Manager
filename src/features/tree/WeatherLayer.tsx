@@ -12,11 +12,12 @@ const LOOK: Record<Season, { className: string; color: string; radius: string; l
  * Seasonal weather over the tree stage (review I-G9), cosmetic only.
  * Still (no animation) under reduced motion; see index.css.
  */
-export function WeatherLayer({ pref, seed, now = Date.now() }: { pref: WeatherPref; seed: number; now?: number }) {
+export function WeatherLayer({ pref, seed, now = Date.now(), bright = false }: { pref: WeatherPref; seed: number; now?: number; bright?: boolean }) {
   const month = new Date(now).getMonth()
   const season = pref === 'off' ? null : seasonOf(month, hemisphereFor(pref, Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''))
   const particles = useMemo(() => (season ? weatherParticles(season, seed) : []), [season, seed])
-  if (!season) return null
+  // Fireflies only show against a dark sky.
+  if (!season || (bright && season === 'summer')) return null
   const look = LOOK[season]
   return (
     <div aria-hidden="true" data-weather={season} className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
@@ -32,7 +33,12 @@ export function WeatherLayer({ pref, seed, now = Date.now() }: { pref: WeatherPr
             background: look.color,
             borderRadius: look.radius,
             opacity: season === 'summer' ? 0.9 : 0.75,
-            boxShadow: season === 'summer' ? `0 0 ${p.size * 3}px ${look.color}` : undefined,
+            boxShadow:
+              season === 'summer'
+                ? `0 0 ${p.size * 3}px ${look.color}`
+                : bright && season === 'winter'
+                  ? '0 0 1px 1px rgba(51, 65, 85, 0.55)'
+                  : undefined,
             animationDelay: `${p.delay}s`,
             animationDuration: `${p.duration}s`,
           }}

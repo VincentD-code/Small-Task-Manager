@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { SettingsPanel } from './SettingsPanel'
 import { BackupReminder } from '../../app/BackupReminder'
 import { Toaster } from '../../ui/Toaster'
@@ -63,5 +63,16 @@ describe('Settings: data', () => {
     expect(localStorage.getItem('task-tree-wind')).toBe('off')
     fireEvent.click(screen.getByRole('switch', { name: 'Light from the right' }))
     expect(localStorage.getItem('task-tree-light')).toBe('right')
+  })
+
+  it('the Sky choice is Auto by default and saves Day or Night', () => {
+    render(<SettingsPanel />)
+    const group = screen.getByRole('radiogroup', { name: 'Sky' })
+    expect(group).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Day' })).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(screen.getByRole('radio', { name: 'Night' }))
+    expect(localStorage.getItem('task-tree-sky')).toBe('night')
+    fireEvent.click(within(group).getByRole('radio', { name: 'Auto' }))
+    expect(localStorage.getItem('task-tree-sky')).toBeNull()
   })
 })
