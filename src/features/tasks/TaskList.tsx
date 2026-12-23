@@ -9,6 +9,7 @@ import { TaskForm } from './TaskForm'
 import { QuickAdd } from './QuickAdd'
 import { TaskRow } from './TaskRow'
 import { safeStorage } from '../../platform/storage'
+import { buttonPrimary } from '../../ui/styles'
 
 const SORT_KEY = 'task-tree-sort'
 
@@ -124,7 +125,7 @@ export function TaskList() {
         <h2 className="text-xl font-semibold text-stone-100">Tasks</h2>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="px-4 py-2 bg-emerald-700 rounded hover:bg-emerald-600 text-white"
+          className={buttonPrimary}
         >
           {showForm ? 'Cancel' : '+ New Task'}
         </button>

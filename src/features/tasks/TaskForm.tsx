@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { TaskFields } from './TaskFields'
 import { emptyTaskFields, fieldsToCreateInput, type TaskFieldsValue } from '../../domain/task-fields'
+import { buttonPrimary } from '../../ui/styles'
 
 interface TaskFormProps {
   onSubmit: (task: {
@@ -34,7 +35,7 @@ export function TaskForm({ onSubmit, onCancel }: TaskFormProps) {
         <button type="button" onClick={onCancel} className="px-4 py-2 text-stone-400 hover:text-stone-200">
           Cancel
         </button>
-        <button type="submit" className="px-4 py-2 bg-emerald-700 rounded hover:bg-emerald-600 text-white">
+        <button type="submit" className={buttonPrimary}>
           Create Task
         </button>
       </div>

@@ -5,6 +5,7 @@ import { fullSpectrum, spectrumFor } from '../../domain/difficulty-spectrum'
 import { speciesName } from '../../domain/species-unlocks'
 import { BarChart, type Bar } from './BarChart'
 import { AchievementsSection } from './AchievementsSection'
+import { sectionHeading } from '../../ui/styles'
 
 const shortDate = (t: number) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 const fmtAvg = (v: number | null) => (v === null ? '—' : v.toFixed(1))
@@ -82,17 +83,17 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
       <AchievementsSection />
 
       <div>
-        <h3 className="text-sm font-semibold text-stone-300 mb-2">Fruits per week · last 12 weeks</h3>
+        <h3 className={sectionHeading}>Fruits per week · last 12 weeks</h3>
         <BarChart bars={weekBars} unit="fruits" title="Fruits per week, last 12 weeks" />
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-stone-300 mb-2">Fruits by difficulty</h3>
+        <h3 className={sectionHeading}>Fruits by difficulty</h3>
         <BarChart bars={diffBars} unit="fruits" title="Fruits by difficulty 1 to 10" height={110} />
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-stone-300 mb-2">Hardest tasks</h3>
+        <h3 className={sectionHeading}>Hardest tasks</h3>
         <ol className="flex flex-col gap-1">
           {hardest.map((f) => {
             const sp = spectrumFor(f.difficulty)
@@ -110,7 +111,7 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-stone-300 mb-2">Seasons</h3>
+        <h3 className={sectionHeading}>Seasons</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="text-stone-400">

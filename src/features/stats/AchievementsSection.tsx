@@ -4,6 +4,7 @@ import { useTaskStore } from '../../state/taskStore'
 import { useAchievementStore } from '../../state/achievementStore'
 import { achievementContextFrom, achievementStatuses } from '../../domain/achievements'
 import { SPECIES_LADDER } from '../../domain/species-unlocks'
+import { sectionHeading } from '../../ui/styles'
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 
@@ -31,7 +32,7 @@ export function AchievementsSection() {
 
   return (
     <section aria-labelledby="achievements-heading">
-      <h3 id="achievements-heading" className="text-sm font-semibold text-stone-300 mb-2">
+      <h3 id="achievements-heading" className={sectionHeading}>
         Achievements <span className="text-stone-500 font-normal tabular-nums">{done}/{statuses.length}</span>
       </h3>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">

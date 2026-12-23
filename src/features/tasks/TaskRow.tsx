@@ -5,6 +5,7 @@ import { dueLabel, estimateLabel, isOverdue } from '../../domain/task-dates'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { TaskFields } from './TaskFields'
 import { fieldsToUpdateInput, taskToFields, type TaskFieldsValue } from '../../domain/task-fields'
+import { menuItem } from '../../ui/styles'
 
 interface TaskRowProps {
   task: Task
@@ -275,7 +276,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
                     setMenuOpen(false)
                     onMoveUp()
                   }}
-                  className="w-full text-left px-3 py-1.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+                  className={menuItem}
                 >
                   Move up
                 </button>
@@ -289,7 +290,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
                     setMenuOpen(false)
                     onMoveDown()
                   }}
-                  className="w-full text-left px-3 py-1.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+                  className={menuItem}
                 >
                   Move down
                 </button>

@@ -9,9 +9,11 @@ import { UnlockWatcher } from './UnlockWatcher'
 import { TaskScheduler } from './TaskScheduler'
 import { ChunkErrorBoundary } from './ChunkErrorBoundary'
 import { Toaster } from '../ui/Toaster'
+import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { toast } from '../ui/toast-store'
 import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../platform/sound'
 import { BACKUP_KEYS, RESET_KEYS, safeStorage } from '../platform/storage'
+import { buttonSmall, toggleSmall } from '../ui/styles'
 
 // Backup/Restore cover exactly the registry's backup keys (the four stores).
 const STORE_KEYS = BACKUP_KEYS
@@ -146,23 +148,11 @@ function App() {
   const [resetBackedUp, setResetBackedUp] = useState(false)
   const [sound, setSound] = useState(readSoundFlag)
   const fileRef = useRef<HTMLInputElement>(null)
-  const resetCancelRef = useRef<HTMLButtonElement>(null)
 
   // Persist the active tab so restore/reset reloads land back here.
   useEffect(() => {
     safeStorage.set(TAB_KEY, tab)
   }, [tab])
-
-  useEffect(() => {
-    if (!showReset) return
-    // Focus the safe default (Cancel), never Delete.
-    resetCancelRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowReset(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [showReset])
 
   const handleReset = () => {
     wipeAllProgress()
@@ -228,23 +218,21 @@ function App() {
               aria-pressed={sound}
               aria-label="Sound effects"
               title={sound ? 'Sound on: chimes for completions and unlocks' : 'Sound off'}
-              className={`text-xs px-3 py-1.5 rounded border transition-colors ${
-                sound ? 'bg-emerald-800 text-emerald-100 border-emerald-700' : 'bg-stone-800 hover:bg-stone-700 text-stone-300 border-stone-700'
-              }`}
+              className={toggleSmall(sound)}
             >
               <span aria-hidden="true">{sound ? '🔊' : '🔇'}</span> Sound
             </button>
             <button
               onClick={handleExportBackup}
               aria-label="Export progress backup as JSON"
-              className="text-xs px-3 py-1.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors"
+              className={buttonSmall}
             >
               Backup
             </button>
             <button
               onClick={() => fileRef.current?.click()}
               aria-label="Import progress backup from JSON"
-              className="text-xs px-3 py-1.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors"
+              className={buttonSmall}
             >
               Restore
             </button>
@@ -272,46 +260,22 @@ function App() {
       </header>
 
       {showReset && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="reset-title"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setShowReset(false)
-          }}
+        <ConfirmDialog
+          title="Reset all progress?"
+          summary="This deletes tasks, fruits and the tree on this device. It cannot be undone. Export a backup first if you might want it back."
+          confirmLabel="Delete everything"
+          tone="danger"
+          onConfirm={handleReset}
+          onCancel={() => { setShowReset(false); setResetBackedUp(false) }}
         >
-          <div className="bg-stone-900 border border-stone-700 rounded-xl max-w-md w-full p-6 space-y-4">
-            <h2 id="reset-title" className="text-lg font-semibold text-stone-100">Reset all progress?</h2>
-            <p className="text-sm text-stone-400">
-              This deletes tasks, fruits and the tree on this device. It cannot be undone. Export a backup first if you might want it back.
-            </p>
-            {resetBackedUp && (
-              <p role="status" className="text-xs text-emerald-400">Backup downloaded just now — you can restore it later with Restore.</p>
-            )}
-            <div className="flex gap-3">
-              <button
-                ref={resetCancelRef}
-                onClick={() => { setShowReset(false); setResetBackedUp(false) }}
-                className="flex-1 px-4 py-2.5 rounded font-medium bg-stone-700 hover:bg-stone-600 text-stone-300 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => { handleExportBackup(); setResetBackedUp(true) }}
-                className="flex-1 px-4 py-2.5 rounded font-medium bg-stone-700 hover:bg-stone-600 text-stone-300 transition-colors"
-              >
-                {resetBackedUp ? 'Backed up ✓' : 'Backup first'}
-              </button>
-              <button
-                onClick={handleReset}
-                className="flex-1 px-4 py-2.5 rounded font-semibold bg-red-800 hover:bg-red-700 text-white transition-colors"
-              >
-                Delete everything
-              </button>
-            </div>
-          </div>
-        </div>
+          <button
+            type="button"
+            onClick={() => { handleExportBackup(); setResetBackedUp(true) }}
+            className="w-full px-4 py-2.5 rounded font-medium bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600 transition-colors"
+          >
+            {resetBackedUp ? 'Backed up ✓ — restore it later with Restore' : 'Download a backup first'}
+          </button>
+        </ConfirmDialog>
       )}
 
       <nav className="flex border-b border-stone-800 px-6 overflow-x-auto" role="tablist" aria-label="Main sections">

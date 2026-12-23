@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fullSpectrum } from '../../domain/difficulty-spectrum'
 import type { Difficulty, RepeatType } from '../../domain/types'
 import { newFieldSubtaskId, type TaskFieldSubtask, type TaskFieldsValue } from '../../domain/task-fields'
+import { fieldInput, fieldLabel } from '../../ui/styles'
 
 interface TaskFieldsProps {
   value: TaskFieldsValue
@@ -19,7 +20,7 @@ interface TaskFieldsProps {
 function NameField({ idPrefix, name, onChange }: { idPrefix: string; name: string; onChange: (name: string) => void }) {
   return (
     <div>
-      <label htmlFor={`${idPrefix}-name`} className="block text-sm font-medium text-stone-300">
+      <label htmlFor={`${idPrefix}-name`} className={fieldLabel}>
         Task Name
       </label>
       <input
@@ -27,7 +28,7 @@ function NameField({ idPrefix, name, onChange }: { idPrefix: string; name: strin
         type="text"
         value={name}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+        className={fieldInput}
         placeholder="What do you need to do?"
       />
     </div>
@@ -45,7 +46,7 @@ function DifficultyField({
 }) {
   return (
     <div>
-      <span id={`${idPrefix}-difficulty-label`} className="block text-sm font-medium text-stone-300">
+      <span id={`${idPrefix}-difficulty-label`} className={fieldLabel}>
         Difficulty — the fruit your tree grows
       </span>
       <div role="radiogroup" aria-labelledby={`${idPrefix}-difficulty-label`} className="mt-2 flex flex-wrap gap-1.5">
@@ -86,7 +87,7 @@ function CategoryField({
 }) {
   return (
     <div>
-      <label htmlFor={`${idPrefix}-category`} className="block text-sm font-medium text-stone-300">
+      <label htmlFor={`${idPrefix}-category`} className={fieldLabel}>
         Category
       </label>
       <input
@@ -94,7 +95,7 @@ function CategoryField({
         type="text"
         value={category}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+        className={fieldInput}
         placeholder="Work, Study, Health..."
       />
     </div>
@@ -112,14 +113,14 @@ function DescriptionField({
 }) {
   return (
     <div>
-      <label htmlFor={`${idPrefix}-description`} className="block text-sm font-medium text-stone-300">
+      <label htmlFor={`${idPrefix}-description`} className={fieldLabel}>
         Description
       </label>
       <textarea
         id={`${idPrefix}-description`}
         value={description}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+        className={fieldInput}
         rows={2}
       />
     </div>
@@ -137,7 +138,7 @@ function EstimateField({
 }) {
   return (
     <div>
-      <label htmlFor={`${idPrefix}-estimate`} className="block text-sm font-medium text-stone-300">
+      <label htmlFor={`${idPrefix}-estimate`} className={fieldLabel}>
         Est. minutes
       </label>
       <input
@@ -146,7 +147,7 @@ function EstimateField({
         min={0}
         value={estimatedTime}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+        className={fieldInput}
       />
     </div>
   )
@@ -155,7 +156,7 @@ function EstimateField({
 function DueDateField({ idPrefix, dueDate, onChange }: { idPrefix: string; dueDate: string; onChange: (dueDate: string) => void }) {
   return (
     <div>
-      <label htmlFor={`${idPrefix}-duedate`} className="block text-sm font-medium text-stone-300">
+      <label htmlFor={`${idPrefix}-duedate`} className={fieldLabel}>
         Due date
       </label>
       <input
@@ -163,7 +164,7 @@ function DueDateField({ idPrefix, dueDate, onChange }: { idPrefix: string; dueDa
         type="date"
         value={dueDate}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+        className={fieldInput}
       />
     </div>
   )
@@ -180,7 +181,7 @@ function ReminderField({
 }) {
   return (
     <div>
-      <label htmlFor={`${idPrefix}-reminder`} className="block text-sm font-medium text-stone-300">
+      <label htmlFor={`${idPrefix}-reminder`} className={fieldLabel}>
         Reminder
       </label>
       <input
@@ -188,7 +189,7 @@ function ReminderField({
         type="datetime-local"
         value={reminder}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+        className={fieldInput}
       />
     </div>
   )
@@ -208,14 +209,14 @@ function RepeatFields({
   return (
     <div className="grid grid-cols-2 gap-4">
       <div>
-        <label htmlFor={`${idPrefix}-repeat`} className="block text-sm font-medium text-stone-300">
+        <label htmlFor={`${idPrefix}-repeat`} className={fieldLabel}>
           Repeat
         </label>
         <select
           id={`${idPrefix}-repeat`}
           value={repeatType}
           onChange={(e) => onChange({ repeatType: e.target.value as RepeatType })}
-          className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+          className={fieldInput}
         >
           <option value="none">None</option>
           <option value="daily">Daily</option>
@@ -227,7 +228,7 @@ function RepeatFields({
 
       {repeatType === 'every_x_days' && (
         <div>
-          <label htmlFor={`${idPrefix}-interval`} className="block text-sm font-medium text-stone-300">
+          <label htmlFor={`${idPrefix}-interval`} className={fieldLabel}>
             Interval (days)
           </label>
           <input
@@ -236,7 +237,7 @@ function RepeatFields({
             min={1}
             value={repeatInterval}
             onChange={(e) => onChange({ repeatInterval: Number(e.target.value) })}
-            className="mt-1 w-full px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
+            className={fieldInput}
           />
         </div>
       )}
@@ -267,7 +268,7 @@ function SubtaskEditor({
 
   return (
     <div>
-      <label htmlFor={`${idPrefix}-subtask`} className="block text-sm font-medium text-stone-300">
+      <label htmlFor={`${idPrefix}-subtask`} className={fieldLabel}>
         Subtasks
       </label>
       <div className="flex gap-2 mt-1">

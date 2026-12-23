@@ -20,6 +20,7 @@ import { safeStorage } from '../../platform/storage'
 import { setRenderOptions } from '../../engine/render/options'
 import { startSeason } from '../../state/actions'
 import { paintThumbnail } from '../../engine/render/thumbnail'
+import { buttonSmall, toggleSmall } from '../../ui/styles'
 
 function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; taskwood: boolean; lightSign: 1 | -1 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -438,11 +439,7 @@ export function TreeDisplay() {
             aria-pressed={taskwood}
             aria-label="Toggle Taskwood view: fade the bark so fruits carry the tree"
             title="Taskwood: bark fades to a ghost, fruits carry the tree"
-            className={`text-xs px-3 py-1.5 rounded border transition-colors ${
-              taskwood
-                ? 'bg-emerald-800 text-emerald-100 border-emerald-700'
-                : 'bg-stone-800 hover:bg-stone-700 text-stone-300 border-stone-700'
-            }`}
+            className={toggleSmall(taskwood)}
           >
             {taskwood ? 'Taskwood ✓' : 'Taskwood'}
           </button>
@@ -451,17 +448,13 @@ export function TreeDisplay() {
             aria-pressed={lightRight}
             aria-label="Flip the light direction for leaf and fruit highlights"
             title="Flip light: highlights fall from the left or right"
-            className={`text-xs px-3 py-1.5 rounded border transition-colors ${
-              lightRight
-                ? 'bg-emerald-800 text-emerald-100 border-emerald-700'
-                : 'bg-stone-800 hover:bg-stone-700 text-stone-300 border-stone-700'
-            }`}
+            className={toggleSmall(lightRight)}
           >
             {lightRight ? 'Light →' : '← Light'}
           </button>
           <button
             onClick={() => setConfirmSeason(true)}
-            className="text-xs px-3 py-1.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors"
+            className={buttonSmall}
           >
             Start new season (archive to Grove)
           </button>

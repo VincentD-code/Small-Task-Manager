@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { useTaskStore } from '../../state/taskStore'
 import { MAX_JSON_FILE_BYTES } from '../../state/persist'
 import { parseTaskImport, planTaskImport, summarizeImportPlan, type ImportPlan, type ParsedImport } from '../../domain/task-import'
+import { buttonSmall } from '../../ui/styles'
 
 interface Props {
   /** Shown in the header's role="alert" line. */
@@ -19,19 +21,7 @@ const MAX_SKIP_LINES = 5
  */
 export function ImportTasks({ onError, onStatus }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
-  const cancelRef = useRef<HTMLButtonElement>(null)
   const [pending, setPending] = useState<{ parsed: ParsedImport; plan: ImportPlan } | null>(null)
-
-  useEffect(() => {
-    if (!pending) return
-    // Focus the safe default (Cancel), like the Reset dialog.
-    cancelRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPending(null)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [pending])
 
   const handleFile = (file: File | undefined) => {
     if (!file) return
@@ -80,7 +70,7 @@ export function ImportTasks({ onError, onStatus }: Props) {
         onClick={() => fileRef.current?.click()}
         aria-label="Import tasks from JSON"
         title="Add or update tasks from a task list file. Your tree and fruits are not touched."
-        className="text-xs px-3 py-1.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors"
+        className={buttonSmall}
       >
         Import tasks
       </button>
@@ -97,55 +87,33 @@ export function ImportTasks({ onError, onStatus }: Props) {
       />
 
       {pending && plan && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="import-title"
-          aria-describedby="import-summary"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setPending(null)
-          }}
+        <ConfirmDialog
+          title="Import tasks?"
+          summary={summarizeImportPlan(plan)}
+          confirmLabel="Import"
+          cancelLabel={nothingToDo ? 'Close' : 'Cancel'}
+          hideConfirm={nothingToDo}
+          onConfirm={handleConfirm}
+          onCancel={() => setPending(null)}
         >
-          <div className="bg-stone-900 border border-stone-700 rounded-xl max-w-md w-full p-6 space-y-4">
-            <h2 id="import-title" className="text-lg font-semibold text-stone-100">Import tasks?</h2>
-            <p id="import-summary" className="text-sm text-stone-300">{summarizeImportPlan(plan)}</p>
-            {notes.length > 0 && (
-              <ul className="text-xs text-stone-400 list-disc pl-5 space-y-1">
-                {notes.map((n) => <li key={n}>{n}</li>)}
+          {notes.length > 0 && (
+            <ul className="text-xs text-stone-400 list-disc pl-5 space-y-1">
+              {notes.map((n) => <li key={n}>{n}</li>)}
+            </ul>
+          )}
+          {plan.skipped.length > 0 && (
+            <div className="text-xs text-amber-400">
+              <p>Skipped entries:</p>
+              <ul className="list-disc pl-5 space-y-1">
+                {plan.skipped.slice(0, MAX_SKIP_LINES).map((s) => (
+                  <li key={s.index}>#{s.index + 1}{s.externalId ? ` (${s.externalId})` : ''}: {s.reason}</li>
+                ))}
+                {plan.skipped.length > MAX_SKIP_LINES && <li>…and {plan.skipped.length - MAX_SKIP_LINES} more</li>}
               </ul>
-            )}
-            {plan.skipped.length > 0 && (
-              <div className="text-xs text-amber-400">
-                <p>Skipped entries:</p>
-                <ul className="list-disc pl-5 space-y-1">
-                  {plan.skipped.slice(0, MAX_SKIP_LINES).map((s) => (
-                    <li key={s.index}>#{s.index + 1}{s.externalId ? ` (${s.externalId})` : ''}: {s.reason}</li>
-                  ))}
-                  {plan.skipped.length > MAX_SKIP_LINES && <li>…and {plan.skipped.length - MAX_SKIP_LINES} more</li>}
-                </ul>
-              </div>
-            )}
-            <p className="text-xs text-stone-500">Only your task list changes. The tree, fruits and achievements stay as they are.</p>
-            <div className="flex gap-3">
-              <button
-                ref={cancelRef}
-                onClick={() => setPending(null)}
-                className="flex-1 px-4 py-2.5 rounded font-medium bg-stone-700 hover:bg-stone-600 text-stone-300 transition-colors"
-              >
-                {nothingToDo ? 'Close' : 'Cancel'}
-              </button>
-              {!nothingToDo && (
-                <button
-                  onClick={handleConfirm}
-                  className="flex-1 px-4 py-2.5 rounded font-semibold bg-emerald-700 hover:bg-emerald-600 text-white transition-colors"
-                >
-                  Import
-                </button>
-              )}
             </div>
-          </div>
-        </div>
+          )}
+          <p className="text-xs text-stone-500">Only your task list changes. The tree, fruits and achievements stay as they are.</p>
+        </ConfirmDialog>
       )}
     </>
   )
