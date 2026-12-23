@@ -4,7 +4,7 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
-## Unreleased
+## 0.6.0 — 2026-12-23
 
 - **Young trees by species**: each species has its own seedling (needles,
   winged leaves, a blossom bud …) and saplings show larger leaves, so

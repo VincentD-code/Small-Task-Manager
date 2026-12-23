@@ -142,7 +142,5 @@ to `docs/product/wild-ideas.md` (not scheduled).
   greens still alike (growth-driven), noted in task-tree.md.
 
 ## Current status
-UX and game batches done. Next: visuals (V4 fruit labels on hover, V1
-bigger Grove, V5 PNG export, V2 time-lapse, V3 day/night sky with Auto /
-Day / Night in Settings → Tree, V6 species distinct at low stages), then
-P2 (background reminders).
+UX, game and visuals batches done (v0.6.0, 460 tests). Next: P2
+(background reminders), then the open checks in CLAUDE.md step 10.

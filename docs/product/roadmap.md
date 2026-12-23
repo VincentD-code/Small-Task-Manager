@@ -53,7 +53,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Task tools: undo, search/filters, categories, plan strip, quick-add parsing, timer, calendar + .ics, export, shortcuts (v0.3.0)
 - [x] UX and accessibility: Settings tab, light theme, notification bell, first-run welcome, update notice, keyboard menu, tree fruit list, type scale and contrast (v0.4.0)
 - [x] Game: season prompt, overflow carry, season goals, streak tiers, today's focus, weekly review, gentle wilt, more achievements, seasonal weather (v0.5.0)
-- [ ] Visual improvements (V1–V6, incl. day/night sky with a manual choice)
+- [x] Visuals: fruit labels on hover, bigger Grove, save picture, time-lapse, day/night sky (Auto/Day/Night), young trees by species (v0.6.0)
 - [ ] Background reminders (P2)
 
 ## Phase 5 — Online Features (Optional)
