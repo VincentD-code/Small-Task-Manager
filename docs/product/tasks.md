@@ -59,6 +59,10 @@ Study Physics
   □ Summary
 ```
 
+Tick subtasks on the row. In the editor (⋯ → Edit details) each subtask
+can be renamed, ticked, moved up or down, or removed; clearing a name
+removes it on Save.
+
 ---
 
 ## Adding and editing

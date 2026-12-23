@@ -115,4 +115,28 @@ describe('TaskRow', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
     expect(useTaskStore.getState().tasks).toHaveLength(0)
   })
+
+  it('edits subtasks inline: rename, tick, reorder, blank removes', () => {
+    const task = seedTask({
+      name: 'Sub task host',
+      subtasks: [
+        { id: 'a', name: 'first', isCompleted: false },
+        { id: 'b', name: 'second', isCompleted: false },
+        { id: 'c', name: 'third', isCompleted: false },
+      ],
+    })
+    render(<TaskRow task={task} onToggle={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Sub task host' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit details' }))
+    fireEvent.change(screen.getByLabelText('Subtask 1 name'), { target: { value: 'first, renamed' } })
+    fireEvent.click(screen.getByLabelText('Done: second'))
+    fireEvent.click(screen.getByRole('button', { name: 'Move subtask up: second' }))
+    fireEvent.change(screen.getByLabelText('Subtask 3 name'), { target: { value: '  ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const saved = useTaskStore.getState().tasks[0].subtasks
+    expect(saved.map((s) => [s.name, s.isCompleted])).toEqual([
+      ['second', true],
+      ['first, renamed', false],
+    ])
+  })
 })

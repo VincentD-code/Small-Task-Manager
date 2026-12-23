@@ -100,7 +100,7 @@ export function fieldsToCreateInput(v: TaskFieldsValue): NewTaskInput {
     repeatInterval: v.repeatType === 'every_x_days' ? Math.max(1, Math.floor(v.repeatInterval) || 1) : 0,
     subtasks: v.subtasks
       .filter((s) => s.name.trim() !== '')
-      .map((s) => ({ ...s, name: s.name.trim(), isCompleted: false })),
+      .map((s) => ({ ...s, name: s.name.trim() })),
   }
 }
 
@@ -117,8 +117,9 @@ export function fieldsToUpdateInput(v: TaskFieldsValue): TaskUpdate {
     repeatType: v.repeatType,
     repeatInterval: v.repeatType === 'every_x_days' ? Math.max(1, Math.floor(v.repeatInterval) || 1) : 0,
     subtasks: v.subtasks
-      .filter((s) => s.name.trim() !== '' || s.isCompleted)
-      .map((s) => ({ ...s, name: s.name.trim() || s.name })),
+      // A renamed-to-blank subtask is removed, ticked or not.
+      .filter((s) => s.name.trim() !== '')
+      .map((s) => ({ ...s, name: s.name.trim() })),
   }
 }
 

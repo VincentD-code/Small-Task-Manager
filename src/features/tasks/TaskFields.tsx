@@ -276,6 +276,18 @@ function SubtaskEditor({
     setSubtaskInput('')
   }
 
+  const update = (id: string, patch: Partial<TaskFieldSubtask>) => {
+    onChange(subtasks.map((s) => (s.id === id ? { ...s, ...patch } : s)))
+  }
+
+  const move = (index: number, by: -1 | 1) => {
+    const to = index + by
+    if (to < 0 || to >= subtasks.length) return
+    const next = [...subtasks]
+    ;[next[index], next[to]] = [next[to], next[index]]
+    onChange(next)
+  }
+
   const removeSubtask = (id: string) => {
     onChange(subtasks.filter((s) => s.id !== id))
   }
@@ -310,16 +322,46 @@ function SubtaskEditor({
         </button>
       </div>
       {subtasks.length > 0 && (
-        <ul className="mt-2 space-y-1">
-          {subtasks.map((s) => (
-            <li key={s.id} className="flex items-center gap-2 text-sm text-stone-400">
-              <span aria-hidden="true">•</span>
-              <span className="flex-1">{s.name}</span>
+        <ul className="mt-2 space-y-1" aria-label="Subtasks">
+          {subtasks.map((s, i) => (
+            <li key={s.id} className="flex items-center gap-2 text-sm text-stone-300">
+              <input
+                type="checkbox"
+                checked={s.isCompleted}
+                onChange={() => update(s.id, { isCompleted: !s.isCompleted })}
+                aria-label={`Done: ${s.name || 'subtask'}`}
+                className="accent-emerald-600"
+              />
+              <input
+                type="text"
+                value={s.name}
+                onChange={(e) => update(s.id, { name: e.target.value })}
+                aria-label={`Subtask ${i + 1} name`}
+                className={`flex-1 min-w-0 px-2 py-1 rounded bg-stone-900 border border-stone-700 text-stone-100 ${s.isCompleted ? 'line-through text-stone-500' : ''}`}
+              />
+              <button
+                type="button"
+                onClick={() => move(i, -1)}
+                disabled={i === 0}
+                aria-label={`Move subtask up: ${s.name}`}
+                className="min-w-6 min-h-6 text-stone-400 hover:text-stone-100 disabled:opacity-30"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                onClick={() => move(i, 1)}
+                disabled={i === subtasks.length - 1}
+                aria-label={`Move subtask down: ${s.name}`}
+                className="min-w-6 min-h-6 text-stone-400 hover:text-stone-100 disabled:opacity-30"
+              >
+                ↓
+              </button>
               <button
                 type="button"
                 onClick={() => removeSubtask(s.id)}
                 aria-label={`Remove subtask: ${s.name}`}
-                className="text-stone-500 hover:text-red-400"
+                className="min-w-6 min-h-6 text-stone-500 hover:text-red-400"
               >
                 ✕
               </button>
