@@ -63,6 +63,15 @@ import { TaskFields } from './TaskFields'
 import { fieldsToUpdateInput, taskToFields, type TaskFieldsValue } from '../../domain/task-fields'
 import { menuItem } from '../../ui/styles'
 import { useMenuKeys } from '../../ui/menu-keys'
+import { streakTier, streakTitle } from '../../domain/streak-tiers'
+
+/** Ring around the checkbox per streak tier (Fresh has none). Fixed 500 shades read in both themes. */
+const TIER_RING: Record<string, string> = {
+  'Warming up': 'ring-2 ring-offset-1 ring-offset-stone-900 ring-amber-500',
+  Committed: 'ring-2 ring-offset-1 ring-offset-stone-900 ring-orange-500',
+  Rooted: 'ring-2 ring-offset-1 ring-offset-stone-900 ring-emerald-500',
+  Legendary: 'ring-2 ring-offset-1 ring-offset-stone-900 ring-fuchsia-500',
+}
 
 interface TaskRowProps {
   task: Task
@@ -180,7 +189,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
         onClick={() => onToggle(task.id)}
         aria-label={`Complete task: ${task.name}`}
         data-row-toggle
-        className="mt-0.5 w-6 h-6 sm:w-5 sm:h-5 border-2 border-stone-500 rounded flex-shrink-0 hover:border-emerald-500 focus-visible:border-emerald-500 focus-visible:outline-2 focus-visible:outline-emerald-500 transition-colors"
+        className={`mt-0.5 w-6 h-6 sm:w-5 sm:h-5 border-2 border-stone-500 rounded flex-shrink-0 hover:border-emerald-500 focus-visible:border-emerald-500 focus-visible:outline-2 focus-visible:outline-emerald-500 transition-colors ${TIER_RING[streakTier(task.streakCount)?.name ?? ''] ?? ''}`}
       />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
@@ -230,8 +239,8 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
           )}
           <TaskTimer task={task} />
           {task.streakCount > 1 && (
-            <span className="text-xs px-2 py-0.5 rounded bg-amber-900/40 text-amber-300" title="Consecutive-day streak">
-              {task.streakCount} day streak
+            <span className="text-xs px-2 py-0.5 rounded bg-amber-900/40 text-amber-300" title={streakTitle(task.streakCount)}>
+              {task.streakCount} day streak · {streakTier(task.streakCount)?.name}
             </span>
           )}
           {dueLabel(task) && (

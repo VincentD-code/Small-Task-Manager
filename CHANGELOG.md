@@ -11,6 +11,8 @@ The app shows its version under the title. Bump `version` in
 - **Overflow carries over**: points past World Tree give the next season
   a head start (up to 16 points, a Growing Tree), so big plans never
   waste effort. The Tree tab and the new-season dialog show it.
+- **Streak tiers**: Fresh, Warming up, Committed, Rooted, Legendary on the
+  streak chip, with a coloured ring around the checkbox from 5 days on.
 - Everyday examples in the add box and the welcome.
 
 ## 0.4.0 — 2026-12-23

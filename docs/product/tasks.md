@@ -318,6 +318,18 @@ same day or un-completing never inflates it. Streaks carry no currencies or
 grace sources. Saves from before 2026-12-23 stored UTC days; that can be
 one day off once, then it's local.
 
+Tiers (`domain/streak-tiers.ts`) name a streak's length. The row chip
+shows "12 day streak · Warming up", its tooltip how far the next tier is,
+and from Warming up on a coloured ring around the checkbox marks the tier.
+
+| Streak | Tier | Checkbox ring |
+|---|---|---|
+| 1 day | Fresh | none |
+| 5 days | Warming up | amber |
+| 15 days | Committed | orange |
+| 30 days | Rooted | green |
+| 100 days | Legendary | magenta |
+
 ---
 
 ## Completion → Fruit
