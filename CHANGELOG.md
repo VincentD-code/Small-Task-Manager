@@ -25,6 +25,7 @@ The app shows its version under the title. Bump `version` in
   full three-task daily focus).
 - **Streak tiers**: Fresh, Warming up, Committed, Rooted, Legendary on the
   streak chip, with a coloured ring around the checkbox from 5 days on.
+- Due dates in another year show the year ("Due Dec 21, 2027").
 - Everyday examples in the add box and the welcome.
 
 ## 0.4.0 — 2026-12-23

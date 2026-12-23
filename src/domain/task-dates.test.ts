@@ -48,6 +48,13 @@ describe('isOverdue / dueLabel', () => {
     expect(dueLabel(task({ dueDate: null }), NOW)).toBeNull()
   })
 
+  it('names the year only for dates in another year', () => {
+    const thisYear = dueLabel(task({ dueDate: new Date(2026, 11, 21).toISOString() }), new Date(2026, 9, 5).getTime())
+    const nextYear = dueLabel(task({ dueDate: new Date(2027, 11, 21).toISOString() }), new Date(2026, 9, 5).getTime())
+    expect(thisYear).not.toMatch(/2026/)
+    expect(nextYear).toMatch(/2027/)
+  })
+
   it('a task due today (stored as local midnight) is not overdue until tomorrow', () => {
     const today = new Date(2026, 9, 5)
     const dueToday = task({ dueDate: today.toISOString() })

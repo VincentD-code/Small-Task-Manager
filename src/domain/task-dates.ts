@@ -29,7 +29,9 @@ export function dueLabel(task: Pick<Task, 'dueDate' | 'isCompleted'>, nowMs = Da
   if (due === null) return null
   if (isOverdue(task, nowMs)) return 'Overdue'
   if (!task.isCompleted && toLocalDayKey(new Date(due)) === toLocalDayKey(new Date(nowMs))) return 'Due today'
-  return `Due ${new Date(due).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+  // A date in another year names the year, so "Dec 21" can't mean two days.
+  const sameYear = new Date(due).getFullYear() === new Date(nowMs).getFullYear()
+  return `Due ${new Date(due).toLocaleDateString(undefined, sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' })}`
 }
 
 /** Sort active tasks: dated first (soonest first), undated by creation. */
