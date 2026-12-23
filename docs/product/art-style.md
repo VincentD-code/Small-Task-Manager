@@ -32,7 +32,7 @@ Rather than drawing every tree by hand, trees are built with a **procedural grow
 
 This approach gives potentially **thousands of unique trees** without creating thousands of art assets.
 
-### Growth notes (see `src/engine/tree-growth.ts`)
+### Growth notes (see `src/engine/growth/`)
 
 - Seeded space-colonization skeleton + recursive twig detail (hybrid model).
   Trunk guides + multi-lobe crown envelopes (pines grow stacked tiers, oaks
@@ -50,7 +50,7 @@ This approach gives potentially **thousands of unique trees** without creating t
 - Nodes are clamped to `0..100 × 0..GROUND_Y`; twigs stay inside the envelope
   and off the sky clamp. Fully-grown means stage-capped; corrupt trees heal
   via targeted trunk rebuild. Roots emerge at stage 3, full size ~stage 7.
-- Rendering (`tree-renderer.ts` + `branch-mesh.ts`): tapered curved strips
+- Rendering (`engine/render/`, incl. `branch-mesh.ts`): tapered curved strips
   with root flare instead of uniform strokes (flag-gated spike).
   Species taper (`taperStart/taperEnd`), bark grain lines flanking the
   trunk (highlight follows the light flag), and seedling stub roots from

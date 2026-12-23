@@ -6,7 +6,7 @@ loading. Everything is local: there is no server.
 ## Stores
 
 Four `zustand/persist` stores in `localStorage`, all on the shared
-**schema version 7** (`STORE_SCHEMA_VERSION` in `src/store/persist.ts`):
+**schema version 7** (`STORE_SCHEMA_VERSION` in `src/state/persist.ts`):
 
 | Key | Store | Holds |
 |---|---|---|
@@ -49,7 +49,7 @@ keys missing from it. Use `safeStorage` (never throws) for prefs.
 
 UI preferences are plain `localStorage` strings under `task-tree-*`
 (pre-rebrand `spirit-bonsai-*` keys are read once as a fallback, then
-migrated; see `src/lib/flags.ts`):
+migrated; see `src/platform/flags.ts`):
 
 | Key | Meaning |
 |---|---|

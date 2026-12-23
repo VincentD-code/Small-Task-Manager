@@ -1,123 +1,63 @@
-# Technical Recommendations
+# Architecture
 
-## Platform Strategy
+How Task Tree is built today. Product rules are in `docs/product/`; what
+is saved and how is in [data-and-storage.md](data-and-storage.md).
 
-Web-first. Task Tree is a static Vite build served from any static host;
-installability comes from the PWA manifest ("Add to Home Screen"). No
-desktop shell, background process, or auto-updater — the former Tauri app
-was removed. Reminders poll in the foreground while the tab is open.
+## Platform
 
----
+A static, local-first web app: React 19, TypeScript, Vite, Tailwind v4,
+Zustand 5 and Pixi.js 8. No server. GitHub Pages serves the build
+(`.github/workflows/ci.yml` deploys `main` after lint, typecheck, build and
+tests in four time zones pass). A generated service worker
+(`src/platform/pwa/service-worker.ts` → `dist/sw.js`) precaches the app so
+it opens offline; the PWA manifest makes it installable. Pixi runs under a
+strict CSP (no `unsafe-eval`, via `pixi.js/unsafe-eval`).
 
-## Frontend
+## Source layout (`src/`)
 
-| Technology | Purpose |
-|---|---|
-| TypeScript | Strong typing as the project grows |
-| React | UI framework |
-| Tailwind CSS | Styling |
+Grouped by feature; dependencies point downward only
+(`app → features → state → engine/domain`, `platform` and `ui` beside them).
 
-### State Management
+| Folder | What lives there | Rules |
+|---|---|---|
+| `app/` | Shell (`App.tsx`, tabs, header), boot (`main.tsx`), app-wide watchers: `TaskScheduler` (repeats + reminders), `UnlockWatcher` (species + achievements), `effects.ts` (event → sound, particles, toasts), `ChunkErrorBoundary` | Wires things together; little logic |
+| `domain/` | Pure rules: `types`, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize` (repair helpers), `task-dates`, `task-fields`, `task-import`, `achievements`, `stats`, `species-unlocks` | No React, Pixi, storage or engine imports |
+| `state/` | Zustand stores (`taskStore`, `fruitStore`, `treeGrowthStore`, `achievementStore`), `persist.ts` (schema version, storage), `actions.ts` (completeTask, uncompleteTask, startSeason …), `hooks.ts` (`useHistory`) | Cross-store changes go through `actions.ts` |
+| `engine/` | Deterministic tree: `growth/` (types, species registry + presets, RNG, space colonization), `foliage/` (leaves, blobs, strands and vines, adornments, op budget), `render/` (Pixi style, wood, foliage, scene, particles, branch mesh, render options, Grove `thumbnail`), `fruits.ts` (fruit marks + growth curve). `tree-growth.ts` and `tree-renderer.ts` are the public facades | Pure and seeded; never reads storage (switches come in through `render/options`) |
+| `features/` | Screens: `tasks/` (list, row, form, fields, quick add, import), `tree/` (live view, Grove, species picker, season dialog), `stats/` (charts, achievements), `dev/` (Dev tab) | Components only (fast-refresh rule) |
+| `platform/` | Browser glue: `storage.ts` (key registry + `safeStorage`), `flags.ts` (prefs → render options), `events.ts` (typed event bus), `sound.ts` (Web Audio), `canopy-presets.ts`, `devmode.ts`, `pwa/` | The only place that touches localStorage, audio and the service worker |
+| `ui/` | Shared kit: `ConfirmDialog`, `Toaster` + `toast-store`, `styles.ts` class constants | Reused by every feature |
 
-Local-first with **Zustand 5** (`zustand/persist`, versioned `localStorage`
-keys + `migrate` + `partialize`): tasks, task fruits, tree growth, streaks.
-JSON backup export/import lives in the app header. A future cloud sync
-would add a server/API layer then — none exists today.
+## Flow of a completion
 
----
+1. The checkbox calls `toggleTaskCompletion(id)` (`state/actions.ts`).
+2. `completeTask` marks the task done (local-day streak), roots one fruit,
+   and grows the season's tree to the stage its points earn.
+3. It emits `fruit-rooted`; `app/effects.ts` shows a toast, plays the
+   chime and fires a particle burst.
+4. `UnlockWatcher` sees the new history and records species and
+   achievements, emitting `unlocked` for toasts.
 
-## Distribution
+The Dev tab uses the same actions, so simulations follow real rules.
 
-Static hosting of `dist/` (any static host) + `public/manifest.webmanifest`
-for installability. CI runs lint, typecheck, tests, and build on web
-runners only.
+## Scheduler
 
----
-
-## Procedural Tree Rendering
-
-The core visual feature — a living, growing tree with rainbow task fruits, particles, and glowing effects — requires more than DOM/CSS.
-
-| Option | Use Case |
-|---|---|
-| **PixiJS** (recommended) | 2D canvas, lightweight, mature library. Handles branch growth animation, leaf rendering, fruit glow, and particle effects. |
-| Three.js | 3D rendering if desired, but adds significant complexity for what is primarily a 2D bonsai-style view. |
-| Raw Canvas API | Simpler but requires more manual work for particle systems and animation loops. |
-
-**PixiJS is the recommendation.** A small particle system module within PixiJS handles completion bursts and ambient motes.
-
-### Animation
-
-| Layer | Tool |
-|---|---|
-| UI animations (menus, modals, transitions) | CSS + Tailwind transitions |
-| Canvas animations (tree growth, fruit glow, particles) | PixiJS built-in ticker |
-
----
-
-## Backend
-
-Initially, **no server needed.** Everything stored locally for offline use.
-
-When cloud sync or multiplayer features are desired later:
-- REST or GraphQL API
-- PostgreSQL database
-- User authentication
-
----
-
-## Database
-
-Local-first, no server:
-
-- **Today:** versioned `localStorage` via `zustand/persist`
-  (`task-store`, `tree-growth-store`, `fruit-store`, schema v5) + JSON
-  backup export/import in the header.
-- **If it outgrows localStorage:** IndexedDB (via `idb` or Dexie) —
-  same document shape, no sidecar needed.
-
-### Data model grows to include:
-- Tasks (categories, difficulty, streaks, subtasks)
-- Task fruits (one per completion: task ref, difficulty, timestamp)
-- Tree data (nodes, attraction points, growth stage, season)
-- Grove archive (past seasons with fruit snapshots, capped at 12)
-
----
-
-## Game Loop / Scheduler
-
-Streak tracking and event-driven tree progression do not need a full game engine. A lightweight **event system** suffices:
-
-- Check and update on app open
-- Run lightweight interval checks while the app is active
-- Use React effects to trigger state updates on schedule
-
-No external game loop library is needed.
-
----
+`app/TaskScheduler.tsx` runs on any tab: on load, at local midnight, on
+window focus and every minute it brings back repeating tasks
+(`domain/recurrence.ts`) and fires due reminders as toasts. Nothing runs
+while the app is closed.
 
 ## Testing
 
-The game logic is the most important thing to test: fruit derivation, growth-curve mapping, season archiving, streak edge cases.
+Vitest + Testing Library on jsdom (`npm test`); `vitest.setup.ts` adds
+jest-dom and a quiet canvas stub. Pure modules have unit tests next to
+them; components have behaviour tests; the engine has determinism, cap and
+thumbnail-parity tests. `npm run test:tz` runs the suite in UTC,
+Europe/Berlin, America/Los_Angeles and Pacific/Auckland (CI does the same).
+`npm run check` runs lint, typecheck, tests and build.
 
-| Tool | Purpose |
-|---|---|
-| **Vitest** | Unit testing core game logic (fast, Vite-native) |
-| React Testing Library | Component tests (tooltip wiring, Taskwood flag) |
+## Future
 
-Game logic functions (fruit derivation, growth stages, season archiving, due/reminder helpers) should be pure functions extracted from React components so they can be unit-tested in isolation. `vitest.config.ts` needs a `setupFiles` entry for `jest-dom` before component assertions grow.
-
----
-
-## Recommended Stack Summary
-
-```
-TypeScript + React + Tailwind
-├── State: Zustand 5 (persist, localStorage, schema v5)
-├── Rendering: PixiJS (procedural tree & particles)
-├── Animation: CSS/Tailwind (UI) + PixiJS ticker (canvas)
-├── Distribution: static host + PWA manifest
-├── Database: localStorage today, IndexedDB if it outgrows it
-├── Scheduler: foreground interval pollers (reminders, repeats)
-└── Testing: Vitest (logic) + React Testing Library (components)
-```
+Cloud sync, accounts and sharing would need a backend; none exists and
+none is planned (see the roadmap). If storage outgrows localStorage, the
+plan is IndexedDB with the same document shapes.

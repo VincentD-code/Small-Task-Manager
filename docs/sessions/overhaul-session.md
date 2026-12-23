@@ -29,9 +29,9 @@ to `docs/product/wild-ideas.md` (not scheduled).
 4. [x] E5 season confirm.
 5. [x] D1, D2, D5, D7–D10 + O8 + R2 (D3, D4, D6 = README/architecture/CLAUDE rewrite, after step 8) docs tree + R2 python prototype to a tag.
 6. [x] O1 feature folders (pure moves), O6 test renames.
-7. [ ] O2 storage-key registry (+E7, C3); O3 actions (+E6, C4); C5.
-8. [ ] O5 species registry (+E12); O4 engine splits (+E14, E13).
-9. [ ] O7 UI kit (+E16); E8, E9, E11, E15, E17, E18, E19, E20; C2.
+7. [x] O2 storage-key registry (+E7, C3); O3 actions (+E6, C4); C5.
+8. [x] O5 species registry (+E12); O4 engine splits (+E14, E13).
+9. [x] O7 UI kit (+E16); E8, E9, E11, E15, E17, E18, E19, E20; C2.
 10. [ ] I-P1 desktop app (+I-D1, P3, P4), R1 version, R3 Dependabot.
 11. [ ] Improvements, in batches: data (D2, D3, D5, D6, D4) → tasks
     (T1, T3, T4, T5, T6, T2, T8, T9, T10, T7, T11) → UX (U1/U2/V7, U4,
@@ -51,5 +51,20 @@ to `docs/product/wild-ideas.md` (not scheduled).
   deploy after checks (O9, Q2); docs tree + `data-and-storage.md`; source
   regrouped into app/domain/state/engine/features/platform/ui (O1, O6).
 
+- 2026-12-23 — Steps 7–9 done, each pushed green: `platform/storage.ts`
+  key registry + `safeStorage` (O2, E7, C3); `state/actions.ts` + typed
+  event bus + `app/effects.ts` (O3, E6, C4); `useHistory` (C5); species
+  registry (O5, E12); engine split into growth/foliage/render, Grove
+  thumbnail moved into the engine with parity tests (O4, E13, E14); shared
+  `ConfirmDialog` for season/import/reset + `ui/styles.ts` (O7, E16);
+  `domain/sanitize` (E11); schema v7 drops the `'general'` leak (E8);
+  repeat labels (E9); typed form (E15); no default estimate (E19);
+  absolute og:image (E17); content-hashed SW version (E18); difficulty
+  names are colours, stage names distinct (E20); stricter oxlint (C2).
+  README, architecture and CLAUDE.md rewritten for the new layout (D3, D4,
+  D6). Pages confirmed live with the latest build. 322 tests.
+
 ## Current status
-Next: step 7 (O2 storage-key registry with E7 + C3, then O3 actions with E6 + C4, C5).
+Next: step 10 (I-P1 desktop app: persistent storage, launch_handler,
+install button, shortcuts, file handlers; R1 version + CHANGELOG; R3
+Dependabot).

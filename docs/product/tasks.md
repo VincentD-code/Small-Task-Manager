@@ -32,7 +32,7 @@ Each task contains:
 
 Each repeat cycle that gets completed roots a **new fruit** on the tree.
 
-**When it comes back** (`src/lib/recurrence.ts`): the schedule is anchored
+**When it comes back** (`src/domain/recurrence.ts`): the schedule is anchored
 on the due date (else the reminder's day, else the day it was completed).
 A completed repeating task becomes active again on its **next occurrence
 after the day it was completed**, and its due date and reminder move to
@@ -133,7 +133,7 @@ still blocks forged completion state.
 
 **Import tasks** (header) merges tasks from a JSON file into the list. It is
 merge-only and keyed by `externalId`. **Restore** is unrelated: it replaces
-every store, the tree included. Code: `src/lib/task-import.ts` (pure parse +
+every store, the tree included. Code: `src/domain/task-import.ts` (pure parse +
 plan), `importTasks` in `taskStore`, and the `ImportTasks` component.
 Example file and test fixture: `docs/examples/study-plan-tasks.json`.
 

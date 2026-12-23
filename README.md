@@ -25,71 +25,49 @@ Repeat — the Grove fills with past seasons
 ```
 
 See [`task-tree`](docs/product/task-tree.md) for the full loop,
-[`task-system`](docs/product/tasks.md) for tasks, streaks, and reminders.
+[`tasks`](docs/product/tasks.md) for tasks, streaks, and reminders.
 
 ## Quick start
 
 ```bash
 npm install
-npm run dev        # Vite dev server
-npm run test       # vitest
-npm run typecheck  # tsc -b
-npm run lint       # oxlint
-npm run build      # tsc -b && vite build
+npm run dev        # Vite dev server (Dev tab on)
+npm run check      # lint + typecheck + tests + build (run before committing)
+npm test           # tests only
+npm run test:tz    # tests in four time zones
 ```
 
 ## Developer mode
 
-A **Dev** tab (simulated task completions, tree/stage controls) appears
-automatically in dev builds (`npm run dev`). In production builds, opt in
-from the devtools console with `localStorage.setItem('task-tree-dev','1')`
-+ reload.
+A **Dev** tab (simulated completions, stage and canopy tools) appears in
+dev builds (`npm run dev`). In production builds, opt in from the
+devtools console with `localStorage.setItem('task-tree-dev','1')` and
+reload.
 
-## Project structure
+## Project layout
 
-- `src/types/` — domain types (`Task`, `TaskUpdate`, `TreeStage`)
-- `src/lib/` — `difficulty-spectrum` (rainbow 1-10 mapping), `task-dates`
-  (due/reminder helpers), `flags` (persisted view flags)
-- `src/engine/` — procedural tree growth (seeded space-colonization) +
-  Pixi.js renderer + `task-ornaments` (fruit derivation, growth curve)
-- `src/store/` — 3 versioned `zustand/persist` stores: tasks, tree growth,
-  fruits
-- `src/components/` — tasks, Pixi tree view (lazy-loaded) + species panel,
-  stats (SVG charts), dev panel
-- `docs/` — design docs (`task-tree`, `task-system`, `roadmap`, …) plus
-  `archive/cultivation/` (the pre-pivot cultivation game, kept on the
-  `archive/cultivation-system` branch / `spirit-bonsai-final` tag)
+Code in `src/` is grouped by feature: `app/` (shell, scheduler, effects),
+`domain/` (pure rules), `state/` (stores and game actions), `engine/`
+(seeded tree growth and Pixi rendering), `features/` (tasks, tree, stats,
+dev screens), `platform/` (storage, sound, PWA) and `ui/` (shared kit).
+Details: [`docs/engineering/architecture.md`](docs/engineering/architecture.md).
 
-## Tech
+## Data
 
-React 19 + TypeScript + Vite + Tailwind v4 + Zustand 5 + Pixi.js 8.
-Local-first: all progress persists in `localStorage` under versioned keys
-(`task-store`, `tree-growth-store`, `fruit-store`, `achievement-store`,
-currently v5 with
-`migrate` + `partialize`). Export/import a JSON backup from the header
-before resetting. Legacy cultivation keys from older installs are cleared
-on reset. UI pref keys (`task-tree-tab`, `task-tree-taskwood`,
-`task-tree-dev`, `task-tree-wind`, `task-tree-particles`,
-`task-tree-branch-mesh`) are local-only; pre-rebrand `spirit-bonsai-*`
-keys are read once as fallback, then migrated.
+Everything stays on your device in `localStorage`: four stores on schema
+v7, plus a few preferences. **Backup** downloads a JSON file, **Restore**
+replaces everything from one, **Import tasks** merges a task list, and
+**Reset** clears everything. See
+[`docs/engineering/data-and-storage.md`](docs/engineering/data-and-storage.md).
 
-## Hosting (web-only)
+## Hosting
 
-Task Tree is a static Vite build (`npm run build` → `dist/`) with a
-relative `base`, so it can be served from any static host and any path.
-It deploys to **GitHub Pages** from `main` via
-`.github/workflows/pages.yml`. That needs a one-time setup: Settings → Pages →
-Source: "GitHub Actions".
-
-Installability comes from the PWA manifest
-(`public/manifest.webmanifest` — "Add to Home Screen"). Production builds
-also register a generated service worker (`dist/sw.js`, see
-`src/pwa/service-worker.ts`) that precaches the app, so it loads offline
-after the first visit. A new version takes over once every old tab is
-closed. Reminders and the
-reminder poller run only while the tab is open; there is no background
-process, tray icon, or auto-updater (the former Tauri shell was removed —
-see the `archive/cultivation-system` branch era docs for history).
+A static build with a relative `base`, deployed to **GitHub Pages** by
+`.github/workflows/ci.yml` after every green push to `main`
+(https://vincentd-code.github.io/Small-Task-Manager/). A service worker
+precaches the app, so it opens offline after the first visit; a new
+version takes over once every old tab is closed. Reminders fire only while
+the app is open.
 
 ## Docs
 

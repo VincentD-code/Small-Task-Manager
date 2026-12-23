@@ -1,7 +1,7 @@
 # Canopy Parameters
 
 Every tree shape lives in one table: `SPECIES_CANOPY` in
-`src/engine/tree-growth.ts`. Each row is a **preset** (GenTree-style):
+`src/engine/growth/`. Each row is a **preset** (GenTree-style):
 tweak numbers, keep the simulation code untouched. Custom rows can be
 registered at runtime from DevPanel (Tree → Export/Import preset) and
 persist (via `src/platform/canopy-presets.ts`) in `localStorage` under `task-tree-custom-canopies` (versioned;

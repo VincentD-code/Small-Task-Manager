@@ -55,7 +55,7 @@ fruit, never the branches.
 Color is never the only encoding: size and shape also grow with
 difficulty, and D9–10 fruits get a halo. Growth weight is linear —
 a D5 grows as much as five D1s — and independent of visuals. See
-`src/lib/difficulty-spectrum.ts`.
+`src/domain/difficulty-spectrum.ts`.
 
 ## Growth scaling
 
@@ -107,9 +107,9 @@ archive thumbnails follow the flag (ghost wood, dim leaves, full fruits).
 
 ## The tree
 
-Seeded space-colonization (`src/engine/tree-growth.ts`). Every player
+Seeded space-colonization (`src/engine/growth/`). Every player
 starts with the **grove**. More species are **unlocked through milestones**
-(`src/lib/species-unlocks.ts`). Each season grows one species, and you
+(`src/domain/species-unlocks.ts`). Each season grows one species, and you
 choose next season's tree from your unlocked species ("Next season" picker
 under the tree).
 
@@ -137,7 +137,7 @@ render-only legacy ids from pre-pivot saves.
 The **Stats** tab shows totals, fruits per week (last 12 local Monday
 weeks), the difficulty mix, the hardest tasks, and a per-season table,
 covering the current season plus the Grove. Each chart has a "Show as
-table" view. Sixteen achievements (`src/lib/achievements.ts`) are listed
+table" view. Sixteen achievements (`src/domain/achievements.ts`) are listed
 there too; unlocks (and new species) appear as toasts on any tab, and an
 earned achievement is never lost.
 
