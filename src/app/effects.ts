@@ -1,0 +1,28 @@
+import { on } from '../platform/events'
+import { completionNotes, fanfareNotes, play, seasonNotes } from '../platform/sound'
+import { dispatchCompletionBurst } from '../engine/tree-particles'
+import { hueToHex, spectrumFor } from '../domain/difficulty-spectrum'
+import { toast } from '../ui/toast-store'
+
+/**
+ * How events look and sound: toasts, chimes, particle bursts. Installed
+ * once at boot (main.tsx); returns an uninstall for tests.
+ */
+export function installEffects(): () => void {
+  const offs = [
+    on('fruit-rooted', ({ taskName, difficulty, worldTree }) => {
+      const spec = spectrumFor(difficulty)
+      toast({ text: `${taskName} rooted on the tree`, tone: 'success', swatch: spec.css })
+      play(completionNotes(difficulty))
+      // Hard tasks burst in their own colour; a finished World Tree always celebrates.
+      if (spec.glow) dispatchCompletionBurst([hueToHex(spec.hue), 0xffffff])
+      else if (worldTree) dispatchCompletionBurst()
+    }),
+    on('season-started', () => play(seasonNotes())),
+    on('unlocked', ({ kind, text }) => {
+      toast({ text, tone: kind })
+      play(fanfareNotes())
+    }),
+  ]
+  return () => offs.forEach((off) => off())
+}

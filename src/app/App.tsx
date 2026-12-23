@@ -8,6 +8,8 @@ import { StatsPanel } from '../features/stats/StatsPanel'
 import { UnlockWatcher } from './UnlockWatcher'
 import { TaskScheduler } from './TaskScheduler'
 import { ChunkErrorBoundary } from './ChunkErrorBoundary'
+import { Toaster } from '../ui/Toaster'
+import { toast } from '../ui/toast-store'
 import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../platform/sound'
 import { BACKUP_KEYS, RESET_KEYS, safeStorage } from '../platform/storage'
 
@@ -141,8 +143,6 @@ function initialTab(): Tab {
 function App() {
   const [tab, setTab] = useState<Tab>(initialTab)
   const [showReset, setShowReset] = useState(false)
-  const [importError, setImportError] = useState<string | null>(null)
-  const [backupMsg, setBackupMsg] = useState<string | null>(null)
   const [resetBackedUp, setResetBackedUp] = useState(false)
   const [sound, setSound] = useState(readSoundFlag)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -169,11 +169,11 @@ function App() {
     location.reload()
   }
 
-  const statusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const showStatus = (message: string) => {
-    setBackupMsg(message)
-    if (statusTimer.current) clearTimeout(statusTimer.current)
-    statusTimer.current = setTimeout(() => setBackupMsg(null), 4000)
+    toast({ text: message, tone: 'info' })
+  }
+  const setImportError = (message: string | null) => {
+    if (message) toast({ text: message, tone: 'error' })
   }
 
   const handleExportBackup = () => {
@@ -269,12 +269,6 @@ function App() {
             </button>
           </div>
         </div>
-        {importError && (
-          <p role="alert" className="mt-2 text-xs text-red-400">{importError}</p>
-        )}
-        {backupMsg && (
-          <p role="status" className="mt-2 text-xs text-emerald-400">{backupMsg}</p>
-        )}
       </header>
 
       {showReset && (
@@ -381,6 +375,7 @@ function App() {
       )}
       <UnlockWatcher />
       <TaskScheduler />
+      <Toaster />
     </div>
   )
 }

@@ -1,0 +1,36 @@
+/**
+ * Tiny typed event bus for side effects (sound, particles, toasts).
+ * State actions emit what happened; app-level effects decide how it looks
+ * and sounds. Replaces ad-hoc direct calls from components (review I-C4).
+ */
+
+export interface AppEvents {
+  /** A completion actually rooted a fruit. */
+  'fruit-rooted': { taskId: string; taskName: string; difficulty: number; worldTree: boolean }
+  /** A season was archived and a new seed planted. */
+  'season-started': { season: number; species: string }
+  /** New species or achievements were recorded. */
+  unlocked: { kind: 'species' | 'achievement'; text: string }
+}
+
+type Handler<K extends keyof AppEvents> = (payload: AppEvents[K]) => void
+
+const handlers = new Map<keyof AppEvents, Set<Handler<never>>>()
+
+export function on<K extends keyof AppEvents>(type: K, fn: Handler<K>): () => void {
+  let set = handlers.get(type)
+  if (!set) handlers.set(type, (set = new Set()))
+  set.add(fn as Handler<never>)
+  return () => set.delete(fn as Handler<never>)
+}
+
+export function emit<K extends keyof AppEvents>(type: K, payload: AppEvents[K]): void {
+  for (const fn of handlers.get(type) ?? []) {
+    try {
+      ;(fn as Handler<K>)(payload)
+    } catch (err) {
+      // An effect must never break the action that emitted it.
+      if (import.meta.env?.DEV) console.warn(`[events] ${type} handler failed`, err)
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTaskStore } from '../../state/taskStore'
 import { useFruitStore } from '../../state/fruitStore'
+import { addAndCompleteTask, startSeason } from '../../state/actions'
 import { useTreeGrowthStore } from '../../state/treeGrowthStore'
 import { GROVE_SPECIES, exportCanopyPreset, getSpeciesCanopy, importCanopyPreset, registerCustomCanopy, resetCustomCanopy } from '../../engine/tree-growth'
 import { saveCanopyPresets } from '../../platform/canopy-presets'
@@ -35,16 +36,12 @@ function DevButton({ onClick, children, label }: { onClick: () => void; children
   )
 }
 
-/**
- * Simulated task completion through the REAL pipeline: add task → toggle →
- * fruit → tree growth. The only difference is the task is dev-spawned.
- */
+/** Simulated completion through the real action (same as ticking a task). */
 function simulateTaskCompletion(difficulty: number): string {
-  const tasks = useTaskStore.getState()
-  tasks.addTask({
+  addAndCompleteTask({
     name: `Dev task D${difficulty}`,
     description: '',
-    category: 'general',
+    category: '',
     difficulty: difficulty as Difficulty,
     estimatedTime: 10,
     dueDate: null,
@@ -53,21 +50,8 @@ function simulateTaskCompletion(difficulty: number): string {
     repeatInterval: 0,
     subtasks: [],
   })
-  const list = useTaskStore.getState().tasks
-  const task = list[list.length - 1]
-  useTaskStore.getState().toggleTask(task.id)
-  const completed = useTaskStore.getState().tasks.find((t) => t.id === task.id)
-  useFruitStore.getState().addFruit({
-    taskId: task.id,
-    taskName: task.name,
-    difficulty: task.difficulty,
-    completedAt: completed?.completedAt ?? new Date().toISOString(),
-  })
   const fruits = useFruitStore.getState().fruits
-  const points = growthPointsFor(fruits)
-  const stage = targetStageForFruits(fruits)
-  if (stage > 0) useTreeGrowthStore.getState().advance(GROVE_SPECIES, stage)
-  return `Rooted D${difficulty} (+${spectrumFor(task.difficulty).growth} pts, total ${points} pts, stage ${stage})`
+  return `Rooted D${difficulty} (+${spectrumFor(difficulty).growth} pts, total ${growthPointsFor(fruits)} pts, stage ${targetStageForFruits(fruits)})`
 }
 
 export function DevPanel() {
@@ -253,9 +237,8 @@ export function DevPanel() {
         <DevButton
           label="Start new season"
           onClick={() => {
-            useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits)
-            useFruitStore.getState().clear()
-            say('New season started')
+            const planted = startSeason(useTreeGrowthStore.getState().tree?.species ?? GROVE_SPECIES)
+            say(`New season started (${planted})`)
           }}
         >
           New season

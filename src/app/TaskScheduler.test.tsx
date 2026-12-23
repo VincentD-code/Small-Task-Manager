@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import { TaskScheduler } from './TaskScheduler'
+import { Toaster } from '../ui/Toaster'
+import { useToastStore } from '../ui/toast-store'
 import { useTaskStore } from '../state/taskStore'
 import type { Task } from '../domain/types'
 
@@ -23,7 +25,8 @@ describe('TaskScheduler (app-wide, any tab)', () => {
   it('fires a due reminder without the task list mounted', () => {
     vi.setSystemTime(new Date(2026, 11, 23, 9, 0))
     useTaskStore.setState({ tasks: [task({ reminder: new Date(2026, 11, 23, 8, 59).toISOString() })] })
-    render(<TaskScheduler />)
+    useToastStore.setState({ toasts: [], history: [] })
+    render(<><TaskScheduler /><Toaster /></>)
     expect(screen.getByRole('alert')).toHaveTextContent('Reminder: Revise GEE')
   })
 

@@ -3,27 +3,12 @@ import { useTaskStore } from '../../state/taskStore'
 import type { Task } from '../../domain/types'
 import { DATE_GROUPS, dateGroup, sortByDue, sortByManual } from '../../domain/task-dates'
 import type { DateGroup } from '../../domain/task-dates'
-import { useFruitStore } from '../../state/fruitStore'
-import { useTreeGrowthStore } from '../../state/treeGrowthStore'
-import { targetStageForFruits } from '../../engine/task-ornaments'
-import type { TaskFruit } from '../../engine/task-ornaments'
-import { hueToHex, spectrumFor } from '../../domain/difficulty-spectrum'
-import { dispatchCompletionBurst } from '../../engine/tree-particles'
-import { completionNotes, play } from '../../platform/sound'
+import { spectrumFor } from '../../domain/difficulty-spectrum'
+import { toggleTaskCompletion } from '../../state/actions'
 import { TaskForm } from './TaskForm'
 import { QuickAdd } from './QuickAdd'
 import { TaskRow } from './TaskRow'
 import { safeStorage } from '../../platform/storage'
-
-function growTreeForFruits(fruits: Pick<TaskFruit, 'difficulty'>[]): void {
-  try {
-    const stage = targetStageForFruits(fruits)
-    if (stage <= 0) return
-    useTreeGrowthStore.getState().grow(stage)
-  } catch {
-    // never break task completion on growth issues
-  }
-}
 
 const SORT_KEY = 'task-tree-sort'
 
@@ -34,11 +19,9 @@ function initialSort(): 'manual' | 'due' {
 export function TaskList() {
   const tasks = useTaskStore((s) => s.tasks)
   const addTask = useTaskStore((s) => s.addTask)
-  const toggleTask = useTaskStore((s) => s.toggleTask)
   const moveTask = useTaskStore((s) => s.moveTask)
   const clearCompleted = useTaskStore((s) => s.clearCompleted)
   const [showForm, setShowForm] = useState(false)
-  const [lastFruit, setLastFruit] = useState<{ name: string; difficulty: number } | null>(null)
   const [sortMode, setSortMode] = useState<'manual' | 'due'>(initialSort)
   const [dragId, setDragId] = useState<string | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
@@ -48,55 +31,7 @@ export function TaskList() {
     safeStorage.set(SORT_KEY, sortMode)
   }, [sortMode])
 
-  const handleToggle = (id: string) => {
-    // Fresh read (not the render closure): rapid double-clicks before
-    // re-render must see the first toggle's result, or the second call
-    // takes the wrong branch and strands a ghost fruit.
-    const task = useTaskStore.getState().tasks.find((t) => t.id === id)
-    if (!task) return
-
-    if (task.isCompleted) {
-      // Honest un-complete: drop the latest fruit for this task. The tree
-      // keeps its branches (growth is monotonic); only the fruit goes.
-      toggleTask(id)
-      try {
-        useFruitStore.getState().removeLatestForTask(id)
-      } catch {
-        // never break un-completion on fruit issues
-      }
-      return
-    }
-
-    toggleTask(id)
-    const completed = useTaskStore.getState().tasks.find((t) => t.id === id)
-    const completedAt = completed?.completedAt ?? new Date().toISOString()
-    let rooted = false
-    try {
-      const before = useFruitStore.getState().fruits.length
-      useFruitStore.getState().addFruit({
-        taskId: task.id,
-        taskName: task.name,
-        difficulty: task.difficulty,
-        completedAt,
-      })
-      rooted = useFruitStore.getState().fruits.length > before
-      growTreeForFruits(useFruitStore.getState().fruits)
-    } catch {
-      // never break completion on fruit/growth issues
-    }
-
-    // Celebrate only what actually rooted: the toast must never claim a
-    // fruit that a duplicate delivery or growth failure swallowed.
-    if (!rooted) return
-    const spec = spectrumFor(task.difficulty)
-    setLastFruit({ name: task.name, difficulty: task.difficulty })
-    play(completionNotes(task.difficulty))
-    // Hard tasks burst in their own spectrum color; a finished World Tree
-    // always celebrates.
-    if (spec.glow) dispatchCompletionBurst([hueToHex(spec.hue), 0xffffff])
-    else if (targetStageForFruits(useFruitStore.getState().fruits) >= 10) dispatchCompletionBurst()
-    setTimeout(() => setLastFruit(null), 3000)
-  }
+  const handleToggle = toggleTaskCompletion
 
   const activeUnsorted = useMemo(() => tasks.filter((t) => !t.isCompleted), [tasks])
   const activeTasks = useMemo(
@@ -185,17 +120,6 @@ export function TaskList() {
 
   return (
     <div className="space-y-6">
-      {lastFruit && (
-        <div role="status" className="fixed top-4 right-4 bg-emerald-800 text-emerald-100 px-4 py-3 rounded-lg shadow-lg z-50">
-          <span
-            aria-hidden="true"
-            className="inline-block w-3 h-3 rounded-full mr-2 align-middle"
-            style={{ background: spectrumFor(lastFruit.difficulty).css }}
-          />
-          {lastFruit.name} rooted on the tree
-        </div>
-      )}
-
       <div className="flex justify-between items-center">
         <h2 className="text-xl font-semibold text-stone-100">Tasks</h2>
         <button

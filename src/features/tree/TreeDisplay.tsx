@@ -18,7 +18,7 @@ import { speciesName } from '../../domain/species-unlocks'
 import { SpeciesPanel } from './SpeciesPanel'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { safeStorage } from '../../platform/storage'
-import { play, seasonNotes } from '../../platform/sound'
+import { startSeason } from '../../state/actions'
 
 function cssColor(hex: number): string {
   return `#${hex.toString(16).padStart(6, '0')}`
@@ -490,10 +490,7 @@ export function TreeDisplay() {
   const handleNewSeason = () => {
     setConfirmSeason(false)
     try {
-      useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits, nextSpecies)
-      useFruitStore.getState().clear()
-      play(seasonNotes())
-      const planted = useTreeGrowthStore.getState().tree?.species ?? GROVE_SPECIES
+      const planted = startSeason(nextSpecies)
       setSeasonDone(`Season ${generation + 1} archived to the Grove. A ${speciesName(planted)} seed is planted.`)
       if (seasonTimerRef.current) clearTimeout(seasonTimerRef.current)
       seasonTimerRef.current = setTimeout(() => setSeasonDone(null), 4000)
