@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Task } from '../../types'
 import { useTaskStore } from '../../store/taskStore'
-import { dueLabel, isOverdue } from '../../lib/task-dates'
+import { dueLabel, estimateLabel, isOverdue } from '../../lib/task-dates'
 import { spectrumFor } from '../../lib/difficulty-spectrum'
 import { TaskFields } from './TaskFields'
 import { fieldsToUpdateInput, taskToFields, type TaskFieldsValue } from '../../lib/task-fields'
@@ -164,6 +164,13 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
             D{task.difficulty} · {spec.name}
           </span>
           {task.category && <span className="text-xs text-stone-500">{task.category}</span>}
+          {estimateLabel(task.estimatedTime) && (
+            <span className="text-xs text-stone-500" title="Estimated time">
+              <span aria-hidden="true">⏱ </span>
+              <span className="sr-only">Estimate: </span>
+              {estimateLabel(task.estimatedTime)}
+            </span>
+          )}
           {task.streakCount > 1 && (
             <span className="text-xs px-2 py-0.5 rounded bg-amber-900/40 text-amber-300" title="Consecutive-day streak">
               {task.streakCount} day streak

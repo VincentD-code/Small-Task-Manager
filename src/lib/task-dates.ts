@@ -100,3 +100,13 @@ export function pendingReminders<T extends Pick<Task, 'id' | 'reminder' | 'isCom
     return at !== null && at <= nowMs && nowMs - at <= REMINDER_STALE_MS
   })
 }
+
+/** Short estimate label: "45 min", "2 h", "2 h 30 min"; null for 0/invalid. */
+export function estimateLabel(minutes: number): string | null {
+  const m = Math.floor(minutes)
+  if (!Number.isFinite(m) || m <= 0) return null
+  if (m < 60) return `${m} min`
+  const h = Math.floor(m / 60)
+  const rest = m % 60
+  return rest === 0 ? `${h} h` : `${h} h ${rest} min`
+}

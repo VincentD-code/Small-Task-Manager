@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dateGroup, dueLabel, isOverdue, pendingReminders, sortByDue, sortByManual, REMINDER_STALE_MS } from './task-dates'
+import { dateGroup, dueLabel, estimateLabel, isOverdue, pendingReminders, sortByDue, sortByManual, REMINDER_STALE_MS } from './task-dates'
 
 /** ISO of local midnight ± days — timezone-safe due-date fixtures. */
 function isoLocalMidnight(offsetDays: number): string {
@@ -102,5 +102,15 @@ describe('pendingReminders', () => {
     const all = [due, future, done, stale]
     expect(pendingReminders(all, NOW, new Set()).map((t) => t.id)).toEqual(['due'])
     expect(pendingReminders(all, NOW, new Set(['due']))).toEqual([])
+  })
+})
+
+describe('estimateLabel', () => {
+  it('formats minutes and hours, null for nothing', () => {
+    expect(estimateLabel(0)).toBeNull()
+    expect(estimateLabel(Number.NaN)).toBeNull()
+    expect(estimateLabel(45)).toBe('45 min')
+    expect(estimateLabel(120)).toBe('2 h')
+    expect(estimateLabel(150)).toBe('2 h 30 min')
   })
 })
