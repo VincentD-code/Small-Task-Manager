@@ -28,6 +28,22 @@ beforeEach(() => {
 })
 
 describe('QuickAdd', () => {
+  it('understands details typed in the name and shows them before adding', () => {
+    seedTask({ name: 'existing', category: 'GEE' })
+    render(<QuickAdd />)
+    const input = screen.getByLabelText('Task name')
+    fireEvent.change(input, { target: { value: 'GEE ch. 3 tomorrow 2h d7' } })
+    expect(screen.getByText('2 h')).toBeInTheDocument()
+    expect(screen.getByText('D7 · Ocean')).toBeInTheDocument()
+    fireEvent.submit(input.closest('form')!)
+    const added = useTaskStore.getState().tasks.find((t) => t.name === 'GEE ch. 3')!
+    expect(added).toMatchObject({ category: 'GEE', difficulty: 7, estimatedTime: 120 })
+    const due = new Date(added.dueDate!)
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    expect([due.getDate(), due.getHours()]).toEqual([tomorrow.getDate(), 0])
+  })
+
   it('takes the "New task" shortcut: focuses the name field once', () => {
     const replaceState = vi.fn()
     installLaunchHandling({ location: new URL('https://x.test/?new=1'), history: { state: null, replaceState } } as unknown as Window)

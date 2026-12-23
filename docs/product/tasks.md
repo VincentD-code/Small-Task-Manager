@@ -147,6 +147,16 @@ the toast offers Undo. Code: `src/domain/plan.ts`.
 - **Category view** (Sort: Category): one section per category, most
   active first, then No category; your manual order inside each.
 
+## Quick add details
+
+Quick add understands details in the text, shown as chips before you
+press Enter: `d1`–`d10` (wins over the dots), estimates (`45m`, `2h`,
+`1.5h`, `1h30`), due days (`today`, `tomorrow`, a weekday, `in 3 days`,
+`24.12.`, `2026-12-24`), repeats (`daily`, `weekly`, `monthly`,
+`every 3 days`) and `#Category`. A first word that is already a category
+also sets it ("GEE ch. 3" → GEE). Words in "double quotes" stay as typed.
+Code: `src/domain/quick-parse.ts`.
+
 ## Keyboard shortcuts
 
 On the Tasks tab, when not typing in a field and no dialog is open:

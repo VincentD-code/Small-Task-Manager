@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest'
+import { parseQuickAdd } from './quick-parse'
+
+// Wednesday 23 Dec 2026, afternoon.
+const now = new Date(2026, 11, 23, 15)
+const p = (s: string, cats: string[] = []) => parseQuickAdd(s, now, cats)
+
+describe('quick add parsing', () => {
+  it('reads the example: course, tomorrow, 2 h, difficulty 7', () => {
+    expect(p('GEE ch. 3 tomorrow 2h d7', ['GEE', 'NV'])).toEqual({
+      name: 'GEE ch. 3', difficulty: 7, estimatedTime: 120, dueDay: '2026-12-24',
+      repeatType: 'none', repeatInterval: 0, category: 'GEE',
+    })
+  })
+
+  it('reads estimates in several spellings', () => {
+    expect(p('a 45m').estimatedTime).toBe(45)
+    expect(p('a 45min').estimatedTime).toBe(45)
+    expect(p('a 1.5h').estimatedTime).toBe(90)
+    expect(p('a 1h30').estimatedTime).toBe(90)
+    expect(p('a 2,5h').estimatedTime).toBe(150)
+  })
+
+  it('reads due days: weekday (today included), in N days, German and ISO dates', () => {
+    expect(p('a fri').dueDay).toBe('2026-12-25')
+    expect(p('a wednesday').dueDay).toBe('2026-12-23')
+    expect(p('a in 3 days').dueDay).toBe('2026-12-26')
+    expect(p('a 31.12.').dueDay).toBe('2026-12-31')
+    expect(p('a 5.1.').dueDay).toBe('2027-01-05') // past date this year → next year
+    expect(p('a 30.2.').dueDay).toBeNull()
+    expect(p('a 30.2.').name).toBe('a 30.2.')
+    expect(p('a 2027-02-01').dueDay).toBe('2027-02-01')
+  })
+
+  it('reads repeats and #categories; quotes keep words as typed', () => {
+    expect(p('water plants every 3 days #Home')).toMatchObject({ name: 'water plants', repeatType: 'every_x_days', repeatInterval: 3, category: 'Home' })
+    expect(p('stretch daily')).toMatchObject({ name: 'stretch', repeatType: 'daily' })
+    expect(p('"Monday notes" d2')).toMatchObject({ name: 'Monday notes', difficulty: 2, dueDay: null })
+    expect(p('Month review').dueDay).toBeNull() // "month" is not Monday
+    expect(p('d11 thing')).toMatchObject({ name: 'd11 thing', difficulty: null })
+  })
+})
