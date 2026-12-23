@@ -4,6 +4,31 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.3.0 — 2026-12-23
+
+**Your data is safer**
+- Saved in the browser's database (IndexedDB): no more 5–10 MB limit.
+  Existing data moves over by itself on first start.
+- Automatic snapshots: one a day (kept 7 days) and one before every
+  Restore or Reset. Restore lists them: "restore from yesterday" is a click.
+- Restore shows what a backup holds before replacing anything.
+- A reminder when your last Backup is two weeks old.
+- Seasons older than the Grove's 12 keep their fruits, so Stats and
+  achievements count every season.
+
+**Tasks**
+- Undo for completing, deleting and Clear completed.
+- Search and filters (category, difficulty, due); categories get colours
+  and suggestions; a Category view.
+- A plan strip: today and the next 7 days with planned hours, and "move
+  all overdue to today / tomorrow".
+- Quick add understands "GEE ch. 3 tomorrow 2h d7".
+- A timer per task, against its estimate.
+- Calendar view and an .ics download for your calendar app.
+- Export tasks back to the task list format, with what is done.
+- Rename, tick and reorder subtasks in the editor.
+- Keyboard shortcuts: N, /, J/K, X, ? (press ? for the list).
+
 ## 0.2.0 — 2026-12-23 (overhaul)
 
 **Install as an app**

@@ -82,6 +82,16 @@ to `docs/product/wild-ideas.md` (not scheduled).
   (D5). Production preview checked in Chrome: v0.2.0 boots, SW registered,
   opens offline. 351 tests.
 
+- 2026-12-23 — Step 11, tasks batch done (each pushed green): Undo via
+  toasts (T1); search/filters + coloured categories + Category view
+  (T3, T4); plan strip + move overdue (T5, T6); inline subtasks (T2);
+  export in task-tree-tasks format (T8); shortcuts N / J K X ? (T9);
+  natural-language quick add (T10); task timer, schema v9 (T7); calendar
+  view + .ics (T11). Released as 0.3.0. 384 tests.
+  Slip: one commit (T9) was pushed with a failing typecheck in a test
+  because the shell chain didn't stop on `npm run check`; fixed in the
+  next commit. Commits now run only when the check exits 0.
+
 ## Current status
-Next: step 11 tasks batch (I-T1, T3, T4, T5, T6, T2, T8, T9, T10, T7,
-T11), then UX, game, visuals, P2.
+Next: step 11 UX batch (U1/U2/V7 Settings page incl. the manual toggle
+for V3, U4 history, U5/U6, U7, U8, U9, U3, A1–A4), then game, visuals, P2.

@@ -49,8 +49,9 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 
 - [x] Errors, doc fixes and reorganisation (v0.2.0)
 - [x] Installable desktop app: shortcuts, file handler, persistent storage
-- [ ] Data safety: automatic snapshots, backup reminder
-- [ ] Tasks, UX, game and visual improvements (see the session log)
+- [x] Data safety: IndexedDB, automatic snapshots, restore preview, backup reminder (v0.3.0)
+- [x] Task tools: undo, search/filters, categories, plan strip, quick-add parsing, timer, calendar + .ics, export, shortcuts (v0.3.0)
+- [ ] UX, game and visual improvements (see the session log)
 
 ## Phase 5 — Online Features (Optional)
 - [ ] Cloud save
