@@ -12,7 +12,7 @@ import { Toaster } from '../ui/Toaster'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { toast } from '../ui/toast-store'
 import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../platform/sound'
-import { RESET_KEYS, safeStorage } from '../platform/storage'
+import { RESET_KEYS, reloadWhenSaved, safeStorage } from '../platform/storage'
 import { applyBackup, downloadBackup, parseBackup, summarizeStores, collectStores, type ParsedBackup } from '../platform/backup'
 import { describeBackup } from '../ui/backup-text'
 import { buttonSmall, toggleSmall } from '../ui/styles'
@@ -69,7 +69,7 @@ function App() {
 
   const handleReset = () => {
     wipeAllProgress()
-    location.reload()
+    reloadWhenSaved()
   }
 
   const showStatus = (message: string) => {
@@ -108,7 +108,7 @@ function App() {
     if (!pendingRestore) return
     try {
       applyBackup(pendingRestore.stores)
-      location.reload()
+      reloadWhenSaved()
     } catch (err) {
       setPendingRestore(null)
       setImportError(err instanceof Error ? err.message : 'Restore failed.')

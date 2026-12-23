@@ -11,6 +11,8 @@ export interface AppEvents {
   'season-started': { season: number; species: string }
   /** New species or achievements were recorded. */
   unlocked: { kind: 'species' | 'achievement'; text: string }
+  /** A save to durable storage failed (disk full, storage blocked). */
+  'storage-failed': { key: string }
 }
 
 type Handler<K extends keyof AppEvents> = (payload: AppEvents[K]) => void

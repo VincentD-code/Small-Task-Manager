@@ -1,28 +1,22 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App'
-import { registerServiceWorker } from '../platform/pwa/register'
-import { installPromptCapture, requestPersistentStorage } from '../platform/pwa/install'
-import { installLaunchHandling } from '../platform/pwa/launch'
-import { initCanopyPresets } from '../platform/canopy-presets'
-import { isDevMode } from '../platform/devmode'
-import { applyRenderPrefs } from '../platform/flags'
-import { installEffects } from './effects'
+import { loadDurable } from '../platform/durable'
+import { idbBackend } from '../platform/idb'
+import { BACKUP_KEYS } from '../platform/storage'
 
-if (import.meta.env.PROD) {
-  registerServiceWorker()
-  // Keep the saved tree safe from storage eviction (granted quietly when installed).
-  void requestPersistentStorage()
+/**
+ * Load the stores from IndexedDB into memory first, then start the app
+ * (boot.tsx). Without IndexedDB, or if it fails, the app runs on
+ * localStorage as before.
+ */
+async function prepareStorage(): Promise<void> {
+  if (typeof indexedDB === 'undefined') return
+  let legacy: Storage | null = null
+  try {
+    legacy = localStorage
+  } catch {
+    legacy = null
+  }
+  await loadDurable(idbBackend(), BACKUP_KEYS, legacy)
 }
-installPromptCapture()
-installLaunchHandling()
-initCanopyPresets(isDevMode())
-applyRenderPrefs()
-installEffects()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+void prepareStorage().finally(() => import('./boot'))

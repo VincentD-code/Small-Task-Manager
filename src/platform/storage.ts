@@ -6,6 +6,8 @@
  * Add a key here before using it anywhere.
  */
 
+import { durableGet, durableRemove, durableSet, flushDurable, isDurable } from './durable'
+
 export type KeyKind = 'store' | 'pref' | 'dev' | 'legacy'
 
 export interface StorageKey {
@@ -58,9 +60,14 @@ function warn(action: string, key: string, err: unknown): void {
   if (import.meta.env?.DEV) console.warn(`[storage] ${action} ${key} failed`, err)
 }
 
-/** localStorage that never throws: reads return null, writes report false. */
+/**
+ * Storage that never throws: reads return null, writes report false. The
+ * four store keys go to durable storage (IndexedDB mirror, `durable.ts`)
+ * once it is loaded; everything else stays in localStorage.
+ */
 export const safeStorage = {
   get(key: string): string | null {
+    if (isDurable(key)) return durableGet(key)
     try {
       return typeof localStorage === 'undefined' ? null : localStorage.getItem(key)
     } catch (err) {
@@ -69,6 +76,10 @@ export const safeStorage = {
     }
   },
   set(key: string, value: string): boolean {
+    if (isDurable(key)) {
+      durableSet(key, value)
+      return true
+    }
     try {
       localStorage.setItem(key, value)
       return true
@@ -78,10 +89,19 @@ export const safeStorage = {
     }
   },
   remove(key: string): void {
+    if (isDurable(key)) {
+      durableRemove(key)
+      return
+    }
     try {
       localStorage.removeItem(key)
     } catch (err) {
       warn('remove', key, err)
     }
   },
+}
+
+/** Reload once every pending durable write has landed (restore, reset, dev knobs). */
+export function reloadWhenSaved(): void {
+  void flushDurable().finally(() => location.reload())
 }

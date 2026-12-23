@@ -1,33 +1,18 @@
 import { createJSONStorage } from 'zustand/middleware'
+import { safeStorage } from '../platform/storage'
 
-let sharedMemoryStore: Map<string, string> | null = null
-
-function memoryStorage() {
-  // Singleton: zustand may invoke the factory more than once, and every
-  // store in the app must see the same fallback map.
-  if (!sharedMemoryStore) sharedMemoryStore = new Map<string, string>()
-  const map = sharedMemoryStore
-  return {
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    setItem: (k: string, v: string) => {
-      map.set(k, v)
-    },
-    removeItem: (k: string) => {
-      map.delete(k)
-    },
-  }
-}
-
-/** localStorage JSON storage with in-memory fallback (SSR / tests without DOM). */
+/**
+ * Store storage: `safeStorage`, so the stores follow durable storage
+ * (IndexedDB) once it is loaded and never throw on blocked storage.
+ */
 export function localStorageJSON() {
-  try {
-    if (typeof localStorage !== 'undefined' && localStorage.getItem('__probe__') !== '__throws__') {
-      return createJSONStorage(() => localStorage)
-    }
-  } catch {
-    // fall through to memory storage
-  }
-  return createJSONStorage(() => memoryStorage())
+  return createJSONStorage(() => ({
+    getItem: (k: string) => safeStorage.get(k),
+    setItem: (k: string, v: string) => {
+      safeStorage.set(k, v)
+    },
+    removeItem: (k: string) => safeStorage.remove(k),
+  }))
 }
 
 // Repair helpers live in the domain; re-exported for the stores.

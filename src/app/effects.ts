@@ -9,6 +9,7 @@ import { toast } from '../ui/toast-store'
  * once at boot (main.tsx); returns an uninstall for tests.
  */
 export function installEffects(): () => void {
+  let warnedSave = false
   const offs = [
     on('fruit-rooted', ({ taskName, difficulty, worldTree }) => {
       const spec = spectrumFor(difficulty)
@@ -22,6 +23,12 @@ export function installEffects(): () => void {
     on('unlocked', ({ kind, text }) => {
       toast({ text, tone: kind })
       play(fanfareNotes())
+    }),
+    // Say it once per session: every later write would fail the same way.
+    on('storage-failed', () => {
+      if (warnedSave) return
+      warnedSave = true
+      toast({ text: "Couldn't save your progress (storage full or blocked). Download a Backup to keep it safe.", tone: 'error' })
     }),
   ]
   return () => offs.forEach((off) => off())

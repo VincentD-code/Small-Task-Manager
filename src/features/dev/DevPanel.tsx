@@ -5,7 +5,7 @@ import { addAndCompleteTask, startSeason } from '../../state/actions'
 import { useTreeGrowthStore } from '../../state/treeGrowthStore'
 import { GROVE_SPECIES, exportCanopyPreset, getSpeciesCanopy, importCanopyPreset, registerCustomCanopy, resetCustomCanopy } from '../../engine/tree-growth'
 import { saveCanopyPresets } from '../../platform/canopy-presets'
-import { safeStorage } from '../../platform/storage'
+import { safeStorage, reloadWhenSaved } from '../../platform/storage'
 import { addDays, dayKeyOf, isDayKey } from '../../domain/dates'
 import { growthPointsFor, targetStageForFruits } from '../../engine/fruits'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
@@ -309,7 +309,7 @@ export function DevPanel() {
           label="Toggle tapered branch strips (reloads)"
           onClick={() => {
             safeStorage.set(BRANCH_MESH_FLAG, safeStorage.get(BRANCH_MESH_FLAG) === 'off' ? 'on' : 'off')
-            location.reload()
+            reloadWhenSaved()
           }}
         >
           Toggle branch strips
@@ -318,7 +318,7 @@ export function DevPanel() {
           label="Toggle foliage wind (takes effect on next tree paint)"
           onClick={() => {
             safeStorage.set(WIND_FLAG, safeStorage.get(WIND_FLAG) === 'off' ? 'on' : 'off')
-            location.reload()
+            reloadWhenSaved()
           }}
         >
           Toggle foliage wind
@@ -328,7 +328,7 @@ export function DevPanel() {
           onClick={() => {
             const order = LAYER_SOLO_ORDER
             safeStorage.set(LAYER_SOLO_KEY, order[(order.indexOf(readLayerSolo()) + 1) % order.length])
-            location.reload()
+            reloadWhenSaved()
           }}
         >
           Cycle layer solo
@@ -337,7 +337,7 @@ export function DevPanel() {
           label="Flip light direction (reloads)"
           onClick={() => {
             safeStorage.set(LIGHT_KEY, readLightDir() === 'right' ? 'left' : 'right')
-            location.reload()
+            reloadWhenSaved()
           }}
         >
           Flip light

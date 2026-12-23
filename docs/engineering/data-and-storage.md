@@ -5,8 +5,22 @@ loading. Everything is local: there is no server.
 
 ## Stores
 
-Four `zustand/persist` stores in `localStorage`, all on the shared
-**schema version 7** (`STORE_SCHEMA_VERSION` in `src/state/persist.ts`):
+Four `zustand/persist` stores, all on the shared **schema version 7**
+(`STORE_SCHEMA_VERSION` in `src/state/persist.ts`). They live in
+**IndexedDB** (database `TaskTree`, object store `kv`, same keys), which
+has no 5–10 MB cap; preferences and dev knobs stay in `localStorage`.
+
+How (`src/platform/durable.ts`, `idb.ts`): `main.tsx` loads the four keys
+into an in-memory mirror *before* the app's modules load (`boot.tsx`), so
+the stores still read synchronously. Every write updates the mirror and
+goes on to IndexedDB at once; a failed write shows one error toast.
+Restore, Reset and the Dev reloads wait for pending writes
+(`reloadWhenSaved`). On the first start, stores still in `localStorage`
+are copied over and the old copies removed only after every copy
+succeeded; when IndexedDB already has a key it wins. Without IndexedDB
+(or if it fails to open) the app keeps using `localStorage` as before,
+and so do the tests (jsdom has no IndexedDB; `memoryBackend` stands in).
+`safeStorage` hides all this: callers use the same keys either way.
 
 | Key | Store | Holds |
 |---|---|---|
