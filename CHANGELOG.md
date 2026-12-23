@@ -11,6 +11,9 @@ The app shows its version under the title. Bump `version` in
 - **Overflow carries over**: points past World Tree give the next season
   a head start (up to 16 points, a Growing Tree), so big plans never
   waste effort. The Tree tab and the new-season dialog show it.
+- **Seasonal weather**: snow, blossom, fireflies or falling leaves over the
+  tree by the real calendar; Settings → Seasons picks the hemisphere or
+  turns it off.
 - **Gentle wilt**: overdue tasks make the leaves droop a little, and they
   recover as soon as those tasks are done or moved. Nothing is lost.
 - **Season goals**: name a season and give it an end date ("Winter

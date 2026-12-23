@@ -74,6 +74,15 @@ export function readBranchMeshFlag(storage?: FlagStorage): boolean {
   return readFlag(BRANCH_MESH_FLAG, 'spirit-bonsai-branch-mesh', storage) !== 'off'
 }
 
+/** Seasonal weather over the tree (I-G9): auto (hemisphere from the time zone), north, south or off. */
+export const WEATHER_KEY = 'task-tree-weather'
+export type WeatherPrefValue = 'auto' | 'north' | 'south' | 'off'
+
+export function readWeatherPref(storage?: FlagStorage): WeatherPrefValue {
+  const v = storage ? storage.getItem(WEATHER_KEY) : safeStorage.get(WEATHER_KEY)
+  return v === 'north' || v === 'south' || v === 'off' ? v : 'auto'
+}
+
 /** Boot (and after a pref changes): push stored render switches into the engine. */
 export function applyRenderPrefs(): void {
   setRenderOptions({

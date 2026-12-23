@@ -11,6 +11,8 @@ import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_S
 import { prefersReducedMotion } from '../../engine/render/particles'
 import { FruitList } from './FruitList'
 import { FocusBirds } from './FocusBirds'
+import { WeatherLayer } from './WeatherLayer'
+import { readWeatherPref } from '../../platform/flags'
 import { useTaskStore } from '../../state/taskStore'
 import { isOverdue } from '../../domain/task-dates'
 import { wiltLevel } from '../../domain/wilt'
@@ -81,6 +83,8 @@ export function TreeDisplay() {
   const [taskwood, setTaskwood] = useState(readTaskwoodFlag)
   // Light direction is a Settings pref; the tab remounts this view, so read once.
   const [lightRight] = useState(() => readLightDir() === 'right')
+  // Settings pref; the tab remounts this view, so read once.
+  const [weatherPref] = useState(readWeatherPref)
   const [nextSpecies, setNextSpecies] = useState(() => useTreeGrowthStore.getState().tree?.species ?? GROVE_SPECIES)
   const style = taskwood ? TASKWOOD_STYLE : FULL_STYLE
 
@@ -386,6 +390,7 @@ export function TreeDisplay() {
           </p>
         )}
       </div>
+        <WeatherLayer pref={weatherPref} seed={useTreeGrowthStore.getState().tree?.seed ?? 1} />
         <FocusBirds />
       </div>
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">

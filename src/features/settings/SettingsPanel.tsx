@@ -2,11 +2,18 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { DataSection } from './DataSection'
 import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../../platform/sound'
 import { safeStorage } from '../../platform/storage'
-import { LIGHT_KEY, PARTICLE_FLAG_KEY, WIND_FLAG, applyRenderPrefs, readLightDir, readParticlesFlag, readWindFlag } from '../../platform/flags'
+import { LIGHT_KEY, PARTICLE_FLAG_KEY, WEATHER_KEY, WIND_FLAG, applyRenderPrefs, readLightDir, readParticlesFlag, readWeatherPref, readWindFlag, type WeatherPrefValue } from '../../platform/flags'
 import { canInstall, promptInstall, subscribeInstall } from '../../platform/pwa/install'
 import { toast } from '../../ui/toast-store'
 import { buttonSmall, sectionHeading, toggleSmall } from '../../ui/styles'
 import { readThemePref, setThemePref, type ThemePref } from '../../platform/theme'
+
+const WEATHER_CHOICES: { id: WeatherPrefValue; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'north', label: 'Northern' },
+  { id: 'south', label: 'Southern' },
+  { id: 'off', label: 'Off' },
+]
 
 const THEMES: { id: ThemePref; label: string }[] = [
   { id: 'system', label: 'System' },
@@ -63,6 +70,7 @@ export function SettingsPanel() {
   const [lightRight, setLightRight] = useState(() => readLightDir() === 'right')
   const [wind, setWind] = useState(() => readWindFlag())
   const [particles, setParticles] = useState(() => readParticlesFlag())
+  const [weather, setWeather] = useState(readWeatherPref)
   const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false)
   const storage = useStorageInfo()
 
@@ -143,6 +151,33 @@ export function SettingsPanel() {
             setPref(PARTICLE_FLAG_KEY, next ? 'on' : 'off')
           }}
         />
+      </Section>
+
+      <Section title="Seasons">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p id="weather-label" className="text-sm text-stone-200">Seasonal weather</p>
+            <p className="text-xs text-stone-400">Snow, blossom, fireflies or falling leaves by the real calendar. Auto guesses your hemisphere from your time zone.</p>
+          </div>
+          <div role="radiogroup" aria-labelledby="weather-label" className="flex flex-wrap gap-1">
+            {WEATHER_CHOICES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={weather === c.id}
+                onClick={() => {
+                  setWeather(c.id)
+                  if (c.id === 'auto') safeStorage.remove(WEATHER_KEY)
+                  else safeStorage.set(WEATHER_KEY, c.id)
+                }}
+                className={toggleSmall(weather === c.id)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </Section>
 
       <Section title="Data">

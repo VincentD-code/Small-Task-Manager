@@ -158,6 +158,16 @@ Growing Tree), so a new season still begins small. The new-season dialog
 says how much carries over; the Tree tab shows "N carried from last
 season". Stored as `carryPoints` in the tree store (schema v10).
 
+## Seasonal weather
+
+A light, cosmetic layer over the tree follows the real calendar: snow in
+winter, blossom petals in spring, fireflies in summer, falling leaves in
+autumn (meteorological seasons; the southern hemisphere is six months
+on). **Settings → Seasons**: Auto (hemisphere guessed from the time zone),
+Northern, Southern or Off (`task-tree-weather`). At most 24 particles
+(`domain/weather.ts`, deterministic); still under reduced motion. No
+effect on growth.
+
 ## Gentle wilt
 
 Overdue tasks make the live tree's leaves droop a little: each overdue
