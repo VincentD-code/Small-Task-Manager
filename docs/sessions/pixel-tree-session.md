@@ -32,7 +32,15 @@ See CLAUDE.md step 11 (phases 0–5).
   glow). Phase 2: all ten recipes (+ legacy mapping), tuned in Chrome;
   pipe exponent 0.35 and flare 0.3 (broadleaf trunks bulged). 12 tests.
 
+- 2026-12-24 — Phase 3a, live Tree tab switched (`PixelTreeCanvas`):
+  whole-pixel scale fitted to 215 tree px, wind, tap shakes the tree,
+  completion infuses growth over 2.5 s with sap glow (also growth earned
+  on another tab since the tree was last shown), fruits anchored to
+  branches grown when earned (`pixel/fruits.ts`, stable, cap 300),
+  hover/tap labels, Taskwood ghost bark, wilt tints leaves olive, a seed
+  at 0 points. The store still grows the old nodes for the Grove until
+  phase 5. Checked in Chrome. 482 tests.
+
 ## Current status
-Phases 1–2 done. Next: phase 3, switch every view to the pixel tree
-(live with infusion, fruits, hover/tap, wilt, Taskwood; Grove;
-full-size; time-lapse; pictures).
+Phase 3a (live view) done. Next, 3b: Grove thumbnails, full-size Grove
+view, time-lapse and pictures on the pixel renderer.

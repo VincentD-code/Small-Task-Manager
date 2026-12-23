@@ -9,6 +9,7 @@
 import type { PixelSkeleton } from './skeleton'
 import type { PixelPose } from './pose'
 import type { PixelRecipe } from './recipes'
+import type { PixelFruit } from './fruits'
 
 export interface PixelBuffer {
   width: number
@@ -30,6 +31,32 @@ export interface RasterOptions {
   t: number
   /** Wind strength, for leaf flutter. */
   wind: number
+  /** Tree px per buffer px (default height / 200). The live view uses 1 for crisp pixels. */
+  treeScale?: number
+  /** Fruits to hang (drawn in front of the leaves). */
+  fruits?: readonly PixelFruit[]
+  /** Taskwood view: ghost bark, dim leaves, full fruits. */
+  taskwood?: boolean
+  /** Gentle wilt 0..1: leaves shift toward olive. */
+  wilt?: number
+}
+
+/** Ground line and centre for a buffer (shared by the raster and hit tests). */
+export function treeFrame(buf: { width: number; height: number }, treeScale?: number): { sc: number; cx: number; groundY: number } {
+  const sc = treeScale ?? buf.height / REFERENCE_HEIGHT
+  return { sc, cx: Math.floor(buf.width / 2), groundY: buf.height - Math.max(4, Math.round(10 * sc)) }
+}
+
+/** Where a fruit hangs in tree space: just below its branch end. */
+export function fruitPoint(pose: { x1: Float32Array; y1: Float32Array }, fruit: Pick<PixelFruit, 'seg' | 'size'>): { x: number; y: number } {
+  return { x: pose.x1[fruit.seg], y: pose.y1[fruit.seg] - fruit.size - 0.8 }
+}
+
+const WILT_COLOR = 0x9c8a4a
+
+function mix(a: number, b: number, k: number): number {
+  const ch = (s: number) => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k)
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0)
 }
 
 /** 4×4 Bayer matrix (0..15) for ordered dithering. */
@@ -72,9 +99,10 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
   data.fill(0)
   leaf.fill(0)
   owner.fill(0)
-  const sc = H / REFERENCE_HEIGHT
-  const cx = Math.floor(W / 2)
-  const groundY = H - Math.max(4, Math.round(10 * sc))
+  const { sc, cx, groundY } = treeFrame(buf, opts.treeScale)
+  const barkAlpha = opts.taskwood ? 46 : 255
+  const leafAlpha = opts.taskwood ? 96 : 255
+  const wiltK = Math.max(0, Math.min(1, opts.wilt ?? 0)) * 0.35
   const toX = (x: number) => cx + x * sc
   const toY = (y: number) => groundY - y * sc
   const ls = opts.lightSign
@@ -94,11 +122,23 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
     if (Math.abs(x - cx) < half - 3) put(x, groundY + 2, soil)
   }
 
+  // A planted seed before anything has grown (0 points).
+  if (pose.n > 0 && pose.grown[0] === 0) {
+    const sr = Math.max(2, 3 * sc)
+    for (let dy = -Math.ceil(sr); dy <= 1; dy++) {
+      for (let dx = -Math.ceil(sr) - 1; dx <= Math.ceil(sr) + 1; dx++) {
+        const e = (dx * dx) / ((sr + 1) * (sr + 1)) + (dy * dy) / (sr * sr * 0.55)
+        if (e > 1) continue
+        put(cx + dx, groundY - 1 + dy, e > 0.6 ? abgr(recipe.bark.outline) : dx * ls > 0 && dy < 0 ? abgr(recipe.bark.light) : abgr(recipe.bark.base))
+      }
+    }
+  }
+
   // Branches: pass 0 outlines, pass 1 fills, so joints merge cleanly.
-  const outline = abgr(recipe.bark.outline)
-  const dark = abgr(recipe.bark.dark)
-  const base = abgr(recipe.bark.base)
-  const light = abgr(recipe.bark.light)
+  const outline = abgr(recipe.bark.outline, barkAlpha)
+  const dark = abgr(recipe.bark.dark, barkAlpha)
+  const base = abgr(recipe.bark.base, barkAlpha)
+  const light = abgr(recipe.bark.light, barkAlpha)
   const glowWord = abgr(lighten(recipe.bark.light, 0.55))
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < pose.n; i++) {
@@ -228,8 +268,8 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
     stampLeaf(toX(pose.x1[i]), toY(pose.y1[i]), recipe.clumpSize * 0.55 * sc, 5000 + i, recipe.clump === 'curtain' ? 'puff' : recipe.clump, 0.3, 0)
   }
 
-  const leafOutline = abgr(recipe.leaf.outline)
-  const shades = [...recipe.leaf.shades, sparkle ? sparkle.color : recipe.leaf.shades[3]].map((c) => abgr(c))
+  const leafOutline = abgr(mix(recipe.leaf.outline, WILT_COLOR, wiltK), leafAlpha)
+  const shades = [...recipe.leaf.shades.map((c) => mix(c, WILT_COLOR, wiltK)), sparkle ? sparkle.color : recipe.leaf.shades[3]].map((c) => abgr(c, leafAlpha))
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const idx = y * W + x
@@ -250,5 +290,33 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
         data[idx] = leafOutline
       }
     }
+  }
+
+  // Fruits, in front of everything: a round pixel fruit with an outline and
+  // a highlight on the light side; the hardest ones get a faint halo.
+  for (const f of opts.fruits ?? []) {
+    if (f.seg < 0 || f.seg >= pose.n || pose.grown[f.seg] === 0) continue
+    const fp = fruitPoint(pose, f)
+    const fx = toX(fp.x)
+    const fy = toY(fp.y)
+    const r = Math.max(1, f.size * sc)
+    const ri = Math.ceil(r) + 2
+    const body = abgr(f.color)
+    const rim = abgr(mix(f.color, 0x000000, 0.55))
+    const shine = abgr(lighten(f.color, 0.6))
+    const halo = abgr(lighten(f.color, 0.3), 90)
+    for (let dy = -ri; dy <= ri; dy++) {
+      for (let dx = -ri; dx <= ri; dx++) {
+        const x = Math.round(fx) + dx
+        const y = Math.round(fy) + dy
+        const d2 = (x - fx) ** 2 + (y - fy) ** 2
+        if (d2 <= r * r) put(x, y, body)
+        else if (d2 <= (r + 1) * (r + 1)) put(x, y, rim)
+        else if (f.difficulty >= 9 && d2 <= (r + 2) * (r + 2) && (x + y) % 2 === 0) put(x, y, halo)
+      }
+    }
+    put(Math.round(fx + ls * r * 0.4), Math.round(fy - r * 0.45), shine)
+    // Short stem up to the branch.
+    put(Math.round(fx), Math.round(fy - r - 1), outline)
   }
 }

@@ -1,14 +1,9 @@
-// Eval-free Pixi path: required under the app's strict CSP
-// (script-src 'self', no unsafe-eval). Must run before any pixi.js import.
-import 'pixi.js/unsafe-eval'
 import { useMemo, useRef, useEffect, useState } from 'react'
-import { Application, Container } from 'pixi.js'
 import { useFruitStore } from '../../state/fruitStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../state/treeGrowthStore'
-import { carryOver, deriveFruitMarks, fruitAtScreenPoint, growthPointsFor, minDifficultyForPoints, pointsToNextStage, targetStageForFruits } from '../../engine/fruits'
-import { GROVE_SPECIES, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
-import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
-import { prefersReducedMotion } from '../../engine/render/particles'
+import { carryOver, growthPointsFor, minDifficultyForPoints, pointsToNextStage, targetStageForFruits } from '../../engine/fruits'
+import { GROVE_SPECIES } from '../../engine/tree-growth'
+import { PixelTreeCanvas, type FruitHit } from './PixelTreeCanvas'
 import { FruitList } from './FruitList'
 import { GroveTreeView } from './GroveTreeView'
 import { SavePicture } from './SavePicture'
@@ -21,11 +16,9 @@ import { isBrightSky, localHour, SKY_BACKGROUND, skyPhase } from '../../domain/s
 import { useTaskStore } from '../../state/taskStore'
 import { isOverdue } from '../../domain/task-dates'
 import { wiltLevel } from '../../domain/wilt'
-import { setRenderOptions } from '../../engine/render/options'
 import { SeasonGoalEditor } from './SeasonGoalEditor'
 import { seasonTitle } from '../../domain/season-goal'
 import { subscribeIntents, takeSeasonDialog } from '../../platform/intents'
-import { startParticleLayer } from '../../engine/render/particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
 import { fullSpectrum, spectrumFor, stageName } from '../../domain/difficulty-spectrum'
 import { readLightDir, readTaskwoodFlag, TASKWOOD_KEY } from '../../platform/flags'
@@ -76,14 +69,7 @@ export function TreeDisplay() {
   const seasonGoal = useTreeGrowthStore((s) => s.seasonGoal)
   const canvasRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
-  const appRef = useRef<Application | null>(null)
-  const initializedRef = useRef(false)
-  /** Max node id already revealed on screen (drives growth animation). */
-  const revealedUpToRef = useRef<number | null>(null)
   const seasonTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [ready, setReady] = useState(false)
-  const [initError, setInitError] = useState(false)
-  const [viewport, setViewport] = useState({ w: 400, h: 400 })
   const [seasonDone, setSeasonDone] = useState<string | null>(null)
   const [confirmSeason, setConfirmSeason] = useState(false)
   // "Plant next season" from the World Tree toast opens the dialog here.
@@ -101,7 +87,6 @@ export function TreeDisplay() {
   // Settings pref; the tab remounts this view, so read once.
   const [weatherPref] = useState(readWeatherPref)
   const [nextSpecies, setNextSpecies] = useState(() => useTreeGrowthStore.getState().tree?.species ?? GROVE_SPECIES)
-  const style = taskwood ? TASKWOOD_STYLE : FULL_STYLE
 
   const canopyStage = useTreeGrowthStore((s) => s.tree?.growthStage ?? null)
   const carry = useTreeGrowthStore((s) => s.carryPoints)
@@ -114,225 +99,17 @@ export function TreeDisplay() {
   const finisher = targetStage >= 10 ? null : minDifficultyForPoints(deficit)
 
   const treeForMarks = useTreeGrowthStore((s) => s.tree)
-  const fruitMarks = useMemo(() => {
-    if (!treeForMarks) return []
-    return deriveFruitMarks(
-      treeForMarks.nodes,
-      treeForMarks.seed,
-      fruits.map((f) => ({ id: f.id, difficulty: f.difficulty })),
-    )
-  }, [treeForMarks, fruits])
 
+  // The store still grows the old node skeleton (the Grove's thumbnails read
+  // it until step 11 phase 5); the pixel tree itself only needs species + seed.
   useEffect(() => {
-    if (!canvasRef.current || appRef.current) return
-
-    const el = canvasRef.current
-    el.innerHTML = ''
-
-    let destroyed = false
-    // Measure the canvas host itself (not the outer column): the footer
-    // below it would otherwise stretch the tree and skew tap-to-inspect.
-    const width = el?.clientWidth ?? 400
-    const height = el?.clientHeight ?? 400
-
-    const app = new Application()
-    const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1
-
-    app.init({
-      width: Math.max(width, 100),
-      height: Math.max(height, 100),
-      backgroundAlpha: 0,
-      antialias: true,
-      resolution: dpr,
-      autoDensity: true,
-    }).then(() => {
-      if (destroyed) { app.destroy(true); return }
-      el.appendChild(app.canvas)
-      appRef.current = app
-      setReady(true)
-    }).catch((err) => {
-      if (destroyed) return
-      // Never fail silent: without this the canvas stays empty forever
-      // (e.g. the unsafe-eval CSP rejection) with no visible cause.
-      console.error('Tree view failed to initialize:', err)
-      setInitError(true)
-    })
-
-    const ro = new ResizeObserver(() => {
-      const a = appRef.current
-      if (destroyed || !el) return
-      const w = el.clientWidth ?? 400
-      const h = el.clientHeight ?? 400
-      if (w > 0 && h > 0) {
-        a?.renderer.resize(w, h)
-        setViewport((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
-      }
-    })
-    if (el) ro.observe(el)
-
-    return () => {
-      destroyed = true
-      ro.disconnect()
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!appRef.current || !ready) return
-    const app = appRef.current
-    const host = canvasRef.current
-    const liveW = host?.clientWidth
-    const liveH = host?.clientHeight
-    const cssWidth = (liveW && liveW > 0 ? liveW : app.canvas.clientWidth) || app.renderer.width / (app.renderer.resolution || 1)
-    const cssHeight = (liveH && liveH > 0 ? liveH : app.canvas.clientHeight) || app.renderer.height / (app.renderer.resolution || 1)
-    const width = Math.max(100, Math.floor(cssWidth))
-    const height = Math.max(100, Math.floor(cssHeight))
-    if (app.renderer.width !== width || app.renderer.height !== height) {
-      try {
-        app.renderer.resize(width, height)
-      } catch {
-        // ignore resize races during teardown
-      }
-    }
-
     const store = useTreeGrowthStore.getState()
-    const prevMaxId = store.tree ? store.tree.nodes.reduce((m, n) => Math.max(m, n.id), -1) : -1
-
-    // Load-time catch-up backstop (growth is otherwise event-driven from
-    // task completion): grow the grove to the difficulty-weighted stage.
-    // Grows whatever species this season planted (milestone unlocks).
     if (targetStage > 0) store.grow(targetStage, SCA_STEPS_PER_GROWTH)
     else if (!store.tree) store.advance(GROVE_SPECIES, 0, SCA_STEPS_PER_GROWTH)
-    const tree = useTreeGrowthStore.getState().tree
-    if (!tree) return
-
-    const marks = deriveFruitMarks(
-      tree.nodes,
-      tree.seed,
-      useFruitStore.getState().fruits.map((f) => ({ id: f.id, difficulty: f.difficulty })),
-    )
-    setRenderOptions({ wilt })
-    // Reveal bookkeeping: animate only genuinely new nodes. TaskList may
-    // have already advanced the tree before this effect runs — the ref
-    // remembers what is on screen, so completions always animate and
-    // resizes/style toggles fall back to the live (wind) view.
-    const maxId = tree.nodes.reduce((m, n) => Math.max(m, n.id), -1)
-    let revealFromId: number
-    let animate: boolean
-    if (!initializedRef.current) {
-      revealFromId = 0
-      animate = false
-    } else if (revealedUpToRef.current !== null && maxId < revealedUpToRef.current) {
-      // Fresh tree (new season): replay the growth sweep.
-      revealFromId = 0
-      animate = true
-    } else {
-      revealFromId = (revealedUpToRef.current ?? prevMaxId) + 1
-      animate = tree.nodes.some((n) => n.id >= revealFromId)
-    }
-    initializedRef.current = true
-    revealedUpToRef.current = maxId
-
-    const treeContainer = new Container()
-    app.stage.addChild(treeContainer)
-
-    let cleanup: () => void
-    // Reduced motion: new growth appears at once instead of sweeping in.
-    if (animate && !prefersReducedMotion()) {
-      cleanup = startTreeAnimation(app, treeContainer, width, height, tree, marks, revealFromId, style)
-    } else {
-      cleanup = drawWindTree(app, treeContainer, width, height, tree, marks, style)
-    }
-
-    const colors = getTreeColors(tree.species)
-    // Own overlay container: the breeze rotates treeContainer, and ambient
-    // motes must not swing with it.
-    const fxContainer = new Container()
-    app.stage.addChild(fxContainer)
-    const cleanupParticles = startParticleLayer(app, fxContainer, {
-      width,
-      height,
-      growthStage: tree.growthStage,
-      palette: { glow: colors.glow, leaf: colors.leaf },
-      seed: tree.seed,
-      initialBurst: animate,
-    })
-
-    let cleanupBreeze: (() => void) | undefined
-    if (!prefersReducedMotion() && tree.nodes.length > 1) {
-      try {
-        const t = viewTransform(width, height)
-        const baseX = t.ox + TRUNK_X * t.s
-        const baseY = t.oy + GROUND_Y * t.s
-        treeContainer.pivot.set(baseX, baseY)
-        treeContainer.position.set(baseX, baseY)
-        const amp = 0.004 + Math.min(0.004, tree.nodes.length / 20000)
-        let time = (tree.seed % 1000) / 1000 * Math.PI * 2
-        const breezeTick = (ticker: { deltaTime?: number }) => {
-          const dt = Math.min(4, Math.max(0.1, ticker?.deltaTime ?? 1)) / 60
-          time += dt * 0.9
-          treeContainer.rotation = amp * Math.sin(time)
-        }
-        app.ticker.add(breezeTick)
-        cleanupBreeze = () => {
-          try {
-            app.ticker?.remove(breezeTick)
-          } catch {
-            // ticker already destroyed
-          }
-          treeContainer.rotation = 0
-        }
-      } catch {
-        // breeze is decorative; never break rendering
-      }
-    }
-
-    return () => {
-      try {
-        cleanup()
-      } catch {
-        // ignore teardown races
-      }
-      try {
-        cleanupParticles()
-      } catch {
-        // ignore teardown races
-      }
-      try {
-        cleanupBreeze?.()
-      } catch {
-        // ignore teardown races
-      }
-      try {
-        if (app.stage.children.includes(treeContainer as never)) app.stage.removeChild(treeContainer)
-      } catch {
-        // stage already destroyed
-      }
-      try {
-        treeContainer.destroy({ children: true })
-      } catch {
-        // already destroyed
-      }
-      try {
-        if (app.stage.children.includes(fxContainer as never)) app.stage.removeChild(fxContainer)
-      } catch {
-        // stage already destroyed
-      }
-      try {
-        fxContainer.destroy({ children: true })
-      } catch {
-        // already destroyed
-      }
-    }
-  }, [ready, targetStage, fruits, style, lightRight, viewport.w, viewport.h, wilt])
+  }, [targetStage])
 
   useEffect(() => {
     return () => {
-      if (appRef.current) {
-        appRef.current.destroy(true)
-        appRef.current = null
-        setReady(false)
-        initializedRef.current = false
-      }
       if (seasonTimerRef.current) {
         clearTimeout(seasonTimerRef.current)
         seasonTimerRef.current = null
@@ -340,7 +117,7 @@ export function TreeDisplay() {
     }
   }, [])
 
-  // Drop inspection when its fruit is gone (un-complete / new season).
+  // Drop inspection when its fruit is gone  // Drop inspection when its fruit is gone (un-complete / new season).
   useEffect(() => {
     if (inspectedId && !fruits.some((f) => f.id === inspectedId)) setInspectedId(null)
   }, [fruits, inspectedId])
@@ -366,48 +143,10 @@ export function TreeDisplay() {
   const recentFruits = useMemo(() => [...fruits].slice(-8).reverse(), [fruits])
   const inspected = inspectedId ? (fruits.find((f) => f.id === inspectedId) ?? null) : null
 
-  const hitAt = (clientX: number, clientY: number) => {
-    const host = canvasRef.current
-    if (!host || fruitMarks.length === 0) return null
-    const rect = host.getBoundingClientRect()
-    const w = Math.max(100, Math.floor(rect.width))
-    const h = Math.max(100, Math.floor(rect.height))
-    const hit = fruitAtScreenPoint(fruitMarks, clientX - rect.left, clientY - rect.top, w, h)
-    return hit ? { ...hit, width: w } : null
-  }
-
-  const handleCanvasPointer = (e: React.PointerEvent) => {
-    if (fruitMarks.length === 0) return
-    const hit = hitAt(e.clientX, e.clientY)
-    setInspectedId(hit ? hit.mark.fruitId : null)
-  }
-
-  // Hover labels (mouse only; touch keeps tap-to-inspect). One hit test per
-  // frame at most, however fast the pointer moves.
-  const [hovered, setHovered] = useState<{ id: string; x: number; y: number; width: number } | null>(null)
-  const hoverFrameRef = useRef<number | null>(null)
-  const handleCanvasHover = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'mouse' || fruitMarks.length === 0) return
-    const { clientX, clientY } = e
-    if (hoverFrameRef.current !== null) return
-    hoverFrameRef.current = requestAnimationFrame(() => {
-      hoverFrameRef.current = null
-      const hit = hitAt(clientX, clientY)
-      setHovered((prev) => {
-        if (!hit) return prev === null ? prev : null
-        if (prev && prev.id === hit.mark.fruitId) return prev
-        return { id: hit.mark.fruitId, x: hit.x, y: hit.y, width: hit.width }
-      })
-    })
-  }
-  const clearHover = () => {
-    if (hoverFrameRef.current !== null) cancelAnimationFrame(hoverFrameRef.current)
-    hoverFrameRef.current = null
-    setHovered(null)
-  }
-  useEffect(() => () => {
-    if (hoverFrameRef.current !== null) cancelAnimationFrame(hoverFrameRef.current)
-  }, [])
+  // Hover labels (mouse only; touch keeps tap-to-inspect). The canvas
+  // reports a fruit only when it changes or moves.
+  const [hovered, setHovered] = useState<(FruitHit & { width: number }) | null>(null)
+  const handleHover = (hit: FruitHit | null) => setHovered(hit ? { ...hit, width: canvasRef.current?.clientWidth ?? 400 } : null)
   const hoveredFruit = hovered ? (fruits.find((f) => f.id === hovered.id) ?? null) : null
 
   return (
@@ -420,25 +159,30 @@ export function TreeDisplay() {
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={canvasRef}
-        className={`w-full shrink-0 h-[55vh] min-h-[360px] max-h-[620px] rounded-xl overflow-hidden border border-stone-800 ${fruitMarks.length > 0 ? 'cursor-pointer' : ''}`}
+        className={`w-full shrink-0 h-[55vh] min-h-[360px] max-h-[620px] relative rounded-xl overflow-hidden border border-stone-800 ${fruits.length > 0 ? 'cursor-pointer' : ''}`}
         style={{ background: SKY_BACKGROUND[phase] }}
         data-sky={phase}
         role="img"
-        aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage ?? 0}, ${points} growth points, ${fruits.length} fruits rooted${fruitMarks.length > 0 ? '. Tap a fruit to inspect it, or open the fruit list below' : ''}`}
-        onPointerDown={handleCanvasPointer}
-        onPointerMove={handleCanvasHover}
-        onPointerLeave={clearHover}
+        aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage ?? 0}, ${points} growth points, ${fruits.length} fruits rooted${fruits.length > 0 ? '. Tap a fruit to inspect it, or open the fruit list below' : ''}`}
         onKeyDown={(e) => {
           if (e.key === 'Escape') setInspectedId(null)
         }}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
       >
-        {initError && !ready && (
-          <p className="py-8 px-4 text-center text-sm text-stone-400">
-            Tree view unavailable — graphics failed to start (see console).
-            Your tasks and fruits still save.
-          </p>
+        {treeForMarks && (
+          <PixelTreeCanvas
+            species={treeForMarks.species}
+            seed={treeForMarks.seed}
+            points={points}
+            fruits={fruits}
+            carry={carry}
+            taskwood={taskwood}
+            lightSign={lightRight ? 1 : -1}
+            wilt={wilt}
+            onFruitTap={setInspectedId}
+            onFruitHover={handleHover}
+          />
         )}
       </div>
         {hovered && hoveredFruit && (
@@ -586,9 +330,6 @@ export function TreeDisplay() {
         )}
         {seasonDone && (
           <p role="status" className="mt-1 text-xs text-emerald-400">{seasonDone}</p>
-        )}
-        {fruitMarks.length === 0 && fruits.length > 0 && (
-          <p className="mt-1 text-xs text-stone-400">Fruits appear once branches grow.</p>
         )}
         {fruits.length === 0 && (
           <p className="mt-1 text-xs text-stone-400">
