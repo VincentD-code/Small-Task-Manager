@@ -1,0 +1,334 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import type { NewTaskInput, Task, TaskUpdate } from '../domain/types'
+import type { ImportPlan } from '../domain/task-import'
+import { dayDiff, dayKeyOf, isDayKey, localDayKey } from '../domain/dates'
+import { nextRecurrence, repeatStepDays } from '../domain/recurrence'
+import { STORE_SCHEMA_VERSION, asRecord, clampDifficulty, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
+
+/** Non-empty string (trimmed, capped) or null. v5 and older saves have none. */
+export function sanitizeExternalId(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const v = raw.trim()
+  return v && v.length <= 200 ? v : null
+}
+
+function sanitizeDayKey(raw: unknown): string | null {
+  return isDayKey(raw) ? raw : null
+}
+
+export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
+  const r = asRecord(raw)
+  // Repair instead of dropping: an id-less task keeps its content with a fresh id.
+  const id = typeof r.id === 'string' && r.id ? r.id : makeTaskId()
+  const dueDate = typeof r.dueDate === 'string' ? r.dueDate : null
+  const legacyDeadline = typeof r.deadline === 'string' ? r.deadline : null
+  const subtasksRaw = Array.isArray(r.subtasks) ? r.subtasks : []
+  const name = typeof r.name === 'string' && r.name.trim() ? r.name : 'Untitled'
+  // No persist bump: pre-order payloads fall back to their creation index,
+  // so legacy lists keep insertion order under Manual sort.
+  const order = Math.max(0, Math.floor(toFiniteNumber(r.order, fallbackIndex)))
+  return {
+    id,
+    name,
+    description: typeof r.description === 'string' ? r.description : '',
+    category: typeof r.category === 'string' ? r.category : 'general',
+    difficulty: clampDifficulty(r.difficulty),
+    estimatedTime: clampInt(r.estimatedTime, 0, 10080, 30),
+    dueDate: dueDate ?? legacyDeadline,
+    reminder: typeof r.reminder === 'string' ? r.reminder : null,
+    repeatType: r.repeatType === 'daily' || r.repeatType === 'weekly' || r.repeatType === 'monthly' || r.repeatType === 'every_x_days' ? r.repeatType : 'none',
+    repeatInterval: clampInt(r.repeatInterval, 0, 3650, 0),
+    subtasks: subtasksRaw
+      .map((s) => {
+        const sr = asRecord(s)
+        return {
+          id: typeof sr.id === 'string' && sr.id ? sr.id : makeTaskId(),
+          name: typeof sr.name === 'string' ? sr.name : '',
+          isCompleted: sr.isCompleted === true,
+        }
+      })
+      .filter((s) => s.name.trim() !== '' || s.isCompleted),
+    isCompleted: r.isCompleted === true,
+    completedAt: typeof r.completedAt === 'string' ? r.completedAt : null,
+    streakCount: clampInt(r.streakCount, 0, 100000, 0),
+    lastStreakDay: sanitizeDayKey(r.lastStreakDay),
+    createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
+    order,
+    externalId: sanitizeExternalId(r.externalId),
+  }
+}
+
+function makeTaskId(): string {
+  try {
+    const c = (globalThis as unknown as { crypto?: { randomUUID?: () => string } }).crypto
+    if (c?.randomUUID) return c.randomUUID()
+  } catch {
+    // fall through
+  }
+  return `${Date.now().toString(36)}-${Math.floor(Math.random() * 0xffffffff).toString(36)}`
+}
+
+/**
+ * Next streak value if this task were completed on `todayKey` (pure, for
+ * previews). Days are LOCAL. The streak continues when this completion is
+ * no later than one repeat step after the last one (1 day for daily and
+ * non-repeating tasks, 7 for weekly, X for every-X-days, 31 for monthly).
+ */
+export function previewNextStreak(
+  t: Pick<Task, 'streakCount' | 'lastStreakDay' | 'completedAt'> & Partial<Pick<Task, 'repeatType' | 'repeatInterval'>>,
+  todayKey: string,
+): number {
+  const lastKey = t.lastStreakDay ?? dayKeyOf(t.completedAt)
+  if (lastKey === todayKey) return t.streakCount
+  const step = repeatStepDays({ repeatType: t.repeatType ?? 'none', repeatInterval: t.repeatInterval ?? 0 })
+  if (lastKey !== null && dayDiff(lastKey, todayKey) <= step) return t.streakCount + 1
+  return 1
+}
+
+interface TaskStore {
+  tasks: Task[]
+  addTask: (task: NewTaskInput) => void
+  toggleTask: (id: string) => void
+  removeTask: (id: string) => void
+  /**
+   * Remove all completed tasks. Fruits stay (the garden remembers) —
+   * fruitStore is never touched here; growth is monotonic anyway.
+   */
+  clearCompleted: () => void
+  updateTask: (id: string, updates: TaskUpdate) => void
+  toggleSubtask: (taskId: string, subtaskId: string) => void
+  /**
+   * Move an active task to `toIndex` in manual order (0-based among active
+   * tasks, clamped). Completed tasks are untouched. Active orders are
+   * renormalized dense (0..n-1) so the field never drifts.
+   */
+  moveTask: (id: string, toIndex: number) => void
+  /**
+   * Bring back completed repeating tasks whose next occurrence has arrived
+   * (see nextRecurrence): active again, due date and reminder moved to it.
+   */
+  checkRepeatingTasks: (nowMs?: number) => void
+  /**
+   * Apply a planTaskImport result in ONE set() (one persist write). Adds
+   * append to manual order in plan order; updates go through the same
+   * cleaning as updateTask. Never writes completion, order or externalId of
+   * existing tasks, and touches no other store. Stale entries (task gone or
+   * completed since planning) are skipped.
+   */
+  importTasks: (plan: Pick<ImportPlan, 'toAdd' | 'toUpdate'>) => { added: number; updated: number }
+}
+
+// Completion state is owned by toggleTask and manual position by moveTask;
+// updates through updateTask must not be able to forge either.
+const COMPLETION_FIELDS = ['isCompleted', 'completedAt', 'streakCount', 'lastStreakDay'] as const
+
+function maxOrderOf(tasks: Task[]): number {
+  return tasks.reduce(
+    (m, t) => (typeof t.order === 'number' && Number.isFinite(t.order) ? Math.max(m, Math.floor(t.order)) : m),
+    -1,
+  )
+}
+
+/** A fresh active task from addTask input (shared by addTask and importTasks). */
+function buildNewTask(task: NewTaskInput, order: number): Task {
+  const cleanSubtasks = (task.subtasks ?? [])
+    .map((s) => ({
+      id: typeof s.id === 'string' && s.id ? s.id : makeTaskId(),
+      name: typeof s.name === 'string' ? s.name : '',
+      isCompleted: false,
+    }))
+    .filter((s) => s.name.trim() !== '')
+  const name = typeof task.name === 'string' && task.name.trim() ? task.name : 'Untitled'
+  return {
+    ...task,
+    name,
+    difficulty: clampDifficulty(task.difficulty),
+    estimatedTime: clampInt(task.estimatedTime, 0, 10080, 30),
+    repeatInterval: clampInt(task.repeatInterval, 0, 3650, 0),
+    id: makeTaskId(),
+    createdAt: new Date().toISOString(),
+    completedAt: null,
+    isCompleted: false,
+    streakCount: 0,
+    lastStreakDay: null,
+    order,
+    externalId: sanitizeExternalId(task.externalId),
+    subtasks: cleanSubtasks,
+  }
+}
+
+/** updateTask's cleaning: strip identity/completion/order, clamp numbers. */
+function cleanUpdate(updates: TaskUpdate): Partial<Task> {
+  const { ...safeUpdates } = updates as Record<string, unknown>
+  for (const field of COMPLETION_FIELDS) delete safeUpdates[field]
+  // Manual position flows only through moveTask; the import key only
+  // through addTask/importTasks.
+  delete safeUpdates.id
+  delete safeUpdates.createdAt
+  delete safeUpdates.order
+  delete safeUpdates.externalId
+  if (safeUpdates.difficulty !== undefined) {
+    safeUpdates.difficulty = clampDifficulty(safeUpdates.difficulty)
+  }
+  if (safeUpdates.estimatedTime !== undefined) {
+    safeUpdates.estimatedTime = clampInt(safeUpdates.estimatedTime, 0, 10080, 30)
+  }
+  if (safeUpdates.repeatInterval !== undefined) {
+    safeUpdates.repeatInterval = clampInt(safeUpdates.repeatInterval, 0, 3650, 0)
+  }
+  return safeUpdates as Partial<Task>
+}
+
+export const useTaskStore = create<TaskStore>()(
+  persist(
+    (set, get) => ({
+      tasks: [],
+
+      addTask: (task) => {
+        // Append at the end of manual order (max + 1 survives deletes).
+        set((state) => ({ tasks: [...state.tasks, buildNewTask(task, maxOrderOf(state.tasks) + 1)] }))
+      },
+
+      toggleTask: (id) => {
+        set((state) => ({
+          tasks: state.tasks.map((t) => {
+            if (t.id !== id) return t
+            const now = new Date().toISOString()
+            if (t.isCompleted) {
+              // Un-completing preserves the streak; lastStreakDay stays so a
+              // same-day re-complete cannot inflate it again.
+              return { ...t, isCompleted: false, completedAt: null }
+            }
+            const todayKey = localDayKey(new Date())
+            const streakCount = previewNextStreak(t, todayKey)
+            return { ...t, isCompleted: true, completedAt: now, streakCount, lastStreakDay: todayKey }
+          }),
+        }))
+      },
+
+      removeTask: (id) => {
+        set((state) => ({ tasks: state.tasks.filter((t) => t.id !== id) }))
+      },
+
+      clearCompleted: () => {
+        set((state) => ({ tasks: state.tasks.filter((t) => !t.isCompleted) }))
+      },
+
+      updateTask: (id, updates) => {
+        const safeUpdates = cleanUpdate(updates)
+        set((state) => ({
+          tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...safeUpdates } : t)),
+        }))
+      },
+
+      toggleSubtask: (taskId, subtaskId) => {
+        set((state) => ({
+          tasks: state.tasks.map((t) => {
+            if (t.id !== taskId) return t
+            return {
+              ...t,
+              subtasks: (t.subtasks ?? []).map((s) =>
+                s.id === subtaskId ? { ...s, isCompleted: !s.isCompleted } : s,
+              ),
+            }
+          }),
+        }))
+      },
+
+      moveTask: (id, toIndex) => {
+        const ordered = get()
+          .tasks.filter((t) => !t.isCompleted)
+          .sort((a, b) => {
+            const oa = typeof a.order === 'number' && Number.isFinite(a.order) ? a.order : Number.MAX_SAFE_INTEGER
+            const ob = typeof b.order === 'number' && Number.isFinite(b.order) ? b.order : Number.MAX_SAFE_INTEGER
+            if (oa !== ob) return oa - ob
+            return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0
+          })
+        const from = ordered.findIndex((t) => t.id === id)
+        // Unknown id or completed task: manual order is active-only, no-op.
+        if (from === -1) return
+        const seq = [...ordered]
+        const [moved] = seq.splice(from, 1)
+        const clamped = Math.max(0, Math.min(Math.floor(toIndex) || 0, seq.length))
+        seq.splice(clamped, 0, moved)
+        const orderOf = new Map(seq.map((t, i) => [t.id, i] as const))
+        set((state) => ({
+          tasks: state.tasks.map((t) => (orderOf.has(t.id) ? { ...t, order: orderOf.get(t.id)! } : t)),
+        }))
+      },
+
+      importTasks: (plan) => {
+        let added = 0
+        let updated = 0
+        set((state) => {
+          const updates = new Map(plan.toUpdate.map((u) => [u.id, u] as const))
+          const tasks = state.tasks.map((t) => {
+            const u = updates.get(t.id)
+            // Stale plan guard: the task was completed (or re-keyed) since planning.
+            if (!u || t.isCompleted || t.externalId !== u.externalId) return t
+            const { subtasks: plannedSubs, ...rest } = u.changes
+            const next: Task = { ...t, ...cleanUpdate(rest) }
+            if (plannedSubs) {
+              const current = new Map((t.subtasks ?? []).map((s) => [s.id, s] as const))
+              next.subtasks = plannedSubs
+                .filter((s) => typeof s.name === 'string' && s.name.trim() !== '')
+                .map((s) => {
+                  const keep = s.id ? current.get(s.id) : undefined
+                  // Only a subtask that still exists keeps its id and tick.
+                  return keep
+                    ? { id: keep.id, name: s.name.trim(), isCompleted: keep.isCompleted }
+                    : { id: makeTaskId(), name: s.name.trim(), isCompleted: false }
+                })
+            }
+            updated++
+            return next
+          })
+          let order = maxOrderOf(tasks)
+          const taken = new Set(tasks.map((t) => t.externalId).filter((x): x is string => x !== null))
+          for (const input of plan.toAdd) {
+            const key = sanitizeExternalId(input.externalId)
+            // Never create a second task for an id that is already present.
+            if (key !== null && taken.has(key)) continue
+            if (key !== null) taken.add(key)
+            tasks.push(buildNewTask(input as NewTaskInput, ++order))
+            added++
+          }
+          return added + updated > 0 ? { tasks } : state
+        })
+        return { added, updated }
+      },
+
+      checkRepeatingTasks: (nowMs = Date.now()) => {
+        const today = localDayKey(nowMs)
+        let changed = false
+        const tasks = get().tasks.map((t) => {
+          const next = nextRecurrence(t)
+          if (!next || next.day > today) return t
+          changed = true
+          return {
+            ...t,
+            isCompleted: false,
+            completedAt: null,
+            dueDate: next.dueDate ?? t.dueDate,
+            reminder: next.reminder,
+          }
+        })
+        if (changed) set({ tasks })
+      },
+    }),
+    {
+      name: 'task-store',
+      storage: localStorageJSON(),
+      version: STORE_SCHEMA_VERSION,
+      partialize: (s) => ({ tasks: s.tasks }),
+      migrate: (persisted, version) => {
+        // Newer backup into older app: refuse instead of parsing unknowns.
+        if (isNewerPersistedVersion(version)) return { tasks: [] } as unknown as TaskStore
+        const r = asRecord(persisted)
+        const raw = Array.isArray(r.tasks) ? r.tasks : []
+        return { tasks: raw.map(sanitizeTask) } as unknown as TaskStore
+      },
+    },
+  ),
+)

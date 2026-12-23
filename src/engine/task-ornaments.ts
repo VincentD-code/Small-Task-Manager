@@ -1,5 +1,5 @@
-import type { Difficulty, TreeStage } from '../types'
-import { hueToHex, spectrumFor } from '../lib/difficulty-spectrum'
+import type { Difficulty, TreeStage } from '../domain/types'
+import { hueToHex, spectrumFor } from '../domain/difficulty-spectrum'
 import { GROUND_Y, TRUNK_X } from './tree-growth'
 
 /**

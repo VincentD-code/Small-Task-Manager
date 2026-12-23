@@ -4,7 +4,7 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { buildServiceWorker, hashVersion } from './src/pwa/service-worker.ts'
+import { buildServiceWorker, hashVersion } from './src/platform/pwa/service-worker.ts'
 
 function listFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

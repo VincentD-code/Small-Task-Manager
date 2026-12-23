@@ -61,7 +61,7 @@ Study Physics
 
 ---
 
-## Adding & Editing (Phase 1)
+## Adding and editing
 
 - **Quick-add row** (always visible): type a name, pick a difficulty dot,
   hit Enter. The row clears and keeps focus so Enter chains into the next
@@ -83,7 +83,7 @@ still blocks forged completion state.
 
 ---
 
-## Manual Order (Phase 2)
+## Manual order
 
 - Each task carries an `order` number (0-based, dense among active tasks).
   Legacy payloads without it fall back to their creation index, so no
@@ -101,7 +101,7 @@ still blocks forged completion state.
 
 ---
 
-## Grouping + Completed (Phase 3)
+## Grouping and completed
 
 - **Due-date view groups** the sorted list into Overdue / Today / Upcoming /
   No date sections (stable partition — DOM order always matches the sort).
@@ -117,7 +117,7 @@ still blocks forged completion state.
 
 ---
 
-## Slim Form (Phase 4)
+## Slim form
 
 - The **New Task form** opens slim: Name + difficulty + due date up front,
   everything else (category, description, estimate, reminder, repeat,
@@ -129,7 +129,7 @@ still blocks forged completion state.
 
 ---
 
-## Import (Phase 5)
+## Import
 
 **Import tasks** (header) merges tasks from a JSON file into the list. It is
 merge-only and keyed by `externalId`. **Restore** is unrelated: it replaces

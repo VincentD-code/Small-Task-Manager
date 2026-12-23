@@ -4,7 +4,7 @@ import type { AdornmentMark, CanopyBlobMark, GrowthNode, LeafClusterMark, Strand
 import { deriveAdornments, deriveCanopyBlobs, deriveLeafClusters, deriveStrands, deriveVines, DENSE_LEAFLET_THRESHOLD, getSpeciesCanopy, GROUND_Y, leafShapeFor, orderZeroChains, TRUNK_X, WORLD_WIDTH, WORLD_HEIGHT } from './tree-growth'
 import { prefersReducedMotion } from './tree-particles'
 import { isBranchMeshEnabled, stripForPath, stripForSegment } from './branch-mesh'
-import { lightSignFor, readFlag, readLayerSolo, readLightDir } from '../lib/flags'
+import { lightSignFor, readFlag, readLayerSolo, readLightDir } from '../platform/flags'
 import type { FruitMark } from './task-ornaments'
 
 interface VisualOverrides {

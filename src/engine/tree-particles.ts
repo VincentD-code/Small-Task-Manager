@@ -10,7 +10,7 @@
  */
 import { Graphics } from 'pixi.js'
 import type { Container, Application } from 'pixi.js'
-import { readFlag } from '../lib/flags'
+import { readFlag } from '../platform/flags'
 
 export const PARTICLE_FLAG_KEY = 'task-tree-particles'
 /** Pre-rebrand key; read once as fallback, then migrated away. */

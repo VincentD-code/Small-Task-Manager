@@ -1,0 +1,42 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
+import { TaskScheduler } from './TaskScheduler'
+import { useTaskStore } from '../state/taskStore'
+import type { Task } from '../domain/types'
+
+function task(over: Partial<Task>): Task {
+  return {
+    id: 't1', name: 'Revise GEE', description: '', category: '', difficulty: 4, estimatedTime: 0,
+    dueDate: null, reminder: null, repeatType: 'none', repeatInterval: 0, subtasks: [],
+    isCompleted: false, completedAt: null, streakCount: 0, lastStreakDay: null,
+    createdAt: new Date(2026, 11, 1).toISOString(), order: 0, externalId: null, ...over,
+  }
+}
+
+describe('TaskScheduler (app-wide, any tab)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'Date'] })
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('fires a due reminder without the task list mounted', () => {
+    vi.setSystemTime(new Date(2026, 11, 23, 9, 0))
+    useTaskStore.setState({ tasks: [task({ reminder: new Date(2026, 11, 23, 8, 59).toISOString() })] })
+    render(<TaskScheduler />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Reminder: Revise GEE')
+  })
+
+  it('brings back a daily task at local midnight while the app stays open', () => {
+    vi.setSystemTime(new Date(2026, 11, 23, 23, 50))
+    useTaskStore.setState({
+      tasks: [task({ repeatType: 'daily', isCompleted: true, completedAt: new Date(2026, 11, 23, 20).toISOString() })],
+    })
+    render(<TaskScheduler />)
+    expect(useTaskStore.getState().tasks[0].isCompleted).toBe(true)
+    act(() => {
+      vi.advanceTimersByTime(11 * 60 * 1000)
+    })
+    expect(useTaskStore.getState().tasks[0].isCompleted).toBe(false)
+  })
+})

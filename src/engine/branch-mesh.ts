@@ -6,7 +6,7 @@
  * base→tip (Weber & Penn nTaper=1 cone) with a root flare at the trunk base.
  * Deterministic — curvature derives from the turn angle, never RNG.
  */
-import { readFlag } from '../lib/flags'
+import { readFlag } from '../platform/flags'
 
 export interface StripVertex {
   x: number
