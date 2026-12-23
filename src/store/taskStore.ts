@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { NewTaskInput, Task, TaskUpdate } from '../types'
+import type { ImportPlan } from '../lib/task-import'
 import { STORE_SCHEMA_VERSION, asRecord, clampDifficulty, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
 /** Non-empty string (trimmed, capped) or null. v5 and older saves have none. */
@@ -107,11 +108,76 @@ interface TaskStore {
   moveTask: (id: string, toIndex: number) => void
   /** Reset repeating tasks completed on a previous day so they recur. */
   checkRepeatingTasks: () => void
+  /**
+   * Apply a planTaskImport result in ONE set() (one persist write). Adds
+   * append to manual order in plan order; updates go through the same
+   * cleaning as updateTask. Never writes completion, order or externalId of
+   * existing tasks, and touches no other store. Stale entries (task gone or
+   * completed since planning) are skipped.
+   */
+  importTasks: (plan: Pick<ImportPlan, 'toAdd' | 'toUpdate'>) => { added: number; updated: number }
 }
 
 // Completion state is owned by toggleTask and manual position by moveTask;
 // updates through updateTask must not be able to forge either.
 const COMPLETION_FIELDS = ['isCompleted', 'completedAt', 'streakCount', 'lastStreakDay'] as const
+
+function maxOrderOf(tasks: Task[]): number {
+  return tasks.reduce(
+    (m, t) => (typeof t.order === 'number' && Number.isFinite(t.order) ? Math.max(m, Math.floor(t.order)) : m),
+    -1,
+  )
+}
+
+/** A fresh active task from addTask input (shared by addTask and importTasks). */
+function buildNewTask(task: NewTaskInput, order: number): Task {
+  const cleanSubtasks = (task.subtasks ?? [])
+    .map((s) => ({
+      id: typeof s.id === 'string' && s.id ? s.id : makeTaskId(),
+      name: typeof s.name === 'string' ? s.name : '',
+      isCompleted: false,
+    }))
+    .filter((s) => s.name.trim() !== '')
+  const name = typeof task.name === 'string' && task.name.trim() ? task.name : 'Untitled'
+  return {
+    ...task,
+    name,
+    difficulty: clampDifficulty(task.difficulty),
+    estimatedTime: clampInt(task.estimatedTime, 0, 10080, 30),
+    repeatInterval: clampInt(task.repeatInterval, 0, 3650, 0),
+    id: makeTaskId(),
+    createdAt: new Date().toISOString(),
+    completedAt: null,
+    isCompleted: false,
+    streakCount: 0,
+    lastStreakDay: null,
+    order,
+    externalId: sanitizeExternalId(task.externalId),
+    subtasks: cleanSubtasks,
+  }
+}
+
+/** updateTask's cleaning: strip identity/completion/order, clamp numbers. */
+function cleanUpdate(updates: TaskUpdate): Partial<Task> {
+  const { ...safeUpdates } = updates as Record<string, unknown>
+  for (const field of COMPLETION_FIELDS) delete safeUpdates[field]
+  // Manual position flows only through moveTask; the import key only
+  // through addTask/importTasks.
+  delete safeUpdates.id
+  delete safeUpdates.createdAt
+  delete safeUpdates.order
+  delete safeUpdates.externalId
+  if (safeUpdates.difficulty !== undefined) {
+    safeUpdates.difficulty = clampDifficulty(safeUpdates.difficulty)
+  }
+  if (safeUpdates.estimatedTime !== undefined) {
+    safeUpdates.estimatedTime = clampInt(safeUpdates.estimatedTime, 0, 10080, 30)
+  }
+  if (safeUpdates.repeatInterval !== undefined) {
+    safeUpdates.repeatInterval = clampInt(safeUpdates.repeatInterval, 0, 3650, 0)
+  }
+  return safeUpdates as Partial<Task>
+}
 
 export const useTaskStore = create<TaskStore>()(
   persist(
@@ -119,38 +185,8 @@ export const useTaskStore = create<TaskStore>()(
       tasks: [],
 
       addTask: (task) => {
-        const cleanSubtasks = (task.subtasks ?? [])
-          .map((s) => ({
-            id: typeof s.id === 'string' && s.id ? s.id : makeTaskId(),
-            name: typeof s.name === 'string' ? s.name : '',
-            isCompleted: false,
-          }))
-          .filter((s) => s.name.trim() !== '')
-        const name = typeof task.name === 'string' && task.name.trim() ? task.name : 'Untitled'
-        set((state) => {
-          // Append at the end of manual order (max + 1 survives deletes).
-          const maxOrder = state.tasks.reduce(
-            (m, t) => (typeof t.order === 'number' && Number.isFinite(t.order) ? Math.max(m, Math.floor(t.order)) : m),
-            -1,
-          )
-          const newTask: Task = {
-            ...task,
-            name,
-            difficulty: clampDifficulty(task.difficulty),
-            estimatedTime: clampInt(task.estimatedTime, 0, 10080, 30),
-            repeatInterval: clampInt(task.repeatInterval, 0, 3650, 0),
-            id: makeTaskId(),
-            createdAt: new Date().toISOString(),
-            completedAt: null,
-            isCompleted: false,
-            streakCount: 0,
-            lastStreakDay: null,
-            order: maxOrder + 1,
-            externalId: sanitizeExternalId(task.externalId),
-            subtasks: cleanSubtasks,
-          }
-          return { tasks: [...state.tasks, newTask] }
-        })
+        // Append at the end of manual order (max + 1 survives deletes).
+        set((state) => ({ tasks: [...state.tasks, buildNewTask(task, maxOrderOf(state.tasks) + 1)] }))
       },
 
       toggleTask: (id) => {
@@ -179,23 +215,9 @@ export const useTaskStore = create<TaskStore>()(
       },
 
       updateTask: (id, updates) => {
-        const { ...safeUpdates } = updates as Record<string, unknown>
-        for (const field of COMPLETION_FIELDS) delete safeUpdates[field]
-        // Manual position flows only through moveTask; the import key only
-        // through addTask/importTasks.
-        delete safeUpdates.order
-        delete safeUpdates.externalId
-        if (safeUpdates.difficulty !== undefined) {
-          safeUpdates.difficulty = clampDifficulty(safeUpdates.difficulty)
-        }
-        if (safeUpdates.estimatedTime !== undefined) {
-          safeUpdates.estimatedTime = clampInt(safeUpdates.estimatedTime, 0, 10080, 30)
-        }
-        if (safeUpdates.repeatInterval !== undefined) {
-          safeUpdates.repeatInterval = clampInt(safeUpdates.repeatInterval, 0, 3650, 0)
-        }
+        const safeUpdates = cleanUpdate(updates)
         set((state) => ({
-          tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...(safeUpdates as Partial<Task>) } : t)),
+          tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...safeUpdates } : t)),
         }))
       },
 
@@ -233,6 +255,47 @@ export const useTaskStore = create<TaskStore>()(
         set((state) => ({
           tasks: state.tasks.map((t) => (orderOf.has(t.id) ? { ...t, order: orderOf.get(t.id)! } : t)),
         }))
+      },
+
+      importTasks: (plan) => {
+        let added = 0
+        let updated = 0
+        set((state) => {
+          const updates = new Map(plan.toUpdate.map((u) => [u.id, u] as const))
+          const tasks = state.tasks.map((t) => {
+            const u = updates.get(t.id)
+            // Stale plan guard: the task was completed (or re-keyed) since planning.
+            if (!u || t.isCompleted || t.externalId !== u.externalId) return t
+            const { subtasks: plannedSubs, ...rest } = u.changes
+            const next: Task = { ...t, ...cleanUpdate(rest) }
+            if (plannedSubs) {
+              const current = new Map((t.subtasks ?? []).map((s) => [s.id, s] as const))
+              next.subtasks = plannedSubs
+                .filter((s) => typeof s.name === 'string' && s.name.trim() !== '')
+                .map((s) => {
+                  const keep = s.id ? current.get(s.id) : undefined
+                  // Only a subtask that still exists keeps its id and tick.
+                  return keep
+                    ? { id: keep.id, name: s.name.trim(), isCompleted: keep.isCompleted }
+                    : { id: makeTaskId(), name: s.name.trim(), isCompleted: false }
+                })
+            }
+            updated++
+            return next
+          })
+          let order = maxOrderOf(tasks)
+          const taken = new Set(tasks.map((t) => t.externalId).filter((x): x is string => x !== null))
+          for (const input of plan.toAdd) {
+            const key = sanitizeExternalId(input.externalId)
+            // Never create a second task for an id that is already present.
+            if (key !== null && taken.has(key)) continue
+            if (key !== null) taken.add(key)
+            tasks.push(buildNewTask(input as NewTaskInput, ++order))
+            added++
+          }
+          return added + updated > 0 ? { tasks } : state
+        })
+        return { added, updated }
       },
 
       checkRepeatingTasks: () => {

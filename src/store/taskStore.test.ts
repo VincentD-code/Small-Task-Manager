@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import type { NewTaskInput, Task } from '../types'
+import type { ImportItem } from '../lib/task-import'
 import { previewNextStreak, sanitizeTask, useTaskStore } from './taskStore'
 import { useFruitStore } from './fruitStore'
 
@@ -282,5 +283,85 @@ describe('externalId (schema v6)', () => {
     localStorage.setItem('task-store', saved)
     await useTaskStore.persist.rehydrate()
     expect(useTaskStore.getState().tasks[0].externalId).toBe('plan:S002')
+  })
+})
+
+describe('importTasks', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useTaskStore.setState({ tasks: [] })
+    useFruitStore.setState({ fruits: [] })
+  })
+
+  const imported = (key: string): ImportItem['input'] => ({
+    ...makeTask({ name: `S ${key}` }),
+    externalId: `plan:${key}`,
+    subtasks: [{ name: 'a', isCompleted: false }],
+  })
+
+  it('appends adds after existing tasks in plan order, with fresh ids and active state', () => {
+    useTaskStore.getState().addTask(makeTask({ name: 'mine' }))
+    const res = useTaskStore.getState().importTasks({ toAdd: [imported('S1'), imported('S2')], toUpdate: [] })
+    expect(res).toEqual({ added: 2, updated: 0 })
+    const tasks = useTaskStore.getState().tasks
+    expect(tasks.map((t) => [t.name, t.order, t.externalId])).toEqual([
+      ['mine', 0, null],
+      ['S S1', 1, 'plan:S1'],
+      ['S S2', 2, 'plan:S2'],
+    ])
+    expect(tasks[1].subtasks[0].id).toEqual(expect.any(String))
+    expect(tasks.every((t) => !t.isCompleted && t.completedAt === null)).toBe(true)
+  })
+
+  it('updates in place, keeps order, completion and existing subtask ticks; never touches fruits', () => {
+    useTaskStore.getState().importTasks({ toAdd: [imported('S1'), imported('S2')], toUpdate: [] })
+    const target = useTaskStore.getState().tasks[1]
+    useTaskStore.getState().toggleSubtask(target.id, target.subtasks[0].id)
+    const subId = target.subtasks[0].id
+    const res = useTaskStore.getState().importTasks({
+      toAdd: [],
+      toUpdate: [
+        {
+          id: target.id,
+          externalId: 'plan:S2',
+          changes: {
+            name: 'Renamed',
+            difficulty: 99 as never,
+            subtasks: [{ id: subId, name: 'a', isCompleted: false }, { name: 'b', isCompleted: true }],
+            // forged fields must be ignored
+            ...({ order: 50, isCompleted: true, externalId: 'x' } as object),
+          },
+        },
+      ],
+    })
+    expect(res).toEqual({ added: 0, updated: 1 })
+    const t = useTaskStore.getState().tasks[1]
+    expect(t).toMatchObject({ name: 'Renamed', difficulty: 10, order: 1, isCompleted: false, externalId: 'plan:S2' })
+    expect(t.subtasks.map((s) => [s.id === subId, s.name, s.isCompleted])).toEqual([
+      [true, 'a', true],
+      [false, 'b', false],
+    ])
+    expect(useFruitStore.getState().fruits).toEqual([])
+  })
+
+  it('skips stale updates (task completed since planning) and duplicate adds', () => {
+    useTaskStore.getState().importTasks({ toAdd: [imported('S1')], toUpdate: [] })
+    const t = useTaskStore.getState().tasks[0]
+    useTaskStore.getState().toggleTask(t.id)
+    const res = useTaskStore.getState().importTasks({
+      toAdd: [imported('S1')],
+      toUpdate: [{ id: t.id, externalId: 'plan:S1', changes: { name: 'late' } }],
+    })
+    expect(res).toEqual({ added: 0, updated: 0 })
+    expect(useTaskStore.getState().tasks).toHaveLength(1)
+    expect(useTaskStore.getState().tasks[0].name).toBe('S S1')
+  })
+
+  it('writes to storage once per import', () => {
+    let writes = 0
+    const unsub = useTaskStore.subscribe(() => writes++)
+    useTaskStore.getState().importTasks({ toAdd: [imported('S1'), imported('S2'), imported('S3')], toUpdate: [] })
+    unsub()
+    expect(writes).toBe(1)
   })
 })

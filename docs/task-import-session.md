@@ -34,7 +34,7 @@ instead of duplicating it. Spec: `docs/task-import-brief.md`. First file:
 2. [x] Schema v5 → v6: `Task.externalId` (migrate, sanitizer, `updateTask` strips it, tests).
 3. [x] `parseTaskImport` in `src/lib/task-import.ts`.
 4. [x] `planTaskImport` (pure merge plan) + tests.
-5. [ ] `importTasks(plan)` store action.
+5. [x] `importTasks(plan)` store action.
 6. [ ] Header Import button + confirm dialog + status line (check in Chrome).
 7. [ ] Docs (task-system, roadmap, CLAUDE.md) + manual acceptance check.
 
@@ -53,6 +53,13 @@ instead of duplicating it. Spec: `docs/task-import-brief.md`. First file:
   rejects the whole file; only *active* tasks count as missing; an update
   carries only the fields that differ; subtasks the file drops are removed
   (the file owns the subtask list). 16 tests, including the real fixture.
+- 2026-12-23 — Step 5: `importTasks(plan)` in one `set()`. `addTask`
+  and `updateTask` now share `buildNewTask`/`cleanUpdate` with it. Guards:
+  stale updates (task completed or re-keyed since planning) and adds whose
+  externalId already exists are skipped; a planned subtask keeps its tick
+  only if its id still exists. Tests: order/append, in-place update with
+  forged fields, stale guard, single write. (A power cut interrupted the
+  session; the uncommitted edit survived intact.)
 
 ## Current status
-Steps 0–4 done. Next: step 5 (store action `importTasks`).
+Steps 0–5 done. Next: step 6 (header button + confirm dialog).
