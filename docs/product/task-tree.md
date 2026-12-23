@@ -86,7 +86,7 @@ Seasons are manual: **Start new season** asks for confirmation (naming the
 species to be planted), then archives the current tree with its fruit
 snapshot to the Grove (past seasons render as 2D thumbnails with their
 fruits, same pure derivations as the live view) and plants a fresh seed of
-the chosen species. Up to 12 seasons are kept. Generation only bumps when a
+the chosen species. The Grove draws the last 12 seasons; older seasons keep their fruits and summary (without branches), so Stats and achievements count every season. Generation only bumps when a
 grown tree was actually archived — seed-stage rollovers don't inflate it.
 
 ## Inspecting fruits

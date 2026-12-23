@@ -22,11 +22,11 @@ function Tile({ label, value, hint }: { label: string; value: string | number; h
 
 /** Statistics: fruits per week, difficulty mix, hardest tasks, season summaries. */
 export function StatsPanel({ now = Date.now() }: { now?: number }) {
-  const { fruits, archive, generation, stage, species } = useHistory()
+  const { fruits, seasons: past, generation, stage, species } = useHistory()
 
   const seasons = useMemo(
-    () => seasonsFrom(archive, { generation, species, stage, fruits }),
-    [archive, generation, species, stage, fruits],
+    () => seasonsFrom(past, { generation, species, stage, fruits }),
+    [past, generation, species, stage, fruits],
   )
   const all = useMemo(() => seasons.flatMap((s) => s.fruits), [seasons])
   const t = useMemo(() => totals(seasons, generation), [seasons, generation])

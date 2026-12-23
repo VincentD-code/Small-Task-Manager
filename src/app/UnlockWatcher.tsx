@@ -18,10 +18,10 @@ function listText(names: string[]): string {
  * (toast + fanfare, see effects.ts). Renders nothing.
  */
 export function UnlockWatcher() {
-  const { fruits, archive, generation, stage, unlockedSpecies } = useHistory()
+  const { fruits, seasons, generation, stage, unlockedSpecies } = useHistory()
   const tasks = useTaskStore((s) => s.tasks)
 
-  const speciesCtx = useMemo(() => unlockContextFrom(archive, generation, { stage, fruits }), [archive, generation, stage, fruits])
+  const speciesCtx = useMemo(() => unlockContextFrom(seasons, generation, { stage, fruits }), [seasons, generation, stage, fruits])
 
   useEffect(() => {
     const added = useTreeGrowthStore.getState().unlockSpecies(evaluateUnlocks(speciesCtx))
@@ -32,7 +32,7 @@ export function UnlockWatcher() {
   useEffect(() => {
     const ctx = achievementContextFrom({
       currentFruits: fruits,
-      archive,
+      archive: seasons,
       generation,
       currentStage: stage,
       tasks,
@@ -44,7 +44,7 @@ export function UnlockWatcher() {
       emit('unlocked', { kind: 'achievement', text: `${added.length > 1 ? `${added.length} achievements unlocked` : 'Achievement unlocked'}: ${listText(added.map(achievementName))}` })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fruits, archive, generation, stage, tasks, unlockedSpecies])
+  }, [fruits, seasons, generation, stage, tasks, unlockedSpecies])
 
   return null
 }

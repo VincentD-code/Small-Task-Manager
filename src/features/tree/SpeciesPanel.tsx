@@ -14,12 +14,12 @@ interface SpeciesPanelProps {
  * (Unlocks are recorded and announced app-wide by UnlockWatcher.)
  */
 export function SpeciesPanel({ nextSpecies, onNextSpeciesChange }: SpeciesPanelProps) {
-  const { fruits, archive, generation, stage, species: currentSpecies, unlockedSpecies } = useHistory()
+  const { fruits, seasons, generation, stage, species: currentSpecies, unlockedSpecies } = useHistory()
   const [open, setOpen] = useState(false)
 
   const ctx = useMemo(
-    () => unlockContextFrom(archive, generation, { stage, fruits }),
-    [archive, generation, stage, fruits],
+    () => unlockContextFrom(seasons, generation, { stage, fruits }),
+    [seasons, generation, stage, fruits],
   )
   const unlockedSet = useMemo(() => new Set(unlockedSpecies), [unlockedSpecies])
   const statuses = useMemo(() => speciesStatuses(ctx, unlockedSet), [ctx, unlockedSet])

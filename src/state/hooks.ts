@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { GROVE_SPECIES } from '../engine/tree-growth'
 import { useFruitStore } from './fruitStore'
@@ -5,19 +6,23 @@ import { useTreeGrowthStore } from './treeGrowthStore'
 
 /**
  * Everything history-based views need (stats, achievements, species
- * unlocks): the season's fruits plus the Grove. One selector so the four
- * views read the same fields the same way (review I-C5).
+ * unlocks): the season's fruits plus every past season, the Grove's 12 and
+ * the older ones kept without branches (`seasons`, newest first). One
+ * selector so the four views read the same fields the same way (I-C5).
  */
 export function useHistory() {
   const fruits = useFruitStore((s) => s.fruits)
   const tree = useTreeGrowthStore(
     useShallow((s) => ({
       archive: s.archive,
+      pastSeasons: s.pastSeasons,
       generation: s.generation,
       stage: s.tree?.growthStage ?? 0,
       species: s.tree?.species ?? GROVE_SPECIES,
       unlockedSpecies: s.unlockedSpecies,
     })),
   )
-  return { fruits, ...tree }
+  const { archive, pastSeasons, ...rest } = tree
+  const seasons = useMemo(() => [...archive, ...pastSeasons], [archive, pastSeasons])
+  return { fruits, seasons, ...rest }
 }

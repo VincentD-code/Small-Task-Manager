@@ -95,7 +95,7 @@ describe('task-tree loop', () => {
     expect(state.generation).toBe(0)
   })
 
-  it('the Grove keeps at most 12 seasons', () => {
+  it('the Grove draws 12 seasons; older ones keep their fruits without branches', () => {
     for (let s = 0; s < 14; s++) {
       complete(`s${s}`, 5, String(s + 1).padStart(2, '0'))
       useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits)
@@ -104,5 +104,23 @@ describe('task-tree loop', () => {
     const state = useTreeGrowthStore.getState()
     expect(state.archive.length).toBe(12)
     expect(state.generation).toBe(14)
+    // The two oldest seasons left the Grove but their history stays (I-D5).
+    expect(state.pastSeasons.map((p) => p.generation)).toEqual([1, 0])
+    expect(state.pastSeasons[1].fruits.map((f) => f.taskName)).toEqual(['Task s0'])
+    expect(state.pastSeasons[0]).not.toHaveProperty('nodes')
+  })
+
+  it('a v7 save loads with no past seasons; a damaged list is repaired', async () => {
+    localStorage.setItem('tree-growth-store', JSON.stringify({ state: { tree: null, archive: [], generation: 3 }, version: 7 }))
+    await useTreeGrowthStore.persist.rehydrate()
+    expect(useTreeGrowthStore.getState().pastSeasons).toEqual([])
+    localStorage.setItem(
+      'tree-growth-store',
+      JSON.stringify({ state: { archive: [], pastSeasons: [{ generation: 'x', fruits: [{ id: 'f', taskId: 't', difficulty: 99 }] }, 'junk'] }, version: 7 }),
+    )
+    await useTreeGrowthStore.persist.rehydrate()
+    const [first] = useTreeGrowthStore.getState().pastSeasons
+    expect(first).toMatchObject({ generation: 0, species: 'grove', finalGrowthStage: 0 })
+    expect(first.fruits[0].difficulty).toBe(10)
   })
 })

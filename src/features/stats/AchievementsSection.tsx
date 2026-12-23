@@ -10,14 +10,14 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { y
 
 /** Achievement grid: unlocked first (with dates), then locked with progress. */
 export function AchievementsSection() {
-  const { fruits, archive, generation, stage, unlockedSpecies } = useHistory()
+  const { fruits, seasons, generation, stage, unlockedSpecies } = useHistory()
   const tasks = useTaskStore((s) => s.tasks)
   const unlocked = useAchievementStore((s) => s.unlocked)
 
   const statuses = useMemo(() => {
     const ctx = achievementContextFrom({
       currentFruits: fruits,
-      archive,
+      archive: seasons,
       generation,
       currentStage: stage,
       tasks,
@@ -26,7 +26,7 @@ export function AchievementsSection() {
     })
     const all = achievementStatuses(ctx, unlocked)
     return [...all.filter((a) => a.unlockedAt), ...all.filter((a) => !a.unlockedAt)]
-  }, [fruits, archive, generation, stage, tasks, unlockedSpecies, unlocked])
+  }, [fruits, seasons, generation, stage, tasks, unlockedSpecies, unlocked])
 
   const done = statuses.filter((a) => a.unlockedAt).length
 

@@ -36,6 +36,8 @@ const MAX_POINTS = 4000
 const MAX_NODES = 5000
 // Past seasons kept in the Grove.
 const MAX_ARCHIVE = 12
+/** Seasons kept after they leave the Grove (fruits only; tiny). */
+const MAX_PAST_SEASONS = 1000
 
 /**
  * Fill NaN `order` fields by BFS depth from the roots, capped at 3 the same
@@ -238,9 +240,47 @@ export interface ArchivedTree {
   archivedAt: number
 }
 
+/**
+ * A season that has left the Grove (only 12 are drawn): its fruits and
+ * summary stay forever so statistics and achievements never lose history
+ * (review I-D5, schema v8). Newest first, like the archive.
+ */
+export type PastSeason = Omit<ArchivedTree, 'seed' | 'nodes'>
+
+/** Keep the Grove at MAX_ARCHIVE; overflow moves to pastSeasons without its branches. */
+function retireOverflow(archive: ArchivedTree[], pastSeasons: PastSeason[]): { archive: ArchivedTree[]; pastSeasons: PastSeason[] } {
+  if (archive.length <= MAX_ARCHIVE) return { archive, pastSeasons }
+  const retired = archive.slice(MAX_ARCHIVE).map(({ generation, species, fruits, finalGrowthStage, archivedAt }) => ({
+    generation,
+    species,
+    fruits,
+    finalGrowthStage,
+    archivedAt,
+  }))
+  return { archive: archive.slice(0, MAX_ARCHIVE), pastSeasons: [...retired, ...pastSeasons].slice(0, MAX_PAST_SEASONS) }
+}
+
+function sanitizePastSeasons(raw: unknown): PastSeason[] {
+  if (!Array.isArray(raw)) return []
+  const out: PastSeason[] = []
+  for (const e of raw.slice(0, MAX_PAST_SEASONS)) {
+    const r = asRecord(e)
+    out.push({
+      generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
+      species: sanitizeSpecies(typeof r.species === 'string' ? r.species : GROVE_SPECIES),
+      fruits: sanitizeFruits(r.fruits),
+      finalGrowthStage: Math.min(MAX_GROWTH_STAGE, Math.max(0, Math.floor(toFiniteNumber(r.finalGrowthStage, 0)))),
+      archivedAt: toFiniteNumber(r.archivedAt, 0),
+    })
+  }
+  return out
+}
+
 interface TreeGrowthStore {
   tree: TreeGrowthState | null
   archive: ArchivedTree[]
+  /** Seasons older than the Grove's 12 (fruits + summary, no branches). */
+  pastSeasons: PastSeason[]
   generation: number
   /** Species earned through milestones (monotonic; grove always). */
   unlockedSpecies: string[]
@@ -267,6 +307,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
     (set, get) => ({
       tree: null,
       archive: [],
+      pastSeasons: [],
       generation: 0,
       unlockedSpecies: [GROVE_SPECIES],
 
@@ -287,7 +328,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       advance: (species, targetStage, stepsPerStage = SCA_STEPS_PER_GROWTH) => {
         const safeSpecies = sanitizeSpecies(species)
         const safeTarget = Math.max(0, Math.min(MAX_GROWTH_STAGE, Math.floor(Number.isFinite(targetStage) ? targetStage : 0)))
-        const { tree, archive, generation } = get()
+        const { tree, archive, pastSeasons, generation } = get()
         // Species switch must not silently drop a grown tree: archive it so it
         // reaches the Grove instead of being dropped. No fruit snapshot here
         // (legacy/dev-only path — live growth never switches species);
@@ -304,10 +345,10 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
               archivedAt: Date.now(),
             },
             ...archive,
-          ].slice(0, MAX_ARCHIVE)
+          ]
           const base = createNewTree(safeSpecies)
           const grown = advanceTreeToStage(base, safeTarget, stepsPerStage)
-          set({ tree: grown.state, archive: nextArchive, generation: generation + 1 })
+          set({ tree: grown.state, ...retireOverflow(nextArchive, pastSeasons), generation: generation + 1 })
           return
         }
         const base = tree && tree.species === safeSpecies ? tree : createNewTree(safeSpecies)
@@ -317,7 +358,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
 
       archiveAndReset: (newSpecies = GROVE_SPECIES, fruits = []) => {
         const safeSpecies = sanitizeSpecies(newSpecies)
-        const { tree, archive, generation } = get()
+        const { tree, archive, pastSeasons, generation } = get()
         const nextArchive = [...archive]
         let archived = false
 
@@ -331,13 +372,12 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
             finalGrowthStage: tree.growthStage,
             archivedAt: Date.now(),
           })
-          if (nextArchive.length > MAX_ARCHIVE) nextArchive.length = MAX_ARCHIVE
           archived = true
         }
 
         // Only bump generation when something was actually archived; otherwise
         // seed-stage rollovers would inflate season numbers with no archive.
-        set({ tree: createNewTree(safeSpecies), archive: nextArchive, generation: archived ? generation + 1 : generation })
+        set({ tree: createNewTree(safeSpecies), ...retireOverflow(nextArchive, pastSeasons), generation: archived ? generation + 1 : generation })
       },
 
       startNewSeason: (fruits = [], nextSpecies = GROVE_SPECIES) => {
@@ -345,7 +385,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
         get().archiveAndReset(species, fruits)
       },
 
-      clear: () => set({ tree: null, archive: [], generation: 0, unlockedSpecies: [GROVE_SPECIES] }),
+      clear: () => set({ tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES] }),
     }),
     {
       name: 'tree-growth-store',
@@ -354,14 +394,16 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       // Full tree (nodes + attraction points with alive flags) is required to
       // continue SCA growth deterministically; archive entries are already slim
       // (nodes only, no points) and capped at MAX_ARCHIVE.
-      partialize: (s) => ({ tree: s.tree, archive: s.archive, generation: s.generation, unlockedSpecies: s.unlockedSpecies }),
+      partialize: (s) => ({ tree: s.tree, archive: s.archive, pastSeasons: s.pastSeasons, generation: s.generation, unlockedSpecies: s.unlockedSpecies }),
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
-        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], generation: 0, unlockedSpecies: [GROVE_SPECIES] } as unknown as TreeGrowthStore
+        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES] } as unknown as TreeGrowthStore
         const r = asRecord(persisted)
         return {
           tree: r.tree ? sanitizeTree(r.tree) : null,
           archive: sanitizeArchive(r.archive),
+          // v8: seasons beyond the Grove keep their fruits (none before).
+          pastSeasons: sanitizePastSeasons(r.pastSeasons),
           generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
           unlockedSpecies: sanitizeUnlocked(r.unlockedSpecies),
         } as unknown as TreeGrowthStore
