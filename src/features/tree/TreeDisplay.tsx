@@ -11,7 +11,7 @@ import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_S
 import { prefersReducedMotion } from '../../engine/render/particles'
 import { startParticleLayer } from '../../engine/render/particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
-import { fullSpectrum, spectrumFor } from '../../domain/difficulty-spectrum'
+import { fullSpectrum, spectrumFor, stageName } from '../../domain/difficulty-spectrum'
 import { readLightDir, readTaskwoodFlag, LIGHT_KEY, TASKWOOD_KEY } from '../../platform/flags'
 import { speciesName } from '../../domain/species-unlocks'
 import { SpeciesPanel } from './SpeciesPanel'
@@ -44,10 +44,6 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
   )
 }
 
-const STAGE_NAMES = [
-  'Seed', 'Sprout', 'Sapling', 'Young Tree', 'Growing Tree', 'Maturing Tree',
-  'Mature Tree', 'Ancient Tree', 'Glowing Tree', 'Transcendent Tree', 'World Tree',
-]
 
 export function TreeDisplay() {
   const fruits = useFruitStore((s) => s.fruits)
@@ -368,7 +364,7 @@ export function TreeDisplay() {
         )}
       </div>
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
-        <p className="text-lg font-semibold text-stone-200">{STAGE_NAMES[Math.min(10, Math.max(0, canopyStage ?? 0))]}</p>
+        <p className="text-lg font-semibold text-stone-200">{stageName(canopyStage ?? 0)}</p>
         <p className="text-xs text-stone-500">
           Canopy {canopyStage ?? '—'} · {points} pts · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'} · Season {generation + 1}
         </p>

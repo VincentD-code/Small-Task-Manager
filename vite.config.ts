@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import type { Plugin } from 'vite'
@@ -27,7 +28,11 @@ function taskTreeServiceWorker(): Plugin {
         .map((f) => relative(outDir, f).split(sep).join('/'))
         .filter((f) => f !== 'sw.js' && !f.endsWith('.map'))
         .sort()
-      const version = hashVersion([...files, readFileSync(join(outDir, 'index.html'), 'utf8')])
+      // Version from every file's CONTENT, so a changed icon or manifest with
+      // the same name still refreshes the cache (review E18).
+      const version = hashVersion(
+        files.map((f) => `${f}:${createHash('sha256').update(readFileSync(join(outDir, f))).digest('hex')}`),
+      )
       writeFileSync(join(outDir, 'sw.js'), buildServiceWorker(version, files))
     },
   }

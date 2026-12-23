@@ -24,7 +24,7 @@ Repeat — the Grove fills with past seasons
 ## Overview
 
 The player creates real-life tasks, each with a difficulty from a rainbow
-spectrum (1 Seed-red … 10 Radiant-magenta). Completing a task roots one
+spectrum (1 Ember-red … 10 Radiant-magenta). Completing a task roots one
 fruit on the tree, rendered hanging from the branches in the task's color.
 Fruits are the progress: every fruit adds its difficulty in growth points,
 and canopy stage follows total points against quadratic thresholds —
@@ -41,9 +41,9 @@ fruit, never the branches.
 
 | D | Name | Hue | Shape | Size | Glow | Growth |
 |---|---|---|---|---|---|---|
-| 1 | Seed | red 0° | dot | small | — | 1 pt |
-| 2 | Sprout | orange 25° | dot | small | — | 2 pts |
-| 3 | Shoot | yellow 50° | dot | small | — | 3 pts |
+| 1 | Ember | red 0° | dot | small | — | 1 pt |
+| 2 | Amber | orange 25° | dot | small | — | 2 pts |
+| 3 | Gold | yellow 50° | dot | small | — | 3 pts |
 | 4 | Leaf | green 110° | leaf | medium | — | 4 pts |
 | 5 | Jade | teal 165° | leaf | medium | — | 5 pts |
 | 6 | Stream | cyan 190° | leaf | medium | — | 6 pts |
@@ -58,6 +58,10 @@ a D5 grows as much as five D1s — and independent of visuals. See
 `src/lib/difficulty-spectrum.ts`.
 
 ## Growth scaling
+
+Stages are named Seed, Sprout, Sapling, Young Tree, Growing Tree, Maturing
+Tree, Mature Tree, Elder Tree, Ancient Tree, Great Tree and World Tree (0–10);
+the tree starts to glow at stage 8.
 
 Canopy stage *s* needs *s²* cumulative growth points (1, 4, 9, …, 100):
 diminishing returns, so early stages fly and late stages slow down. Any

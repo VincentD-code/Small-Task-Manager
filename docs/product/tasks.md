@@ -211,9 +211,9 @@ so harder tasks visibly diversify the tree — and its growth weight
 
 | Difficulty | Name | Example |
 |---|---|---|
-| 1 | Seed | Drink Water |
-| 2 | Sprout | Make Bed |
-| 3 | Shoot | Brush Teeth |
+| 1 | Ember | Drink Water |
+| 2 | Amber | Make Bed |
+| 3 | Gold | Brush Teeth |
 | 4 | Leaf | Laundry |
 | 5 | Jade | 30 min Study |
 | 6 | Stream | Workout |

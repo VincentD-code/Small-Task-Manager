@@ -28,9 +28,9 @@ export interface SpectrumEntry {
 }
 
 const SPECTRUM: SpectrumEntry[] = [
-  { difficulty: 1, name: 'Seed', hue: 0, css: 'hsl(0 85% 62%)', size: 1.1, shape: 'dot', glow: false, growth: 1 },
-  { difficulty: 2, name: 'Sprout', hue: 25, css: 'hsl(25 90% 58%)', size: 1.2, shape: 'dot', glow: false, growth: 2 },
-  { difficulty: 3, name: 'Shoot', hue: 50, css: 'hsl(50 95% 55%)', size: 1.3, shape: 'dot', glow: false, growth: 3 },
+  { difficulty: 1, name: 'Ember', hue: 0, css: 'hsl(0 85% 62%)', size: 1.1, shape: 'dot', glow: false, growth: 1 },
+  { difficulty: 2, name: 'Amber', hue: 25, css: 'hsl(25 90% 58%)', size: 1.2, shape: 'dot', glow: false, growth: 2 },
+  { difficulty: 3, name: 'Gold', hue: 50, css: 'hsl(50 95% 55%)', size: 1.3, shape: 'dot', glow: false, growth: 3 },
   { difficulty: 4, name: 'Leaf', hue: 110, css: 'hsl(110 60% 48%)', size: 1.5, shape: 'leaf', glow: false, growth: 4 },
   { difficulty: 5, name: 'Jade', hue: 165, css: 'hsl(165 65% 42%)', size: 1.6, shape: 'leaf', glow: false, growth: 5 },
   { difficulty: 6, name: 'Stream', hue: 190, css: 'hsl(190 80% 52%)', size: 1.7, shape: 'leaf', glow: false, growth: 6 },
@@ -70,4 +70,18 @@ export function hueToHex(hue: number): number {
   const g = Math.round(ch(h) * 255)
   const b = Math.round(ch(h - 1 / 3) * 255)
   return (r << 16) | (g << 8) | b
+}
+
+/**
+ * Canopy stage names, 0–10. Difficulty names are colours (Ember … Radiant)
+ * and stage names are growth words, so the two never share a word
+ * (review E20).
+ */
+export const STAGE_NAMES: readonly string[] = [
+  'Seed', 'Sprout', 'Sapling', 'Young Tree', 'Growing Tree', 'Maturing Tree',
+  'Mature Tree', 'Elder Tree', 'Ancient Tree', 'Great Tree', 'World Tree',
+]
+
+export function stageName(stage: number): string {
+  return STAGE_NAMES[Math.min(10, Math.max(0, Math.floor(stage) || 0))]
 }
