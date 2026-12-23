@@ -40,11 +40,15 @@ still load.
 
 ## Backup, Restore, Reset (header)
 
-- **Backup** downloads `{ app: 'task-tree', version: 1, stores: { key → raw
-  JSON } }` for the four store keys.
-- **Restore** checks every store's schema version first (nothing is written
-  if any is newer), then replaces all four stores and reloads. It is
-  whole-store; **Import tasks** is the merge-only alternative for task lists.
+- **Backup** downloads `{ app: 'task-tree', version: 1, exportedAt, stores:
+  { key → raw JSON } }` for the four store keys (`src/platform/backup.ts`).
+- **Restore** reads the file and checks it first (app name, file version,
+  no store from a newer schema, no damaged store; nothing is written on
+  failure), then shows what it holds next to what is on the device
+  (tasks, fruits, Grove seasons, achievements, save date). Only on
+  confirm does it replace all four stores (rolling back if a write fails)
+  and reload. It is whole-store; **Import tasks** is the merge-only
+  alternative for task lists.
 - **Reset** removes every registered key: stores, preferences, dev knobs
   and legacy keys.
 

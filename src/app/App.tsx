@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { TaskList } from '../features/tasks/TaskList'
 import { ImportTasks } from '../features/tasks/ImportTasks'
-import { MAX_JSON_FILE_BYTES, STORE_SCHEMA_VERSION } from '../state/persist'
+import { MAX_JSON_FILE_BYTES } from '../state/persist'
 import { isDevMode } from '../platform/devmode'
 import { DevPanel } from '../features/dev/DevPanel'
 import { StatsPanel } from '../features/stats/StatsPanel'
@@ -12,114 +12,12 @@ import { Toaster } from '../ui/Toaster'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { toast } from '../ui/toast-store'
 import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../platform/sound'
-import { BACKUP_KEYS, RESET_KEYS, safeStorage } from '../platform/storage'
+import { RESET_KEYS, safeStorage } from '../platform/storage'
+import { applyBackup, downloadBackup, parseBackup, summarizeStores, collectStores, type ParsedBackup } from '../platform/backup'
+import { describeBackup } from '../ui/backup-text'
 import { buttonSmall, toggleSmall } from '../ui/styles'
 import { canInstall, promptInstall, subscribeInstall } from '../platform/pwa/install'
 import { subscribeLaunch, takeLaunchTab } from '../platform/pwa/launch'
-
-// Backup/Restore cover exactly the registry's backup keys (the four stores).
-const STORE_KEYS = BACKUP_KEYS
-
-function exportBackup(): void {
-  const data: Record<string, string | null> = {}
-  for (const k of STORE_KEYS) {
-    try {
-      data[k] = localStorage.getItem(k)
-    } catch {
-      data[k] = null
-    }
-  }
-  const blob = new Blob([JSON.stringify({ app: 'task-tree', version: 1, exportedAt: new Date().toISOString(), stores: data }, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  // Timestamped filename avoids same-day collisions.
-  a.download = `task-tree-backup-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.json`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-const MAX_BACKUP_BYTES = MAX_JSON_FILE_BYTES
-
-function importBackup(file: File): Promise<void> {
-  if (file.size > MAX_BACKUP_BYTES) return Promise.reject(new Error('Backup file too large (>20MB)'))
-  return file.text().then((text) => {
-    if (text.length > MAX_BACKUP_BYTES) throw new Error('Backup file too large (>20MB)')
-    const parsed = JSON.parse(text) as { app?: string; version?: number; stores?: Record<string, string | null> }
-    if (!parsed || typeof parsed.stores !== 'object' || !parsed.stores) throw new Error('Invalid backup file')
-    if (parsed.app !== undefined && parsed.app !== 'task-tree' && parsed.app !== 'spirit-bonsai') throw new Error('Not a Task Tree backup')
-    if (parsed.version !== undefined && parsed.version !== 1) throw new Error(`Unsupported backup version: ${parsed.version}`)
-    const stores = parsed.stores
-    // Pre-validate per-store schema versions BEFORE writing anything: a newer
-    // backup into this older app must abort atomically, never half-restore.
-    // Single source of truth: the shared persist schema version.
-    const tooNew: string[] = []
-    for (const k of STORE_KEYS) {
-      const v = stores[k]
-      if (typeof v !== 'string') continue
-      try {
-        const inner = JSON.parse(v) as { version?: unknown }
-        if (typeof inner.version === 'number' && Number.isFinite(inner.version) && inner.version > STORE_SCHEMA_VERSION) {
-          tooNew.push(k)
-        }
-      } catch {
-        // Unparseable entries fail below with a named error.
-      }
-    }
-    if (tooNew.length > 0) {
-      throw new Error(`Backup is from a newer app version (stores: ${tooNew.join(', ')}). Reload to fetch the newest version, then restore — nothing was changed.`)
-    }
-    // Snapshot for rollback: quota failures mid-write roll back to the exact
-    // prior state instead of leaving a half-restored mix.
-    const snapshot: Record<string, string | null> = {}
-    for (const k of STORE_KEYS) {
-      try {
-        snapshot[k] = localStorage.getItem(k)
-      } catch {
-        snapshot[k] = null
-      }
-    }
-    const failures: string[] = []
-    // Keys the backup actually carries. Absent keys are cleared (not kept):
-    // e.g. a pre-fruit backup has tasks+tree but no fruit-store — keeping the
-    // current fruits would desync completions from the tree.
-    const present = STORE_KEYS.filter((k) => typeof stores[k] === 'string')
-    if (present.length === 0) throw new Error('Backup contained no usable store data.')
-    for (const k of STORE_KEYS) {
-      const v = stores[k]
-      if (v === undefined || v === null) {
-        try {
-          localStorage.removeItem(k)
-        } catch {
-          failures.push(k)
-        }
-        continue
-      }
-      if (typeof v !== 'string') {
-        failures.push(k)
-        continue
-      }
-      try {
-        localStorage.setItem(k, v)
-      } catch {
-        failures.push(k)
-      }
-    }
-    if (failures.length > 0) {
-      for (const k of STORE_KEYS) {
-        try {
-          if (snapshot[k] === null) localStorage.removeItem(k)
-          else localStorage.setItem(k, snapshot[k] as string)
-        } catch {
-          // rollback best-effort
-        }
-      }
-      throw new Error(`Restore failed for: ${failures.join(', ')} (storage quota?) — rolled back, nothing was changed.`)
-    }
-  })
-}
 
 /** Reset: every registered key (stores, prefs, dev knobs, legacy keys). */
 function wipeAllProgress(): void {
@@ -149,6 +47,7 @@ function App() {
   const [showReset, setShowReset] = useState(false)
   const [resetBackedUp, setResetBackedUp] = useState(false)
   const [sound, setSound] = useState(readSoundFlag)
+  const [pendingRestore, setPendingRestore] = useState<ParsedBackup | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false)
@@ -182,7 +81,7 @@ function App() {
 
   const handleExportBackup = () => {
     try {
-      exportBackup()
+      downloadBackup()
       showStatus('Backup downloaded.')
     } catch {
       setImportError('Backup failed (storage unreadable?)')
@@ -191,10 +90,29 @@ function App() {
 
   const handleImportFile = (file: File | undefined) => {
     if (!file) return
-    setImportError(null)
-    importBackup(file)
-      .then(() => location.reload())
-      .catch((err) => setImportError(err instanceof Error ? err.message : 'Import failed'))
+    if (file.size > MAX_JSON_FILE_BYTES) {
+      setImportError('Backup file too large (>20MB).')
+      return
+    }
+    file
+      .text()
+      .then((text) => {
+        const parsed = parseBackup(text)
+        if (parsed.ok) setPendingRestore(parsed.backup)
+        else setImportError(`Restore failed: ${parsed.error}`)
+      })
+      .catch(() => setImportError('Restore failed: the file could not be read.'))
+  }
+
+  const handleConfirmRestore = () => {
+    if (!pendingRestore) return
+    try {
+      applyBackup(pendingRestore.stores)
+      location.reload()
+    } catch (err) {
+      setPendingRestore(null)
+      setImportError(err instanceof Error ? err.message : 'Restore failed.')
+    }
   }
 
   const showDev = isDevMode()
@@ -288,6 +206,19 @@ function App() {
           </div>
         </div>
       </header>
+
+      {pendingRestore && (
+        <ConfirmDialog
+          title="Replace everything with this backup?"
+          summary={describeBackup(pendingRestore)}
+          confirmLabel="Replace and reload"
+          tone="danger"
+          onConfirm={handleConfirmRestore}
+          onCancel={() => setPendingRestore(null)}
+        >
+          <p className="text-sm text-stone-400">Now on this device: {describeBackup({ exportedAt: null, summary: summarizeStores(collectStores()) })}</p>
+        </ConfirmDialog>
+      )}
 
       {showReset && (
         <ConfirmDialog
