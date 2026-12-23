@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { useFruitStore } from '../../state/fruitStore'
-import { useTreeGrowthStore } from '../../state/treeGrowthStore'
+import { useHistory } from '../../state/hooks'
 import { useTaskStore } from '../../state/taskStore'
 import { useAchievementStore } from '../../state/achievementStore'
 import { achievementContextFrom, achievementStatuses } from '../../domain/achievements'
@@ -10,11 +9,7 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { y
 
 /** Achievement grid: unlocked first (with dates), then locked with progress. */
 export function AchievementsSection() {
-  const fruits = useFruitStore((s) => s.fruits)
-  const archive = useTreeGrowthStore((s) => s.archive)
-  const generation = useTreeGrowthStore((s) => s.generation)
-  const stage = useTreeGrowthStore((s) => s.tree?.growthStage ?? 0)
-  const unlockedSpecies = useTreeGrowthStore((s) => s.unlockedSpecies)
+  const { fruits, archive, generation, stage, unlockedSpecies } = useHistory()
   const tasks = useTaskStore((s) => s.tasks)
   const unlocked = useAchievementStore((s) => s.unlocked)
 

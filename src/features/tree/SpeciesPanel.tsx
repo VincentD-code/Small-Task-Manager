@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useFruitStore } from '../../state/fruitStore'
-import { useTreeGrowthStore } from '../../state/treeGrowthStore'
+import { useHistory } from '../../state/hooks'
 import { speciesName, speciesStatuses, unlockContextFrom } from '../../domain/species-unlocks'
 
 interface SpeciesPanelProps {
@@ -15,12 +14,7 @@ interface SpeciesPanelProps {
  * (Unlocks are recorded and announced app-wide by UnlockWatcher.)
  */
 export function SpeciesPanel({ nextSpecies, onNextSpeciesChange }: SpeciesPanelProps) {
-  const fruits = useFruitStore((s) => s.fruits)
-  const archive = useTreeGrowthStore((s) => s.archive)
-  const generation = useTreeGrowthStore((s) => s.generation)
-  const stage = useTreeGrowthStore((s) => s.tree?.growthStage ?? 0)
-  const currentSpecies = useTreeGrowthStore((s) => s.tree?.species ?? 'grove')
-  const unlockedSpecies = useTreeGrowthStore((s) => s.unlockedSpecies)
+  const { fruits, archive, generation, stage, species: currentSpecies, unlockedSpecies } = useHistory()
   const [open, setOpen] = useState(false)
 
   const ctx = useMemo(

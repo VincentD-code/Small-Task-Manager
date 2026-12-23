@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { useFruitStore } from '../state/fruitStore'
+import { useHistory } from '../state/hooks'
 import { useTreeGrowthStore } from '../state/treeGrowthStore'
 import { useTaskStore } from '../state/taskStore'
 import { useAchievementStore } from '../state/achievementStore'
@@ -18,11 +18,7 @@ function listText(names: string[]): string {
  * (toast + fanfare, see effects.ts). Renders nothing.
  */
 export function UnlockWatcher() {
-  const fruits = useFruitStore((s) => s.fruits)
-  const archive = useTreeGrowthStore((s) => s.archive)
-  const generation = useTreeGrowthStore((s) => s.generation)
-  const stage = useTreeGrowthStore((s) => s.tree?.growthStage ?? 0)
-  const unlockedSpecies = useTreeGrowthStore((s) => s.unlockedSpecies)
+  const { fruits, archive, generation, stage, unlockedSpecies } = useHistory()
   const tasks = useTaskStore((s) => s.tasks)
 
   const speciesCtx = useMemo(() => unlockContextFrom(archive, generation, { stage, fruits }), [archive, generation, stage, fruits])

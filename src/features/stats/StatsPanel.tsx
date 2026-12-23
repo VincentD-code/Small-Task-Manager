@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { useFruitStore } from '../../state/fruitStore'
-import { useTreeGrowthStore } from '../../state/treeGrowthStore'
+import { useHistory } from '../../state/hooks'
 import { difficultyHistogram, fruitsPerWeek, hardestTasks, seasonsFrom, seasonSummaries, totals } from '../../domain/stats'
 import { fullSpectrum, spectrumFor } from '../../domain/difficulty-spectrum'
 import { speciesName } from '../../domain/species-unlocks'
@@ -22,11 +21,7 @@ function Tile({ label, value, hint }: { label: string; value: string | number; h
 
 /** Statistics: fruits per week, difficulty mix, hardest tasks, season summaries. */
 export function StatsPanel({ now = Date.now() }: { now?: number }) {
-  const fruits = useFruitStore((s) => s.fruits)
-  const archive = useTreeGrowthStore((s) => s.archive)
-  const generation = useTreeGrowthStore((s) => s.generation)
-  const stage = useTreeGrowthStore((s) => s.tree?.growthStage ?? 0)
-  const species = useTreeGrowthStore((s) => s.tree?.species ?? 'grove')
+  const { fruits, archive, generation, stage, species } = useHistory()
 
   const seasons = useMemo(
     () => seasonsFrom(archive, { generation, species, stage, fruits }),
