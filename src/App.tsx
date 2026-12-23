@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { TaskList } from './components/tasks/TaskList'
+import { ImportTasks } from './components/tasks/ImportTasks'
 import { MAX_JSON_FILE_BYTES, STORE_SCHEMA_VERSION } from './store/persist'
 import { isDevMode } from './lib/devmode'
 import { DevPanel } from './components/dev/DevPanel'
@@ -194,11 +195,17 @@ function App() {
     location.reload()
   }
 
+  const statusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const showStatus = (message: string) => {
+    setBackupMsg(message)
+    if (statusTimer.current) clearTimeout(statusTimer.current)
+    statusTimer.current = setTimeout(() => setBackupMsg(null), 4000)
+  }
+
   const handleExportBackup = () => {
     try {
       exportBackup()
-      setBackupMsg('Backup downloaded.')
-      setTimeout(() => setBackupMsg(null), 3000)
+      showStatus('Backup downloaded.')
     } catch {
       setImportError('Backup failed (storage unreadable?)')
     }
@@ -278,6 +285,7 @@ function App() {
                 e.target.value = ''
               }}
             />
+            <ImportTasks onError={setImportError} onStatus={showStatus} />
             <button
               onClick={() => setShowReset(true)}
               aria-label="Reset all progress"
