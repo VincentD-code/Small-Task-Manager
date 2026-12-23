@@ -6,7 +6,9 @@
 
 export interface AppEvents {
   /** A completion actually rooted a fruit. */
-  'fruit-rooted': { taskId: string; taskName: string; difficulty: number; worldTree: boolean }
+  'fruit-rooted': { taskId: string; taskName: string; difficulty: number; worldTree: boolean; undo: () => void }
+  /** Tasks were deleted or cleared; `undo` puts them back. */
+  'tasks-removed': { text: string; undo: () => void }
   /** A season was archived and a new seed planted. */
   'season-started': { season: number; species: string }
   /** New species or achievements were recorded. */

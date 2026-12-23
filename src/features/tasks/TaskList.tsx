@@ -4,7 +4,7 @@ import type { Task } from '../../domain/types'
 import { DATE_GROUPS, dateGroup, sortByDue, sortByManual } from '../../domain/task-dates'
 import type { DateGroup } from '../../domain/task-dates'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
-import { toggleTaskCompletion } from '../../state/actions'
+import { clearCompletedTasks, toggleTaskCompletion } from '../../state/actions'
 import { TaskForm } from './TaskForm'
 import { QuickAdd } from './QuickAdd'
 import { TaskRow } from './TaskRow'
@@ -21,7 +21,6 @@ export function TaskList() {
   const tasks = useTaskStore((s) => s.tasks)
   const addTask = useTaskStore((s) => s.addTask)
   const moveTask = useTaskStore((s) => s.moveTask)
-  const clearCompleted = useTaskStore((s) => s.clearCompleted)
   const [showForm, setShowForm] = useState(false)
   const [sortMode, setSortMode] = useState<'manual' | 'due'>(initialSort)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -224,7 +223,7 @@ export function TaskList() {
             <div className="flex justify-end">
               <button
                 type="button"
-                onClick={clearCompleted}
+                onClick={clearCompletedTasks}
                 title="Remove completed tasks — their fruits stay on the tree"
                 className="text-xs px-3 py-1.5 rounded border border-stone-700 text-stone-400 hover:text-stone-200 hover:border-stone-500 transition-colors"
               >

@@ -11,6 +11,8 @@ interface FruitStore {
   addFruit: (fruit: Omit<TaskFruit, 'id'> & { id?: string }) => void
   /** Honest un-complete: drop the latest fruit for this task only. */
   removeLatestForTask: (taskId: string) => void
+  /** Undo of one completion: drop exactly this fruit. */
+  removeFruit: (id: string) => void
   clear: () => void
 }
 
@@ -56,6 +58,8 @@ export const useFruitStore = create<FruitStore>()(
         if (latestIdx === -1) return
         set({ fruits: fruits.filter((_, i) => i !== latestIdx) })
       },
+
+      removeFruit: (id) => set({ fruits: get().fruits.filter((f) => f.id !== id) }),
 
       clear: () => set({ fruits: [] }),
     }),

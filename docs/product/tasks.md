@@ -74,6 +74,9 @@ Study Physics
   both paths stay in sync. Save/Cancel close the editor.
 - **⋯ menu** (always visible, keyboard + touch friendly): Edit details,
   Delete. Replaces the old hover-only ✕.
+- **Undo** (toast button): completing, deleting and Clear completed all
+  offer Undo. Undo of a completion restores the task exactly (streak, due
+  date, reminder) and removes that one fruit; the branches stay.
 - **+ New Task form** stays as the power path for fully-detailed creation.
   Since Phase 4 it opens slim: Name + difficulty + due date up front,
   everything else behind "More options" (values survive collapsing).

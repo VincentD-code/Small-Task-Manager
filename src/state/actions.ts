@@ -3,7 +3,7 @@
  * of wiring stores together themselves, so every path follows the same
  * rules: complete → fruit → growth → effects.
  */
-import type { NewTaskInput } from '../domain/types'
+import type { NewTaskInput, Task } from '../domain/types'
 import { targetStageForFruits } from '../engine/fruits'
 import { GROVE_SPECIES } from '../engine/tree-growth'
 import { emit } from '../platform/events'
@@ -32,8 +32,10 @@ export function completeTask(id: string): boolean {
   useTaskStore.getState().toggleTask(id)
   const done = useTaskStore.getState().tasks.find((t) => t.id === id)
   let rooted = false
+  let fruitId: string | null = null
   try {
     const before = useFruitStore.getState().fruits.length
+    const known = new Set(useFruitStore.getState().fruits.map((f) => f.id))
     useFruitStore.getState().addFruit({
       taskId: task.id,
       taskName: task.name,
@@ -41,6 +43,7 @@ export function completeTask(id: string): boolean {
       completedAt: done?.completedAt ?? new Date().toISOString(),
     })
     rooted = useFruitStore.getState().fruits.length > before
+    fruitId = useFruitStore.getState().fruits.find((f) => !known.has(f.id))?.id ?? null
   } catch {
     // never break completion on fruit issues
   }
@@ -51,6 +54,7 @@ export function completeTask(id: string): boolean {
       taskName: task.name,
       difficulty: task.difficulty,
       worldTree: targetStageForFruits(useFruitStore.getState().fruits) >= 10,
+      undo: () => undoCompletion(task, fruitId),
     })
   }
   return rooted
@@ -69,6 +73,35 @@ export function uncompleteTask(id: string): void {
   } catch {
     // never break un-completion on fruit issues
   }
+}
+
+/**
+ * Undo a completion exactly: the task gets back its fields from before
+ * (streak, due date, reminder) and that one fruit goes. Branches stay,
+ * like any un-complete (growth never shrinks).
+ */
+export function undoCompletion(before: Task, fruitId: string | null): void {
+  useTaskStore.getState().restoreTasks([before])
+  if (fruitId) useFruitStore.getState().removeFruit(fruitId)
+}
+
+/** Delete a task; the toast offers Undo. Its fruits stay on the tree. */
+export function deleteTask(id: string): void {
+  const task = useTaskStore.getState().tasks.find((t) => t.id === id)
+  if (!task) return
+  useTaskStore.getState().removeTask(id)
+  emit('tasks-removed', { text: `Deleted "${task.name}"`, undo: () => useTaskStore.getState().restoreTasks([task]) })
+}
+
+/** Clear completed tasks; the toast offers Undo. Their fruits stay. */
+export function clearCompletedTasks(): void {
+  const done = useTaskStore.getState().tasks.filter((t) => t.isCompleted)
+  if (done.length === 0) return
+  useTaskStore.getState().clearCompleted()
+  emit('tasks-removed', {
+    text: `Cleared ${done.length} completed task${done.length === 1 ? '' : 's'}`,
+    undo: () => useTaskStore.getState().restoreTasks(done),
+  })
 }
 
 /** The checkbox: complete an active task or un-complete a finished one. */

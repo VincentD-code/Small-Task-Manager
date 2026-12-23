@@ -92,6 +92,8 @@ interface TaskStore {
   addTask: (task: NewTaskInput) => void
   toggleTask: (id: string) => void
   removeTask: (id: string) => void
+  /** Undo: put tasks back as they were (same ids; an existing id is replaced). */
+  restoreTasks: (tasks: readonly Task[]) => void
   /**
    * Remove all completed tasks. Fruits stay (the garden remembers) —
    * fruitStore is never touched here; growth is monotonic anyway.
@@ -210,6 +212,16 @@ export const useTaskStore = create<TaskStore>()(
 
       removeTask: (id) => {
         set((state) => ({ tasks: state.tasks.filter((t) => t.id !== id) }))
+      },
+
+      restoreTasks: (back) => {
+        const clean = back.map((t, i) => sanitizeTask(t, i))
+        const byId = new Map(clean.map((t) => [t.id, t]))
+        set((state) => {
+          const kept = state.tasks.map((t) => byId.get(t.id) ?? t)
+          const present = new Set(state.tasks.map((t) => t.id))
+          return { tasks: [...kept, ...clean.filter((t) => !present.has(t.id))] }
+        })
       },
 
       clearCompleted: () => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Task } from '../../domain/types'
+import { deleteTask } from '../../state/actions'
 import { useTaskStore } from '../../state/taskStore'
 import { dueLabel, estimateLabel, isOverdue } from '../../domain/task-dates'
 import { repeatLabel } from '../../domain/recurrence'
@@ -33,7 +34,6 @@ interface TaskRowProps {
  */
 export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onDragStartTask, onDragEndTask, onDragOverTask, onDropTask }: TaskRowProps) {
   const updateTask = useTaskStore((s) => s.updateTask)
-  const removeTask = useTaskStore((s) => s.removeTask)
   const toggleSubtask = useTaskStore((s) => s.toggleSubtask)
 
   const [editingTitle, setEditingTitle] = useState(false)
@@ -314,7 +314,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
-                  removeTask(task.id)
+                  deleteTask(task.id)
                 }}
                 className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-stone-800 hover:text-red-300"
               >

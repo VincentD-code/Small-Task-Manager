@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NewTaskInput } from '../domain/types'
 import { on } from '../platform/events'
-import { addAndCompleteTask, completeTask, startSeason, toggleTaskCompletion, uncompleteTask } from './actions'
+import { addAndCompleteTask, clearCompletedTasks, completeTask, deleteTask, startSeason, toggleTaskCompletion, uncompleteTask } from './actions'
 import { useFruitStore } from './fruitStore'
 import { useTaskStore } from './taskStore'
 import { useTreeGrowthStore } from './treeGrowthStore'
@@ -63,5 +63,42 @@ describe('game actions', () => {
     expect(useTreeGrowthStore.getState().archive[0].fruits).toHaveLength(1)
     expect(started).toHaveBeenCalledWith({ season: 2, species: 'maple' })
     expect(startSeason('yggdrasil')).toBe('grove') // locked → grove
+  })
+
+  it('Undo after completing restores the task exactly and drops only that fruit', () => {
+    let undo = () => {}
+    off = on('fruit-rooted', (e) => (undo = e.undo))
+    useTaskStore.getState().addTask(input({ repeatType: 'daily', dueDate: '2026-12-20' }))
+    const before = useTaskStore.getState().tasks[0]
+    addAndCompleteTask(input({ name: 'Other' }))
+    completeTask(before.id)
+    expect(useFruitStore.getState().fruits).toHaveLength(2)
+    undo()
+    expect(useTaskStore.getState().tasks.find((t) => t.id === before.id)).toEqual(before)
+    expect(useFruitStore.getState().fruits.map((f) => f.taskName)).toEqual(['Other'])
+  })
+
+  it('delete and clear completed can be undone; fruits are never touched', () => {
+    const removed: { text: string; undo: () => void }[] = []
+    off = on('tasks-removed', (e) => removed.push(e))
+    useTaskStore.getState().addTask(input({ name: 'Keep me' }))
+    const id = useTaskStore.getState().tasks[0].id
+    addAndCompleteTask(input({ name: 'Done 1' }))
+    addAndCompleteTask(input({ name: 'Done 2' }))
+
+    deleteTask(id)
+    expect(removed[0].text).toBe('Deleted "Keep me"')
+    removed[0].undo()
+    expect(useTaskStore.getState().tasks.map((t) => t.name)).toContain('Keep me')
+
+    clearCompletedTasks()
+    expect(removed[1].text).toBe('Cleared 2 completed tasks')
+    expect(useTaskStore.getState().tasks).toHaveLength(1)
+    removed[1].undo()
+    expect(useTaskStore.getState().tasks).toHaveLength(3)
+    expect(useFruitStore.getState().fruits).toHaveLength(2)
+    clearCompletedTasks()
+    clearCompletedTasks() // nothing left: no second toast
+    expect(removed).toHaveLength(3)
   })
 })
