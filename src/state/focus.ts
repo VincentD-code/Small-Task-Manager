@@ -1,0 +1,34 @@
+import { useSyncExternalStore } from 'react'
+import { safeStorage } from '../platform/storage'
+import { localDayKey } from '../domain/dates'
+import { parseFocus, toggleFocus, type Focus } from '../domain/focus'
+
+export const FOCUS_KEY = 'task-tree-focus'
+
+const listeners = new Set<() => void>()
+let cache: { raw: string | null; focus: Focus } | null = null
+
+function read(): Focus {
+  const raw = safeStorage.get(FOCUS_KEY)
+  if (!cache || cache.raw !== raw) cache = { raw, focus: parseFocus(raw) }
+  return cache.focus
+}
+
+function subscribe(l: () => void): () => void {
+  listeners.add(l)
+  return () => listeners.delete(l)
+}
+
+/** Today's focus, live across components. */
+export function useFocus(): Focus {
+  return useSyncExternalStore(subscribe, read, read)
+}
+
+/** Add/remove a task from today's focus; false when three are already picked. */
+export function toggleTodayFocus(taskId: string, now = Date.now()): boolean {
+  const next = toggleFocus(read(), taskId, localDayKey(now))
+  if (!next) return false
+  safeStorage.set(FOCUS_KEY, JSON.stringify(next))
+  for (const l of listeners) l()
+  return true
+}

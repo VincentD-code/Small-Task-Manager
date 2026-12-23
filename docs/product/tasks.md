@@ -132,6 +132,15 @@ and pick its colour, tick it off, watch it grow) until **Got it**
 done…" once everything is finished), and the Tree tab explains that a
 seed is planted until the first fruit roots.
 
+## Today's focus
+
+Pick up to three tasks for today from a row's ⋯ menu (**Add to today's
+focus**); they get a ☀ and a **Today's focus** strip shows them. A pick is
+done once it roots a fruit today (repeating tasks included). Finishing all
+of them brings birds to the tree for the rest of the day: a visual bonus,
+never points. The focus lasts one local day (`task-tree-focus`, a pref,
+not in backups); rules in `domain/focus.ts`.
+
 ## Plan strip
 
 Above the list (when anything is due within 7 days): **Today** (overdue +

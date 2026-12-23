@@ -21,6 +21,15 @@ html[data-theme="light"] {
   --chart-grid: #e7e5e4;
 }
 
+/* Daily-focus birds: a slow glide (still under reduced motion, above). */
+.focus-bird {
+  animation: focus-bird-glide 9s ease-in-out infinite;
+}
+@keyframes focus-bird-glide {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(4px, -3px); }
+}
+
 :focus-visible {
   outline: 2px solid #10b981;
   outline-offset: 2px;

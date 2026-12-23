@@ -8,6 +8,7 @@ import { clearCompletedTasks, toggleTaskCompletion } from '../../state/actions'
 import { TaskForm } from './TaskForm'
 import { QuickAdd } from './QuickAdd'
 import { PlanStrip } from './PlanStrip'
+import { FocusStrip } from './FocusStrip'
 import { Welcome } from './Welcome'
 import { useFruitStore } from '../../state/fruitStore'
 import { CalendarView } from './CalendarView'
@@ -210,6 +211,7 @@ export function TaskList() {
       <QuickAdd />
 
       <PlanStrip />
+      <FocusStrip />
 
       <div className="flex items-center justify-between">
         <div role="group" aria-label="Task view" className="flex items-center gap-1 text-sm">

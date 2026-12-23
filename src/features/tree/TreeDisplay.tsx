@@ -10,6 +10,7 @@ import { GROVE_SPECIES, GROUND_Y, TRUNK_X } from '../../engine/tree-growth'
 import { drawWindTree, FULL_STYLE, getTreeColors, startTreeAnimation, TASKWOOD_STYLE, viewTransform } from '../../engine/tree-renderer'
 import { prefersReducedMotion } from '../../engine/render/particles'
 import { FruitList } from './FruitList'
+import { FocusBirds } from './FocusBirds'
 import { subscribeIntents, takeSeasonDialog } from '../../platform/intents'
 import { startParticleLayer } from '../../engine/render/particles'
 import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
@@ -354,6 +355,7 @@ export function TreeDisplay() {
           not a themed class): the engine's colours are tuned for it.
           The tree canvas: tap a fruit to inspect it, Escape dismisses. The
           recent-fruit chips below are the keyboard path to the same info. */}
+      <div className="relative">
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={canvasRef}
@@ -373,6 +375,8 @@ export function TreeDisplay() {
             Your tasks and fruits still save.
           </p>
         )}
+      </div>
+        <FocusBirds />
       </div>
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
         <p className="text-lg font-semibold text-stone-200">{stageName(canopyStage ?? 0)}</p>

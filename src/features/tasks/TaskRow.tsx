@@ -64,6 +64,10 @@ import { fieldsToUpdateInput, taskToFields, type TaskFieldsValue } from '../../d
 import { menuItem } from '../../ui/styles'
 import { useMenuKeys } from '../../ui/menu-keys'
 import { streakTier, streakTitle } from '../../domain/streak-tiers'
+import { toggleTodayFocus, useFocus } from '../../state/focus'
+import { focusIds, MAX_FOCUS } from '../../domain/focus'
+import { localDayKey } from '../../domain/dates'
+import { toast } from '../../ui/toast-store'
 
 /** Ring around the checkbox per streak tier (Fresh has none). Fixed 500 shades read in both themes. */
 const TIER_RING: Record<string, string> = {
@@ -107,6 +111,8 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const menu = useMenuKeys(menuOpen, setMenuOpen)
+  const todayFocus = focusIds(useFocus(), localDayKey(Date.now()))
+  const inFocus = todayFocus.includes(task.id)
 
   const spec = spectrumFor(task.difficulty)
 
@@ -221,6 +227,12 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
             >
               {task.name}
             </button>
+          )}
+          {inFocus && (
+            <span className="text-xs text-amber-300" title="In today's focus">
+              <span aria-hidden="true">☀</span>
+              <span className="sr-only">In today's focus</span>
+            </span>
           )}
           <span
             className="text-xs px-2 py-0.5 rounded-full text-black font-medium"
@@ -368,6 +380,18 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
                   Move down
                 </button>
               )}
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                onClick={() => {
+                  menu.closeToButton()
+                  if (!toggleTodayFocus(task.id)) toast({ text: `Today's focus already has ${MAX_FOCUS} tasks. Remove one first.`, tone: 'info' })
+                }}
+                className={menuItem}
+              >
+                {inFocus ? "Remove from today's focus" : "Add to today's focus"}
+              </button>
               <button
                 type="button"
                 role="menuitem"
