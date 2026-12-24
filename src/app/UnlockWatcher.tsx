@@ -5,6 +5,7 @@ import { useTreeGrowthStore } from '../state/treeGrowthStore'
 import { useTaskStore } from '../state/taskStore'
 import { useAchievementStore } from '../state/achievementStore'
 import { achievementContextFrom, achievementName, evaluateAchievements } from '../domain/achievements'
+import { evaluateSceneUnlocks, sceneName } from '../domain/scene-unlocks'
 import { emit } from '../platform/events'
 import { evaluateUnlocks, SPECIES_LADDER, speciesName, unlockContextFrom } from '../domain/species-unlocks'
 
@@ -14,7 +15,7 @@ function listText(names: string[]): string {
 
 /**
  * App-wide unlock bookkeeping (mounted once in App, independent of the
- * active tab): records milestone species unlocks and achievements as
+ * active tab): records milestone species, backgrounds and achievements as
  * history changes, and announces new ones through the `unlocked` event
  * (toast + fanfare, see effects.ts). Renders nothing.
  */
@@ -43,6 +44,8 @@ export function UnlockWatcher() {
       today,
       fullFocusDone,
     })
+    const scenes = useTreeGrowthStore.getState().unlockScenes(evaluateSceneUnlocks(ctx))
+    if (scenes.length > 0) emit('unlocked', { kind: 'scene', text: `New ${scenes.length > 1 ? 'backgrounds' : 'background'}: ${listText(scenes.map(sceneName))}. Pick ${scenes.length > 1 ? 'one' : 'it'} on the Tree tab.` })
     const added = useAchievementStore.getState().record(evaluateAchievements(ctx))
     if (added.length > 0) {
       emit('unlocked', { kind: 'achievement', text: `${added.length > 1 ? `${added.length} achievements unlocked` : 'Achievement unlocked'}: ${listText(added.map(achievementName))}` })

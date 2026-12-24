@@ -204,16 +204,48 @@ Growing Tree), so a new season still begins small. The new-season dialog
 says how much carries over; the Tree tab shows "N carried from last
 season". Stored as `carryPoints` in the tree store (schema v10).
 
+## Backgrounds
+
+The tree stands in a painted scene. Eighteen of them are unlocked through
+milestones (`src/domain/scene-unlocks.ts`), judged on the same history as
+the achievements; what was done before 0.9.0 counts. Unlocks only grow
+(`unlockedScenes`). Pick one with **Backgrounds** under the tree: it
+applies at once, carries into the next season, and each archived season
+keeps the one it ended in (seasons archived before 0.9.0: the meadow).
+
+| Background | Milestone |
+|---|---|
+| Meadow | Where every tree starts |
+| Lakeside | Root 5 fruits |
+| Palm Beach | Finish 3 tasks in one day |
+| Autumn Woods | Complete tasks on 5 different days |
+| Misty Pines | Reach canopy stage 4 |
+| Snowfield | Complete tasks 4 days in a row |
+| Desert | Root 25 fruits |
+| Alpine Valley | Reach canopy stage 7 |
+| Blossom Shrine | Archive your first season |
+| Bamboo Grove | Complete tasks on 15 different days |
+| City Park | Finish 8 tasks in one day |
+| Savanna | Unlock 4 tree species |
+| Mushroom Hollow | Finish 10 tasks of difficulty 7 or more |
+| Sky Isles | Grow a World Tree (stage 10) |
+| Old Ruins | Archive 3 seasons |
+| Volcano | Finish 5 tasks of difficulty 10 |
+| Crystal Cave | Complete tasks on 45 different days |
+| The Moon | Root 200 fruits |
+
+How they are painted: [art-style.md](art-style.md#ground-and-backgrounds).
+
 ## Day and night sky
 
-The stage behind the tree is a sky (`domain/sky.ts`): **Settings → Tree →
+Backgrounds follow the hour (`domain/sky.ts`): **Settings → Tree →
 Sky** is Auto (follows the local clock: dawn from 5:30, day from 7:30,
-dusk from 18:30, night from 20:30), Day or Night (`task-tree-sky`). Night
-is a near-black; day
-is a soft mid-blue so leaves and fruits keep their contrast. On the day
-sky, snow gets a thin dark outline, the focus birds turn dark, and
-fireflies stay hidden. Same in both app themes. The Grove, time-lapse and
-saved pictures keep the night backdrop.
+dusk from 18:30, night from 20:30), Day or Night (`task-tree-sky`).
+Windows, lanterns and lava glow after dark, and the Snowfield has northern
+lights at night. Mushroom Hollow, Crystal Cave and The Moon have their own
+light and no weather. On a day sky, snow gets a thin dark outline, the
+focus birds turn dark, and fireflies stay hidden. Same in both app themes,
+and in the Grove, time-lapse and saved pictures.
 
 ## Seasonal weather
 

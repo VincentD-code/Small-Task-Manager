@@ -5,7 +5,7 @@ loading. Everything is local: there is no server.
 
 ## Stores
 
-Four `zustand/persist` stores, all on the shared **schema version 13**
+Four `zustand/persist` stores, all on the shared **schema version 14**
 (`STORE_SCHEMA_VERSION` in `src/state/persist.ts`). They live in
 **IndexedDB** (database `TaskTree`, object store `kv`, same keys), which
 has no 5–10 MB cap; preferences and dev knobs stay in `localStorage`.
@@ -26,7 +26,7 @@ and so do the tests (jsdom has no IndexedDB; `memoryBackend` stands in).
 |---|---|---|
 | `task-store` | `taskStore.ts` | tasks (fields in [../product/tasks.md](../product/tasks.md)) |
 | `fruit-store` | `fruitStore.ts` | the current season's fruits |
-| `tree-growth-store` | `treeGrowthStore.ts` | the live tree, Grove archive (≤ 12), unlocked species, generation |
+| `tree-growth-store` | `treeGrowthStore.ts` | the live tree, Grove archive (≤ 12), unlocked species, background and unlocked backgrounds, generation |
 | `achievement-store` | `achievementStore.ts` | achievement id → unlock date (only grows) |
 
 Each store has `partialize` (what is written), `migrate` (old shapes →
@@ -65,6 +65,7 @@ still load.
 | 11 | `reflections` in the tree store (weekly one-liners, ≤ 200 chars, ≤ 520 weeks) |
 | 12 | `seasonGoal` in the tree store; `goal` on archived and past seasons (name ≤ 60, end day) |
 | 13 | Trees are species + seed + growth: the live tree is `{ species, seed, grownPoints }`, archived seasons get `finalPoints` and `carry`; node skeletons are dropped (older saves: points from fruits and stage) |
+| 14 | `scene` (current background) and `unlockedScenes` (only grows) in the tree store; `scene` on archived seasons (older saves: the meadow, then whatever their history has earned) |
 
 ## Backup, Restore, Reset (Settings → Data)
 

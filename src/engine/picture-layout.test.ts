@@ -2,11 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { clampPictureSize, MAX_PICTURE_SIDE, pictureLayout } from './picture-layout'
 
 describe('pictureLayout', () => {
-  it('centres a square tree on the short side of a wallpaper', () => {
+  it('keeps a readable caption inside a wallpaper', () => {
     const l = pictureLayout(1920, 1080)
-    expect(l.treeSize).toBe(Math.round(1080 * 0.88))
-    expect(l.x).toBe(Math.round((1920 - l.treeSize) / 2))
-    expect(l.y).toBe(Math.round((1080 - l.treeSize) / 2))
     expect(l.captionPx).toBeGreaterThanOrEqual(12)
     expect(l.captionX).toBeLessThan(1920)
     expect(l.captionY).toBeLessThan(1080)

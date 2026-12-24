@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { SkyPhase } from '../../domain/sky'
 import type { TaskFruit } from '../../domain/types'
 import { framePoints, fruitsInOrder, planTimelapse } from '../../engine/timelapse'
 import { stageForPoints } from '../../engine/fruits'
@@ -29,6 +30,8 @@ export function TimelapsePlayer({
   carry = 0,
   taskwood,
   lightSign,
+  scene,
+  phase,
 }: {
   species: string
   seed: number
@@ -37,6 +40,8 @@ export function TimelapsePlayer({
   carry?: number
   taskwood: boolean
   lightSign: 1 | -1
+  scene: string
+  phase: SkyPhase
 }) {
   const ordered = useMemo(() => fruitsInOrder(fruits), [fruits])
   const finalStage = stageForPoints(finalPoints)
@@ -67,7 +72,7 @@ export function TimelapsePlayer({
 
   return (
     <div className="space-y-3">
-      <div className="relative mx-auto aspect-square w-full max-w-[520px] overflow-hidden rounded-lg border border-stone-700 bg-[#0c0a09]">
+      <div className="relative mx-auto aspect-square w-full max-w-[520px] overflow-hidden rounded-lg border border-stone-700">
         <PixelTreeCanvas
           species={species}
           seed={seed}
@@ -77,6 +82,8 @@ export function TimelapsePlayer({
           taskwood={taskwood}
           lightSign={lightSign}
           wilt={0}
+          scene={scene}
+          phase={phase}
           infuseMs={playing ? delay : 0}
           label={`Time-lapse frame: ${label}`}
         />

@@ -30,7 +30,7 @@ describe('StatsPanel', () => {
       generation: 1,
       archive: [
         {
-          seed: 1, generation: 0, species: 'maple', finalGrowthStage: 10, archivedAt: NOW - 30 * 86_400_000, finalPoints: 100, carry: 0,
+          seed: 1, generation: 0, species: 'maple', finalGrowthStage: 10, archivedAt: NOW - 30 * 86_400_000, finalPoints: 100, carry: 0, scene: 'meadow',
           fruits: [{ id: 'c', taskId: 't3', taskName: 'Move house', difficulty: 10, completedAt: at(40) }],
         },
       ],

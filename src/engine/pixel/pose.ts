@@ -44,6 +44,9 @@ export function createPose(skel: PixelSkeleton): PixelPose {
 /** Pipe-model exponent: radius ∝ tips^0.35 (a plain square root makes trunks too fat). */
 export const PIPE_EXPONENT = 0.35
 
+/** Limbs never dip below this height (tree px): they level out above the ground instead. */
+export const LIMB_FLOOR = 7
+
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
 /**
@@ -80,7 +83,6 @@ export function poseAt(
     const p = segs[i].parent
     if (p >= 0) radius[p] += radius[i]
   }
-  const flare = recipe.rootFlare ?? 0.3
   const swell = recipe.trunkSwell ?? 0
   const swellAt = recipe.trunkLength * 0.35
   const swellW = recipe.trunkLength * 0.3
@@ -90,7 +92,7 @@ export function poseAt(
     if (segs[i].depth === 0) {
       // Trunk shape from the rest pose (fixed per segment, so growth stays monotonic).
       const h = segs[i].restY
-      r *= 1 + flare * Math.max(0, 1 - h / 6) + swell * Math.exp(-(((h - swellAt) / swellW) ** 2))
+      r *= 1 + swell * Math.exp(-(((h - swellAt) / swellW) ** 2))
     }
     radius[i] = r
   }
@@ -102,10 +104,14 @@ export function poseAt(
     const baseAngle = p >= 0 ? angle[p] : 0
     let a = baseAngle + s.rel + (sway ? sway[i] : 0)
     if (droop > 0 && s.depth > 0) a += (a === 0 ? 1 : Math.sign(a)) * droop * 0.06 * s.depth
-    angle[i] = a
     const sx = p >= 0 ? x1[p] : 0
     const sy = p >= 0 ? y1[p] : 0
     const len = s.length * grown[i]
+    if (s.depth > 0) {
+      const floor = Math.min(LIMB_FLOOR, sy)
+      if (sy + Math.cos(a) * len < floor) a = (a < 0 ? -1 : 1) * Math.acos(Math.max(-1, Math.min(1, (floor - sy) / len)))
+    }
+    angle[i] = a
     x0[i] = sx
     y0[i] = sy
     x1[i] = sx + Math.sin(a) * len

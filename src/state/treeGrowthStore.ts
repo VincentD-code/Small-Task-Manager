@@ -8,6 +8,7 @@ import { cleanReflection, sanitizeReflections } from '../domain/weekly'
 import { sanitizeSeasonGoal, type SeasonGoal } from '../domain/season-goal'
 import { sanitizeFruits } from '../domain/sanitize'
 import { sanitizeUnlocked } from '../domain/species-unlocks'
+import { DEFAULT_SCENE_ID, sanitizeScene, sanitizeSceneUnlocks } from '../domain/scene-unlocks'
 import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
 /** Growth points of a finished World Tree; the tree is fully drawn there. */
@@ -80,6 +81,7 @@ function sanitizeArchive(raw: unknown): ArchivedTree[] {
       carry,
       finalGrowthStage,
       archivedAt: toFiniteNumber(r.archivedAt, Date.now()),
+      scene: sanitizeScene(r.scene),
       goal: sanitizeSeasonGoal(r.goal),
     })
   }
@@ -98,6 +100,8 @@ export interface ArchivedTree {
   carry: number
   finalGrowthStage: number
   archivedAt: number
+  /** v14: the background the season ended in. */
+  scene: string
   /** v12: the season's goal (name, end day), if it had one. */
   goal?: SeasonGoal | null
 }
@@ -107,7 +111,7 @@ export interface ArchivedTree {
  * summary stay forever so statistics and achievements never lose history
  * (review I-D5, schema v8). Newest first, like the archive.
  */
-export type PastSeason = Omit<ArchivedTree, 'seed' | 'finalPoints' | 'carry'>
+export type PastSeason = Omit<ArchivedTree, 'seed' | 'finalPoints' | 'carry' | 'scene'>
 
 /** Keep the Grove at MAX_ARCHIVE; overflow moves to pastSeasons without its tree. */
 function retireOverflow(archive: ArchivedTree[], pastSeasons: PastSeason[]): { archive: ArchivedTree[]; pastSeasons: PastSeason[] } {
@@ -148,6 +152,10 @@ interface TreeGrowthStore {
   generation: number
   /** Species earned through milestones (monotonic; grove always). */
   unlockedSpecies: string[]
+  /** v14: the background behind the live tree (always an unlocked one). */
+  scene: string
+  /** v14: backgrounds earned through milestones (monotonic; the meadow always). */
+  unlockedScenes: string[]
   /** v10: head start carried from the last season's overflow (0–CARRY_CAP). */
   carryPoints: number
   /** v11: one-line weekly reflections, keyed by the week's Monday. */
@@ -165,6 +173,10 @@ interface TreeGrowthStore {
   grow: (points: number) => void
   /** Record milestone unlocks; returns the ids that are newly unlocked. */
   unlockSpecies: (ids: readonly string[]) => string[]
+  /** Record background unlocks; returns the ids that are newly unlocked. */
+  unlockScenes: (ids: readonly string[]) => string[]
+  /** Show another background; ignored while it is locked. */
+  setScene: (scene: string) => void
   /**
    * Seasonal rollover. `nextSpecies` must already be unlocked, otherwise the
    * new seed is a grove.
@@ -181,6 +193,8 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       pastSeasons: [],
       generation: 0,
       unlockedSpecies: [GROVE_SPECIES],
+      scene: DEFAULT_SCENE_ID,
+      unlockedScenes: [DEFAULT_SCENE_ID],
       carryPoints: 0,
       reflections: {},
       seasonGoal: null,
@@ -211,8 +225,20 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
         return added
       },
 
+      unlockScenes: (ids) => {
+        const current = get().unlockedScenes
+        const next = sanitizeSceneUnlocks([...current, ...ids])
+        const added = next.filter((id) => !current.includes(id))
+        if (added.length > 0) set({ unlockedScenes: next })
+        return added
+      },
+
+      setScene: (scene) => {
+        if (get().unlockedScenes.includes(scene)) set({ scene })
+      },
+
       archiveAndReset: (newSpecies = GROVE_SPECIES, fruits = []) => {
-        const { tree, archive, pastSeasons, generation, carryPoints, seasonGoal } = get()
+        const { tree, archive, pastSeasons, generation, carryPoints, seasonGoal, scene } = get()
         const finalPoints = tree ? Math.max(tree.grownPoints, clampPoints(growthPointsFor(fruits, carryPoints))) : 0
         // A seed that never sprouted is replanted, not archived: otherwise
         // rollovers would inflate season numbers with no archive.
@@ -229,6 +255,7 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
           carry: carryPoints,
           finalGrowthStage: stageForPoints(finalPoints),
           archivedAt: Date.now(),
+          scene,
           goal: seasonGoal,
         }
         set({
@@ -248,17 +275,19 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
         set({ carryPoints: carry })
       },
 
-      clear: () => set({ tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES], carryPoints: 0, reflections: {}, seasonGoal: null }),
+      clear: () => set({ tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES], scene: DEFAULT_SCENE_ID, unlockedScenes: [DEFAULT_SCENE_ID], carryPoints: 0, reflections: {}, seasonGoal: null }),
     }),
     {
       name: 'tree-growth-store',
       storage: localStorageJSON(),
       version: STORE_SCHEMA_VERSION,
-      partialize: (s) => ({ tree: s.tree, archive: s.archive, pastSeasons: s.pastSeasons, generation: s.generation, unlockedSpecies: s.unlockedSpecies, carryPoints: s.carryPoints, reflections: s.reflections, seasonGoal: s.seasonGoal }),
+      partialize: (s) => ({ tree: s.tree, archive: s.archive, pastSeasons: s.pastSeasons, generation: s.generation, unlockedSpecies: s.unlockedSpecies, scene: s.scene, unlockedScenes: s.unlockedScenes, carryPoints: s.carryPoints, reflections: s.reflections, seasonGoal: s.seasonGoal }),
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
-        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES], carryPoints: 0, reflections: {}, seasonGoal: null } as unknown as TreeGrowthStore
+        if (isNewerPersistedVersion(version)) return { tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES], scene: DEFAULT_SCENE_ID, unlockedScenes: [DEFAULT_SCENE_ID], carryPoints: 0, reflections: {}, seasonGoal: null } as unknown as TreeGrowthStore
         const r = asRecord(persisted)
+        const unlockedScenes = sanitizeSceneUnlocks(r.unlockedScenes)
+        const scene = sanitizeScene(r.scene)
         return {
           tree: r.tree ? sanitizeTree(r.tree) : null,
           archive: sanitizeArchive(r.archive),
@@ -266,6 +295,9 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
           pastSeasons: sanitizePastSeasons(r.pastSeasons),
           generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
           unlockedSpecies: sanitizeUnlocked(r.unlockedSpecies),
+          // v14: backgrounds (the meadow before; UnlockWatcher adds what history has earned).
+          scene: unlockedScenes.includes(scene) ? scene : DEFAULT_SCENE_ID,
+          unlockedScenes,
           // v10: overflow carry (none before).
           carryPoints: clampCarry(r.carryPoints),
           // v11: weekly reflections (none before).

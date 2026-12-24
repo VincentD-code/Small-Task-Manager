@@ -6,7 +6,9 @@ import { createPose, poseAt } from '../../engine/pixel/pose'
 import { createWind, stepWind, WIND_DT } from '../../engine/pixel/wind'
 import { createBuffer, fruitPoint, rasterTree, treeFrame, type PixelBuffer } from '../../engine/pixel/raster'
 import { pixelFruitAnchors } from '../../engine/pixel/fruits'
-import { FIT_HEIGHT, pixelLayout } from '../../engine/pixel/still'
+import { pixelLayout } from '../../engine/pixel/still'
+import { laySceneUnder, paintScene, sceneCover } from '../../engine/pixel/scenery'
+import type { SkyPhase } from '../../domain/sky'
 import { burstSparks, fruitMotions, kickBranch, popScale, shedLeaves, shedRate, stepFruits, stepParticles, type FruitMotion, type TreeParticle } from '../../engine/pixel/motion'
 import { SeededRandom } from '../../engine/rng'
 import { readParticlesFlag, readWindFlag } from '../../platform/flags'
@@ -15,6 +17,8 @@ import { prefersReducedMotion } from '../../platform/motion'
 const INFUSE_MS = 2500
 const GLOW_FADE_MS = 1800
 const TAP_IMPULSE = 5
+/** The wind steps at 60 Hz; faster screens skip the frames in between. */
+const MIN_FRAME_MS = 1000 / 60 - 3
 /** How hard a rooting fruit bounces its branch. */
 const ROOT_KICK = 1.6
 /** Leaves a tap shakes loose. */
@@ -53,6 +57,8 @@ export function PixelTreeCanvas({
   taskwood,
   lightSign,
   wilt,
+  scene,
+  phase,
   onFruitTap,
   onFruitHover,
   infuseMs = INFUSE_MS,
@@ -67,6 +73,9 @@ export function PixelTreeCanvas({
   taskwood: boolean
   lightSign: 1 | -1
   wilt: number
+  /** Background, and the time of day it is drawn in. */
+  scene: string
+  phase: SkyPhase
   onFruitTap?: (id: string | null) => void
   onFruitHover?: (hit: FruitHit | null) => void
   /** How long a rise in points takes to grow in. */
@@ -97,7 +106,11 @@ export function PixelTreeCanvas({
     lightSign,
     wilt,
     dirty: true,
-    size: { scale: 1, dpr: 1 },
+    size: { scale: 1, dpr: 1, treeScale: 1 },
+    scene,
+    phase,
+    // The painted background; null = paint it on the next frame.
+    backdrop: null as null | Uint32Array,
     pose: null as null | ReturnType<typeof createPose>,
     buf: null as null | PixelBuffer,
     hover: null as null | { x: number; y: number },
@@ -129,6 +142,12 @@ export function PixelTreeCanvas({
     L.dirty = true
   }
   if (L.taskwood !== taskwood || L.lightSign !== lightSign || L.wilt !== wilt) L.dirty = true
+  if (L.scene !== scene || L.phase !== phase || L.lightSign !== lightSign) {
+    L.backdrop = null
+    L.dirty = true
+  }
+  L.scene = scene
+  L.phase = phase
   L.taskwood = taskwood
   L.lightSign = lightSign
   L.wilt = wilt
@@ -150,10 +169,11 @@ export function PixelTreeCanvas({
       const cssW = Math.max(100, canvas.clientWidth || 400)
       const cssH = Math.max(100, canvas.clientHeight || 400)
       const dpr = Math.min(3, window.devicePixelRatio || 1)
-      const { scale, bufW: w, bufH: h } = pixelLayout(cssW * dpr, cssH * dpr)
-      if (L.buf && L.buf.width === w && L.buf.height === h) return
+      const { scale, bufW: w, bufH: h, treeScale } = pixelLayout(cssW * dpr, cssH * dpr)
+      if (L.buf && L.buf.width === w && L.buf.height === h && L.size.scale === scale) return
       L.buf = createBuffer(w, h)
-      L.size = { scale, dpr }
+      L.backdrop = null
+      L.size = { scale, dpr, treeScale }
       canvas.width = L.buf.width
       canvas.height = L.buf.height
       image = ctx.createImageData(L.buf.width, L.buf.height)
@@ -176,6 +196,7 @@ export function PixelTreeCanvas({
         last = now
         return
       }
+      if (now - last < MIN_FRAME_MS) return
       if (L.anim) {
         const k = Math.max(0, Math.min(1, (now - L.anim.start) / L.anim.ms))
         L.shown = L.anim.from + (L.anim.to - L.anim.from) * ease(k)
@@ -187,7 +208,7 @@ export function PixelTreeCanvas({
       }
       const glowing = L.glow && now < L.glow.end
       if (reduced && !L.dirty && !glowing) return
-      const treeScale = Math.min(1, buf.height / FIT_HEIGHT)
+      const { treeScale } = L.size
       const strength = reduced || !windOn ? 0 : 1
       const anchorsNow = L.anchors ?? []
       let dt = 0
@@ -233,7 +254,10 @@ export function PixelTreeCanvas({
         particles,
         taskwood: L.taskwood,
         wilt: L.wilt,
+        cover: sceneCover(L.scene, L.phase),
       })
+      L.backdrop ??= paintScene(L.scene, { width: buf.width, height: buf.height, ...treeFrame(buf, treeScale) }, L.phase, L.lightSign)
+      laySceneUnder(buf, L.backdrop)
       image.data.set(bytes)
       ctx.putImageData(image, 0, 0)
       L.dirty = false
@@ -269,7 +293,7 @@ export function PixelTreeCanvas({
     const k = size.dpr / size.scale
     const bx = cssX * k
     const by = cssY * k
-    const { sc, cx, groundY } = treeFrame(buf, Math.min(1, buf.height / FIT_HEIGHT))
+    const { sc, cx, groundY } = treeFrame(buf, size.treeScale)
     let best: FruitHit | null = null
     let bestD = Infinity
     for (let i = 0; i < L.anchors.length; i++) {

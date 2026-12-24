@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PixelFruit } from './fruits'
 import { SeededRandom } from '../rng'
-import { burstSparks, fruitMotions, kickBranch, MAX_TREE_PARTICLES, popScale, shedLeaves, shedRate, SOIL_HALF, stepFruits, stepParticles, type TreeParticle } from './motion'
+import { burstSparks, fruitMotions, landingY, kickBranch, MAX_TREE_PARTICLES, popScale, shedLeaves, shedRate, stepFruits, stepParticles, type TreeParticle } from './motion'
 import { createPose, poseAt } from './pose'
 import { createBuffer, rasterTree } from './raster'
 import { PIXEL_RECIPES } from './recipes'
@@ -84,7 +84,7 @@ describe('falling leaves and sparks', () => {
     expect(ps.length).toBe(MAX_TREE_PARTICLES)
   })
 
-  it('come from open leaves only, land on the soil or leave, and all go away', () => {
+  it('come from open leaves only, land on the ground at their own spot, and all go away', () => {
     const rng = new SeededRandom(2)
     const none: TreeParticle[] = []
     shedLeaves(none, skel, poseAt(skel, recipe, 0, createPose(skel)), recipe, rng, 50)
@@ -92,13 +92,15 @@ describe('falling leaves and sparks', () => {
     const ps: TreeParticle[] = []
     shedLeaves(ps, skel, pose, recipe, rng, 60)
     let landed = 0
+    let sane = true
     for (let i = 0; i < 60 * 16; i++) {
       stepParticles(ps, i * WIND_DT, 0.3, WIND_DT)
       for (const p of ps) {
-        if (Math.abs(p.x) <= SOIL_HALF && p.y === 0) landed++
-        expect(Number.isFinite(p.x + p.y)).toBe(true)
+        if (p.y === landingY(p)) landed++
+        if (!(p.y >= landingY(p)) || !Number.isFinite(p.x + p.y)) sane = false
       }
     }
+    expect(sane).toBe(true)
     expect(landed).toBeGreaterThan(0)
     expect(ps).toEqual([])
   })
@@ -126,7 +128,7 @@ describe('raster with motion', () => {
     const waiting = fruitMotions(fruits, [], () => false, 1)
     expect(draw({ fruits, fruitMotion: waiting })).toEqual(bare)
     expect(draw({ fruits })).not.toEqual(bare)
-    const spark: TreeParticle = { kind: 'spark', x: -80, y: 180, vx: 0, vy: 0, phase: 0, life: 1, color: 0xff0000 }
+    const spark: TreeParticle = { kind: 'spark', x: -80, y: 160, vx: 0, vy: 0, phase: 0, life: 1, color: 0xff0000 }
     expect(draw({ particles: [spark] }).filter((w, i) => w !== bare[i])).toHaveLength(1)
   })
 })

@@ -55,3 +55,26 @@ Dev tab. To add a species: a recipe in `recipes.ts` and a milestone in
 
 The earlier vector style (Pixi.js, space colonization) is on branch
 `archive/pixi-tree`, tag `pixi-tree-final`.
+
+## Ground and backgrounds
+
+- **Foot of the tree** (`raster.ts`: `trunkFoot`, `drawFoot`,
+  `drawCover`): the trunk widens into buttresses, five surface roots run
+  out and sink, and the scene's cover (grass, drift or stones) is drawn
+  over them. All of it scales with the trunk's radius, so it grows with the
+  tree. The crown lays a dithered shade on the ground. Nothing is drawn
+  below the foot, and limbs level out above the ground (`LIMB_FLOOR`).
+- **Frame**: the foot sits 30 tree px above the lower edge and the horizon
+  22 px above the foot, so the ground reaches behind and in front of the
+  tree. Views keep room for 240 × 236 tree px (`still.ts`).
+- **Scenes** (`pixel/scenery/`): `painter.ts` has the brushes (dithered
+  sky, clouds, ridges, tree lines, water, ground, props), `scenes.ts` one
+  short recipe per background, back to front. Coordinates are tree px from
+  the tree's middle, so wide views just show more at the sides. Colours are
+  written for daylight; `inLight` tints them for dawn, dusk and night, and
+  distance fades into the horizon, which keeps the tree in front readable.
+- A scene is painted once per size, hour and light side; the tree is laid
+  over it every frame.
+- **Adding one**: a recipe in `scenes.ts` and a row in
+  `domain/scene-unlocks.ts` (a test keeps them in step). Look at it in the
+  Dev tab's pixel tree lab, which shows every scene at every hour.

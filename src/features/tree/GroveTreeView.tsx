@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { SkyPhase } from '../../domain/sky'
 import type { ArchivedTree } from '../../state/treeGrowthStore'
 import { PixelTreeCanvas } from './PixelTreeCanvas'
 import { seasonTitle } from '../../domain/season-goal'
@@ -20,11 +21,14 @@ export function GroveTreeView({
   entry,
   taskwood,
   lightSign,
+  phase,
   onClose,
 }: {
   entry: ArchivedTree
   taskwood: boolean
   lightSign: 1 | -1
+  /** Time of day of the background. */
+  phase: SkyPhase
   onClose: () => void
 }) {
   const [replay, setReplay] = useState(false)
@@ -58,9 +62,11 @@ export function GroveTreeView({
           carry={entry.carry}
           taskwood={taskwood}
           lightSign={lightSign}
+          scene={entry.scene}
+          phase={phase}
         />
       ) : (
-      <div className="relative mx-auto aspect-square w-full max-w-[520px] overflow-hidden rounded-lg border border-stone-700 bg-[#0c0a09]">
+      <div className="relative mx-auto aspect-square w-full max-w-[520px] overflow-hidden rounded-lg border border-stone-700">
         <PixelTreeCanvas
           species={entry.species}
           seed={entry.seed}
@@ -70,6 +76,8 @@ export function GroveTreeView({
           taskwood={taskwood}
           lightSign={lightSign}
           wilt={0}
+          scene={entry.scene}
+          phase={phase}
           label={`${speciesName(entry.species)} tree at stage ${entry.finalGrowthStage} with ${fruits.length} fruits`}
         />
       </div>
@@ -85,11 +93,12 @@ export function GroveTreeView({
           className={buttonSmall}
           onClick={() => {
             const title = seasonTitle(entry.generation, entry.goal)
-            void saveTreePicture(`task-tree-season-${entry.generation + 1}-square.png`, { species: entry.species, seed: entry.seed, points, fruits, carry: entry.carry }, {
+            void saveTreePicture(`task-tree-season-${entry.generation + 1}-square.png`, { species: entry.species, seed: entry.seed, points, fruits, carry: entry.carry, scene: entry.scene }, {
               width: 1200,
               height: 1200,
               taskwood,
               lightSign,
+              phase,
               caption: `Task Tree · ${title} · ${speciesName(entry.species)} · ${fruits.length} ${fruits.length === 1 ? 'fruit' : 'fruits'}`,
             }).then((ok) =>
               toast(ok ? { text: 'Picture saved to your downloads.', tone: 'success' } : { text: "Couldn't make the picture in this browser.", tone: 'error' }),

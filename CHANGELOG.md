@@ -4,6 +4,25 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.9.0 — 2026-12-24
+
+- **The tree stands in real ground**: trunks widen into roots that sink
+  into the earth, with grass, snow, sand or stones growing over them and
+  shade under the crown. Nothing hangs through the ground any more, and
+  low branches level out above it.
+- **18 backgrounds to unlock**, from Lakeside and Palm Beach to a Volcano,
+  Sky Isles and the Moon. You earn them through milestones (what you have
+  already done counts) and pick one under the tree. Each follows the time
+  of day, and an archived season keeps the background it ended in.
+- **Backgrounds everywhere**: the Grove, time-lapse and saved pictures
+  show the scenery too; pictures now fill the whole image.
+- **Better fit**: the tree is drawn larger in small windows, and wide
+  crowns are no longer cut off on phones.
+- **Smoother**: a full-grown tree takes much less work to draw, and fast
+  screens no longer draw it more than 60 times a second.
+- Saves and backups from older versions still load; a backup made now
+  won't load in 0.8.
+
 ## 0.8.0 — 2026-12-24
 
 - **A new pixel tree** that grows continuously: every completed task makes

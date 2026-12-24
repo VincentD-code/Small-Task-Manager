@@ -10,7 +10,7 @@ import type { PixelSkeleton } from './skeleton'
 import type { PixelPose } from './pose'
 import type { PixelRecipe } from './recipes'
 import type { PixelFruit } from './fruits'
-import { popScale, SOIL_HALF, type FruitMotion, type TreeParticle } from './motion'
+import { landingY, popScale, type FruitMotion, type TreeParticle } from './motion'
 
 export interface PixelBuffer {
   width: number
@@ -32,7 +32,7 @@ export interface RasterOptions {
   t: number
   /** Wind strength, for leaf flutter. */
   wind: number
-  /** Tree px per buffer px (default height / 200). The live view uses 1 for crisp pixels. */
+  /** Buffer px per tree px (default height / 200). The live view uses 1 for crisp pixels. */
   treeScale?: number
   /** Fruits to hang (drawn in front of the leaves). */
   fruits?: readonly PixelFruit[]
@@ -44,12 +44,27 @@ export interface RasterOptions {
   taskwood?: boolean
   /** Gentle wilt 0..1: leaves shift toward olive. */
   wilt?: number
+  /** What grows or drifts over the trunk's foot (default: grass). */
+  cover?: GroundCover
 }
+
+/** Ground colours (0xRRGGBB) and texture around the trunk's foot. */
+export interface GroundCover {
+  kind: 'grass' | 'drift' | 'stone'
+  dark: number
+  mid: number
+  light: number
+}
+
+export const DEFAULT_COVER: GroundCover = { kind: 'grass', dark: 0x2f5a2a, mid: 0x4a7f38, light: 0x79ab4e }
+
+/** Ground in front of the trunk's foot (tree px), from there to the lower edge. */
+export const GROUND_DEPTH = 30
 
 /** Ground line and centre for a buffer (shared by the raster and hit tests). */
 export function treeFrame(buf: { width: number; height: number }, treeScale?: number): { sc: number; cx: number; groundY: number } {
   const sc = treeScale ?? buf.height / REFERENCE_HEIGHT
-  return { sc, cx: Math.floor(buf.width / 2), groundY: buf.height - Math.max(4, Math.round(10 * sc)) }
+  return { sc, cx: Math.floor(buf.width / 2), groundY: buf.height - Math.max(4, Math.round(GROUND_DEPTH * sc)) }
 }
 
 /** Where a fruit hangs in tree space: just below its branch end, swung by `swing` (rad). */
@@ -60,7 +75,7 @@ export function fruitPoint(pose: { x1: Float32Array; y1: Float32Array }, fruit: 
 
 const WILT_COLOR = 0x9c8a4a
 
-function mix(a: number, b: number, k: number): number {
+export function mix(a: number, b: number, k: number): number {
   const ch = (s: number) => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k)
   return (ch(16) << 16) | (ch(8) << 8) | ch(0)
 }
@@ -82,7 +97,7 @@ export function abgr(rgb: number, alpha = 255): number {
   return ((alpha & 255) << 24 | (rgb & 0xff) << 16 | (rgb & 0xff00) | (rgb >> 16 & 0xff)) >>> 0
 }
 
-function hash2(x: number, y: number, s: number): number {
+export function hash2(x: number, y: number, s: number): number {
   let h = Math.imul(x * 374761393 + y * 668265263 + s * 2246822519, 3266489917) >>> 0
   h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
@@ -96,9 +111,140 @@ function lighten(rgb: number, k: number): number {
   return f(r) << 16 | f(g) << 8 | f(b)
 }
 
+interface Foot {
+  /** Trunk radius at the ground and half-width of the flared foot (buffer px). */
+  r: number
+  half: number
+  /** Height over which the trunk widens into its foot. */
+  rise: number
+  /** Trunk centre (px from the middle) per row above the ground. */
+  centre: number[]
+  /** Surface roots: side, reach, depth toward the viewer, thickness, wiggle. */
+  roots: { side: number; reach: number; depth: number; thick: number; wave: number }[]
+}
+
 /**
- * Draw `pose` into `buf`. The root sits at the bottom centre on a ground
- * line; tree px are scaled by height / 200.
+ * How the trunk meets the ground: it widens into buttresses, and a few roots
+ * run out over the surface before they sink. Everything follows the trunk's
+ * radius, so the foot grows with the tree.
+ */
+function trunkFoot(skel: PixelSkeleton, pose: PixelPose, recipe: PixelRecipe, sc: number): Foot {
+  const flare = recipe.rootFlare ?? 0.3
+  const r = pose.n > 0 && pose.grown[0] > 0 ? pose.radius[0] * sc : 0
+  const old = Math.max(0, Math.min(1, (pose.n > 0 ? pose.radius[0] - 0.8 : 0) / 2.5))
+  const half = r * (1 + (0.8 + flare * 0.5) * old)
+  const rise = r * (2.2 + flare * 0.9) * old
+  const centre: number[] = [0]
+  for (let i = 0; i < pose.n && centre.length <= rise + 1; i++) {
+    if (skel.segments[i].depth !== 0 || pose.grown[i] === 0) continue
+    while (centre.length <= rise + 1 && centre.length <= pose.y1[i] * sc) {
+      const k = (centre.length / sc - pose.y0[i]) / Math.max(0.01, pose.y1[i] - pose.y0[i])
+      centre.push((pose.x0[i] + (pose.x1[i] - pose.x0[i]) * k) * sc)
+    }
+  }
+  const roots: Foot['roots'] = []
+  const count = old > 0 ? 5 : 0
+  for (let n = 0; n < count; n++) {
+    const h = (k: number) => hash2(n, k, (skel.seed & 0xffff) + 31)
+    const side = n % 2 === 0 ? -1 : 1
+    roots.push({
+      side: n === 4 ? (h(1) - 0.5) * 0.9 : side,
+      reach: r * (2.1 + h(2) * 1.4 + flare * 0.5) * old,
+      depth: n < 2 ? r * 0.12 * h(3) : r * (0.35 + 0.4 * h(3)) * old,
+      thick: r * (0.26 + 0.12 * h(4)) * old,
+      wave: (h(5) - 0.5) * 2,
+    })
+  }
+  return { r, half, rise, centre, roots }
+}
+
+type Put = (x: number, y: number, word: number) => void
+
+/** The flared foot and its surface roots: pass 0 outlines, pass 1 fills. */
+function drawFoot(foot: Foot, pass: number, put: Put, x0: number, groundY: number, ls: number, bark: { outline: number; dark: number; base: number; light: number }): void {
+  if (foot.half <= foot.r || foot.r <= 0) return
+  const grow = pass === 0 ? 1 : 0
+  for (const root of foot.roots) {
+    const steps = Math.max(2, Math.ceil(root.reach * 2))
+    for (let k = 0; k <= steps; k++) {
+      const f = k / steps
+      const x = x0 + root.side * (foot.r * 0.45 + root.reach * f)
+      // Leaves the trunk a little up, humps over the ground, then sinks in.
+      const y = groundY + root.depth * Math.sqrt(f) + root.wave * Math.sin(f * 5) * root.thick * 0.5 - root.thick * (1 - f) * 1.3
+      const t = root.thick * (1 - f * 0.85) + grow
+      const ti = Math.ceil(t)
+      for (let dy = -ti; dy <= ti; dy++) {
+        for (let dx = -ti; dx <= ti; dx++) {
+          if (dx * dx + dy * dy > t * t + 0.25) continue
+          const py = Math.round(y) + dy
+          // The far half of a sinking root is already under the ground.
+          if (py > groundY + root.depth + 1 - f * root.thick) continue
+          put(Math.round(x) + dx, py, pass === 0 ? bark.outline : dy < -t * 0.25 ? bark.light : dy > t * 0.35 ? bark.dark : bark.base)
+        }
+      }
+    }
+  }
+  // Buttresses: the trunk's own width at the top of the rise, wide at the ground.
+  for (let h = 0; h <= foot.rise; h++) {
+    const k = 1 - h / Math.max(1, foot.rise)
+    const w = foot.r + (foot.half - foot.r) * k * k
+    const mid = x0 + (foot.centre[Math.min(h, foot.centre.length - 1)] ?? 0)
+    for (let x = Math.round(mid - w - grow); x <= Math.round(mid + w + grow); x++) {
+      const d = (x - mid) / w
+      // The foot's lower edge is round: its middle reaches toward the viewer.
+      const lift = h === 0 ? Math.round(foot.r * 0.3 * Math.sqrt(Math.max(0, 1 - d * d))) : 0
+      for (let y = groundY - h; y <= groundY - h + lift; y++) {
+        if (pass === 0) {
+          put(x, y, bark.outline)
+          continue
+        }
+        const groove = foot.r >= 2.5 && Math.abs(d) < 0.85 && hash2(Math.round(d * 4.5), 3, 5) < 0.42 && k > 0.12
+        put(x, y, groove ? bark.dark : d * ls > 0.35 ? bark.light : d * ls < -0.45 ? bark.dark : bark.base)
+      }
+    }
+  }
+}
+
+/** Grass, a drift or stones over the foot, so bark and ground interlock. */
+function drawCover(foot: Foot, cover: GroundCover, put: Put, cx: number, groundY: number, sc: number, opts: RasterOptions): void {
+  if (foot.r <= 0) return
+  const dark = abgr(cover.dark)
+  const mid = abgr(cover.mid)
+  const light = abgr(cover.light)
+  let far = foot.half
+  for (const r of foot.roots) far = Math.max(far, foot.r * 0.45 + r.reach)
+  const span = Math.ceil(far + 5 * sc)
+  const front = foot.r * 0.3
+  for (let dx = -span; dx <= span; dx++) {
+    const n = hash2(dx, 1, 71)
+    const m = hash2(dx, 2, 71)
+    const e = Math.abs(dx) / span
+    // The rim of the foot, seen from slightly above.
+    const rim = Math.round(groundY + front * Math.sqrt(Math.max(0, 1 - (dx / Math.max(1, foot.half)) ** 2))) + 1
+    if (cover.kind === 'grass') {
+      if (n > 0.92 - e * 0.35) continue
+      const tall = Math.round((1 + m * m * 5 * (1 - e * 0.5)) * Math.max(0.6, sc) * Math.min(1, 0.7 + foot.r / 8))
+      const lean = Math.round(Math.sin(opts.t * 2.2 + dx * 0.35) * opts.wind * 0.6 + (n - 0.5))
+      for (let k = 0; k <= tall; k++) put(cx + dx + (k === tall && tall > 2 ? lean : 0), rim - k, k === 0 ? dark : k < tall * 0.6 ? mid : light)
+    } else if (cover.kind === 'drift') {
+      const hump = Math.round((1.2 + 1.6 * Math.sin(dx * 0.33 + 1) + m) * sc * (1 - e * e))
+      for (let k = 0; k <= hump; k++) put(cx + dx, rim - k, k === hump ? light : mid)
+    } else if (n < 0.3) {
+      const w = m > 0.6 ? 2 : 1
+      for (let k = 0; k < w; k++) {
+        put(cx + dx + k, rim, dark)
+        put(cx + dx + k, rim - 1, k === 0 ? light : mid)
+        if (w > 1) put(cx + dx, rim - 2, light)
+      }
+    }
+  }
+}
+
+/**
+ * Draw `pose` into `buf`. The trunk's foot sits at the bottom centre, a
+ * little above the lower edge: it flares into roots that sink into the ground,
+ * and grass (or snow, sand, stones) grows over it. The ground itself belongs
+ * to the scenery (`scenery/`); everything here is drawn on transparency.
  */
 export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPose, recipe: PixelRecipe, opts: RasterOptions): void {
   const { width: W, height: H, data, leaf, owner } = buf
@@ -118,14 +264,20 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
     data[y * W + x] = word
   }
 
-  // Ground: a short soil band under the trunk.
-  const soil = abgr(0x2a1d12)
-  const soilTop = abgr(0x3b2a1a)
-  const half = Math.round(SOIL_HALF * sc)
-  for (let x = cx - half; x <= cx + half; x++) {
-    put(x, groundY, soilTop)
-    put(x, groundY + 1, soil)
-    if (Math.abs(x - cx) < half - 3) put(x, groundY + 2, soil)
+  const cover = opts.cover ?? DEFAULT_COVER
+  const foot = trunkFoot(skel, pose, recipe, sc)
+
+  // Shade under the crown, lying on the ground: what the tree stands in.
+  let reach = foot.half + 2
+  for (const c of skel.clumps) if (pose.clumpOpen[c.id] > 0) reach = Math.max(reach, Math.abs(pose.x1[c.seg]) * sc * 0.8)
+  const shadeH = Math.max(2, Math.min(9 * sc, reach * 0.16))
+  const shadeX = cx - ls * reach * 0.12
+  for (let y = Math.floor(-shadeH * 0.8); y <= shadeH; y++) {
+    for (let x = Math.floor(shadeX - reach); x <= shadeX + reach; x++) {
+      const d = ((x - shadeX) / reach) ** 2 + (y / shadeH) ** 2
+      const Y = groundY + 1 + y
+      if (d < 1 - (BAYER[(Y & 3) * 4 + (x & 3)] / 16) * 0.55) put(x, Y, d < 0.3 ? 0x70000000 : 0x48000000)
+    }
   }
 
   // A planted seed before anything has grown (0 points).
@@ -140,16 +292,128 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
     }
   }
 
+  // Leaves: shade mask first, colours after the branches. None below the ground.
+  const leafFloor = groundY
+  // Later leaves cover earlier ones. Drawing the front ones first and skipping
+  // taken pixels gives the same picture for a fraction of the work; hanging
+  // strands compare shades, so curtains keep the plain order.
+  const frontFirst = recipe.clump !== 'curtain'
+  const sparkle = recipe.sparkle
+  const shapeNoise = (x: number, y: number, id: number) => hash2(x, y, id + 101)
+  const stampLeaf = (ccx: number, ccy: number, rad: number, id: number, shape: 'puff' | 'needle' | 'curtain', variation: number, lean: number) => {
+    if (rad < 0.6) return
+    const puffs = shape === 'curtain' ? 2 : 3 + Math.floor(variation * 3)
+    const flat = shape === 'needle' ? 0.42 : shape === 'curtain' ? 0.7 : 0.82
+    const ix = Math.round(ccx)
+    const iy = Math.round(ccy)
+    for (let q = 0; q < puffs; q++) {
+      const p = frontFirst ? puffs - 1 - q : q
+      const pa = variation * 6.283 + p * 2.399
+      const pr = rad * (p === 0 ? 0.0 : 0.45)
+      const pcx = ccx + Math.cos(pa) * pr * (shape === 'needle' ? 1.4 : 1)
+      const pcy = ccy + Math.sin(pa) * pr * flat * 0.8
+      const prad = rad * (p === 0 ? 0.85 : 0.62)
+      const rx = prad * (shape === 'needle' ? 1.35 : 1)
+      const ry = prad * flat
+      const ex = Math.ceil(rx) + 1
+      const ey = Math.ceil(ry) + 1
+      for (let dy = -ey; dy <= ey; dy++) {
+        for (let dx = -ex; dx <= ex; dx++) {
+          const x = Math.round(pcx) + dx
+          const y = Math.round(pcy) + dy
+          if (x < 0 || y < 0 || x >= W || y > leafFloor) continue
+          const idx = y * W + x
+          if (frontFirst && leaf[idx] !== 0) continue
+          const nx = (x - pcx) / rx
+          const ny = (y - pcy) / ry
+          const d = nx * nx + ny * ny
+          // Ragged pixel edge; the pattern moves with the clump. A few stray
+          // single leaves sit just outside it.
+          const noise = shapeNoise(x - ix, y - iy, id)
+          const edge = 0.78 + 0.32 * noise
+          if (d > edge && !(d < edge + 0.45 && noise > 0.93)) continue
+          // Shade: light from above and the light side, dithered to 4 tones.
+          const lx = (x - ccx) / Math.max(1, rad)
+          const ly = (y - ccy) / Math.max(1, rad)
+          let v = 0.55 - ly * 0.45 + lx * ls * 0.25 - d * 0.18
+          v += (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 0.28
+          let shade = v > 0.78 ? 4 : v > 0.52 ? 3 : v > 0.28 ? 2 : 1
+          if (sparkle && shade >= 2 && d < 0.75 && hash2(x - ix, y - iy, id + 977) < sparkle.density) shade = 5
+          // Later clumps sit in front: they take the pixel and its ownership.
+          leaf[idx] = shade
+          owner[idx] = (id % 65535) + 1
+        }
+      }
+    }
+    if (shape === 'curtain') {
+      // Hanging strands below the clump, swaying with the wind.
+      const strands = 3 + Math.floor(variation * 3)
+      for (let s = 0; s < strands; s++) {
+        const sx0 = ccx + (s - (strands - 1) / 2) * Math.max(1, rad * 0.55)
+        const strandLen = rad * (2.2 + hash2(s, id, 3) * 1.6)
+        for (let k = 0; k < strandLen; k++) {
+          const sway = lean * (k / Math.max(1, strandLen)) * rad * 0.9
+          const x = Math.round(sx0 + sway)
+          const y = Math.round(ccy + k)
+          // Strands stop just above the grass, each at its own length.
+          if (x < 0 || y < 0 || x >= W || y > leafFloor - 2 - 5 * sc * hash2(s, id, 17)) continue
+          const shade = k < strandLen * 0.35 ? 3 : k < strandLen * 0.75 ? 2 : 1
+          const idx = y * W + x
+          if (leaf[idx] === 0 || shade > leaf[idx]) {
+            leaf[idx] = shade
+            owner[idx] = (id % 65535) + 1
+          }
+        }
+      }
+    }
+  }
+
+  const flutterT = opts.t
+  const stampTips = () => {
+    // Growing tips carry a small leaf tuft (seedling and sapling read leafy).
+    for (let q = 0; q < pose.n; q++) {
+      const i = frontFirst ? pose.n - 1 - q : q
+      if (!pose.growingTip[i]) continue
+      stampLeaf(toX(pose.x1[i]), toY(pose.y1[i]), recipe.clumpSize * 0.55 * sc, 5000 + i, recipe.clump === 'curtain' ? 'puff' : recipe.clump, 0.3, 0)
+    }
+  }
+  if (frontFirst) stampTips()
+  for (let q = 0; q < skel.clumps.length; q++) {
+    const c = skel.clumps[frontFirst ? skel.clumps.length - 1 - q : q]
+    const open = pose.clumpOpen[c.id]
+    if (open <= 0) continue
+    const i = c.seg
+    const fl = opts.wind * 0.6 * Math.sin(flutterT * 5.3 + c.id * 1.9)
+    stampLeaf(toX(pose.x1[i]) + fl * sc, toY(pose.y1[i]), c.size * sc * (0.35 + 0.65 * open), c.id, recipe.clump, c.shape, opts.wind * 0.6 + fl * 0.3)
+  }
+  if (!frontFirst) stampTips()
+
   // Branches: pass 0 outlines, pass 1 fills, so joints merge cleanly.
   const outline = abgr(recipe.bark.outline, barkAlpha)
   const dark = abgr(recipe.bark.dark, barkAlpha)
   const base = abgr(recipe.bark.base, barkAlpha)
   const light = abgr(recipe.bark.light, barkAlpha)
   const glowWord = abgr(lighten(recipe.bark.light, 0.55))
+  // Most twigs end up behind leaves: skip those that are covered completely.
+  const hidden = new Uint8Array(pose.n)
+  for (let i = 0; i < pose.n; i++) {
+    if (pose.grown[i] === 0) continue
+    const m = pose.radius[i] * sc + 2
+    const x0 = Math.floor(toX(Math.min(pose.x0[i], pose.x1[i])) - m)
+    const x1 = Math.ceil(toX(Math.max(pose.x0[i], pose.x1[i])) + m)
+    const y0 = Math.floor(toY(Math.max(pose.y0[i], pose.y1[i])) - m)
+    const y1 = Math.ceil(toY(Math.min(pose.y0[i], pose.y1[i])) + m)
+    if (x0 < 0 || y0 < 0 || x1 >= W || y1 >= H) continue
+    let covered = true
+    for (let y = y0; y <= y1 && covered; y++) for (let x = x0; x <= x1; x++) if (leaf[y * W + x] === 0) { covered = false; break }
+    if (covered) hidden[i] = 1
+  }
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < pose.n; i++) {
-      if (pose.grown[i] === 0) continue
+      if (pose.grown[i] === 0 || hidden[i]) continue
       const r = pose.radius[i] * sc
+      // The trunk ends in its foot, never as a round stub below the ground.
+      const floorY = skel.segments[i].depth === 0 ? groundY : groundY + 1
       const ax = toX(pose.x0[i])
       const ay = toY(pose.y0[i])
       const bx = toX(pose.x1[i])
@@ -172,7 +436,7 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
             const y = Math.round(py) + dy
             const ox = x - px
             const oy = y - py
-            if (ox * ox + oy * oy > rr * rr + 0.25) continue
+            if (y > floorY || ox * ox + oy * oy > rr * rr + 0.25) continue
             if (pass === 0) {
               put(x, y, outline)
               continue
@@ -190,94 +454,33 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
         }
       }
     }
+    drawFoot(foot, pass, put, toX(0), groundY, ls, { outline, dark, base, light })
   }
-
-  // Leaves: shade mask first, outline and colour after.
-  const sparkle = recipe.sparkle
-  const shapeNoise = (x: number, y: number, id: number) => hash2(x, y, id + 101)
-  const stampLeaf = (ccx: number, ccy: number, rad: number, id: number, shape: 'puff' | 'needle' | 'curtain', variation: number, lean: number) => {
-    if (rad < 0.6) return
-    const puffs = shape === 'curtain' ? 2 : 3 + Math.floor(variation * 3)
-    const flat = shape === 'needle' ? 0.42 : shape === 'curtain' ? 0.7 : 0.82
-    const ix = Math.round(ccx)
-    const iy = Math.round(ccy)
-    for (let p = 0; p < puffs; p++) {
-      const pa = variation * 6.283 + p * 2.399
-      const pr = rad * (p === 0 ? 0.0 : 0.45)
-      const pcx = ccx + Math.cos(pa) * pr * (shape === 'needle' ? 1.4 : 1)
-      const pcy = ccy + Math.sin(pa) * pr * flat * 0.8
-      const prad = rad * (p === 0 ? 0.85 : 0.62)
-      const rx = prad * (shape === 'needle' ? 1.35 : 1)
-      const ry = prad * flat
-      const ex = Math.ceil(rx) + 1
-      const ey = Math.ceil(ry) + 1
-      for (let dy = -ey; dy <= ey; dy++) {
-        for (let dx = -ex; dx <= ex; dx++) {
-          const x = Math.round(pcx) + dx
-          const y = Math.round(pcy) + dy
-          if (x < 0 || y < 0 || x >= W || y >= H) continue
-          const nx = (x - pcx) / rx
-          const ny = (y - pcy) / ry
-          const d = nx * nx + ny * ny
-          // Ragged pixel edge; the pattern moves with the clump. A few stray
-          // single leaves sit just outside it.
-          const noise = shapeNoise(x - ix, y - iy, id)
-          const edge = 0.78 + 0.32 * noise
-          if (d > edge && !(d < edge + 0.45 && noise > 0.93)) continue
-          // Shade: light from above and the light side, dithered to 4 tones.
-          const lx = (x - ccx) / Math.max(1, rad)
-          const ly = (y - ccy) / Math.max(1, rad)
-          let v = 0.55 - ly * 0.45 + lx * ls * 0.25 - d * 0.18
-          v += (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 0.28
-          let shade = v > 0.78 ? 4 : v > 0.52 ? 3 : v > 0.28 ? 2 : 1
-          if (sparkle && shade >= 2 && d < 0.75 && hash2(x - ix, y - iy, id + 977) < sparkle.density) shade = 5
-          const idx = y * W + x
-          // Later clumps sit in front: they take the pixel and its ownership.
-          leaf[idx] = shade
-          owner[idx] = (id % 65535) + 1
-        }
-      }
-    }
-    if (shape === 'curtain') {
-      // Hanging strands below the clump, swaying with the wind.
-      const strands = 3 + Math.floor(variation * 3)
-      for (let s = 0; s < strands; s++) {
-        const sx0 = ccx + (s - (strands - 1) / 2) * Math.max(1, rad * 0.55)
-        const strandLen = rad * (2.2 + hash2(s, id, 3) * 1.6)
-        for (let k = 0; k < strandLen; k++) {
-          const sway = lean * (k / Math.max(1, strandLen)) * rad * 0.9
-          const x = Math.round(sx0 + sway)
-          const y = Math.round(ccy + k)
-          if (x < 0 || y < 0 || x >= W || y >= H) continue
-          const shade = k < strandLen * 0.35 ? 3 : k < strandLen * 0.75 ? 2 : 1
-          const idx = y * W + x
-          if (leaf[idx] === 0 || shade > leaf[idx]) {
-            leaf[idx] = shade
-            owner[idx] = (id % 65535) + 1
-          }
-        }
-      }
-    }
-  }
-
-  const flutterT = opts.t
-  for (const c of skel.clumps) {
-    const open = pose.clumpOpen[c.id]
-    if (open <= 0) continue
-    const i = c.seg
-    const fl = opts.wind * 0.6 * Math.sin(flutterT * 5.3 + c.id * 1.9)
-    stampLeaf(toX(pose.x1[i]) + fl * sc, toY(pose.y1[i]), c.size * sc * (0.35 + 0.65 * open), c.id, recipe.clump, c.shape, opts.wind * 0.6 + fl * 0.3)
-  }
-  // Growing tips carry a small leaf tuft (seedling and sapling read leafy).
-  for (let i = 0; i < pose.n; i++) {
-    if (!pose.growingTip[i]) continue
-    stampLeaf(toX(pose.x1[i]), toY(pose.y1[i]), recipe.clumpSize * 0.55 * sc, 5000 + i, recipe.clump === 'curtain' ? 'puff' : recipe.clump, 0.3, 0)
-  }
+  drawCover(foot, cover, put, cx, groundY, sc, opts)
 
   const leafOutline = abgr(mix(recipe.leaf.outline, WILT_COLOR, wiltK), leafAlpha)
   const shades = [...recipe.leaf.shades.map((c) => mix(c, WILT_COLOR, wiltK)), sparkle ? sparkle.color : recipe.leaf.shades[3]].map((c) => abgr(c, leafAlpha))
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
+  // Only where there can be leaves: the crown's box, not the whole wide view.
+  let left = W
+  let right = -1
+  let above = H
+  let below = -1
+  const room = (recipe.clumpSize * (recipe.clump === 'curtain' ? 5 : 2) + 6) * sc + 3
+  for (let i = 0; i < pose.n; i++) {
+    if (pose.grown[i] === 0) continue
+    const x = toX(pose.x1[i])
+    const y = toY(pose.y1[i])
+    left = Math.min(left, x - room)
+    right = Math.max(right, x + room)
+    above = Math.min(above, y - room)
+    below = Math.max(below, y + room)
+  }
+  left = Math.max(0, Math.floor(left))
+  right = Math.min(W - 1, Math.ceil(right))
+  above = Math.max(0, Math.floor(above))
+  below = Math.min(H - 1, Math.ceil(below))
+  for (let y = above; y <= below; y++) {
+    for (let x = left; x <= right; x++) {
       const idx = y * W + x
       const s = leaf[idx]
       if (s > 0) {
@@ -338,7 +541,7 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
     const word = abgr(p.kind === 'leaf' ? mix(p.color, WILT_COLOR, wiltK) : p.color, p.kind === 'leaf' ? leafAlpha : 255)
     put(x, y, word)
     if (p.kind === 'leaf' && sc >= 0.8) {
-      const turn = p.y <= 0 ? 1 : Math.sin(opts.t * 3.1 + p.phase)
+      const turn = p.y <= landingY(p) ? 1 : Math.sin(opts.t * 3.1 + p.phase)
       if (turn > 0.3) put(x + 1, y, word)
       else if (turn < -0.3) put(x, y - 1, word)
       else put(x + 1, y - 1, word)

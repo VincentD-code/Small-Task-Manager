@@ -185,3 +185,38 @@ describe('species unlocks in the store', () => {
     expect(useTreeGrowthStore.getState().seasonGoal).toBeNull()
   })
 })
+
+describe('schema v14: backgrounds', () => {
+  const migrate = (state: unknown, version = 13) =>
+    useTreeGrowthStore.persist.getOptions().migrate!(state, version) as unknown as { scene: string; unlockedScenes: string[]; archive: ArchivedTree[] }
+
+  beforeEach(() => {
+    localStorage.clear()
+    store().clear()
+  })
+
+  it('older saves and their Grove start in the meadow', () => {
+    const m = migrate({ tree: { species: 'maple', seed: 5, grownPoints: 30 }, archive: [{ seed: 9, species: 'pine', finalPoints: 40, finalGrowthStage: 6, archivedAt: 1 }] })
+    expect(m.scene).toBe('meadow')
+    expect(m.unlockedScenes).toEqual(['meadow'])
+    expect(m.archive[0].scene).toBe('meadow')
+  })
+
+  it('repairs unknown and locked backgrounds', () => {
+    expect(migrate({ scene: 'moon', unlockedScenes: ['beach', 'atlantis', 3] }, 14)).toMatchObject({ scene: 'meadow', unlockedScenes: ['meadow', 'beach'] })
+    expect(migrate({ scene: 'beach', unlockedScenes: ['beach'] }, 14).scene).toBe('beach')
+  })
+
+  it('shows only unlocked backgrounds, and a season keeps the one it ended in', () => {
+    store().setScene('beach')
+    expect(store().scene).toBe('meadow')
+    expect(store().unlockScenes(['beach', 'atlantis'])).toEqual(['beach'])
+    expect(store().unlockScenes(['beach'])).toEqual([])
+    store().setScene('beach')
+    store().grow(20)
+    store().startNewSeason([fruit('a', 5)])
+    store().setScene('meadow')
+    expect(store().archive[0].scene).toBe('beach')
+    expect(store().scene).toBe('meadow')
+  })
+})

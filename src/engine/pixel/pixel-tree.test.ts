@@ -3,7 +3,7 @@ import { isKnownSpecies, PIXEL_RECIPES, pixelRecipeFor } from './recipes'
 import { GROW_SPAN, generateSkeleton, MAX_PIXEL_CLUMPS, MAX_PIXEL_SEGMENTS } from './skeleton'
 import { createPose, poseAt } from './pose'
 import { createWind, stepWind } from './wind'
-import { abgr, createBuffer, rasterTree } from './raster'
+import { abgr, createBuffer, rasterTree, treeFrame } from './raster'
 
 const species = Object.keys(PIXEL_RECIPES)
 
@@ -139,7 +139,7 @@ describe('raster', () => {
     const r = PIXEL_RECIPES.grove
     const skel = generateSkeleton(r, 11)
     const pose = createPose(skel)
-    const buf = createBuffer(160, 100)
+    const buf = createBuffer(200, 200)
     const opts = { lightSign: 1 as const, t: 0, wind: 0 }
     poseAt(skel, r, 0, pose)
     rasterTree(buf, skel, pose, r, opts)
@@ -159,5 +159,37 @@ describe('raster', () => {
     expect((w >>> 8) & 0xff).toBe(0x22)
     expect((w >>> 16) & 0xff).toBe(0x33)
     expect(w >>> 24).toBe(0xff)
+  })
+})
+
+describe('where the tree meets the ground', () => {
+  it.each(Object.values(PIXEL_RECIPES).map((r) => [r.id, r] as const))('%s never draws bark or leaves below its foot', (_id, r) => {
+    for (const [seed, P] of [[3, 100], [29, 100], [8, 30], [5, 6]]) {
+      const skel = generateSkeleton(r, seed)
+      const pose = poseAt(skel, r, P, createPose(skel))
+      const buf = createBuffer(260, 236)
+      rasterTree(buf, skel, pose, r, { lightSign: 1, t: 0, wind: 0, treeScale: 1 })
+      const { groundY } = treeFrame(buf, 1)
+      // The flared foot and its roots reach a few pixels toward the viewer; nothing hangs further.
+      const lowest = buf.data.findLastIndex((w) => w >>> 24 === 255)
+      expect(Math.floor(lowest / buf.width) - groundY, `seed ${seed}, ${P} points`).toBeLessThanOrEqual(Math.ceil(pose.radius[0]) + 2)
+      expect(buf.leaf.subarray((groundY + 1) * buf.width).every((v) => v === 0)).toBe(true)
+      expect(pose.y1.every((y, i) => pose.grown[i] === 0 || y >= 0)).toBe(true)
+    }
+  })
+
+  it('a grown trunk is widest at the ground', () => {
+    const r = PIXEL_RECIPES.yggdrasil
+    const skel = generateSkeleton(r, 4)
+    const pose = poseAt(skel, r, 100, createPose(skel))
+    const buf = createBuffer(260, 236)
+    rasterTree(buf, skel, pose, r, { lightSign: 1, t: 0, wind: 0, treeScale: 1 })
+    const { groundY, cx } = treeFrame(buf, 1)
+    const width = (y: number) => {
+      let n = 0
+      for (let x = cx - 40; x < cx + 40; x++) if (buf.data[y * buf.width + x] >>> 24 === 255) n++
+      return n
+    }
+    expect(width(groundY - 2)).toBeGreaterThan(width(groundY - 22) * 1.3)
   })
 })

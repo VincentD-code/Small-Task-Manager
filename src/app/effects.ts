@@ -36,7 +36,7 @@ export function installEffects(): () => void {
     on('tasks-undoable', ({ text, undo }) => toast({ text, tone: 'info', action: { label: 'Undo', run: undo } })),
     on('season-started', () => play(seasonNotes())),
     on('unlocked', ({ kind, text }) => {
-      toast({ text, tone: kind })
+      toast({ text, tone: kind === 'scene' ? 'species' : kind })
       play(fanfareNotes())
     }),
     on('update-ready', ({ apply }) =>

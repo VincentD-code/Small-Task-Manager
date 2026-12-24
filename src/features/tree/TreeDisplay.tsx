@@ -12,7 +12,7 @@ import { localDayKey } from '../../domain/dates'
 import { FocusBirds } from './FocusBirds'
 import { WeatherLayer } from './WeatherLayer'
 import { readSkyPref, readWeatherPref } from '../../platform/flags'
-import { isBrightSky, localHour, SKY_BACKGROUND, skyPhase } from '../../domain/sky'
+import { isBrightSky, localHour, SKY_BACKGROUND, skyPhase, type SkyPhase } from '../../domain/sky'
 import { useTaskStore } from '../../state/taskStore'
 import { isOverdue } from '../../domain/task-dates'
 import { wiltLevel } from '../../domain/wilt'
@@ -23,13 +23,16 @@ import { fullSpectrum, spectrumFor, stageName } from '../../domain/difficulty-sp
 import { readLightDir, readTaskwoodFlag, TASKWOOD_KEY } from '../../platform/flags'
 import { speciesName } from '../../domain/species-unlocks'
 import { SpeciesPanel } from './SpeciesPanel'
+import { ScenePanel } from './ScenePanel'
+import { sceneFor, scenePhase } from '../../engine/pixel/scenery'
+import { sceneName } from '../../domain/scene-unlocks'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { safeStorage } from '../../platform/storage'
 import { startSeason } from '../../state/actions'
 import { paintPixelTree } from '../../platform/pixel-paint'
 import { buttonSmall, toggleSmall } from '../../ui/styles'
 
-function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; taskwood: boolean; lightSign: 1 | -1 }) {
+function ArchiveThumb({ entry, taskwood, lightSign, phase }: { entry: ArchivedTree; taskwood: boolean; lightSign: 1 | -1; phase: SkyPhase }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -38,15 +41,15 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    paintPixelTree(ctx, 0, 0, canvas.width, canvas.height, { ...entry, points: entry.finalPoints }, { taskwood, lightSign })
-  }, [entry, taskwood, lightSign])
+    paintPixelTree(ctx, canvas.width, canvas.height, { ...entry, points: entry.finalPoints }, { taskwood, lightSign, phase })
+  }, [entry, taskwood, lightSign, phase])
 
   return (
     <canvas
       ref={canvasRef}
       width={192}
       height={192}
-      className="h-24 w-24 rounded border border-stone-700 bg-[#0c0a09]"
+      className="h-24 w-24 rounded border border-stone-700"
     />
   )
 }
@@ -63,7 +66,10 @@ export function TreeDisplay() {
     const id = setInterval(() => setPhase(skyPhase(readSkyPref(), localHour(Date.now()))), 60_000)
     return () => clearInterval(id)
   }, [])
-  const bright = isBrightSky(phase)
+  const scene = useTreeGrowthStore((s) => s.scene)
+  // Caves and space have their own light, and no weather.
+  const bright = isBrightSky(scenePhase(scene, phase))
+  const outdoors = sceneFor(scene).always === undefined
   const generation = useTreeGrowthStore((s) => s.generation)
   const seasonGoal = useTreeGrowthStore((s) => s.seasonGoal)
   const canvasRef = useRef<HTMLDivElement>(null)
@@ -148,8 +154,9 @@ export function TreeDisplay() {
 
   return (
     <div ref={containerRef} className="w-full flex flex-col gap-2">
-      {/* The stage's sky (domain/sky.ts) is the same in both themes (fixed
-          colours, not themed classes): Auto follows the clock, or Day/Night.
+      {/* The canvas paints the chosen background in the light of the hour
+          (Auto follows the clock, or Day/Night), the same in both themes;
+          the CSS sky only shows until its first frame.
           The tree canvas: tap a fruit to inspect it, Escape dismisses. The
           recent-fruit chips below are the keyboard path to the same info. */}
       <div className="relative">
@@ -159,8 +166,9 @@ export function TreeDisplay() {
         className={`w-full shrink-0 h-[55vh] min-h-[360px] max-h-[620px] relative rounded-xl overflow-hidden border border-stone-800 ${fruits.length > 0 ? 'cursor-pointer' : ''}`}
         style={{ background: SKY_BACKGROUND[phase] }}
         data-sky={phase}
+        data-scene={scene}
         role="img"
-        aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage}, ${points} growth points, ${fruits.length} fruits rooted${fruits.length > 0 ? '. Tap a fruit to inspect it, or open the fruit list below' : ''}`}
+        aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage}, ${points} growth points, ${fruits.length} fruits rooted, background ${sceneName(scene)}${fruits.length > 0 ? '. Tap a fruit to inspect it, or open the fruit list below' : ''}`}
         onKeyDown={(e) => {
           if (e.key === 'Escape') setInspectedId(null)
         }}
@@ -177,6 +185,8 @@ export function TreeDisplay() {
             taskwood={taskwood}
             lightSign={lightRight ? 1 : -1}
             wilt={wilt}
+            scene={scene}
+            phase={phase}
             onFruitTap={setInspectedId}
             onFruitHover={handleHover}
             remember
@@ -201,7 +211,7 @@ export function TreeDisplay() {
             </span>
           </div>
         )}
-        <WeatherLayer pref={weatherPref} seed={useTreeGrowthStore.getState().tree?.seed ?? 1} bright={bright} />
+        <WeatherLayer pref={outdoors ? weatherPref : 'off'} seed={useTreeGrowthStore.getState().tree?.seed ?? 1} bright={bright} />
         <FocusBirds bright={bright} />
       </div>
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
@@ -299,13 +309,15 @@ export function TreeDisplay() {
             </button>
           )}
           <SavePicture
-            tree={tree ? { species: tree.species, seed: tree.seed, points: shownPoints, fruits, carry } : null}
+            tree={tree ? { species: tree.species, seed: tree.seed, points: shownPoints, fruits, carry, scene } : null}
             caption={`Task Tree · ${seasonTitle(generation, seasonGoal)} · ${speciesName(tree?.species ?? GROVE_SPECIES)} · ${fruits.length} ${fruits.length === 1 ? 'fruit' : 'fruits'}`}
             fileBase={`task-tree-season-${generation + 1}-${localDayKey(new Date())}`}
             taskwood={taskwood}
             lightSign={lightRight ? 1 : -1}
+            phase={phase}
           />
         </div>
+        <ScenePanel phase={phase} lightSign={lightRight ? 1 : -1} />
         <SpeciesPanel nextSpecies={nextSpecies} onNextSpeciesChange={setNextSpecies} />
         {confirmSeason && (
           <ConfirmDialog
@@ -350,7 +362,7 @@ export function TreeDisplay() {
                   aria-label={`Open ${seasonTitle(entry.generation, entry.goal)} full size`}
                   className="block rounded hover:ring-2 hover:ring-emerald-500/60 focus-visible:ring-2 focus-visible:ring-emerald-500"
                 >
-                  <ArchiveThumb entry={entry} taskwood={taskwood} lightSign={lightRight ? 1 : -1} />
+                  <ArchiveThumb entry={entry} taskwood={taskwood} lightSign={lightRight ? 1 : -1} phase={phase} />
                 </button>
                 <div className="mt-1 text-xs text-stone-400 text-center leading-tight">
                   <div className="truncate" title={seasonTitle(entry.generation, entry.goal)}>
@@ -383,6 +395,8 @@ export function TreeDisplay() {
             carry={carry}
             taskwood={taskwood}
             lightSign={lightRight ? 1 : -1}
+            scene={scene}
+            phase={phase}
           />
         </ConfirmDialog>
       )}
@@ -391,6 +405,7 @@ export function TreeDisplay() {
           entry={openSeason}
           taskwood={taskwood}
           lightSign={lightRight ? 1 : -1}
+          phase={phase}
           onClose={() => setOpenSeason(null)}
         />
       )}

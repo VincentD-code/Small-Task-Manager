@@ -111,8 +111,8 @@ export function kickBranch(wind: WindState, skel: PixelSkeleton, seg: number, am
 
 /** Hard cap on loose particles (leaves + sparks). */
 export const MAX_TREE_PARTICLES = 90
-/** Half-width of the soil band leaves can land on (tree px). */
-export const SOIL_HALF = 34
+/** How far in front of the trunk's foot loose leaves can land (tree px). */
+export const LEAF_LANDING = 16
 
 export interface TreeParticle {
   kind: 'leaf' | 'spark'
@@ -160,9 +160,14 @@ export function burstSparks(out: TreeParticle[], x: number, y: number, colors: r
   }
 }
 
+/** Where a leaf comes to rest: its own spot in front of the tree. */
+export function landingY(p: Pick<TreeParticle, 'phase'>): number {
+  return -(p.phase / 6.283) * LEAF_LANDING
+}
+
 /**
  * Advance particles by `dt` in place. Leaves drift and flutter with the wind,
- * rest on the soil for a while, and fall out of view beside it.
+ * then rest on the ground for a while, some nearer the viewer than others.
  */
 export function stepParticles(ps: TreeParticle[], t: number, strength: number, dt: number): void {
   let keep = 0
@@ -172,19 +177,18 @@ export function stepParticles(ps: TreeParticle[], t: number, strength: number, d
       p.vy -= 60 * dt
       p.x += p.vx * dt
       p.y += p.vy * dt
-    } else if (p.y > 0 || Math.abs(p.x) > SOIL_HALF) {
+    } else if (p.y > landingY(p)) {
       const w = windAt(p.x, t, strength)
       p.vx += (w * 14 + Math.sin(t * 3.1 + p.phase) * 9 - p.vx) * 1.8 * dt
       p.vy += (-13 + Math.cos(t * 6.2 + p.phase) * 5 - p.vy) * 2.5 * dt
-      const above = p.y > 0
       p.x += p.vx * dt
       p.y += p.vy * dt
-      if (above && p.y <= 0 && Math.abs(p.x) <= SOIL_HALF) {
-        p.y = 0
+      if (p.y <= landingY(p)) {
+        p.y = landingY(p)
         p.life = Math.min(p.life, 5)
       }
     }
-    if (p.life > 0 && p.y > -14) ps[keep++] = p
+    if (p.life > 0 && p.y > -40) ps[keep++] = p
   }
   ps.length = keep
 }

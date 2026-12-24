@@ -13,7 +13,7 @@ const tree = { species: 'grove', seed: 3, points: 4, fruits: [] }
 
 describe('SavePicture', () => {
   it('saves a square PNG by default, or the screen wallpaper size', async () => {
-    render(<SavePicture tree={tree} caption="Task Tree · Season 1" fileBase="task-tree-season-1" taskwood={false} lightSign={1} />)
+    render(<SavePicture tree={tree} caption="Task Tree · Season 1" fileBase="task-tree-season-1" taskwood={false} lightSign={1} phase="day" />)
     fireEvent.click(screen.getByRole('button', { name: 'Save picture' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save PNG' }))
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
@@ -27,9 +27,9 @@ describe('SavePicture', () => {
   })
 
   it('hides itself when there is no tree yet', () => {
-    render(<SavePicture tree={null} caption="" fileBase="x" taskwood={false} lightSign={1} />)
+    render(<SavePicture tree={null} caption="" fileBase="x" taskwood={false} lightSign={1} phase="day" />)
     expect(screen.queryByRole('button', { name: 'Save picture' })).toBeNull()
-    render(<SavePicture tree={{ ...tree, points: 0 }} caption="" fileBase="x" taskwood={false} lightSign={1} />)
+    render(<SavePicture tree={{ ...tree, points: 0 }} caption="" fileBase="x" taskwood={false} lightSign={1} phase="day" />)
     expect(screen.queryByRole('button', { name: 'Save picture' })).toBeNull()
   })
 })

@@ -12,12 +12,13 @@ const entry: ArchivedTree = {
   carry: 0,
   finalGrowthStage: 4,
   archivedAt: Date.UTC(2026, 11, 1),
+  scene: 'torii',
   goal: { name: 'Winter exams', endDay: '2026-12-20' },
 }
 
 describe('GroveTreeView (full-size past season)', () => {
   it('shows the season title, species, stage and its fruits', () => {
-    render(<GroveTreeView entry={entry} taskwood={false} lightSign={1} onClose={() => {}} />)
+    render(<GroveTreeView entry={entry} taskwood={false} lightSign={1} phase="day" onClose={() => {}} />)
     expect(screen.getByRole('dialog', { name: /Winter exams/ })).toBeInTheDocument()
     expect(screen.getByText(/stage 4/)).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /tree at stage 4 with 1 fruits/ })).toBeInTheDocument()
@@ -26,7 +27,7 @@ describe('GroveTreeView (full-size past season)', () => {
 
   it('closes with the Close button and with Escape', () => {
     const onClose = vi.fn()
-    render(<GroveTreeView entry={entry} taskwood={false} lightSign={1} onClose={onClose} />)
+    render(<GroveTreeView entry={entry} taskwood={false} lightSign={1} phase="day" onClose={onClose} />)
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(2)

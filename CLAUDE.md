@@ -20,9 +20,8 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-24: 372/372 tests pass (the old
-engine's tests left with it), and lint,
-typecheck and build are clean.
+green before a commit.** As of 2026-12-24: 416/416 tests pass, and lint, typecheck
+and build are clean.
 
 ## Architecture
 
@@ -31,9 +30,9 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 | Path | What |
 |---|---|
 | `src/app/` | Shell, boot, `TaskScheduler` (repeats + reminders, any tab), `UnlockWatcher`, `effects.ts` (events → sound/particles/toasts) |
-| `src/domain/` | Pure rules: types, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize`, task dates/fields/import, achievements, stats, species unlocks |
-| `src/state/` | Four `zustand/persist` stores, **schema v13**, `actions.ts` (completeTask, startSeason …), `hooks.ts` |
-| `src/engine/` | Seeded tree: `pixel/` (recipes, skeleton, pose, wind, motion, fruits, raster, still), `fruits.ts` (growth curve), `timelapse.ts`, `rng.ts` |
+| `src/domain/` | Pure rules: types, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize`, task dates/fields/import, achievements, stats, species and background unlocks |
+| `src/state/` | Four `zustand/persist` stores, **schema v14**, `actions.ts` (completeTask, startSeason …), `hooks.ts` |
+| `src/engine/` | Seeded tree: `pixel/` (recipes, skeleton, pose, wind, motion, fruits, raster, still, `scenery/` backgrounds), `fruits.ts` (growth curve), `timelapse.ts`, `rng.ts` |
 | `src/features/` | `tasks/`, `tree/`, `stats/`, `dev/` screens |
 | `src/platform/` | `storage.ts` (every key + `safeStorage`), `flags.ts`, `events.ts`, `sound.ts`, `pwa/` |
 | `src/ui/` | `ConfirmDialog`, `Toaster` + `toast-store`, `styles.ts` |
@@ -106,6 +105,11 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   keeps `grownPoints` (only rises), so "the tree never shrinks" survives
   un-completing; archives also keep `carry`, so fruits stay on the branch
   they had live.
+- 2026-12-24 — **Ground and backgrounds (v0.9.0, schema v14):** the user
+  declined a root *system*, but wanted the trunk merged into real ground
+  and many unlockable backgrounds. Scenes are code-painted recipes in
+  `engine/pixel/scenery/` (no image assets); milestones in
+  `domain/scene-unlocks.ts`. Archived seasons keep their background.
 - 2026-12-23 — **Species recipes** live in the engine
   (`pixel/recipes.ts`, with the legacy ids); unlock
   rules and display names stay in `domain/species-unlocks.ts`; a test keeps
@@ -348,6 +352,11 @@ Spec: `docs/briefs/pixel-tree-brief.md`. Session log:
 - [x] 4. Motion polish (gusts, tap to shake, fruit bounce, falling leaves).
 - [x] 5. Schema v13 migration, remove Pixi + old engine/painter, docs,
       release.
+
+### 12. Ground and backgrounds — L (done 2026-12-24, v0.9.0)
+- [x] Trunk foot, surface roots, cover and crown shade; full ground plane.
+- [x] 18 backgrounds at four hours, in every view and in saved pictures.
+- [x] Milestone unlocks, picker with previews, schema v14, tests, docs.
 
 **Next:** the "Also open" items in step 10, then ask the user which wild
 ideas (`docs/product/wild-ideas.md`) or new work they want.

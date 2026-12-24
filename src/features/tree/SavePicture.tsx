@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { SkyPhase } from '../../domain/sky'
 import type { PixelTreeSpec } from '../../engine/pixel/still'
 import { saveTreePicture, screenWallpaperSize } from '../../platform/tree-picture'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
@@ -17,12 +18,14 @@ export function SavePicture({
   fileBase,
   taskwood,
   lightSign,
+  phase,
 }: {
   tree: PixelTreeSpec | null
   caption: string
   fileBase: string
   taskwood: boolean
   lightSign: 1 | -1
+  phase: SkyPhase
 }) {
   const [open, setOpen] = useState(false)
   const [shape, setShape] = useState<'square' | 'wallpaper'>('square')
@@ -33,7 +36,7 @@ export function SavePicture({
   const save = async () => {
     setOpen(false)
     const size = shape === 'square' ? { width: SQUARE, height: SQUARE } : wall
-    const ok = await saveTreePicture(`${fileBase}-${shape}.png`, tree, { ...size, taskwood, lightSign, caption })
+    const ok = await saveTreePicture(`${fileBase}-${shape}.png`, tree, { ...size, taskwood, lightSign, phase, caption })
     toast(ok ? { text: 'Picture saved to your downloads.', tone: 'success' } : { text: "Couldn't make the picture in this browser.", tone: 'error' })
   }
 
@@ -45,7 +48,7 @@ export function SavePicture({
       {open && (
         <ConfirmDialog
           title="Save a picture of this tree"
-          summary="A PNG goes to your downloads. Live effects (wind, weather, wilt) are left out."
+          summary="A PNG of the tree and its background goes to your downloads. Live effects (wind, weather, wilt) are left out."
           confirmLabel="Save PNG"
           onConfirm={() => void save()}
           onCancel={() => setOpen(false)}

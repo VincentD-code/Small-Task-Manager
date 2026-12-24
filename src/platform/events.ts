@@ -19,8 +19,8 @@ export interface AppEvents {
   'tasks-undoable': { text: string; undo: () => void }
   /** A season was archived and a new seed planted. */
   'season-started': { season: number; species: string }
-  /** New species or achievements were recorded. */
-  unlocked: { kind: 'species' | 'achievement'; text: string }
+  /** New species, backgrounds or achievements were recorded. */
+  unlocked: { kind: 'species' | 'scene' | 'achievement'; text: string }
   /** A save to durable storage failed (disk full, storage blocked). */
   'storage-failed': { key: string }
   /** A new app version is installed and waiting; `apply` switches and reloads. */

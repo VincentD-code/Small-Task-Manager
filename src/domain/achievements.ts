@@ -33,7 +33,8 @@ export interface Achievement {
 
 const localDay = dayKeyOf
 
-function maxPerDay(c: AchievementContext): number {
+/** Most fruits rooted on one local day. */
+export function maxPerDay(c: AchievementContext): number {
   const per = new Map<string, number>()
   for (const f of c.fruits) {
     const k = localDay(f.completedAt)
@@ -42,7 +43,8 @@ function maxPerDay(c: AchievementContext): number {
   return Math.max(0, ...per.values())
 }
 
-function activeDays(c: AchievementContext): number {
+/** Distinct local days with at least one fruit. */
+export function activeDays(c: AchievementContext): number {
   const days = new Set<string>()
   for (const f of c.fruits) {
     const k = localDay(f.completedAt)
@@ -52,7 +54,7 @@ function activeDays(c: AchievementContext): number {
 }
 
 /** Longest run of consecutive local days with at least one fruit. */
-function longestDayRun(c: AchievementContext): number {
+export function longestDayRun(c: AchievementContext): number {
   const days = [...new Set(c.fruits.map((f) => localDay(f.completedAt)).filter((k): k is string => k !== null))].sort()
   let best = 0
   let run = 0

@@ -10,7 +10,7 @@ const fruits = [
   { id: 'b', taskId: 'b', taskName: 'Groceries', difficulty: 4 as const, completedAt: '2026-12-03T10:00:00Z' },
   { id: 'a', taskId: 'a', taskName: 'Laundry', difficulty: 2 as const, completedAt: '2026-12-01T10:00:00Z' },
 ]
-const props = { species: 'grove', seed: 99, finalPoints: 9, fruits, taskwood: false, lightSign: 1 as const }
+const props = { species: 'grove', seed: 99, finalPoints: 9, fruits, taskwood: false, lightSign: 1 as const, scene: 'meadow', phase: 'day' as const }
 
 afterEach(() => {
   vi.useRealTimers()

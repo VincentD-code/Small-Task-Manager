@@ -211,7 +211,7 @@ export function SettingsPanel() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p id="sky-label" className="text-sm text-stone-200">Sky</p>
-            <p className="text-xs text-stone-400">Auto follows your clock: dawn, day, dusk and night. Or keep it always day or always night.</p>
+            <p className="text-xs text-stone-400">Auto follows your clock: dawn, day, dusk and night. Or keep it always day or always night. A few backgrounds have their own light.</p>
           </div>
           <div role="radiogroup" aria-labelledby="sky-label" className="flex flex-wrap gap-1">
             {SKY_CHOICES.map((c) => (

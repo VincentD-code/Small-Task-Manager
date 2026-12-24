@@ -27,7 +27,7 @@ Grouped by feature; dependencies point downward only
 | `app/` | Shell (`App.tsx`, tabs, header), boot (`main.tsx`), app-wide watchers: `TaskScheduler` (repeats + reminders), `UnlockWatcher` (species + achievements), `effects.ts` (event → sound, toasts), `ChunkErrorBoundary` | Wires things together; little logic |
 | `domain/` | Pure rules: `types`, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize` (repair helpers), `task-dates`, `task-fields`, `task-import`, `achievements`, `stats`, `species-unlocks` | No React, storage or engine imports |
 | `state/` | Zustand stores (`taskStore`, `fruitStore`, `treeGrowthStore`, `achievementStore`), `persist.ts` (schema version, storage), `actions.ts` (completeTask, uncompleteTask, startSeason …), `hooks.ts` (`useHistory`) | Cross-store changes go through `actions.ts` |
-| `engine/` | Deterministic tree: `pixel/` (species recipes, skeleton generator, pose, wind, motion, fruit anchors, rasterizer, stills; see [art-style.md](../product/art-style.md#tree-rendering)), `fruits.ts` (growth curve), `timelapse.ts`, `picture-layout.ts`, `rng.ts` | Pure and seeded; never reads storage (switches come in as arguments) |
+| `engine/` | Deterministic tree: `pixel/` (species recipes, skeleton generator, pose, wind, motion, fruit anchors, rasterizer, stills, `scenery/` (backgrounds); see [art-style.md](../product/art-style.md#tree-rendering)), `fruits.ts` (growth curve), `timelapse.ts`, `picture-layout.ts`, `rng.ts` | Pure and seeded; never reads storage (switches come in as arguments) |
 | `features/` | Screens: `tasks/` (list, row, form, fields, quick add, filters, plan strip, calendar, import/export), `tree/` (live view, Grove, species picker, season dialog), `stats/` (charts, achievements), `settings/` (sound, tree switches, data, app), `dev/` (Dev tab) | Components only (fast-refresh rule) |
 | `platform/` | Browser glue: `storage.ts` (key registry + `safeStorage`), `durable.ts` + `idb.ts` (stores in IndexedDB), `backup.ts`, `flags.ts` (prefs), `events.ts` (typed event bus), `sound.ts` (Web Audio), `pixel-paint.ts` + `tree-picture.ts` (stills to canvas and PNG), `devmode.ts`, `pwa/` | The only place that touches localStorage, audio and the service worker |
 | `ui/` | Shared kit: `ConfirmDialog`, `Toaster` + `toast-store` (one corner; polite/assertive regions), `NotificationHistory` (header bell: last 20 this session), `menu-keys` (ARIA menu keyboard), `styles.ts` class constants | Reused by every feature |
@@ -73,6 +73,6 @@ sets `<html data-theme="light|dark">` from the `task-tree-theme` pref
 `app/theme-light.css` (generated from Tailwind's palette) redefines the
 palette variables for light: neutrals mirror fully, accents mirror except
 500–700 (solid fills under white text). Text on a fixed colour (spectrum
-chips) uses `text-black`/`text-white`, which no theme remaps. The tree
-stage has its own sky and Grove thumbnails a fixed night backdrop. Chart colours are
+chips) uses `text-black`/`text-white`, which no theme remaps. The tree's
+backgrounds are the same in both themes. Chart colours are
 `--chart-*` variables in `index.css`.

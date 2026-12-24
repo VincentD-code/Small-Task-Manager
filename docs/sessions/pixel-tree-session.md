@@ -66,6 +66,16 @@ See CLAUDE.md step 11 (phases 0–5).
   (119 KB) migrated in Chrome to the same tree and Grove (2.4 KB).
   Released as 0.8.0.
 
+- 2026-12-24 — Follow-up, ground and backgrounds (user: the trunk clips
+  into a ground strip that is far too small; wants a proper pixel-art merge
+  and many unlockable backgrounds; a roots *system* was offered and
+  declined). Cause: trunk stamps were centred on the ground line, so half
+  of a thick base hung below a 3 px strip. Now the trunk flares into
+  surface roots with cover over them, on a full ground plane; 18 scenes in
+  `pixel/scenery/`; unlocks in `domain/scene-unlocks.ts`; schema v14.
+  Tuned on contact sheets (all scenes × four hours), then checked in
+  Chrome. Released as 0.9.0.
+
 ## Current status
-Done. All phases shipped in 0.8.0; the old style stays on
-`archive/pixi-tree` / tag `pixi-tree-final`.
+Done. All phases shipped in 0.8.0, ground and backgrounds in 0.9.0; the
+old style stays on `archive/pixi-tree` / tag `pixi-tree-final`.

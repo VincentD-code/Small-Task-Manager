@@ -3,6 +3,7 @@
  * still renderer (same generator and raster as the live view), enlarged in
  * whole pixels, so it works at any size and stays within the strict CSP.
  */
+import type { SkyPhase } from '../domain/sky'
 import type { PixelTreeSpec } from '../engine/pixel/still'
 import { paintPixelTree } from './pixel-paint'
 import { clampPictureSize, pictureLayout } from '../engine/picture-layout'
@@ -13,11 +14,11 @@ export interface TreePictureOptions {
   height: number
   taskwood: boolean
   lightSign: 1 | -1
+  /** Time of day of the background. */
+  phase: SkyPhase
   /** Small text in the bottom-right corner, e.g. "Season 2 · Maple · 14 fruits". */
   caption: string
 }
-
-const BACKDROP = '#0c0a09'
 
 /** Paint the picture into a new canvas (null if 2D canvas is unavailable). */
 export function paintTreePicture(tree: PixelTreeSpec, opts: TreePictureOptions): HTMLCanvasElement | null {
@@ -28,21 +29,17 @@ export function paintTreePicture(tree: PixelTreeSpec, opts: TreePictureOptions):
   canvas.height = height
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  ctx.fillStyle = BACKDROP
-  ctx.fillRect(0, 0, width, height)
-
-  const square = document.createElement('canvas')
-  square.width = layout.treeSize
-  square.height = layout.treeSize
-  const sctx = square.getContext('2d')
-  if (!sctx) return null
-  paintPixelTree(sctx, 0, 0, layout.treeSize, layout.treeSize, tree, { taskwood: opts.taskwood, lightSign: opts.lightSign })
-  ctx.drawImage(square, layout.x, layout.y)
+  paintPixelTree(ctx, width, height, tree, { taskwood: opts.taskwood, lightSign: opts.lightSign, phase: opts.phase })
 
   if (layout.captionPx > 0 && opts.caption) {
     ctx.font = `${layout.captionPx}px system-ui, sans-serif`
     ctx.textAlign = 'right'
-    ctx.fillStyle = 'rgba(168, 162, 158, 0.85)'
+    // Readable on any ground: light text with a dark edge.
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = Math.max(2, layout.captionPx * 0.22)
+    ctx.strokeStyle = 'rgba(12, 10, 9, 0.65)'
+    ctx.strokeText(opts.caption, layout.captionX, layout.captionY)
+    ctx.fillStyle = 'rgba(250, 250, 249, 0.95)'
     ctx.fillText(opts.caption, layout.captionX, layout.captionY)
   }
   return canvas
