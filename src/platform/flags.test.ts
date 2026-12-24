@@ -49,55 +49,12 @@ describe('readLightDir', () => {
   })
 })
 
-describe('readLayerSolo', () => {
-  beforeEach(() => {
-    localStorage.clear()
-  })
-
-  it('defaults to all and rejects unknown values', async () => {
-    const { readLayerSolo } = await import('./flags')
-    expect(readLayerSolo()).toBe('all')
-    localStorage.setItem('task-tree-layer-solo', 'xray')
-    expect(readLayerSolo()).toBe('all')
-    localStorage.setItem('task-tree-layer-solo', 'vines')
-    expect(readLayerSolo()).toBe('vines')
-    localStorage.setItem('task-tree-layer-solo', 'strands')
-    expect(readLayerSolo()).toBe('strands')
-    localStorage.setItem('task-tree-layer-solo', 'adornments')
-    expect(readLayerSolo()).toBe('adornments')
-  })
-
-  it('cycles through every layer in one shared order', async () => {
-    const { LAYER_SOLO_ORDER, readLayerSolo } = await import('./flags')
-    expect(LAYER_SOLO_ORDER).toEqual(['all', 'blobs', 'back', 'front', 'vines', 'strands', 'adornments', 'fruits'])
-    for (const solo of LAYER_SOLO_ORDER) {
-      localStorage.setItem('task-tree-layer-solo', solo)
-      expect(readLayerSolo()).toBe(solo)
-    }
-  })
-})
-
-describe('render dev knobs', () => {
+describe('tree motion switches', () => {
   it('default on, honor the off flag', async () => {
-    const { readWindFlag, readBranchMeshFlag, readParticlesFlag } = await import('./flags')
-    for (const read of [readWindFlag, readBranchMeshFlag, readParticlesFlag]) {
+    const { readWindFlag, readParticlesFlag } = await import('./flags')
+    for (const read of [readWindFlag, readParticlesFlag]) {
       expect(read({ getItem: () => null })).toBe(true)
       expect(read({ getItem: () => 'off' })).toBe(false)
-    }
-  })
-
-  it('applyRenderPrefs hands stored switches to the engine', async () => {
-    const { applyRenderPrefs } = await import('./flags')
-    const { getRenderOptions, resetRenderOptions } = await import('../engine/render/options')
-    localStorage.setItem('task-tree-wind', 'off')
-    localStorage.setItem('task-tree-light', 'right')
-    localStorage.setItem('task-tree-layer-solo', 'vines')
-    try {
-      applyRenderPrefs()
-      expect(getRenderOptions()).toMatchObject({ wind: false, lightSign: 1, layerSolo: 'vines', particles: true })
-    } finally {
-      localStorage.clear()
-      resetRenderOptions()
     }
   })
 })

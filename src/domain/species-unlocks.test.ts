@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getSpeciesCanopy, GROVE_SPECIES } from '../engine/tree-growth'
+import { GROVE_SPECIES, LEGACY_PIXEL, PIXEL_RECIPES } from '../engine/pixel/recipes'
 import {
   evaluateUnlocks,
   sanitizeUnlocked,
@@ -14,10 +14,10 @@ const fruits = (n: number, difficulty = 5) => Array.from({ length: n }, () => ({
 const season = (stage: number, n = 0, difficulty = 5): SeasonSummary => ({ stage, fruits: fruits(n, difficulty) })
 
 describe('species ladder', () => {
-  it('starts at grove and every species has its own canopy row', () => {
+  it('starts at grove and the ladder and the recipes list the same species', () => {
     expect(SPECIES_LADDER[0].species).toBe(GROVE_SPECIES)
-    const grove = getSpeciesCanopy(GROVE_SPECIES)
-    for (const m of SPECIES_LADDER.slice(1)) expect(getSpeciesCanopy(m.species)).not.toEqual(grove)
+    expect(SPECIES_LADDER.map((m) => m.species).sort()).toEqual(Object.keys(PIXEL_RECIPES).sort())
+    for (const id of Object.keys(LEGACY_PIXEL)) expect(SPECIES_LADDER.some((m) => m.species === id)).toBe(false)
     expect(new Set(SPECIES_LADDER.map((m) => m.species)).size).toBe(SPECIES_LADDER.length)
   })
 

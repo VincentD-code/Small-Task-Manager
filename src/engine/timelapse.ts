@@ -1,11 +1,10 @@
 /**
  * Time-lapse planning (review I-V2): replay a season from the seed to its
- * last fruit. Growth is seeded and advances one stage at a time, so
- * regrowing from `createNewTree(species, seed)` reproduces the real tree;
+ * last fruit. The tree at any number of growth points follows from its
+ * species and seed, so a replay only needs the points reached at each frame;
  * fruits join in completion order. Pure and capped.
  */
 import type { TaskFruit } from '../domain/types'
-import { advanceTreeToStage, createNewTree, type GrowthNode } from './tree-growth'
 import { growthPointsFor, targetStageForFruits } from './fruits'
 
 /** Most frames a time-lapse holds, however many fruits the season had. */
@@ -57,7 +56,7 @@ export function planTimelapse(fruits: readonly FruitLike[], finalStage: number, 
 }
 
 /**
- * Growth points for each frame (pixel tree): the points reached after the
+ * Growth points for each frame: the points reached after the
  * frame's fruits, never above the season's final points, which the last
  * frame always shows.
  */
@@ -66,16 +65,4 @@ export function framePoints(frames: readonly TimelapseFrame[], ordered: readonly
   return frames.map((f, i) =>
     i === frames.length - 1 ? final : Math.min(final, growthPointsFor([...ordered.slice(0, f.fruitCount)], carry)),
   )
-}
-
-/** The tree's nodes at every stage 0..finalStage, regrown from its seed. */
-export function nodesByStage(species: string, seed: number, finalStage: number): GrowthNode[][] {
-  const cap = Math.max(0, Math.min(10, Math.floor(finalStage) || 0))
-  let tree = createNewTree(species, seed)
-  const out: GrowthNode[][] = [tree.nodes]
-  for (let s = 1; s <= cap; s++) {
-    tree = advanceTreeToStage(tree, s).state
-    out.push(tree.nodes)
-  }
-  return out
 }

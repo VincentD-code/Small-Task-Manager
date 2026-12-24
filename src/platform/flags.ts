@@ -1,12 +1,13 @@
-/**
- * Preference flags in localStorage (one-release legacy-key migration) and
- * the bridge that hands render switches to the engine (applyRenderPrefs).
- */
+/** Preference flags in localStorage (one-release legacy-key migration). */
 import { safeStorage } from './storage'
 import { parseSkyPref, type SkyPref } from '../domain/sky'
-import { LAYER_SOLO_ORDER, lightSignFor, setRenderOptions, type LayerSolo, type LightDir } from '../engine/render/options'
 
-export { LAYER_SOLO_ORDER, lightSignFor, type LayerSolo, type LightDir }
+export type LightDir = 'left' | 'right'
+
+/** +1 when light comes from the right, -1 from the left. */
+export function lightSignFor(dir: LightDir): 1 | -1 {
+  return dir === 'right' ? 1 : -1
+}
 
 /** Persisted Taskwood view flag (faded bark, fruits carry the tree). */
 export const TASKWOOD_KEY = 'task-tree-taskwood'
@@ -20,15 +21,6 @@ export const LIGHT_KEY = 'task-tree-light'
 
 export function readLightDir(): LightDir {
   return safeStorage.get(LIGHT_KEY) === 'right' ? 'right' : 'left'
-}
-
-
-/** Foliage layer solo for debugging (GenTree Separated mode as a lens). */
-export const LAYER_SOLO_KEY = 'task-tree-layer-solo'
-
-export function readLayerSolo(): LayerSolo {
-  const v = safeStorage.get(LAYER_SOLO_KEY)
-  return LAYER_SOLO_ORDER.includes(v as LayerSolo) ? (v as LayerSolo) : 'all'
 }
 
 export interface FlagStorage {
@@ -58,10 +50,9 @@ export function readFlag(currentKey: string, legacyKey: string, storage?: FlagSt
   }
 }
 
-/** Dev knobs (default on; "off" disables). Pre-rebrand keys migrate once. */
+/** Tree motion switches in Settings (default on; "off" disables). Pre-rebrand keys migrate once. */
 export const WIND_FLAG = 'task-tree-wind'
 export const PARTICLE_FLAG_KEY = 'task-tree-particles'
-export const BRANCH_MESH_FLAG = 'task-tree-branch-mesh'
 
 export function readWindFlag(storage?: FlagStorage): boolean {
   return readFlag(WIND_FLAG, 'spirit-bonsai-wind', storage) !== 'off'
@@ -69,10 +60,6 @@ export function readWindFlag(storage?: FlagStorage): boolean {
 
 export function readParticlesFlag(storage?: FlagStorage): boolean {
   return readFlag(PARTICLE_FLAG_KEY, 'spirit-bonsai-particles', storage) !== 'off'
-}
-
-export function readBranchMeshFlag(storage?: FlagStorage): boolean {
-  return readFlag(BRANCH_MESH_FLAG, 'spirit-bonsai-branch-mesh', storage) !== 'off'
 }
 
 /** Seasonal weather over the tree (I-G9): auto (hemisphere from the time zone), north, south or off. */
@@ -89,15 +76,4 @@ export const SKY_KEY = 'task-tree-sky'
 
 export function readSkyPref(storage?: FlagStorage): SkyPref {
   return parseSkyPref(storage ? storage.getItem(SKY_KEY) : safeStorage.get(SKY_KEY))
-}
-
-/** Boot (and after a pref changes): push stored render switches into the engine. */
-export function applyRenderPrefs(): void {
-  setRenderOptions({
-    wind: readWindFlag(),
-    particles: readParticlesFlag(),
-    branchMesh: readBranchMeshFlag(),
-    layerSolo: readLayerSolo(),
-    lightSign: lightSignFor(readLightDir()),
-  })
 }

@@ -3,7 +3,6 @@
  * generator, pose and raster as the live view, without wind. Pure.
  */
 import type { TaskFruit } from '../../domain/types'
-import { growthPointsFor } from '../fruits'
 import { pixelRecipeFor } from './recipes'
 import { generateSkeleton } from './skeleton'
 import { createPose, poseAt } from './pose'
@@ -33,15 +32,6 @@ export function pixelLayout(width: number, height: number): { scale: number; buf
   const bufW = Math.ceil(w / scale)
   const bufH = Math.ceil(h / scale)
   return { scale, bufW, bufH, treeScale: Math.min(1, bufH / FIT_HEIGHT) }
-}
-
-/**
- * Points a Grove season shows. Archives keep fruits and the final stage but
- * not the carry it started with, so the stage's threshold is the floor.
- */
-export function archivePoints(entry: { fruits?: readonly Pick<TaskFruit, 'difficulty'>[]; finalGrowthStage: number }): number {
-  const stage = Math.max(0, Math.min(10, Math.floor(entry.finalGrowthStage) || 0))
-  return Math.min(100, Math.max(growthPointsFor([...(entry.fruits ?? [])]), stage * stage))
 }
 
 /** Render a still into a buffer of the given size (in buffer pixels). */

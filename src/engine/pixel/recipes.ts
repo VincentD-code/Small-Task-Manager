@@ -386,11 +386,18 @@ export const PIXEL_RECIPES: Readonly<Record<string, PixelRecipe>> = {
   },
 }
 
-export const DEFAULT_PIXEL_RECIPE = PIXEL_RECIPES.grove
+/** Every player's first species, and the fallback for unknown ids. */
+export const GROVE_SPECIES = 'grove'
 
-/** Legacy (pre-pivot) species ids draw with the nearest living recipe. */
-const LEGACY_PIXEL: Readonly<Record<string, string>> = { oak: 'grove', bamboo: 'willow', bonsai: 'juniper', ginseng: 'grove', lotus: 'sakura' }
+/** Legacy (pre-pivot) species ids still load, and draw with the nearest living recipe. */
+export const LEGACY_PIXEL: Readonly<Record<string, string>> = { oak: 'grove', bamboo: 'willow', bonsai: 'juniper', ginseng: 'grove', lotus: 'sakura' }
 
 export function pixelRecipeFor(species: string): PixelRecipe {
-  return PIXEL_RECIPES[species] ?? PIXEL_RECIPES[LEGACY_PIXEL[species] ?? ''] ?? DEFAULT_PIXEL_RECIPE
+  const id = Object.hasOwn(LEGACY_PIXEL, species) ? LEGACY_PIXEL[species] : species
+  return PIXEL_RECIPES[Object.hasOwn(PIXEL_RECIPES, id) ? id : GROVE_SPECIES]
+}
+
+/** True for playable and legacy ids (what a save may contain). */
+export function isKnownSpecies(id: unknown): id is string {
+  return typeof id === 'string' && (Object.hasOwn(PIXEL_RECIPES, id) || Object.hasOwn(LEGACY_PIXEL, id))
 }

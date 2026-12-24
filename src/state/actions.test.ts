@@ -29,7 +29,7 @@ describe('game actions', () => {
     expect(completeTask(id)).toBe(true)
     expect(completeTask(id)).toBe(false) // already done: no ghost fruit
     expect(useFruitStore.getState().fruits).toHaveLength(1)
-    expect(useTreeGrowthStore.getState().tree?.growthStage).toBeGreaterThan(0)
+    expect(useTreeGrowthStore.getState().tree?.grownPoints).toBe(5)
     expect(rooted).toHaveBeenCalledTimes(1)
     expect(rooted.mock.calls[0][0]).toMatchObject({ taskName: 'Read ch. 3', difficulty: 5 })
   })
@@ -51,7 +51,7 @@ describe('game actions', () => {
     for (let i = 0; i < 12; i++) addAndCompleteTask(input({ name: `Big ${i}`, difficulty: 10 }))
     startSeason('grove')
     expect(useTreeGrowthStore.getState().carryPoints).toBe(16)
-    expect(useTreeGrowthStore.getState().tree?.growthStage).toBe(4)
+    expect(useTreeGrowthStore.getState().tree?.grownPoints).toBe(16)
     // A season that ends short of World Tree carries nothing.
     addAndCompleteTask(input({ name: 'Small', difficulty: 2 }))
     startSeason('grove')
@@ -62,11 +62,12 @@ describe('game actions', () => {
     useTaskStore.getState().addTask(input())
     const id = useTaskStore.getState().tasks[0].id
     toggleTaskCompletion(id)
-    const stage = useTreeGrowthStore.getState().tree?.growthStage
+    const grown = useTreeGrowthStore.getState().tree?.grownPoints
     uncompleteTask(id)
     expect(useTaskStore.getState().tasks[0].isCompleted).toBe(false)
     expect(useFruitStore.getState().fruits).toHaveLength(0)
-    expect(useTreeGrowthStore.getState().tree?.growthStage).toBe(stage)
+    expect(useTreeGrowthStore.getState().tree?.grownPoints).toBe(grown)
+    expect(grown).toBe(5)
   })
 
   it('Dev simulation keeps the season species (review E6)', () => {

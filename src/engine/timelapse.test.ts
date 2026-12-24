@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { framePoints, fruitsInOrder, MAX_TIMELAPSE_FRAMES, nodesByStage, planTimelapse } from './timelapse'
-import { advanceTreeToStage, createNewTree } from './tree-growth'
+import { framePoints, fruitsInOrder, MAX_TIMELAPSE_FRAMES, planTimelapse } from './timelapse'
 
 const fruit = (id: string, difficulty: number, completedAt: string) => ({ id, difficulty: difficulty as 1, completedAt })
 
@@ -38,16 +37,7 @@ describe('planTimelapse', () => {
   })
 })
 
-describe('nodesByStage', () => {
-  it('regrows the same tree the store grew stage by stage', () => {
-    const stages = nodesByStage('grove', 1234, 5)
-    expect(stages).toHaveLength(6)
-    expect(stages[0]).toHaveLength(1)
-    // The store may jump several stages at once (e.g. a hard task): same result.
-    const jumped = advanceTreeToStage(createNewTree('grove', 1234), 5).state
-    expect(stages[5]).toEqual(jumped.nodes)
-  })
-
+describe('framePoints', () => {
   it('gives each frame the points reached so far, ending on the final points', () => {
     const ordered = [
       { id: 'a', difficulty: 4 as const, completedAt: '2026-12-01T10:00:00Z' },

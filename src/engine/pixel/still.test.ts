@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { abgr } from './raster'
 import { PIXEL_RECIPES } from './recipes'
-import { archivePoints, FIT_HEIGHT, pixelLayout, renderPixelStill } from './still'
+import { FIT_HEIGHT, pixelLayout, renderPixelStill } from './still'
 
 describe('pixel tree stills', () => {
   it('lays out whole pixels per tree pixel, shrinking the tree only for small targets', () => {
@@ -9,12 +9,6 @@ describe('pixel tree stills', () => {
     const thumb = pixelLayout(192, 192)
     expect(thumb.scale).toBe(1)
     expect(thumb.treeScale).toBeCloseTo(192 / FIT_HEIGHT)
-  })
-
-  it('shows a Grove season at least at its final stage', () => {
-    expect(archivePoints({ fruits: [], finalGrowthStage: 4 })).toBe(16)
-    expect(archivePoints({ fruits: [{ difficulty: 10 }, { difficulty: 10 }], finalGrowthStage: 1 })).toBeGreaterThan(1)
-    expect(archivePoints({ fruits: [], finalGrowthStage: 10 })).toBe(100)
   })
 
   it('renders the same picture every time, with bark and leaves', () => {

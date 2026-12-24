@@ -8,7 +8,7 @@
  * clump a **birth value in growth points (0–100)**, which is what makes the
  * growth continuous. Pure, seeded and capped.
  */
-import { SeededRandom } from '../growth/rng'
+import { SeededRandom } from '../rng'
 import type { PixelRecipe } from './recipes'
 
 /** Segment length (px at the 200 px reference height). */

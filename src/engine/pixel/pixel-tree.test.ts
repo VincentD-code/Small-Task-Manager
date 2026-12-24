@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { PIXEL_RECIPES, pixelRecipeFor } from './recipes'
+import { isKnownSpecies, PIXEL_RECIPES, pixelRecipeFor } from './recipes'
 import { GROW_SPAN, generateSkeleton, MAX_PIXEL_CLUMPS, MAX_PIXEL_SEGMENTS } from './skeleton'
 import { createPose, poseAt } from './pose'
 import { createWind, stepWind } from './wind'
 import { abgr, createBuffer, rasterTree } from './raster'
-import { SPECIES } from '../growth/species-registry'
 
 const species = Object.keys(PIXEL_RECIPES)
 
@@ -46,12 +45,17 @@ describe('pixel tree generator', () => {
 
   it('unknown species fall back to grove', () => {
     expect(pixelRecipeFor('not-a-species').id).toBe('grove')
+    expect(pixelRecipeFor('constructor').id).toBe('grove')
+    expect(isKnownSpecies('not-a-species')).toBe(false)
+    expect(isKnownSpecies('constructor')).toBe(false)
+    expect(isKnownSpecies(7)).toBe(false)
   })
 
   it('every playable species has its own recipe; legacy ids borrow the nearest', () => {
-    for (const [id, def] of Object.entries(SPECIES)) {
-      if (def.legacy) expect(PIXEL_RECIPES[pixelRecipeFor(id).id]).toBeDefined()
-      else expect(PIXEL_RECIPES[id]?.id).toBe(id)
+    for (const id of species) expect(pixelRecipeFor(id).id).toBe(id)
+    for (const id of ['oak', 'bamboo', 'bonsai', 'ginseng', 'lotus']) {
+      expect(isKnownSpecies(id)).toBe(true)
+      expect(species).toContain(pixelRecipeFor(id).id)
     }
     expect(pixelRecipeFor('lotus').id).toBe('sakura')
   })

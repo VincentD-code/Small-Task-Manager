@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { ArchivedTree } from '../../state/treeGrowthStore'
-import { archivePoints } from '../../engine/pixel/still'
 import { PixelTreeCanvas } from './PixelTreeCanvas'
 import { seasonTitle } from '../../domain/season-goal'
 import { speciesName } from '../../domain/species-unlocks'
@@ -30,7 +29,7 @@ export function GroveTreeView({
 }) {
   const [replay, setReplay] = useState(false)
   const fruits = entry.fruits ?? []
-  const points = archivePoints(entry)
+  const points = entry.finalPoints
   const ended = new Date(entry.archivedAt)
 
   return (
@@ -56,6 +55,7 @@ export function GroveTreeView({
           seed={entry.seed}
           finalPoints={points}
           fruits={fruits}
+          carry={entry.carry}
           taskwood={taskwood}
           lightSign={lightSign}
         />
@@ -66,7 +66,7 @@ export function GroveTreeView({
           seed={entry.seed}
           points={points}
           fruits={fruits}
-          carry={0}
+          carry={entry.carry}
           taskwood={taskwood}
           lightSign={lightSign}
           wilt={0}
@@ -85,7 +85,7 @@ export function GroveTreeView({
           className={buttonSmall}
           onClick={() => {
             const title = seasonTitle(entry.generation, entry.goal)
-            void saveTreePicture(`task-tree-season-${entry.generation + 1}-square.png`, { species: entry.species, seed: entry.seed, points, fruits }, {
+            void saveTreePicture(`task-tree-season-${entry.generation + 1}-square.png`, { species: entry.species, seed: entry.seed, points, fruits, carry: entry.carry }, {
               width: 1200,
               height: 1200,
               taskwood,

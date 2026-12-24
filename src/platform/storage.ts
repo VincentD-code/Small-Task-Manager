@@ -42,19 +42,18 @@ export const STORAGE_KEYS: readonly StorageKey[] = [
   k('task-tree-focus', 'pref', "today's focus tasks (one day only)"),
   k('task-tree-last-backup', 'pref', 'when a Backup was last downloaded (ms)'),
   k('task-tree-backup-nudge', 'pref', 'when the backup reminder last showed (ms)'),
+  k('task-tree-wind', 'pref', 'wind on the tree'),
+  k('task-tree-particles', 'pref', 'loose leaves and sparks'),
   // Developer knobs.
   k('task-tree-dev', 'dev', 'show the Dev tab in production builds'),
-  k('task-tree-wind', 'dev', 'foliage wind'),
-  k('task-tree-particles', 'dev', 'particle layer'),
-  k('task-tree-branch-mesh', 'dev', 'tapered branch strips'),
-  k('task-tree-layer-solo', 'dev', 'foliage layer solo lens'),
-  k('task-tree-custom-canopies', 'dev', 'Dev-tab canopy presets'),
   // Old keys, read once as fallbacks or simply cleared.
   ...[
     'spirit-bonsai-tab', 'spirit-bonsai-dev', 'spirit-bonsai-wind', 'spirit-bonsai-particles',
     'spirit-bonsai-branch-mesh', 'cultivation-store', 'qi-store', 'rebirth-store',
     'enlightenment-store', 'event-store', 'collection-store',
   ].map((key) => k(key, 'legacy', 'pre-pivot or pre-rebrand key')),
+  // Knobs of the old Pixi renderer (removed in 0.8.0).
+  ...['task-tree-branch-mesh', 'task-tree-layer-solo', 'task-tree-custom-canopies'].map((key) => k(key, 'legacy', 'old renderer knob')),
 ]
 
 /** Keys that go into a Backup file (the four stores). */

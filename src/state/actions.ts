@@ -5,23 +5,22 @@
  */
 import type { NewTaskInput, Task } from '../domain/types'
 import { rescheduleOverdue } from '../domain/plan'
-import { targetStageForFruits } from '../engine/fruits'
-import { GROVE_SPECIES } from '../engine/tree-growth'
+import { growthPointsFor, stageForPoints } from '../engine/fruits'
+import { GROVE_SPECIES } from '../engine/pixel/recipes'
 import { emit } from '../platform/events'
 import { useFruitStore } from './fruitStore'
 import { useTaskStore } from './taskStore'
 import { useTreeGrowthStore } from './treeGrowthStore'
 
-/** Grow the season's tree to the stage the fruits earn (never shrinks). */
-/** Current season's stage target: its fruits plus any carried head start. */
-function seasonStage(): number {
-  return targetStageForFruits(useFruitStore.getState().fruits, useTreeGrowthStore.getState().carryPoints)
+/** Current season's growth points: its fruits plus any carried head start. */
+function seasonPoints(): number {
+  return growthPointsFor(useFruitStore.getState().fruits, useTreeGrowthStore.getState().carryPoints)
 }
 
+/** Grow the season's tree to what the fruits earn (never shrinks). */
 function growForFruits(): void {
   try {
-    const stage = seasonStage()
-    if (stage > 0) useTreeGrowthStore.getState().grow(stage)
+    useTreeGrowthStore.getState().grow(seasonPoints())
   } catch {
     // Growth problems must never break completing a task.
   }
@@ -41,7 +40,7 @@ export function completeTask(id: string): boolean {
   const done = useTaskStore.getState().tasks.find((t) => t.id === id)
   let rooted = false
   let fruitId: string | null = null
-  const stageBefore = seasonStage()
+  const stageBefore = stageForPoints(seasonPoints())
   try {
     const before = useFruitStore.getState().fruits.length
     const known = new Set(useFruitStore.getState().fruits.map((f) => f.id))
@@ -58,7 +57,7 @@ export function completeTask(id: string): boolean {
   }
   growForFruits()
   if (rooted) {
-    const stageAfter = seasonStage()
+    const stageAfter = stageForPoints(seasonPoints())
     emit('fruit-rooted', {
       taskId: task.id,
       taskName: task.name,

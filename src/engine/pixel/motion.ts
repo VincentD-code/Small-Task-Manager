@@ -5,7 +5,7 @@
  * and steps, seeded and capped; visual only, never saved. Tree space: root at
  * (0, 0), y up, px at the 200 px reference.
  */
-import type { SeededRandom } from '../growth/rng'
+import type { SeededRandom } from '../rng'
 import type { PixelFruit } from './fruits'
 import type { PixelPose } from './pose'
 import type { PixelRecipe } from './recipes'

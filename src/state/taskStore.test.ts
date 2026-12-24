@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import type { NewTaskInput, Task } from '../domain/types'
 import type { ImportItem } from '../domain/task-import'
 import { previewNextStreak, sanitizeTask, useTaskStore } from './taskStore'
+import { STORE_SCHEMA_VERSION } from './persist'
 import { useFruitStore } from './fruitStore'
 import { addDays, localDayKey } from '../domain/dates'
 
@@ -339,7 +340,7 @@ describe('externalId (schema v6)', () => {
   it('round-trips externalId through persistence (backup → restore)', async () => {
     useTaskStore.getState().addTask(makeTask({ externalId: 'plan:S002' }))
     const saved = localStorage.getItem('task-store')!
-    expect(JSON.parse(saved).version).toBe(12)
+    expect(JSON.parse(saved).version).toBe(STORE_SCHEMA_VERSION)
     useTaskStore.setState({ tasks: [] })
     localStorage.setItem('task-store', saved)
     await useTaskStore.persist.rehydrate()

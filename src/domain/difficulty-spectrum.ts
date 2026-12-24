@@ -12,7 +12,7 @@ export interface SpectrumEntry {
   name: string
   /** Hue in degrees (HSL). */
   hue: number
-  /** CSS fill for badges, swatches, Pixi fruits (hsl string). */
+  /** CSS fill for badges, swatches, fruits (hsl string). */
   css: string
   /** Fruit radius in world units. */
   size: number
@@ -50,7 +50,7 @@ export function fullSpectrum(): SpectrumEntry[] {
   return [...SPECTRUM]
 }
 
-/** Convert a spectrum hue to a Pixi hex color (full saturation, mid lightness). */
+/** Convert a spectrum hue to a hex color (full saturation, mid lightness). */
 export function hueToHex(hue: number): number {
   const h = ((hue % 360) + 360) % 360 / 360
   const s = 0.85

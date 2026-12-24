@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { DataSection } from './DataSection'
 import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../../platform/sound'
 import { safeStorage } from '../../platform/storage'
-import { LIGHT_KEY, PARTICLE_FLAG_KEY, SKY_KEY, WEATHER_KEY, WIND_FLAG, applyRenderPrefs, readLightDir, readParticlesFlag, readSkyPref, readWeatherPref, readWindFlag, type WeatherPrefValue } from '../../platform/flags'
+import { LIGHT_KEY, PARTICLE_FLAG_KEY, SKY_KEY, WEATHER_KEY, WIND_FLAG, readLightDir, readParticlesFlag, readSkyPref, readWeatherPref, readWindFlag, type WeatherPrefValue } from '../../platform/flags'
 import { canInstall, promptInstall, subscribeInstall } from '../../platform/pwa/install'
 import { toast } from '../../ui/toast-store'
 import { buttonSmall, sectionHeading, toggleSmall } from '../../ui/styles'
@@ -130,10 +130,7 @@ export function SettingsPanel() {
   const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false)
   const storage = useStorageInfo()
 
-  const setPref = (key: string, value: string) => {
-    safeStorage.set(key, value)
-    applyRenderPrefs()
-  }
+  const setPref = (key: string, value: string) => safeStorage.set(key, value)
 
   return (
     <div className="space-y-4">

@@ -8,10 +8,8 @@ const entry: ArchivedTree = {
   generation: 1,
   species: 'grove',
   fruits: [{ id: 'f1', taskId: 't1', taskName: 'Do the laundry', difficulty: 3, completedAt: '2026-11-02T10:00:00Z' }],
-  nodes: [
-    { id: 0, parentId: null, x: 50, y: 88, thickness: 4, order: 0 },
-    { id: 1, parentId: 0, x: 50, y: 60, thickness: 2, order: 1 },
-  ],
+  finalPoints: 17,
+  carry: 0,
   finalGrowthStage: 4,
   archivedAt: Date.UTC(2026, 11, 1),
   goal: { name: 'Winter exams', endDay: '2026-12-20' },

@@ -8,9 +8,6 @@ import App from './App'
 import { registerServiceWorker } from '../platform/pwa/register'
 import { installPromptCapture, requestPersistentStorage } from '../platform/pwa/install'
 import { installLaunchHandling } from '../platform/pwa/launch'
-import { initCanopyPresets } from '../platform/canopy-presets'
-import { isDevMode } from '../platform/devmode'
-import { applyRenderPrefs } from '../platform/flags'
 import { installEffects } from './effects'
 
 if (import.meta.env.PROD) {
@@ -20,8 +17,6 @@ if (import.meta.env.PROD) {
 }
 installPromptCapture()
 installLaunchHandling()
-initCanopyPresets(isDevMode())
-applyRenderPrefs()
 installEffects()
 
 createRoot(document.getElementById('root')!).render(

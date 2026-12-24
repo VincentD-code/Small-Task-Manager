@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PixelFruit } from './fruits'
-import { SeededRandom } from '../growth/rng'
+import { SeededRandom } from '../rng'
 import { burstSparks, fruitMotions, kickBranch, MAX_TREE_PARTICLES, popScale, shedLeaves, shedRate, SOIL_HALF, stepFruits, stepParticles, type TreeParticle } from './motion'
 import { createPose, poseAt } from './pose'
 import { createBuffer, rasterTree } from './raster'

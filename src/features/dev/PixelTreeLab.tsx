@@ -13,9 +13,8 @@ const GLOW_FADE_MS = 1800
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
 /**
- * Pixel-tree spike (CLAUDE.md step 11, phase 1): the new generator,
- * rasterizer and wind springs, side by side with nothing else. Dev tab only;
- * the real tree is untouched.
+ * Pixel-tree lab: any species, seed, growth and wind through the real
+ * generator, springs and rasterizer. Dev tab only; the real tree is untouched.
  */
 export function PixelTreeLab() {
   const [species, setSpecies] = useState('grove')
@@ -86,7 +85,7 @@ export function PixelTreeLab() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="w-full min-w-0 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {Object.keys(PIXEL_RECIPES).map((id) => (
           <button key={id} type="button" aria-pressed={species === id} className={toggleSmall(species === id)} onClick={() => setSpecies(id)}>
@@ -125,7 +124,7 @@ export function PixelTreeLab() {
           ref={canvasRef}
           width={BUFFER_W}
           height={REFERENCE_HEIGHT}
-          aria-label="Pixel tree spike"
+          aria-label="Pixel tree lab"
           role="img"
           style={{ width: BUFFER_W * scale, height: REFERENCE_HEIGHT * scale, imageRendering: 'pixelated' }}
           className="block mx-auto"

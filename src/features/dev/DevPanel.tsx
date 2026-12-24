@@ -1,16 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTaskStore } from '../../state/taskStore'
 import { useFruitStore } from '../../state/fruitStore'
 import { addAndCompleteTask, startSeason } from '../../state/actions'
 import { useTreeGrowthStore } from '../../state/treeGrowthStore'
-import { GROVE_SPECIES, exportCanopyPreset, getSpeciesCanopy, importCanopyPreset, registerCustomCanopy, resetCustomCanopy } from '../../engine/tree-growth'
-import { saveCanopyPresets } from '../../platform/canopy-presets'
-import { safeStorage, reloadWhenSaved } from '../../platform/storage'
+import { GROVE_SPECIES } from '../../engine/pixel/recipes'
 import { addDays, dayKeyOf, isDayKey } from '../../domain/dates'
-import { growthPointsFor, targetStageForFruits } from '../../engine/fruits'
+import { growthPointsFor, pointsForStage, targetStageForFruits } from '../../engine/fruits'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
-import { countFoliageOps, deriveCanopyBlobs, deriveLeafClusters, deriveVines, FOLIAGE_OP_BUDGET } from '../../engine/tree-growth'
-import { BRANCH_MESH_FLAG, LAYER_SOLO_KEY, LAYER_SOLO_ORDER, LIGHT_KEY, WIND_FLAG, readLayerSolo, readLightDir } from '../../platform/flags'
 import type { Difficulty } from '../../domain/types'
 import { PixelTreeLab } from './PixelTreeLab'
 
@@ -60,20 +56,16 @@ export function DevPanel() {
   const [log, setLog] = useState<string[]>([])
   const [targetStage, setTargetStage] = useState(8)
   const [species, setSpecies] = useState(GROVE_SPECIES)
-  const presetFileRef = useRef<HTMLInputElement>(null)
-  // Foliage tuning knobs for the species above (clamped 0.4–2 / 0.4–2.5 /
-  // 0–2.5 on apply; fill 0 disables blobs). Reloaded from the row whenever
-  // the species id changes so the inputs always show the live values.
-  const [clusterSize, setClusterSize] = useState('1')
-  const [leafSize, setLeafSize] = useState('1')
-  const [fillDensity, setFillDensity] = useState('1')
-  useEffect(() => {
+
+  /** Grow the live tree; another species archives it and plants that one. */
+  const growTo = (stage: number) => {
     const id = species.trim() === '' ? GROVE_SPECIES : species
-    const c = getSpeciesCanopy(id)
-    setClusterSize(String(c.clusterSize ?? 1))
-    setLeafSize(String(c.leafSize ?? 1))
-    setFillDensity(String(c.fillDensity ?? 1))
-  }, [species])
+    const store = useTreeGrowthStore.getState()
+    if (store.tree?.species !== id) store.archiveAndReset(id)
+    store.grow(pointsForStage(stage))
+    const now = useTreeGrowthStore.getState().tree
+    say(`Tree (${now?.species}) at ${now?.grownPoints} points`)
+  }
 
   const say = (msg: string) => setLog((prev) => [`${new Date().toLocaleTimeString()}: ${msg}`, ...prev].slice(0, 8))
 
@@ -86,21 +78,10 @@ export function DevPanel() {
       </p>
 
       <div className="bg-stone-800/40 border border-stone-700 rounded-lg p-4 text-xs text-stone-400 font-mono space-y-1">
-        <div>fruits {fruits.length} · points {growthPointsFor(fruits)} · canopy {tree?.growthStage ?? '—'} · nodes {tree?.nodes.length ?? 0} · season {generation + 1}</div>
-        {tree && (
-          <div>
-            {(() => {
-              const leaflets = deriveLeafClusters(tree.nodes, tree.seed, tree.growthStage, tree.species).length
-              const blobs = deriveCanopyBlobs(tree.nodes, tree.seed, tree.growthStage, tree.species).length
-              const vines = deriveVines(tree.nodes, tree.seed, tree.growthStage).length
-              const ops = countFoliageOps({ leaflets, blobs, vines, strands: 0, adornments: 0, fruits: 0 })
-              return `leaflets ${leaflets} · blobs ${blobs} · vines ${vines} · est. paint ops ~${ops} / budget ${FOLIAGE_OP_BUDGET}`
-            })()}
-          </div>
-        )}
+        <div>fruits {fruits.length} · points {growthPointsFor(fruits)} · {tree ? `${tree.species} grown to ${tree.grownPoints}` : 'no tree'} · season {generation + 1}</div>
       </div>
 
-      <DevSection title="Pixel tree (spike)">
+      <DevSection title="Pixel tree lab">
         <PixelTreeLab />
       </DevSection>
 
@@ -160,80 +141,13 @@ export function DevPanel() {
         </label>
         <DevButton
           label={`Grow ${species} to stage ${targetStage}`}
-          onClick={() => {
-            const id = species.trim() === '' ? GROVE_SPECIES : species
-            useTreeGrowthStore.getState().advance(id, targetStage)
-            say(`Tree (${id}) → stage ${targetStage}`)
-          }}
+          onClick={() => growTo(targetStage)}
         >
           Grow to stage
         </DevButton>
-        <label className="text-xs text-stone-400 flex items-center gap-2" title="Canopy blob radius mult (0.4–2)">
-          Cluster
-          <input
-            type="number"
-            min={0.4}
-            max={2}
-            step={0.05}
-            value={clusterSize}
-            onChange={(e) => setClusterSize(e.target.value)}
-            aria-label="Foliage cluster size"
-            className="w-16 px-2 py-1 rounded bg-stone-800 border border-stone-700 text-stone-200"
-          />
-        </label>
-        <label className="text-xs text-stone-400 flex items-center gap-2" title="Leaflet length mult (0.4–2.5)">
-          Leaf
-          <input
-            type="number"
-            min={0.4}
-            max={2.5}
-            step={0.05}
-            value={leafSize}
-            onChange={(e) => setLeafSize(e.target.value)}
-            aria-label="Foliage leaf size"
-            className="w-16 px-2 py-1 rounded bg-stone-800 border border-stone-700 text-stone-200"
-          />
-        </label>
-        <label className="text-xs text-stone-400 flex items-center gap-2" title="Blob/top-puff emission mult (0–2.5); 0 disables blobs">
-          Fill
-          <input
-            type="number"
-            min={0}
-            max={2.5}
-            step={0.05}
-            value={fillDensity}
-            onChange={(e) => setFillDensity(e.target.value)}
-            aria-label="Foliage fill density"
-            className="w-16 px-2 py-1 rounded bg-stone-800 border border-stone-700 text-stone-200"
-          />
-        </label>
-        <DevButton
-          label="Apply foliage knobs to this species and regrow"
-          onClick={() => {
-            const id = species.trim() === '' ? GROVE_SPECIES : species
-            const fixed = registerCustomCanopy(id, {
-              ...getSpeciesCanopy(id),
-              clusterSize: Number(clusterSize),
-              leafSize: Number(leafSize),
-              fillDensity: Number(fillDensity),
-            })
-            setClusterSize(String(fixed.clusterSize ?? 1))
-            setLeafSize(String(fixed.leafSize ?? 1))
-            setFillDensity(String(fixed.fillDensity ?? 1))
-            saveCanopyPresets()
-            useTreeGrowthStore.getState().advance(id, targetStage)
-            say(`Tuned ${id}: cluster ${fixed.clusterSize} · leaf ${fixed.leafSize} · fill ${fixed.fillDensity} → stage ${targetStage}`)
-          }}
-        >
-          Tune canopy
-        </DevButton>
         <DevButton
           label="Grow to fully grown"
-          onClick={() => {
-            const id = species.trim() === '' ? GROVE_SPECIES : species
-            useTreeGrowthStore.getState().advance(id, 10)
-            say(`Tree (${id}) → fully grown`)
-          }}
+          onClick={() => growTo(10)}
         >
           Max tree
         </DevButton>
@@ -245,107 +159,6 @@ export function DevPanel() {
           }}
         >
           New season
-        </DevButton>
-        <DevButton
-          label="Export this species canopy as a preset file"
-          onClick={() => {
-            try {
-              const id = species.trim() === '' ? GROVE_SPECIES : species
-              const blob = new Blob([exportCanopyPreset(id)], { type: 'application/json' })
-              const url = URL.createObjectURL(blob)
-              const a = document.createElement('a')
-              a.href = url
-              a.download = `${id}.canopy.json`
-              document.body.appendChild(a)
-              a.click()
-              a.remove()
-              setTimeout(() => URL.revokeObjectURL(url), 1000)
-              say(`Exported ${id}.canopy.json`)
-            } catch (err) {
-              say(`Export failed: ${err instanceof Error ? err.message : 'unknown'}`)
-            }
-          }}
-        >
-          Export preset
-        </DevButton>
-        <DevButton
-          label="Import a canopy preset file"
-          onClick={() => presetFileRef.current?.click()}
-        >
-          Import preset
-        </DevButton>
-        <input
-          ref={presetFileRef}
-          type="file"
-          accept="application/json"
-          className="hidden"
-          aria-label="Choose canopy preset file"
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            e.target.value = ''
-            if (!file) return
-            file.text().then((text) => {
-              try {
-                const id = importCanopyPreset(text)
-                saveCanopyPresets()
-                setSpecies(id)
-                say(`Imported preset → ${id}`)
-              } catch (err) {
-                say(`Import failed: ${err instanceof Error ? err.message : 'unknown'}`)
-              }
-            }).catch(() => say('Import failed: unreadable file'))
-          }}
-        />
-        <DevButton
-          label="Reset this species to its built-in canopy"
-          onClick={() => {
-            const id = species.trim() === '' ? GROVE_SPECIES : species
-            const removed = resetCustomCanopy(id)
-            if (removed) saveCanopyPresets()
-            say(removed ? `Reset ${id} to built-in` : `${id} has no custom row`)
-          }}
-        >
-          Reset preset
-        </DevButton>
-      </DevSection>
-
-      <DevSection title="Render (spikes)">
-        <DevButton
-          label="Toggle tapered branch strips (reloads)"
-          onClick={() => {
-            safeStorage.set(BRANCH_MESH_FLAG, safeStorage.get(BRANCH_MESH_FLAG) === 'off' ? 'on' : 'off')
-            reloadWhenSaved()
-          }}
-        >
-          Toggle branch strips
-        </DevButton>
-        <DevButton
-          label="Toggle foliage wind (takes effect on next tree paint)"
-          onClick={() => {
-            safeStorage.set(WIND_FLAG, safeStorage.get(WIND_FLAG) === 'off' ? 'on' : 'off')
-            reloadWhenSaved()
-          }}
-        >
-          Toggle foliage wind
-        </DevButton>
-        <DevButton
-          label="Cycle foliage layer solo (reloads)"
-          onClick={() => {
-            const order = LAYER_SOLO_ORDER
-            safeStorage.set(LAYER_SOLO_KEY, order[(order.indexOf(readLayerSolo()) + 1) % order.length])
-            reloadWhenSaved()
-          }}
-        >
-          Cycle layer solo
-        </DevButton>
-        <DevButton
-          label="Flip light direction (reloads)"
-          onClick={() => {
-            safeStorage.set(LIGHT_KEY, readLightDir() === 'right' ? 'left' : 'right')
-            reloadWhenSaved()
-          }}
-        >
-          Flip light
         </DevButton>
       </DevSection>
 

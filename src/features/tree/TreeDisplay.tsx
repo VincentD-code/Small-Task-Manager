@@ -1,8 +1,8 @@
 import { useMemo, useRef, useEffect, useState } from 'react'
 import { useFruitStore } from '../../state/fruitStore'
 import { useTreeGrowthStore, type ArchivedTree } from '../../state/treeGrowthStore'
-import { carryOver, growthPointsFor, minDifficultyForPoints, pointsToNextStage, targetStageForFruits } from '../../engine/fruits'
-import { GROVE_SPECIES } from '../../engine/tree-growth'
+import { carryOver, growthPointsFor, minDifficultyForPoints, pointsToNextStage, stageForPoints, targetStageForFruits } from '../../engine/fruits'
+import { GROVE_SPECIES } from '../../engine/pixel/recipes'
 import { PixelTreeCanvas, type FruitHit } from './PixelTreeCanvas'
 import { FruitList } from './FruitList'
 import { GroveTreeView } from './GroveTreeView'
@@ -19,7 +19,6 @@ import { wiltLevel } from '../../domain/wilt'
 import { SeasonGoalEditor } from './SeasonGoalEditor'
 import { seasonTitle } from '../../domain/season-goal'
 import { subscribeIntents, takeSeasonDialog } from '../../platform/intents'
-import { SCA_STEPS_PER_GROWTH } from '../../engine/tree-growth'
 import { fullSpectrum, spectrumFor, stageName } from '../../domain/difficulty-spectrum'
 import { readLightDir, readTaskwoodFlag, TASKWOOD_KEY } from '../../platform/flags'
 import { speciesName } from '../../domain/species-unlocks'
@@ -28,7 +27,6 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { safeStorage } from '../../platform/storage'
 import { startSeason } from '../../state/actions'
 import { paintPixelTree } from '../../platform/pixel-paint'
-import { archivePoints } from '../../engine/pixel/still'
 import { buttonSmall, toggleSmall } from '../../ui/styles'
 
 function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; taskwood: boolean; lightSign: 1 | -1 }) {
@@ -40,7 +38,7 @@ function ArchiveThumb({ entry, taskwood, lightSign }: { entry: ArchivedTree; tas
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    paintPixelTree(ctx, 0, 0, canvas.width, canvas.height, { ...entry, points: archivePoints(entry), fruits: entry.fruits ?? [] }, { taskwood, lightSign })
+    paintPixelTree(ctx, 0, 0, canvas.width, canvas.height, { ...entry, points: entry.finalPoints }, { taskwood, lightSign })
   }, [entry, taskwood, lightSign])
 
   return (
@@ -89,25 +87,23 @@ export function TreeDisplay() {
   const [weatherPref] = useState(readWeatherPref)
   const [nextSpecies, setNextSpecies] = useState(() => useTreeGrowthStore.getState().tree?.species ?? GROVE_SPECIES)
 
-  const canopyStage = useTreeGrowthStore((s) => s.tree?.growthStage ?? null)
   const carry = useTreeGrowthStore((s) => s.carryPoints)
   // Overdue tasks droop the leaves a little (I-G7); done or moved, they recover.
   const overdueCount = useTaskStore((s) => s.tasks.filter((t) => isOverdue(t)).length)
   const wilt = wiltLevel(overdueCount)
   const points = growthPointsFor(fruits, carry)
+  const tree = useTreeGrowthStore((s) => s.tree)
+  // What the tree shows: it never shrinks, even when a task is un-completed.
+  const shownPoints = Math.min(100, Math.max(points, tree?.grownPoints ?? 0))
+  const canopyStage = stageForPoints(shownPoints)
   const targetStage = targetStageForFruits(fruits, carry)
   const deficit = pointsToNextStage(fruits, carry)
   const finisher = targetStage >= 10 ? null : minDifficultyForPoints(deficit)
 
-  const treeForMarks = useTreeGrowthStore((s) => s.tree)
-
-  // The store still grows the old node skeleton (the Grove's thumbnails read
-  // it until step 11 phase 5); the pixel tree itself only needs species + seed.
+  // Catch-up: plant the first seed, and grow to what the fruits earn.
   useEffect(() => {
-    const store = useTreeGrowthStore.getState()
-    if (targetStage > 0) store.grow(targetStage, SCA_STEPS_PER_GROWTH)
-    else if (!store.tree) store.advance(GROVE_SPECIES, 0, SCA_STEPS_PER_GROWTH)
-  }, [targetStage])
+    useTreeGrowthStore.getState().grow(points)
+  }, [points])
 
   useEffect(() => {
     return () => {
@@ -118,7 +114,7 @@ export function TreeDisplay() {
     }
   }, [])
 
-  // Drop inspection when its fruit is gone  // Drop inspection when its fruit is gone (un-complete / new season).
+  // Drop inspection when its fruit is gone (un-complete / new season).
   useEffect(() => {
     if (inspectedId && !fruits.some((f) => f.id === inspectedId)) setInspectedId(null)
   }, [fruits, inspectedId])
@@ -164,18 +160,18 @@ export function TreeDisplay() {
         style={{ background: SKY_BACKGROUND[phase] }}
         data-sky={phase}
         role="img"
-        aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage ?? 0}, ${points} growth points, ${fruits.length} fruits rooted${fruits.length > 0 ? '. Tap a fruit to inspect it, or open the fruit list below' : ''}`}
+        aria-label={`Task tree${taskwood ? ' (Taskwood view)' : ''}, canopy stage ${canopyStage}, ${points} growth points, ${fruits.length} fruits rooted${fruits.length > 0 ? '. Tap a fruit to inspect it, or open the fruit list below' : ''}`}
         onKeyDown={(e) => {
           if (e.key === 'Escape') setInspectedId(null)
         }}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
       >
-        {treeForMarks && (
+        {tree && (
           <PixelTreeCanvas
-            species={treeForMarks.species}
-            seed={treeForMarks.seed}
-            points={points}
+            species={tree.species}
+            seed={tree.seed}
+            points={shownPoints}
             fruits={fruits}
             carry={carry}
             taskwood={taskwood}
@@ -209,9 +205,9 @@ export function TreeDisplay() {
         <FocusBirds bright={bright} />
       </div>
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
-        <p className="text-lg font-semibold text-stone-200">{stageName(canopyStage ?? 0)}</p>
+        <p className="text-lg font-semibold text-stone-200">{stageName(canopyStage)}</p>
         <p className="text-xs text-stone-400">
-          Canopy {canopyStage ?? '—'} · {points} pts{carry > 0 ? ` (${carry} carried from last season)` : ''} · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}
+          Canopy {canopyStage} · {points} pts{carry > 0 ? ` (${carry} carried from last season)` : ''} · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}
         </p>
         <SeasonGoalEditor />
         {overdueCount > 0 && (
@@ -297,14 +293,14 @@ export function TreeDisplay() {
           >
             Start new season (archive to Grove)
           </button>
-          {fruits.length > 0 && treeForMarks && (
+          {fruits.length > 0 && tree && (
             <button type="button" onClick={() => setTimelapse(true)} className={buttonSmall}>
               Time-lapse
             </button>
           )}
           <SavePicture
-            tree={treeForMarks ? { species: treeForMarks.species, seed: treeForMarks.seed, points: Math.min(100, points), fruits, carry } : null}
-            caption={`Task Tree · ${seasonTitle(generation, seasonGoal)} · ${speciesName(treeForMarks?.species ?? GROVE_SPECIES)} · ${fruits.length} ${fruits.length === 1 ? 'fruit' : 'fruits'}`}
+            tree={tree ? { species: tree.species, seed: tree.seed, points: shownPoints, fruits, carry } : null}
+            caption={`Task Tree · ${seasonTitle(generation, seasonGoal)} · ${speciesName(tree?.species ?? GROVE_SPECIES)} · ${fruits.length} ${fruits.length === 1 ? 'fruit' : 'fruits'}`}
             fileBase={`task-tree-season-${generation + 1}-${localDayKey(new Date())}`}
             taskwood={taskwood}
             lightSign={lightRight ? 1 : -1}
@@ -316,7 +312,7 @@ export function TreeDisplay() {
             title={`Start season ${generation + 2}?`}
             summary={
               <>
-                Season {generation + 1} ({fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}, stage {canopyStage ?? 0})
+                Season {generation + 1} ({fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}, stage {canopyStage})
                 moves to the Grove and a {speciesName(nextSpecies)} seed is planted.
                 {carryOver(points) > 0 && ` It starts with ${carryOver(points)} points carried over from this season's overflow.`}
               </>
@@ -368,7 +364,7 @@ export function TreeDisplay() {
           </div>
         </div>
       )}
-      {timelapse && treeForMarks && (
+      {timelapse && tree && (
         <ConfirmDialog
           title={`Time-lapse · ${seasonTitle(generation, seasonGoal)}`}
           summary="This season regrown from its seed, fruit by fruit in the order you finished them."
@@ -380,9 +376,9 @@ export function TreeDisplay() {
           onCancel={() => setTimelapse(false)}
         >
           <TimelapsePlayer
-            species={treeForMarks.species}
-            seed={treeForMarks.seed}
-            finalPoints={Math.min(100, points)}
+            species={tree.species}
+            seed={tree.seed}
+            finalPoints={shownPoints}
             fruits={fruits}
             carry={carry}
             taskwood={taskwood}

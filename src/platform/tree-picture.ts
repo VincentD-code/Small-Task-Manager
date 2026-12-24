@@ -5,7 +5,7 @@
  */
 import type { PixelTreeSpec } from '../engine/pixel/still'
 import { paintPixelTree } from './pixel-paint'
-import { clampPictureSize, pictureLayout } from '../engine/render/picture-layout'
+import { clampPictureSize, pictureLayout } from '../engine/picture-layout'
 import { downloadBlob } from './download'
 
 export interface TreePictureOptions {

@@ -8,7 +8,7 @@ import { createBuffer, fruitPoint, rasterTree, treeFrame, type PixelBuffer } fro
 import { pixelFruitAnchors } from '../../engine/pixel/fruits'
 import { FIT_HEIGHT, pixelLayout } from '../../engine/pixel/still'
 import { burstSparks, fruitMotions, kickBranch, popScale, shedLeaves, shedRate, stepFruits, stepParticles, type FruitMotion, type TreeParticle } from '../../engine/pixel/motion'
-import { SeededRandom } from '../../engine/growth/rng'
+import { SeededRandom } from '../../engine/rng'
 import { readParticlesFlag, readWindFlag } from '../../platform/flags'
 import { prefersReducedMotion } from '../../platform/motion'
 

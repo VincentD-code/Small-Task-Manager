@@ -1,220 +1,108 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { deriveMissingOrders, sanitizeTree, useTreeGrowthStore } from './treeGrowthStore'
-import { createNewTree, SCA_STEPS_PER_GROWTH } from '../engine/tree-growth'
+import { sanitizeTree, useTreeGrowthStore, type ArchivedTree, type TreeState } from './treeGrowthStore'
+
+const store = () => useTreeGrowthStore.getState()
+const fruit = (id: string, difficulty: number) => ({
+  id, taskId: id, taskName: `Task ${id}`, difficulty: difficulty as 1, completedAt: '2026-12-01T10:00:00.000Z',
+})
 
 describe('treeGrowthStore', () => {
   beforeEach(() => {
     localStorage.clear()
-    useTreeGrowthStore.setState({ tree: null, archive: [], generation: 0 })
+    store().clear()
   })
 
-  it('advance creates a tree and grows it to the target stage', () => {
-    const store = useTreeGrowthStore.getState()
-    expect(store.tree).toBeNull()
-
-    store.advance('oak', 5, SCA_STEPS_PER_GROWTH)
-    const tree = useTreeGrowthStore.getState().tree
-    expect(tree).not.toBeNull()
-    expect(tree!.species).toBe('oak')
-    expect(tree!.growthStage).toBe(5)
-    expect(tree!.nodes.length).toBeGreaterThan(1)
+  it('grow plants a grove, only ever rises, and stops at World Tree', () => {
+    expect(store().tree).toBeNull()
+    store().grow(0)
+    const seed = store().tree!.seed
+    expect(store().tree).toMatchObject({ species: 'grove', grownPoints: 0 })
+    store().grow(25)
+    store().grow(4)
+    expect(store().tree!.grownPoints).toBe(25)
+    store().grow(NaN)
+    expect(store().tree!.grownPoints).toBe(25)
+    store().grow(763)
+    expect(store().tree).toEqual({ species: 'grove', seed, grownPoints: 100 })
   })
 
-  it('advance does not regrow when already at or past the target stage', () => {
-    useTreeGrowthStore.getState().advance('oak', 4, SCA_STEPS_PER_GROWTH)
-    const at4 = useTreeGrowthStore.getState().tree!.nodes.length
-
-    useTreeGrowthStore.getState().advance('oak', 4, SCA_STEPS_PER_GROWTH)
-    expect(useTreeGrowthStore.getState().tree!.nodes.length).toBe(at4)
+  it('archiveAndReset archives a grown tree and plants a fresh seed', () => {
+    store().grow(64)
+    const seed = store().tree!.seed
+    store().archiveAndReset('maple')
+    expect(store().archive).toHaveLength(1)
+    expect(store().archive[0]).toMatchObject({ seed, species: 'grove', generation: 0, finalPoints: 64, finalGrowthStage: 8 })
+    expect(store().tree).toMatchObject({ species: 'maple', grownPoints: 0 })
+    expect(store().generation).toBe(1)
   })
 
-  it('advance archives the grown tree when the species changes', () => {
-    useTreeGrowthStore.getState().advance('oak', 6, SCA_STEPS_PER_GROWTH)
-    useTreeGrowthStore.getState().advance('willow', 0, SCA_STEPS_PER_GROWTH)
-    const state = useTreeGrowthStore.getState()
-    expect(state.tree!.species).toBe('willow')
-    expect(state.tree!.growthStage).toBe(0)
-    // Grown oak must reach the Spirit Garden instead of being dropped.
-    expect(state.archive.length).toBe(1)
-    expect(state.archive[0].species).toBe('oak')
-    expect(state.generation).toBe(1)
+  it('a seed that never sprouted is replanted, not archived', () => {
+    store().grow(0)
+    store().archiveAndReset('maple')
+    expect(store().archive).toEqual([])
+    expect(store().generation).toBe(0)
+    expect(store().tree!.species).toBe('maple')
   })
 
-  it('advance with species change at seed stage does not inflate generation', () => {
-    useTreeGrowthStore.getState().advance('oak', 0, SCA_STEPS_PER_GROWTH)
-    useTreeGrowthStore.getState().advance('willow', 0, SCA_STEPS_PER_GROWTH)
-    const state = useTreeGrowthStore.getState()
-    expect(state.archive.length).toBe(0)
-    expect(state.generation).toBe(0)
-  })
-
-  it('archiveAndReset at seed stage does not bump generation', () => {
-    useTreeGrowthStore.getState().advance('oak', 0, SCA_STEPS_PER_GROWTH)
-    useTreeGrowthStore.getState().archiveAndReset('maple')
-    const state = useTreeGrowthStore.getState()
-    expect(state.archive.length).toBe(0)
-    expect(state.generation).toBe(0)
-    expect(state.tree!.species).toBe('maple')
-  })
-
-  it('archiveAndReset archives the grown tree and plants a fresh seed', () => {
-    useTreeGrowthStore.getState().advance('oak', 8, SCA_STEPS_PER_GROWTH)
-    useTreeGrowthStore.getState().archiveAndReset('maple')
-
-    const state = useTreeGrowthStore.getState()
-    expect(state.archive.length).toBe(1)
-    expect(state.archive[0].species).toBe('oak')
-    expect(state.archive[0].generation).toBe(0)
-    expect(state.archive[0].finalGrowthStage).toBeGreaterThanOrEqual(1)
-    expect(state.archive[0].finalGrowthStage).toBeLessThanOrEqual(8)
-    expect(state.archive[0].nodes.length).toBeGreaterThan(1)
-    expect(state.tree!.species).toBe('maple')
-    expect(state.tree!.growthStage).toBe(0)
-    expect(state.generation).toBe(1)
-  })
-
-  it('clear resets everything', () => {
-    useTreeGrowthStore.getState().advance('oak', 3, SCA_STEPS_PER_GROWTH)
-    useTreeGrowthStore.getState().archiveAndReset('pine')
-    useTreeGrowthStore.getState().clear()
-
-    const state = useTreeGrowthStore.getState()
-    expect(state.tree).toBeNull()
-    expect(state.archive).toEqual([])
-    expect(state.generation).toBe(0)
+  it('archives the carry with its season, so its fruits keep their branches', () => {
+    useTreeGrowthStore.setState({ carryPoints: 9 })
+    store().grow(9)
+    store().startNewSeason([fruit('a', 7)])
+    expect(store().archive[0]).toMatchObject({ carry: 9, finalPoints: 16, finalGrowthStage: 4 })
+    expect(store().carryPoints).toBe(0)
   })
 })
 
-describe('sanitizeTree hardening', () => {
-  it('drops duplicate ids and repairs dangling parents', () => {
-    const base = createNewTree('oak', 42)
-    const dup = { ...base.nodes[0] }
-    const raw = {
-      ...base,
-      nodes: [...base.nodes, dup, { id: 999, parentId: 12345, x: 50, y: 50, area: 1, thickness: 1, isTip: true }],
-    }
-    const clean = sanitizeTree(raw)
-    expect(clean).not.toBeNull()
-    const ids = clean!.nodes.map((n) => n.id)
-    expect(new Set(ids).size).toBe(ids.length)
-    const byId = new Map(clean!.nodes.map((n) => [n.id, n]))
-    for (const n of clean!.nodes) {
-      if (n.parentId !== null) expect(byId.has(n.parentId)).toBe(true)
-    }
+describe('schema v13: trees are species + seed + growth', () => {
+  const migrate = (state: unknown, version = 12) =>
+    useTreeGrowthStore.persist.getOptions().migrate!(state, version) as unknown as { tree: TreeState | null; archive: ArchivedTree[]; generation: number }
+  const nodes = [
+    { id: 0, parentId: null, x: 50, y: 88, thickness: 3, order: 0 },
+    { id: 1, parentId: 0, x: 50, y: 70, thickness: 2, order: 0 },
+  ]
+
+  it('a v12 live tree keeps species, seed and stage, and drops its nodes', () => {
+    const m = migrate({ tree: { version: 1, species: 'maple', seed: 1482577893, rngCursor: 5, growthStage: 9, nodes, points: [] }, archive: [], generation: 2 })
+    expect(m.tree).toEqual({ species: 'maple', seed: 1482577893, grownPoints: 81 })
+    expect(m.generation).toBe(2)
   })
 
-  it('breaks parent cycles instead of hanging', () => {
-    const raw = {
-      version: 1,
-      species: 'oak',
-      seed: 1,
-      rngCursor: 1,
-      growthStage: 0,
-      maxGrowthStage: 10,
-      isFullyGrown: false,
-      nodes: [
-        { id: 0, parentId: 1, x: 50, y: 88, area: 1, thickness: 1, isTip: false },
-        { id: 1, parentId: 0, x: 50, y: 80, area: 1, thickness: 1, isTip: false },
-      ],
-      points: [{ x: 50, y: 30, alive: true, type: 'crown' as const }],
-    }
-    const clean = sanitizeTree(raw)
-    expect(clean).not.toBeNull()
-    // At least one link must have been re-rooted to break the cycle.
-    expect(clean!.nodes.some((n) => n.parentId === null)).toBe(true)
-  })
-
-  it('caps oversized nodes arrays', () => {
-    const base = createNewTree('oak', 7)
-    const big = Array.from({ length: 6000 }, (_, i) => ({
-      id: i,
-      parentId: i === 0 ? null : i - 1,
-      x: 50,
-      y: 88,
-      area: 1,
-      thickness: 1,
-      isTip: i === 5999,
-    }))
-    const clean = sanitizeTree({ ...base, nodes: big })
-    expect(clean).not.toBeNull()
-    expect(clean!.nodes.length).toBeLessThanOrEqual(5000)
-  })
-
-  it('refuses payloads from a newer inner-tree schema', () => {
-    const base = createNewTree('grove', 7)
-    expect(sanitizeTree({ ...base, version: 999 })).toBeNull()
-    expect(sanitizeTree({ ...base, version: 1 })).not.toBeNull()
-  })
-})
-describe('archive branch order (schema v5)', () => {
-  beforeEach(() => {
-    useTreeGrowthStore.setState({ tree: null, archive: [], generation: 0 })
-  })
-
-  it('archived nodes keep the live tree branch orders', () => {
-    useTreeGrowthStore.getState().advance('grove', 6, SCA_STEPS_PER_GROWTH)
-    const live = useTreeGrowthStore.getState().tree!.nodes
-    useTreeGrowthStore.getState().startNewSeason()
-    const archived = useTreeGrowthStore.getState().archive[0].nodes
-    expect(archived.map((n) => n.order)).toEqual(live.map((n) => n.order))
-    expect(archived.some((n) => n.order > 0)).toBe(true)
-  })
-
-  it('migrating a v4 archive (no order) derives orders by depth', () => {
-    const opts = useTreeGrowthStore.persist.getOptions()
-    const v4 = {
-      tree: null,
-      generation: 1,
+  it('a v12 archive gets its final points from its fruits, at least its stage, at most 100', () => {
+    const entry = (over: object) => ({ seed: 7, generation: 0, species: 'pine', fruits: [], finalGrowthStage: 3, archivedAt: 5, nodes, ...over })
+    const m = migrate({
       archive: [
-        {
-          seed: 7,
-          generation: 0,
-          species: 'grove',
-          fruits: [],
-          finalGrowthStage: 3,
-          archivedAt: 1,
-          nodes: [
-            { id: 0, parentId: null, x: 50, y: 88, thickness: 3 },
-            { id: 1, parentId: 0, x: 50, y: 70, thickness: 2 },
-            { id: 2, parentId: 1, x: 45, y: 60, thickness: 1 },
-            { id: 3, parentId: 2, x: 40, y: 50, thickness: 1 },
-            { id: 4, parentId: 3, x: 35, y: 45, thickness: 1 },
-          ],
-        },
+        entry({ fruits: [fruit('a', 10), fruit('b', 4)] }),
+        entry({ finalGrowthStage: 6, goal: { name: 'Exams', endDay: '2027-02-12' } }),
+        entry({ finalGrowthStage: 10, fruits: Array.from({ length: 15 }, (_, i) => fruit(`f${i}`, 10)) }),
       ],
-    }
-    const migrated = opts.migrate!(v4, 4) as unknown as { archive: { nodes: { order: number }[] }[] }
-    expect(migrated.archive[0].nodes.map((n) => n.order)).toEqual([0, 1, 2, 3, 3])
+    })
+    expect(m.archive.map((a) => a.finalPoints)).toEqual([14, 36, 100])
+    expect(m.archive.map((a) => a.finalGrowthStage)).toEqual([3, 6, 10])
+    expect(m.archive.every((a) => a.carry === 0 && !('nodes' in a) && a.seed === 7 && a.species === 'pine')).toBe(true)
+    expect(m.archive[0].fruits).toHaveLength(2)
+    expect(m.archive[1].goal).toEqual({ name: 'Exams', endDay: '2027-02-12' })
   })
 
-  it('keeps persisted orders and clamps tampered ones', () => {
-    const opts = useTreeGrowthStore.persist.getOptions()
-    const migrated = opts.migrate!(
-      {
-        archive: [
-          {
-            nodes: [
-              { id: 0, parentId: null, x: 50, y: 88, thickness: 3, order: 0 },
-              { id: 1, parentId: 0, x: 50, y: 70, thickness: 2, order: 0 },
-              { id: 2, parentId: 1, x: 45, y: 60, thickness: 1, order: 99 },
-            ],
-          },
-        ],
-      },
-      5,
-    ) as unknown as { archive: { nodes: { order: number }[] }[] }
-    expect(migrated.archive[0].nodes.map((n) => n.order)).toEqual([0, 0, 3])
+  it('a v13 save loads back unchanged', async () => {
+    store().clear()
+    store().grow(30)
+    store().startNewSeason([fruit('a', 8)])
+    store().grow(12)
+    const before = { tree: store().tree, archive: store().archive }
+    const raw = localStorage.getItem('tree-growth-store')!
+    expect(raw).not.toContain('nodes')
+    expect(migrate(JSON.parse(raw).state)).toMatchObject(before)
+    await useTreeGrowthStore.persist.rehydrate()
+    expect(store()).toMatchObject(before)
   })
 
-  it('deriveMissingOrders handles forests and orphans', () => {
-    const nodes = [
-      { id: 0, parentId: null, order: NaN },
-      { id: 1, parentId: 0, order: NaN },
-      { id: 5, parentId: null, order: 0 },
-      { id: 6, parentId: 5, order: NaN },
-      { id: 9, parentId: 42, order: NaN },
-    ]
-    expect(deriveMissingOrders(nodes).map((n) => n.order)).toEqual([0, 1, 0, 1, 3])
+  it('repairs tampered values and refuses a newer schema', () => {
+    expect(sanitizeTree(null)).toBeNull()
+    expect(sanitizeTree({ species: 'grove' })).toBeNull()
+    expect(sanitizeTree({ seed: -1, species: 'constructor', grownPoints: 1e9 })).toEqual({ species: 'grove', seed: 4294967295, grownPoints: 100 })
+    expect(sanitizeTree({ seed: 3, species: 'oak', grownPoints: 'x', growthStage: -4 })).toEqual({ species: 'oak', seed: 3, grownPoints: 0 })
+    expect(migrate({ archive: ['junk', {}, { seed: 1, finalPoints: -5, carry: 99 }] }).archive).toMatchObject([{ finalPoints: 16, carry: 16 }])
+    expect(migrate({ tree: { seed: 1 }, generation: 4 }, 99)).toMatchObject({ tree: null, generation: 0 })
   })
 })
 
@@ -248,10 +136,10 @@ describe('species unlocks in the store', () => {
     useTreeGrowthStore.getState().grow(5)
     const s = useTreeGrowthStore.getState()
     expect(s.tree!.species).toBe('pine')
-    expect(s.tree!.growthStage).toBeGreaterThanOrEqual(1)
+    expect(s.tree!.grownPoints).toBe(5)
     expect(s.archive.length).toBe(before)
-    const stage = s.tree!.growthStage
-    useTreeGrowthStore.getState().grow(stage) // no-op when already there
+    useTreeGrowthStore.getState().grow(5) // no-op when already there
+    useTreeGrowthStore.getState().grow(3) // never shrinks
     expect(useTreeGrowthStore.getState().tree).toBe(s.tree)
   })
 

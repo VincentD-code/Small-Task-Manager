@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { TaskFruit } from '../engine/fruits'
+import type { TaskFruit } from '../domain/types'
 import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON } from './persist'
 import { clampDifficulty, sanitizeFruits } from '../domain/sanitize'
 
