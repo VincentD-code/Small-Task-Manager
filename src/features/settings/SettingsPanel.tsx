@@ -195,7 +195,7 @@ export function SettingsPanel() {
         />
         <Toggle
           label="Wind"
-          hint="Leaves sway gently (always still with reduced motion)."
+          hint="Branches, leaves and fruits sway, with gusts now and then (always still with reduced motion)."
           on={wind}
           onChange={(next) => {
             setWind(next)
@@ -204,7 +204,7 @@ export function SettingsPanel() {
         />
         <Toggle
           label="Particles"
-          hint="Drifting motes and bursts when fruits root."
+          hint="Leaves that come loose, and sparks when a hard task's fruit roots."
           on={particles}
           onChange={(next) => {
             setParticles(next)

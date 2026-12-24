@@ -22,13 +22,35 @@ export function createWind(skel: PixelSkeleton): WindState {
   return { theta: new Float32Array(skel.segments.length), omega: new Float32Array(skel.segments.length), t: 0 }
 }
 
+/** Seconds in which exactly one gust sets off. */
+const GUST_SLOT = 9
+
+function slotHash(k: number, salt: number): number {
+  let h = Math.imul(k ^ Math.imul(salt, 0x9e3779b9), 2654435761) >>> 0
+  h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296
+}
+
+/**
+ * Gust strength (0..1.5) at x and t. Gusts come at uneven times with uneven
+ * force and length, rise fast, die slowly, and roll in from the left.
+ */
+export function gustAt(x: number, t: number): number {
+  const local = t - (x + 100) * 0.008
+  const slot = Math.floor(local / GUST_SLOT)
+  let g = 0
+  for (let k = slot - 1; k <= slot; k++) {
+    const start = (k + slotHash(k, 1) * 0.6) * GUST_SLOT
+    const u = (local - start) / (2.5 + slotHash(k, 2) * 3)
+    if (u > 0 && u < 1) g = Math.max(g, Math.sin(Math.PI * Math.sqrt(u)) ** 2 * (0.4 + slotHash(k, 3) * 1.1))
+  }
+  return g
+}
+
 /** Horizontal wind at tree-space x and time t (strength 0 = calm). */
 export function windAt(x: number, t: number, strength: number): number {
   const breeze = 0.55 + 0.25 * Math.sin(t * 0.6 + x * 0.015) + 0.12 * Math.sin(t * 1.7 + x * 0.04)
-  // A gust rolls across from the left every ~12 s.
-  const phase = t * 0.5 - x * 0.012
-  const gust = Math.pow(Math.max(0, Math.sin(phase)), 6) * 1.4
-  return strength * (breeze + gust)
+  return strength * (breeze + gustAt(x, t))
 }
 
 /** Advance one fixed step. `impulse` adds a one-off push (e.g. a tap). */

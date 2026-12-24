@@ -49,7 +49,15 @@ See CLAUDE.md step 11 (phases 0–5).
   the final stage's threshold) until v13 stores final points. Checked in
   Chrome (thumbs, full size, time-lapse, 1600×900 picture off screen).
 
+- 2026-12-24 — Phase 4, motion (`pixel/motion.ts`, pure and capped): uneven
+  gusts (`gustAt`), fruits as pendulums, new fruits pop in once their
+  branch has grown and bounce it (also those earned on another tab),
+  sparks for D9–10 and World Trees, leaves loosened by gusts and taps
+  (`shed` per species, cap 90 particles). Fixed: the Wind and Particles
+  settings did nothing on the pixel tree; the completion burst had no
+  listener; a 0 ms infusion (scrubbing the time-lapse) could flash the
+  seed for a frame. Checked in Chrome.
+
 ## Current status
-Phase 3 done: every view draws the pixel tree. The old engine still grows
-nodes in the store (unused by the views) until phase 5. Next: phase 4,
-motion polish (gusts, fruit bounce, falling leaves).
+Phase 4 done. Next: phase 5, schema v13 and removing the old engine and
+Pixi.

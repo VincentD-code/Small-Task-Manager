@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { TaskFruit } from '../../domain/types'
 import { pixelRecipeFor } from '../../engine/pixel/recipes'
 import { generateSkeleton } from '../../engine/pixel/skeleton'
@@ -7,18 +7,25 @@ import { createWind, stepWind, WIND_DT } from '../../engine/pixel/wind'
 import { createBuffer, fruitPoint, rasterTree, treeFrame, type PixelBuffer } from '../../engine/pixel/raster'
 import { pixelFruitAnchors } from '../../engine/pixel/fruits'
 import { FIT_HEIGHT, pixelLayout } from '../../engine/pixel/still'
+import { burstSparks, fruitMotions, kickBranch, popScale, shedLeaves, shedRate, stepFruits, stepParticles, type FruitMotion, type TreeParticle } from '../../engine/pixel/motion'
+import { SeededRandom } from '../../engine/growth/rng'
+import { readParticlesFlag, readWindFlag } from '../../platform/flags'
 import { prefersReducedMotion } from '../../platform/motion'
 
 const INFUSE_MS = 2500
 const GLOW_FADE_MS = 1800
 const TAP_IMPULSE = 5
-const ROOT_IMPULSE = 3
+/** How hard a rooting fruit bounces its branch. */
+const ROOT_KICK = 1.6
+/** Leaves a tap shakes loose. */
+const TAP_LEAVES = 5
 
 /**
- * Growth last shown per tree (seed), for this session: opening the Tree tab
- * after completing tasks elsewhere grows the tree from where you last saw it.
+ * Growth and fruits last shown per tree (seed), for this session: opening the
+ * Tree tab after completing tasks elsewhere grows the tree from where you last
+ * saw it, and the new fruits root then.
  */
-const shownBySeed = new Map<number, number>()
+const seenBySeed = new Map<number, { points: number; fruits: ReadonlySet<string> }>()
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
@@ -32,8 +39,10 @@ export interface FruitHit {
 /**
  * The live pixel tree (docs/briefs/pixel-tree-brief.md). Draws at a whole
  * number of device pixels per tree pixel, sways in the wind, and grows
- * smoothly when `points` rises (a task was completed). Still under reduced
- * motion: no wind, growth appears at once. Paused while the tab is hidden.
+ * smoothly when `points` rises (a task was completed); new fruits then pop in
+ * and bounce their branch. Settings can turn off the wind and the loose
+ * leaves and sparks. Still under reduced motion: growth appears at once.
+ * Paused while the tab is hidden.
  */
 export function PixelTreeCanvas({
   species,
@@ -73,19 +82,21 @@ export function PixelTreeCanvas({
   const anchors = useMemo(() => pixelFruitAnchors(skel, fruits, carry), [skel, fruits, carry])
 
   // Everything the frame loop reads, updated on every render.
-  const startAt = remember ? Math.min(points, shownBySeed.get(seed) ?? points) : points
+  const seen = remember ? seenBySeed.get(seed) : undefined
+  const startAt = Math.min(points, seen?.points ?? points)
   const live = useRef({
     target: startAt,
     shown: startAt,
     anim: null as null | { from: number; to: number; start: number; ms: number },
     glow: null as null | { from: number; to: number; end: number },
     impulse: 0,
-    anchors,
+    anchors: null as null | typeof anchors,
+    motion: [] as FruitMotion[],
+    seenFruits: new Set<string>() as ReadonlySet<string>,
     taskwood,
     lightSign,
     wilt,
     dirty: true,
-    fruitCount: fruits.length,
     size: { scale: 1, dpr: 1 },
     pose: null as null | ReturnType<typeof createPose>,
     buf: null as null | PixelBuffer,
@@ -93,10 +104,13 @@ export function PixelTreeCanvas({
   })
   const L = live.current
   const reduced = useMemo(() => prefersReducedMotion(), [])
+  // Settings prefs; the Tree tab remounts this view, so read once.
+  const [windOn] = useState(() => readWindFlag())
+  const [particlesOn] = useState(() => readParticlesFlag())
 
   // Growth: animate up (a completed task), jump down (undo, new season).
   if (points !== L.target) {
-    if (points > L.target && !reduced) {
+    if (points > L.target && !reduced && infuseMs > 0) {
       L.anim = { from: L.shown, to: points, start: performance.now(), ms: infuseMs }
     } else {
       L.anim = null
@@ -105,10 +119,16 @@ export function PixelTreeCanvas({
     L.target = points
     L.dirty = true
   }
-  if (fruits.length > L.fruitCount && !reduced) L.impulse = ROOT_IMPULSE
-  L.fruitCount = fruits.length
-  if (L.anchors !== anchors || L.taskwood !== taskwood || L.lightSign !== lightSign || L.wilt !== wilt) L.dirty = true
-  L.anchors = anchors
+  if (L.anchors !== anchors) {
+    // Fruits that joined since the last look root once their branch has grown.
+    const first = L.anchors === null
+    const known = (id: string) => reduced || infuseMs === 0 || (first && (seen ? seen.fruits.has(id) : true))
+    L.motion = fruitMotions(anchors, L.motion, known, L.anim ? (L.anim.ms * 0.85) / 1000 : 0.2)
+    L.seenFruits = new Set(anchors.map((a) => a.fruitId))
+    L.anchors = anchors
+    L.dirty = true
+  }
+  if (L.taskwood !== taskwood || L.lightSign !== lightSign || L.wilt !== wilt) L.dirty = true
   L.taskwood = taskwood
   L.lightSign = lightSign
   L.wilt = wilt
@@ -147,6 +167,8 @@ export function PixelTreeCanvas({
     let raf = 0
     let last = performance.now()
     let acc = 0
+    const rng = new SeededRandom(seed)
+    const particles: TreeParticle[] = []
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
       const buf = L.buf
@@ -155,7 +177,7 @@ export function PixelTreeCanvas({
         return
       }
       if (L.anim) {
-        const k = Math.min(1, (now - L.anim.start) / L.anim.ms)
+        const k = Math.max(0, Math.min(1, (now - L.anim.start) / L.anim.ms))
         L.shown = L.anim.from + (L.anim.to - L.anim.from) * ease(k)
         if (k >= 1) {
           L.glow = { from: L.anim.from, to: L.anim.to, end: now + GLOW_FADE_MS }
@@ -166,18 +188,35 @@ export function PixelTreeCanvas({
       const glowing = L.glow && now < L.glow.end
       if (reduced && !L.dirty && !glowing) return
       const treeScale = Math.min(1, buf.height / FIT_HEIGHT)
-      const strength = reduced ? 0 : 1
+      const strength = reduced || !windOn ? 0 : 1
+      const anchorsNow = L.anchors ?? []
+      let dt = 0
       if (!reduced) {
         acc = Math.min(acc + (now - last) / 1000, WIND_DT * 4)
         poseAt(skel, recipe, L.shown, pose, wind.theta, L.wilt)
+        if (L.impulse > 0 && particlesOn) shedLeaves(particles, skel, pose, recipe, rng, TAP_LEAVES)
         while (acc >= WIND_DT) {
           stepWind(wind, skel, pose, recipe, strength, L.impulse)
           L.impulse = 0
           acc -= WIND_DT
+          dt += WIND_DT
         }
       }
       last = now
       poseAt(skel, recipe, L.shown, pose, reduced ? undefined : wind.theta, L.wilt)
+      if (dt > 0) {
+        for (const i of stepFruits(L.motion, anchorsNow, pose, wind.t, strength, dt)) {
+          const a = anchorsNow[i]
+          kickBranch(wind, skel, a.seg, ROOT_KICK)
+          // Hard tasks burst in their own colour; a World Tree always celebrates.
+          if (particlesOn && (a.difficulty >= 9 || L.target >= 100)) {
+            const p = fruitPoint(pose, a)
+            burstSparks(particles, p.x, p.y, [a.color, 0xffffff], rng)
+          }
+        }
+        if (particlesOn && rng.next() < shedRate(recipe, wind.t, strength) * dt) shedLeaves(particles, skel, pose, recipe, rng, 1)
+        stepParticles(particles, wind.t, strength, dt)
+      }
       const glow = L.anim
         ? { from: L.anim.from, to: L.shown, strength: 0.6 }
         : glowing
@@ -189,14 +228,16 @@ export function PixelTreeCanvas({
         wind: strength,
         glow,
         treeScale,
-        fruits: L.anchors,
+        fruits: anchorsNow,
+        fruitMotion: L.motion,
+        particles,
         taskwood: L.taskwood,
         wilt: L.wilt,
       })
       image.data.set(bytes)
       ctx.putImageData(image, 0, 0)
       L.dirty = false
-      if (remember) shownBySeed.set(seed, L.anim ? L.shown : L.target)
+      if (remember) seenBySeed.set(seed, { points: L.anim ? L.shown : L.target, fruits: L.seenFruits })
       // Hover follows swaying fruit (reported only when it changes).
       if (L.hover) reportHover(hitAt(L.hover.x, L.hover.y))
     }
@@ -224,16 +265,17 @@ export function PixelTreeCanvas({
   /** Fruit under a CSS-px point on the canvas, with its CSS-px anchor. */
   const hitAt = (cssX: number, cssY: number): FruitHit | null => {
     const { buf, pose, size } = L
-    if (!buf || !pose || L.anchors.length === 0) return null
+    if (!buf || !pose || !L.anchors?.length) return null
     const k = size.dpr / size.scale
     const bx = cssX * k
     const by = cssY * k
     const { sc, cx, groundY } = treeFrame(buf, Math.min(1, buf.height / FIT_HEIGHT))
     let best: FruitHit | null = null
     let bestD = Infinity
-    for (const f of L.anchors) {
-      if (pose.grown[f.seg] === 0) continue
-      const p = fruitPoint(pose, f)
+    for (let i = 0; i < L.anchors.length; i++) {
+      const f = L.anchors[i]
+      if (pose.grown[f.seg] === 0 || popScale(L.motion[i].age) <= 0) continue
+      const p = fruitPoint(pose, f, L.motion[i].swing)
       const fx = cx + p.x * sc
       const fy = groundY - p.y * sc
       const r = f.size * sc + 2.5

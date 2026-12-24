@@ -341,7 +341,7 @@ Spec: `docs/briefs/pixel-tree-brief.md`. Session log:
       stable fruit anchors).
 - [x] 3. Switch every view (live with infusion, fruits, hover/tap, wilt,
       Taskwood; Grove; full-size; time-lapse; pictures).
-- [ ] 4. Motion polish (gusts, tap to shake, fruit bounce, falling leaves).
+- [x] 4. Motion polish (gusts, tap to shake, fruit bounce, falling leaves).
 - [ ] 5. Schema v13 migration, remove Pixi + old engine/painter, docs,
       release.
 

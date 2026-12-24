@@ -10,6 +10,7 @@ import type { PixelSkeleton } from './skeleton'
 import type { PixelPose } from './pose'
 import type { PixelRecipe } from './recipes'
 import type { PixelFruit } from './fruits'
+import { popScale, SOIL_HALF, type FruitMotion, type TreeParticle } from './motion'
 
 export interface PixelBuffer {
   width: number
@@ -35,6 +36,10 @@ export interface RasterOptions {
   treeScale?: number
   /** Fruits to hang (drawn in front of the leaves). */
   fruits?: readonly PixelFruit[]
+  /** Swing and pop-in per fruit, in the same order (absent = at rest). */
+  fruitMotion?: readonly FruitMotion[]
+  /** Loose leaves and sparks. */
+  particles?: readonly TreeParticle[]
   /** Taskwood view: ghost bark, dim leaves, full fruits. */
   taskwood?: boolean
   /** Gentle wilt 0..1: leaves shift toward olive. */
@@ -47,9 +52,10 @@ export function treeFrame(buf: { width: number; height: number }, treeScale?: nu
   return { sc, cx: Math.floor(buf.width / 2), groundY: buf.height - Math.max(4, Math.round(10 * sc)) }
 }
 
-/** Where a fruit hangs in tree space: just below its branch end. */
-export function fruitPoint(pose: { x1: Float32Array; y1: Float32Array }, fruit: Pick<PixelFruit, 'seg' | 'size'>): { x: number; y: number } {
-  return { x: pose.x1[fruit.seg], y: pose.y1[fruit.seg] - fruit.size - 0.8 }
+/** Where a fruit hangs in tree space: just below its branch end, swung by `swing` (rad). */
+export function fruitPoint(pose: { x1: Float32Array; y1: Float32Array }, fruit: Pick<PixelFruit, 'seg' | 'size'>, swing = 0): { x: number; y: number } {
+  const drop = fruit.size + 0.8
+  return { x: pose.x1[fruit.seg] + Math.sin(swing) * drop, y: pose.y1[fruit.seg] - Math.cos(swing) * drop }
 }
 
 const WILT_COLOR = 0x9c8a4a
@@ -115,7 +121,7 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
   // Ground: a short soil band under the trunk.
   const soil = abgr(0x2a1d12)
   const soilTop = abgr(0x3b2a1a)
-  const half = Math.round(34 * sc)
+  const half = Math.round(SOIL_HALF * sc)
   for (let x = cx - half; x <= cx + half; x++) {
     put(x, groundY, soilTop)
     put(x, groundY + 1, soil)
@@ -294,12 +300,17 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
 
   // Fruits, in front of everything: a round pixel fruit with an outline and
   // a highlight on the light side; the hardest ones get a faint halo.
-  for (const f of opts.fruits ?? []) {
+  const fruits = opts.fruits ?? []
+  for (let n = 0; n < fruits.length; n++) {
+    const f = fruits[n]
+    const motion = opts.fruitMotion?.[n]
+    const pop = motion ? popScale(motion.age) : 1
+    if (pop <= 0) continue
     if (f.seg < 0 || f.seg >= pose.n || pose.grown[f.seg] === 0) continue
-    const fp = fruitPoint(pose, f)
+    const fp = fruitPoint(pose, f, motion?.swing)
     const fx = toX(fp.x)
     const fy = toY(fp.y)
-    const r = Math.max(1, f.size * sc)
+    const r = Math.max(1, f.size * sc * pop)
     const ri = Math.ceil(r) + 2
     const body = abgr(f.color)
     const rim = abgr(mix(f.color, 0x000000, 0.55))
@@ -318,5 +329,19 @@ export function rasterTree(buf: PixelBuffer, skel: PixelSkeleton, pose: PixelPos
     put(Math.round(fx + ls * r * 0.4), Math.round(fy - r * 0.45), shine)
     // Short stem up to the branch.
     put(Math.round(fx), Math.round(fy - r - 1), outline)
+  }
+
+  // Loose leaves (two pixels that turn as they flutter) and sparks.
+  for (const p of opts.particles ?? []) {
+    const x = Math.round(toX(p.x))
+    const y = Math.round(toY(p.y))
+    const word = abgr(p.kind === 'leaf' ? mix(p.color, WILT_COLOR, wiltK) : p.color, p.kind === 'leaf' ? leafAlpha : 255)
+    put(x, y, word)
+    if (p.kind === 'leaf' && sc >= 0.8) {
+      const turn = p.y <= 0 ? 1 : Math.sin(opts.t * 3.1 + p.phase)
+      if (turn > 0.3) put(x + 1, y, word)
+      else if (turn < -0.3) put(x, y - 1, word)
+      else put(x + 1, y - 1, word)
+    }
   }
 }

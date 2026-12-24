@@ -74,6 +74,8 @@ export interface PixelRecipe {
   stiffness: number
   /** How much wind moves it (higher = more). */
   flex: number
+  /** How readily leaves come loose in the wind (default 1). */
+  shed?: number
   // ── Palette (0xRRGGBB) ──
   bark: { outline: number; dark: number; base: number; light: number }
   leaf: { outline: number; shades: [number, number, number, number] }
@@ -164,6 +166,7 @@ export const PIXEL_RECIPES: Readonly<Record<string, PixelRecipe>> = {
     whorl: 3,
     stiffness: 1.5,
     flex: 0.6,
+    shed: 0.25,
     bark: { outline: 0x150d08, dark: 0x2c1e14, base: 0x3d2b1f, light: 0x5a4030 },
     leaf: { outline: 0x0c1a0c, shades: [0x173a1a, 0x23522a, 0x31693a, 0x4a8a4c] },
   },
@@ -192,6 +195,7 @@ export const PIXEL_RECIPES: Readonly<Record<string, PixelRecipe>> = {
     thickness: 0.62,
     stiffness: 1,
     flex: 1,
+    shed: 1.5,
     bark: { outline: 0x1f140b, dark: 0x3d2817, base: 0x5c3a1e, light: 0x7d5532 },
     leaf: { outline: 0x3a1606, shades: [0x8a3a12, 0xb8541c, 0xd4722a, 0xf0a050] },
   },
@@ -221,6 +225,7 @@ export const PIXEL_RECIPES: Readonly<Record<string, PixelRecipe>> = {
     sparkle: { color: 0xfff4f6, density: 0.07 },
     stiffness: 1,
     flex: 1,
+    shed: 2,
     bark: { outline: 0x1c0f08, dark: 0x33200f, base: 0x4a2c1a, light: 0x6a4430 },
     leaf: { outline: 0x5a2436, shades: [0xb05a74, 0xd97f98, 0xf4a4b8, 0xffd0d8] },
   },
@@ -251,6 +256,7 @@ export const PIXEL_RECIPES: Readonly<Record<string, PixelRecipe>> = {
     sparkle: { color: 0x7f93d8, density: 0.035 },
     stiffness: 1.3,
     flex: 0.7,
+    shed: 0.3,
     bark: { outline: 0x130c05, dark: 0x2d1f0e, base: 0x47331f, light: 0x6a5038 },
     leaf: { outline: 0x0f2015, shades: [0x1f3d2a, 0x2e5a3c, 0x3f7a4f, 0x5f9a6a] },
   },
@@ -283,6 +289,7 @@ export const PIXEL_RECIPES: Readonly<Record<string, PixelRecipe>> = {
     rootFlare: 1,
     stiffness: 1.8,
     flex: 0.5,
+    shed: 0.25,
     bark: { outline: 0x2a120a, dark: 0x55281a, base: 0x7a3b22, light: 0x9c5232 },
     leaf: { outline: 0x0a1f0e, shades: [0x123a1a, 0x1a4a1e, 0x26602a, 0x3a7a3a] },
   },
@@ -313,6 +320,7 @@ export const PIXEL_RECIPES: Readonly<Record<string, PixelRecipe>> = {
     trunkSwell: 1.3,
     stiffness: 1.6,
     flex: 0.6,
+    shed: 0.6,
     bark: { outline: 0x2a1c16, dark: 0x4a342a, base: 0x6d5244, light: 0x8f7262 },
     leaf: { outline: 0x1c2c14, shades: [0x3f5f30, 0x557a40, 0x6b9b5a, 0x93c07a] },
   },
@@ -342,6 +350,7 @@ export const PIXEL_RECIPES: Readonly<Record<string, PixelRecipe>> = {
     sparkle: { color: 0xffffff, density: 0.09 },
     stiffness: 1,
     flex: 1,
+    shed: 2.2,
     bark: { outline: 0x170c0a, dark: 0x2b1915, base: 0x3e2723, light: 0x5e4038 },
     leaf: { outline: 0x6a2a40, shades: [0xc8708a, 0xe898b0, 0xffb7c5, 0xffe0e8] },
   },

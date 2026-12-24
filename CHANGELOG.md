@@ -4,6 +4,18 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## Unreleased
+
+- **A new pixel tree** that grows continuously: every completed task makes
+  it visibly grow, instead of jumping between stages. All ten species,
+  your current tree and the whole Grove are drawn in the new style, from
+  the same seeds. Your fruits, points and seasons are unchanged.
+- **Real motion**: branches bend and spring back in uneven gusts, fruits
+  swing, leaves come loose and settle on the ground. Tap the tree to
+  shake it.
+- **New fruits pop in** when you next open the Tree tab and bounce their
+  branch; the hardest ones (D9–10) throw sparks.
+
 ## 0.7.0 — 2026-12-23
 
 - **Reminder notifications**: allow them in Settings → Notifications and
