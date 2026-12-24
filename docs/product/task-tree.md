@@ -32,10 +32,10 @@ World Tree costs 100 pts (~100 D1s, ~20 D5s, ~10 D10s; mixed use lands
 around 25–40 completions). Past that, fruits keep accumulating —
 a denser, more diverse tree — and seasons remain the long game.
 
-Growth is event-driven (task completion nudges the tree) plus a load-time
-catch-up backstop — never the render loop. Growth is monotonic: the tree
-never shrinks, so un-completing below a stage boundary only removes the
-fruit, never the branches.
+Growth is event-driven: completing a task raises the tree's growth points,
+and the tree visibly grows by that much. Growth is monotonic: the tree
+never shrinks, so un-completing a task only removes the fruit, never the
+branches.
 
 ## Rainbow difficulty
 
@@ -77,24 +77,24 @@ never shrinks — only the fruit goes.
 - **Un-completing removes the latest fruit** for that task (the tree keeps
   its branches).
 - **Deleting a completed task keeps its fruit** — the garden remembers.
-- Positions derive purely from `(fruit id, tree seed)` via golden-angle
-  fan-out (`deriveFruitMarks`), so thumbnails and the live view always agree.
+- Each fruit is anchored by its id to a branch that had grown when it was
+  earned (`engine/pixel/fruits.ts`), so it never moves as the tree grows,
+  and the live view, Grove and pictures always agree. At most 300 fruits
+  are drawn on one tree; all of them are in the list and count.
 
 ## Seasons and the Grove
 
 Seasons are manual: **Start new season** asks for confirmation (naming the
 species to be planted), then archives the current tree with its fruit
-snapshot to the Grove (past seasons render as 2D thumbnails with their
-fruits, same pure derivations as the live view) and plants a fresh seed of
-the chosen species. The Grove draws the last 12 seasons; older seasons keep their fruits and summary (without branches), so Stats and achievements count every season. Generation only bumps when a
+snapshot to the Grove (thumbnails drawn by the same generator and
+rasterizer as the live view) and plants a fresh seed of
+the chosen species. The Grove draws the last 12 seasons; older seasons keep their fruits and summary (without the tree), so Stats and achievements count every season. Generation only bumps when a
 grown tree was actually archived — seed-stage rollovers don't inflate it.
 
 Click a Grove thumbnail to open that season full size (`GroveTreeView`):
 title (goal name), species, stage, fruit count, end date, the tree at up
-to 520 px (sharp on high-DPI screens) and its fruit list. It is painted by
-the same Canvas 2D painter as the thumbnail rather than a second Pixi app,
-so it matches the thumbnail exactly and shows no live-only effects (wilt,
-weather, birds).
+to 520 px, swaying in the wind, and its fruit list. Wilt, weather and birds
+belong to the live tree only.
 
 ## Time-lapse
 
@@ -102,11 +102,11 @@ weather, birds).
 season: the tree regrown from its seed, one frame per fruit in completion
 order, at most 120 frames (stage changes always kept), about 9 seconds in
 all. Play / Pause / Replay, step buttons and a slider. Under reduced motion
-it does not play by itself. Growth is seeded and advances a stage at a
-time, so the regrown tree is the real one (`engine/timelapse.ts`, tested
-against the store's own growth). Grove seasons don't store their carry, so
-early frames may show a stage lower than it was; the last frame always
-matches.
+it does not play by itself. The tree at any number of points follows from
+its species and seed, so the replay is the real tree
+(`engine/timelapse.ts`). Seasons archived before v0.8 don't know their
+carry, so their early frames may show less than there was; the last frame
+always matches.
 
 ## Saving a picture
 
@@ -114,10 +114,9 @@ matches.
 (1200 × 1200) or wallpaper (this screen's size in device pixels, capped at
 4K), with a small caption (season, species, fruits). The full-size Grove
 view has its own **Save picture** (square). Pictures are painted off screen
-by the same 2D painter as the Grove (`platform/tree-picture.ts`, layout in
-`engine/render/picture-layout.ts`), so they need no Pixi readback, work
-under the strict CSP, and leave out live effects. Hidden until the tree has
-a branch.
+by the same still renderer as the Grove (`platform/tree-picture.ts`, layout
+in `engine/picture-layout.ts`), enlarged in whole pixels, and leave out live
+effects. Hidden until the tree has a branch.
 
 ## Inspecting fruits
 
@@ -125,21 +124,20 @@ Tap any fruit on the live tree (or one of the recent-fruit chips below it)
 to see the task name, difficulty, and completion date. Tap elsewhere,
 press Escape, or tap ✕ to dismiss. With a mouse, hovering a fruit shows
 a small label (name and difficulty) above it; touch keeps tap only.
-Hit-testing is pure math (`fruitAtScreenPoint` → `nearestFruitMark`)
-against the fruit's rest pose with a touch-friendly padded radius, at
-most once per frame while hovering.
+The hit test follows the swaying fruit, with a padded radius.
 
 ## Taskwood view
 
-The **Taskwood** toggle fades bark to a ghost (12%), dims leaves (35%),
+The **Taskwood** toggle fades bark to a ghost, dims leaves,
 and keeps fruits at full strength — the tree reads as made of its
 completed tasks. The choice persists in localStorage (`task-tree-taskwood`)
-and repaints live, including growth animation and foliage wind. Grove
-archive thumbnails follow the flag (ghost wood, dim leaves, full fruits).
+and applies to every view. Grove
+thumbnails follow the flag (ghost wood, dim leaves, full fruits).
 
 ## The tree
 
-Seeded space-colonization (`src/engine/growth/`). Every player
+A procedural pixel tree (`src/engine/pixel/`, see
+[art-style.md](art-style.md#tree-rendering)). Every player
 starts with the **grove**. More species are **unlocked through milestones**
 (`src/domain/species-unlocks.ts`). Each season grows one species, and you
 choose next season's tree from your unlocked species ("Next season" picker
@@ -161,28 +159,24 @@ under the tree).
 Progress is derived from the Grove archive plus the current season. Unlocks
 are persisted as a set that only grows (`unlockedSpecies` in
 `tree-growth-store`), so they survive old seasons dropping out of the
-12-season Grove. `oak`, `bamboo`, `bonsai`, `ginseng` and `lotus` remain
-render-only legacy ids from pre-pivot saves.
+12-season Grove. Legacy ids from pre-pivot saves (`oak`, `bamboo`,
+`bonsai`, `ginseng`, `lotus`) still load and draw as the nearest species.
 
-## Young trees by species
+## Growth and motion
 
-Species differ from the first day (review I-V6), drawing only, so growth,
-saves and time-lapses are unchanged:
-
-- **Seedlings (stage 0)** (`engine/foliage/sprout.ts`, shared geometry
-  for the live view and the 2D painter, at most 7 leaves): broadleaf
-  cotyledons (grove), winged samara-like seed leaves (maple), narrow
-  hanging leaves on an arching stem (willow), a needle whorl on a straight
-  leader (pine, redwood taller, juniper finer), green leaves with a pink
-  bud (cherry, sakura), a stout bottle stem (baobab), a third leaf and a
-  glowing bud (yggdrasil).
-- **Saplings (stages 1–2)** carry fewer, larger leaves
-  (`saplingLeafScale`: ×1.7, then ×1.35), so leaf shape and colour read
-  before the crown forms.
-
-Known limit: at stage 2 the broadleaf greens (grove, baobab, yggdrasil)
-and juniper still look alike apart from their shade. Their form comes
-from the growth algorithm, and changing it would reshape existing trees.
+- **Continuous growth.** Every growth point adds wood, twigs and leaves;
+  stages (0–10) are milestones along the way. At 0 points there is a
+  planted seed.
+- **Infusion.** New points grow in over 2.5 seconds with a glow of sap.
+  Tasks finished on another tab are shown when the Tree tab is next opened.
+- **New fruits** pop in once their branch has grown and bounce it; D9–10
+  fruits, and any fruit on a World Tree, throw sparks.
+- **Wind** bends branches like springs, stiffer for thick wood and set per
+  species (willows whip, pines barely move). Gusts come at uneven times.
+  Fruits swing and leaves come loose, more in autumn-leaved maples and
+  blossom trees than in conifers. Tapping the tree shakes it.
+- **Settings → Tree** has switches for Wind and for Particles (loose leaves
+  and sparks).
 
 ## Stats and achievements
 
@@ -215,7 +209,7 @@ season". Stored as `carryPoints` in the tree store (schema v10).
 The stage behind the tree is a sky (`domain/sky.ts`): **Settings → Tree →
 Sky** is Auto (follows the local clock: dawn from 5:30, day from 7:30,
 dusk from 18:30, night from 20:30), Day or Night (`task-tree-sky`). Night
-is the long-standing near-black the engine's colours were tuned on; day
+is a near-black; day
 is a soft mid-blue so leaves and fruits keep their contrast. On the day
 sky, snow gets a thin dark outline, the focus birds turn dark, and
 fireflies stay hidden. Same in both app themes. The Grove, time-lapse and
@@ -234,9 +228,8 @@ effect on growth.
 ## Gentle wilt
 
 Overdue tasks make the live tree's leaves droop a little: each overdue
-task adds a fifth, full at five (`domain/wilt.ts`). Leaves turn up to 45%
-of the way toward hanging down and shift slightly toward a dry olive
-(`wiltLeaf` in `render/style.ts`, render option `wilt`). A line under the
+task adds a fifth, full at five (`domain/wilt.ts`). Outer branches bend down
+and leaves shift slightly toward a dry olive. A line under the
 stage name says why. Done or rescheduled, the tree recovers at once.
 Nothing is lost and the tree never shrinks; Grove thumbnails never wilt.
 
@@ -269,5 +262,5 @@ happens on its own; the tree can stay fully grown as long as you like.
 The canvas has a summary label (stage, points, fruit count). Below it,
 **Fruits on this tree** lists every fruit by difficulty (hardest first)
 with its date, so the tree is readable without seeing it. With
-`prefers-reduced-motion`, the breeze, wind and growth sweep are off: new
-growth appears at once.
+`prefers-reduced-motion`, wind, falling leaves and the growth animation are
+off: new growth and fruits appear at once.

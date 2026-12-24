@@ -18,12 +18,11 @@ One source of truth per topic; other docs link to it.
   source layout, platform (web/PWA), scheduler, testing.
 - [engineering/data-and-storage.md](engineering/data-and-storage.md) —
   stores, schema versions, migrations, storage keys, backup/restore/reset.
-- [engineering/canopy-params.md](engineering/canopy-params.md) — the
-  species canopy knobs.
 
 ## Work logs and briefs
 - `sessions/` — resumable logs of larger workstreams (Goal / Baseline /
-  Ranked plan / Process log / Current status). Current:
+  Ranked plan / Process log / Current status). Latest:
+  [sessions/pixel-tree-session.md](sessions/pixel-tree-session.md) and
   [sessions/overhaul-session.md](sessions/overhaul-session.md), with the
   review it works from in [sessions/overhaul-review.md](sessions/overhaul-review.md).
 - `briefs/` — specs and plans: task import, `pixel-tree-brief.md` (the

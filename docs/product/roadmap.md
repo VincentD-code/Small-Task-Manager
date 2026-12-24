@@ -55,6 +55,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Game: season prompt, overflow carry, season goals, streak tiers, today's focus, weekly review, gentle wilt, more achievements, seasonal weather (v0.5.0)
 - [x] Visuals: fruit labels on hover, bigger Grove, save picture, time-lapse, day/night sky (Auto/Day/Night), young trees by species (v0.6.0)
 - [x] Reminder notifications while the app is minimised or in the background (P2; a closed web app can't schedule them)
+- [x] Procedural pixel tree: continuous growth, spring-based wind, one renderer for every view; Pixi removed (v0.8.0)
 
 ## Phase 5 — Online Features (Optional)
 - [ ] Cloud save

@@ -58,6 +58,14 @@ See CLAUDE.md step 11 (phases 0–5).
   listener; a 0 ms infusion (scrubbing the time-lapse) could flash the
   seed for a frame. Checked in Chrome.
 
+- 2026-12-24 — Phase 5: schema v13 (live tree = species, seed,
+  `grownPoints`; archives = `finalPoints` + `carry`, no nodes). Restored
+  "the tree never shrinks" (phase 3 let it shrink on undo). Removed Pixi,
+  the old growth / foliage / render code, canopy presets and their Dev
+  tools; species ids now come from `pixel/recipes.ts`. A real v12 save
+  (119 KB) migrated in Chrome to the same tree and Grove (2.4 KB).
+  Released as 0.8.0.
+
 ## Current status
-Phase 4 done. Next: phase 5, schema v13 and removing the old engine and
-Pixi.
+Done. All phases shipped in 0.8.0; the old style stays on
+`archive/pixi-tree` / tag `pixi-tree-final`.

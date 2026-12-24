@@ -39,7 +39,7 @@ npm run test:tz    # tests in four time zones
 
 ## Developer mode
 
-A **Dev** tab (simulated completions, stage and canopy tools) appears in
+A **Dev** tab (simulated completions, growth tools, pixel tree lab) appears in
 dev builds (`npm run dev`). In production builds, opt in from the
 devtools console with `localStorage.setItem('task-tree-dev','1')` and
 reload.
@@ -48,13 +48,13 @@ reload.
 
 Code in `src/` is grouped by feature: `app/` (shell, scheduler, effects),
 `domain/` (pure rules), `state/` (stores and game actions), `engine/`
-(seeded tree growth and Pixi rendering), `features/` (tasks, tree, stats,
+(the procedural pixel tree), `features/` (tasks, tree, stats,
 dev screens), `platform/` (storage, sound, PWA) and `ui/` (shared kit).
 Details: [`docs/engineering/architecture.md`](docs/engineering/architecture.md).
 
 ## Data
 
-Everything stays on your device: four stores (schema v12) in IndexedDB,
+Everything stays on your device: four stores (schema v13) in IndexedDB,
 plus a few preferences in `localStorage`. **Settings → Data** has
 **Backup** (download everything as a JSON file), **Restore** (from a file
 or an automatic daily snapshot), **Import / Export tasks** (task lists) and

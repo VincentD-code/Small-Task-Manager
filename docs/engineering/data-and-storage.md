@@ -5,7 +5,7 @@ loading. Everything is local: there is no server.
 
 ## Stores
 
-Four `zustand/persist` stores, all on the shared **schema version 9**
+Four `zustand/persist` stores, all on the shared **schema version 13**
 (`STORE_SCHEMA_VERSION` in `src/state/persist.ts`). They live in
 **IndexedDB** (database `TaskTree`, object store `kv`, same keys), which
 has no 5–10 MB cap; preferences and dev knobs stay in `localStorage`.
@@ -64,6 +64,7 @@ still load.
 | 10 | `carryPoints` in the tree store (season overflow head start, 0–16) |
 | 11 | `reflections` in the tree store (weekly one-liners, ≤ 200 chars, ≤ 520 weeks) |
 | 12 | `seasonGoal` in the tree store; `goal` on archived and past seasons (name ≤ 60, end day) |
+| 13 | Trees are species + seed + growth: the live tree is `{ species, seed, grownPoints }`, archived seasons get `finalPoints` and `carry`; node skeletons are dropped (older saves: points from fruits and stage) |
 
 ## Backup, Restore, Reset (Settings → Data)
 
@@ -97,12 +98,9 @@ migrated; see `src/platform/flags.ts`):
 | `task-tree-taskwood` | Taskwood view |
 | `task-tree-light` | light direction |
 | `task-tree-sound` | sound on/off (off by default) |
-| `task-tree-wind` | foliage wind (dev) |
-| `task-tree-particles` | particle layer (dev, default on) |
-| `task-tree-branch-mesh` | tapered branch strips (dev) |
-| `task-tree-layer-solo` | foliage layer solo lens (dev) |
+| `task-tree-wind` | wind on the tree (default on) |
+| `task-tree-particles` | loose leaves and sparks (default on) |
 | `task-tree-dev` | show the Dev tab in production builds |
-| `task-tree-custom-canopies` | Dev-tab canopy presets (not backed up). Retunes of a built-in species apply **only in dev mode**, so they never reshape real trees |
 
 The service worker caches under `task-tree-*` cache names (Cache Storage,
 not `localStorage`).

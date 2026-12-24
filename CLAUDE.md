@@ -1,7 +1,7 @@
 # CLAUDE.md — Task Tree
 
 Local-first web app: completing real tasks roots rainbow fruits on a
-procedurally grown Pixi.js tree (Seed → World Tree at 100 growth points).
+procedural pixel tree (Seed → World Tree at 100 growth points).
 Seasons archive the tree to the Grove. Pivoted (2026-10) from a cultivation
 game, now archived on `archive/cultivation-system` / tag `spirit-bonsai-final`.
 Web-only (the Tauri shell was removed).
@@ -20,7 +20,8 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-23: 466/466 tests pass, and lint,
+green before a commit.** As of 2026-12-24: 372/372 tests pass (the old
+engine's tests left with it), and lint,
 typecheck and build are clean.
 
 ## Architecture
@@ -31,8 +32,8 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 |---|---|
 | `src/app/` | Shell, boot, `TaskScheduler` (repeats + reminders, any tab), `UnlockWatcher`, `effects.ts` (events → sound/particles/toasts) |
 | `src/domain/` | Pure rules: types, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize`, task dates/fields/import, achievements, stats, species unlocks |
-| `src/state/` | Four `zustand/persist` stores, **schema v12**, `actions.ts` (completeTask, startSeason …), `hooks.ts` |
-| `src/engine/` | Seeded tree: `growth/` (incl. `species-registry.ts`, one entry per species), `foliage/`, `render/` (Pixi + Grove `thumbnail`), `fruits.ts`; facades `tree-growth.ts`, `tree-renderer.ts` |
+| `src/state/` | Four `zustand/persist` stores, **schema v13**, `actions.ts` (completeTask, startSeason …), `hooks.ts` |
+| `src/engine/` | Seeded tree: `pixel/` (recipes, skeleton, pose, wind, motion, fruits, raster, still), `fruits.ts` (growth curve), `timelapse.ts`, `rng.ts` |
 | `src/features/` | `tasks/`, `tree/`, `stats/`, `dev/` screens |
 | `src/platform/` | `storage.ts` (every key + `safeStorage`), `flags.ts`, `events.ts`, `sound.ts`, `pwa/` |
 | `src/ui/` | `ConfirmDialog`, `Toaster` + `toast-store`, `styles.ts` |
@@ -40,25 +41,24 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 ## Conventions
 
 - **Engine code stays pure and deterministic** (seeded) and never reads
-  storage; switches arrive via `engine/render/options.ts`. The live view
-  and the Grove thumbnail share the same derivations; keep them in parity
-  (`render/thumbnail.test.ts`).
-- **Domain code is pure**: no React, Pixi, storage or engine imports.
+  storage; switches arrive as arguments. Every view (live, Grove,
+  time-lapse, pictures) draws through `pixel/raster.ts`.
+- **Domain code is pure**: no React, storage or engine imports.
 - **Days are local.** Use `domain/dates.ts` for every day key; never
   `toISOString().slice(0, 10)`.
 - **Every localStorage key is registered** in `platform/storage.ts`
   (a test enforces it), so Backup/Restore/Reset can't miss one.
 - Cross-store changes go through `state/actions.ts`; effects (sound,
   particles, toasts) subscribe to `platform/events.ts`.
-- Every derivation has a hard cap (`MAX_CANOPY_BLOBS`, `MAX_LEAF_MARKS`,
-  `FOLIAGE_OP_BUDGET`, …). New mark types need a cap and a test.
+- Every derivation has a hard cap (`MAX_PIXEL_SEGMENTS`,
+  `MAX_PIXEL_CLUMPS`, `MAX_PIXEL_FRUITS`, `MAX_TREE_PARTICLES`, …). New mark types need a cap and a test.
 - Persisted shape changes need a **version bump + `migrate` + sanitizer +
   test**. Never break old saves (legacy species ids and pre-rebrand
   `spirit-bonsai-*` keys must still load).
 - Component files export only components (fast-refresh rule). Put shared
   helpers in `src/domain/`, `src/platform/` or `src/ui/`.
-- Pixi runs under a strict CSP (no `unsafe-eval`, see commit `4155ecc`).
-  Check that new libraries still work under it.
+- The page has a strict CSP (no `unsafe-eval`). Check that new libraries
+  work under it.
 - Larger workstreams keep a **resumable session log** in
   `docs/sessions/<topic>-session.md` (Goal / Baseline / Ranked plan / Process log /
   Current status). Update it after each increment. Commits are small,
@@ -102,8 +102,12 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   engine), one CPU pixel renderer for all views, Pixi removed at the end.
   Old style archived on `archive/pixi-tree` / tag `pixi-tree-final`
   (v0.7.0). Plan: `docs/briefs/pixel-tree-brief.md`, step 11 below.
-- 2026-12-23 — **Species registry** lives in the engine
-  (`growth/species-registry.ts`: canopy, colours, leaf, legacy); unlock
+- 2026-12-24 — **Tree data (v13):** besides species and seed, the live tree
+  keeps `grownPoints` (only rises), so "the tree never shrinks" survives
+  un-completing; archives also keep `carry`, so fruits stay on the branch
+  they had live.
+- 2026-12-23 — **Species recipes** live in the engine
+  (`pixel/recipes.ts`, with the legacy ids); unlock
   rules and display names stay in `domain/species-unlocks.ts`; a test keeps
   the id lists in step.
 
@@ -212,7 +216,7 @@ between devices.
 - [x] Visuals batch (v0.6.0).
 - [x] P2 reminder notifications (v0.7.0).
 
-### 10. Remaining plan (written 2026-12-23, start here next session)
+### 10. Remaining plan (written 2026-12-23; now history, see step 11)
 
 **Where things stand:** v0.7.0 is on `main` and deployed. Schema is
 **v12**. 466/466 tests pass and lint, typecheck and build are clean.
@@ -330,7 +334,7 @@ app is minimised/background; closed-app scheduling isn't possible.
         days past. That is by design, but the user's "QMM review" landed
         in 2027; ask if that's intended.
 
-### 11. Pixel tree with organic growth — L/XL (started 2026-12-23)
+### 11. Pixel tree with organic growth — L/XL (done 2026-12-24, v0.8.0)
 Spec: `docs/briefs/pixel-tree-brief.md`. Session log:
 `docs/sessions/pixel-tree-session.md`. Same working rules as step 10.
 - [x] 0. Archive the old style: `archive/pixi-tree`, tag `pixi-tree-final`.
@@ -342,6 +346,8 @@ Spec: `docs/briefs/pixel-tree-brief.md`. Session log:
 - [x] 3. Switch every view (live with infusion, fruits, hover/tap, wilt,
       Taskwood; Grove; full-size; time-lapse; pictures).
 - [x] 4. Motion polish (gusts, tap to shake, fruit bounce, falling leaves).
-- [ ] 5. Schema v13 migration, remove Pixi + old engine/painter, docs,
+- [x] 5. Schema v13 migration, remove Pixi + old engine/painter, docs,
       release.
 
+**Next:** the "Also open" items in step 10, then ask the user which wild
+ideas (`docs/product/wild-ideas.md`) or new work they want.

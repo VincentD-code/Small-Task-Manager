@@ -4,7 +4,7 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
-## Unreleased
+## 0.8.0 — 2026-12-24
 
 - **A new pixel tree** that grows continuously: every completed task makes
   it visibly grow, instead of jumping between stages. All ten species,
@@ -15,6 +15,9 @@ The app shows its version under the title. Bump `version` in
   shake it.
 - **New fruits pop in** when you next open the Tree tab and bounce their
   branch; the hardest ones (D9–10) throw sparks.
+- **Smaller and faster**: the old renderer is gone (about 190 KB less to
+  download), and a saved tree is a few hundred bytes. Saves and backups
+  from older versions still load; a backup made now won't load in 0.7.
 
 ## 0.7.0 — 2026-12-23
 
