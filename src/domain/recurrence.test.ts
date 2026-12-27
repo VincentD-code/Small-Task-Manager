@@ -46,6 +46,19 @@ describe('nextRecurrence', () => {
     expect(nextRecurrence(done('monthly', at(2027, 1, 31), { dueDate: at(2027, 1, 31) }))!.day).toBe('2027-02-28')
   })
 
+  it('monthly on the 31st returns to the 31st after a short month', () => {
+    let task: Parameters<typeof nextRecurrence>[0] = done('monthly', at(2027, 1, 31), { dueDate: at(2027, 1, 31) })
+    const days: string[] = []
+    for (let i = 0; i < 4; i++) {
+      const r = nextRecurrence(task)!
+      days.push(r.day)
+      task = { ...task, dueDate: r.dueDate, completedAt: r.dueDate, monthDay: r.monthDay }
+    }
+    expect(days).toEqual(['2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31'])
+    // Moved to a day that is no month end: that day counts from now on.
+    expect(nextRecurrence({ ...task, dueDate: at(2027, 6, 10), completedAt: at(2027, 6, 10) })).toMatchObject({ day: '2027-07-10', monthDay: 10 })
+  })
+
   it('every X days uses the interval (and treats 0 as 1)', () => {
     expect(nextRecurrence(done('every_x_days', at(2026, 12, 23), { repeatInterval: 3, dueDate: at(2026, 12, 23) }))!.day).toBe('2026-12-26')
     expect(nextRecurrence(done('every_x_days', at(2026, 12, 23), { repeatInterval: 0 }))!.day).toBe('2026-12-24')

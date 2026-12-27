@@ -6,12 +6,25 @@ The app shows its version under the title. Bump `version` in
 
 ## Unreleased
 
+- **Several windows stay in step**: a change in one tab or window shows up
+  in the others at once. Before, the last one to save could undo what
+  another had just done.
+- **Newer data is never overwritten**: an out-of-date copy of the app now
+  leaves it alone and asks you to reload. (Copies older than this version
+  can't do that yet, so close old windows when you update.)
+- **Damaged saves and backups are repaired** on load instead of breaking
+  the task list.
+- **Monthly tasks keep their day**: 31 Jan → 28 Feb → 31 Mar, no longer the
+  28th forever. (Tasks that already moved need their date set once.)
+- **One scrollbar**, at the window's edge, on Tasks, Stats and Settings.
 - **Quick add keeps your words**: "Read Sun Tzu" and "Read the daily news"
   stay whole; short day names, `45m`, `daily`, `weekly` and `monthly` count
   only at the end. New: `every friday`, `every day`, `every week`,
   `every month`.
 - **Reminders of repeating tasks** fire on every occurrence while the app
   stays open, not only the first time.
+- Saves and backups from older versions still load; a backup made now
+  won't load in 0.9.0.
 
 ## 0.9.0 — 2026-12-24
 

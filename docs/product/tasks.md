@@ -50,7 +50,9 @@ that day (the reminder keeps its time of day):
 - Daily, due 20 Dec, completed 23 Dec → back on 24 Dec, due 24 Dec.
 - Weekly, due Mon 21 Dec, completed Wed 23 Dec → back Mon 28 Dec.
 - Weekly, due Mon 28 Dec, completed early on 23 Dec → back Mon 4 Jan.
-- Monthly keeps the day of month, clamped (31 Jan → 28 Feb).
+- Monthly keeps the day of month, clamped in short months and back again
+  afterwards (31 Jan → 28 Feb → 31 Mar). Editing the date starts from the
+  new day (`monthDay`, schema v15).
 - Every X days steps by X (0 counts as 1).
 
 All days are **local** calendar days. The app checks on load, at local

@@ -31,7 +31,7 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 |---|---|
 | `src/app/` | Shell, boot, `TaskScheduler` (repeats + reminders, any tab), `UnlockWatcher`, `effects.ts` (events → sound/particles/toasts) |
 | `src/domain/` | Pure rules: types, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize`, task dates/fields/import, achievements, stats, species and background unlocks |
-| `src/state/` | Four `zustand/persist` stores, **schema v14**, `actions.ts` (completeTask, startSeason …), `hooks.ts` |
+| `src/state/` | Four `zustand/persist` stores, **schema v15**, `actions.ts` (completeTask, startSeason …), `hooks.ts` |
 | `src/engine/` | Seeded tree: `pixel/` (recipes, skeleton, pose, wind, motion, fruits, raster, still, `scenery/` backgrounds), `fruits.ts` (growth curve), `timelapse.ts`, `rng.ts` |
 | `src/features/` | `tasks/`, `tree/`, `stats/`, `dev/` screens |
 | `src/platform/` | `storage.ts` (every key + `safeStorage`), `flags.ts`, `events.ts`, `sound.ts`, `pwa/` |

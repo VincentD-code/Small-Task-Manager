@@ -5,7 +5,7 @@ loading. Everything is local: there is no server.
 
 ## Stores
 
-Four `zustand/persist` stores, all on the shared **schema version 14**
+Four `zustand/persist` stores, all on the shared **schema version 15**
 (`STORE_SCHEMA_VERSION` in `src/state/persist.ts`). They live in
 **IndexedDB** (database `TaskTree`, object store `kv`, same keys), which
 has no 5–10 MB cap; preferences and dev knobs stay in `localStorage`.
@@ -30,8 +30,19 @@ and so do the tests (jsdom has no IndexedDB; `memoryBackend` stands in).
 | `achievement-store` | `achievementStore.ts` | achievement id → unlock date (only grows) |
 
 Each store has `partialize` (what is written), `migrate` (old shapes →
-current) and a sanitizer that repairs every field on load. A save from a
-**newer** schema is refused rather than parsed.
+current), `merge` and a sanitizer that repairs every field on **every** load
+(so a damaged save or edited backup can't crash the app).
+
+**Newer data** (an old cached copy of the app, or another window that has
+updated) is neither read nor overwritten: `persist.ts` turns the stores
+read-only and `NewerDataNotice` asks for a reload.
+
+**Several windows** (`src/state/window-sync.ts`): every save is broadcast to
+the other open windows, which take it over at once, so none of them later
+saves an old copy. Saves made in one go travel as one message. The window
+that made a change also records and announces its unlocks; a Reset or
+partial Restore reloads the others. Without IndexedDB the browser's
+`storage` event does the same job.
 
 ### Keeping data safe
 
@@ -66,6 +77,7 @@ still load.
 | 12 | `seasonGoal` in the tree store; `goal` on archived and past seasons (name ≤ 60, end day) |
 | 13 | Trees are species + seed + growth: the live tree is `{ species, seed, grownPoints }`, archived seasons get `finalPoints` and `carry`; node skeletons are dropped (older saves: points from fruits and stage) |
 | 14 | `scene` (current background) and `unlockedScenes` (only grows) in the tree store; `scene` on archived seasons (older saves: the meadow, then whatever their history has earned) |
+| 15 | `Task.monthDay`: the day of the month a monthly task returns to after a short month (older saves: null, the due date's own day) |
 
 ## Backup, Restore, Reset (Settings → Data)
 

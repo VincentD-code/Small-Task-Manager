@@ -51,14 +51,23 @@ export function addDays(key: string, n: number): string {
 /**
  * Key `n` months after `key`, keeping the day of month when it exists and
  * clamping to the month's last day otherwise (Jan 31 + 1 → Feb 28/29).
+ * `day` asks for another day of the month than the key's own.
  */
-export function addMonths(key: string, n: number): string {
+export function addMonths(key: string, n: number, day = dayKeyToDate(key).getDate()): string {
   const d = dayKeyToDate(key)
-  const day = d.getDate()
   const target = new Date(d.getFullYear(), d.getMonth() + n, 1)
-  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
-  target.setDate(Math.min(day, last))
+  target.setDate(Math.min(day, lastDayOfMonth(target)))
   return localDayKey(target)
+}
+
+function lastDayOfMonth(d: Date): number {
+  return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+}
+
+/** True when the key is the last day of its month. */
+export function isMonthEnd(key: string): boolean {
+  const d = dayKeyToDate(key)
+  return d.getDate() === lastDayOfMonth(d)
 }
 
 /** Milliseconds from `nowMs` to the next local midnight (≥ 1). */

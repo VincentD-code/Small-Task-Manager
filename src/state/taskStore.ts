@@ -4,7 +4,7 @@ import type { NewTaskInput, Task, TaskUpdate } from '../domain/types'
 import type { ImportPlan } from '../domain/task-import'
 import { dayDiff, dayKeyOf, isDayKey, localDayKey } from '../domain/dates'
 import { nextRecurrence, repeatStepDays } from '../domain/recurrence'
-import { STORE_SCHEMA_VERSION, asRecord, clampDifficulty, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
+import { STORE_SCHEMA_VERSION, asRecord, asRecords, clampDifficulty, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
 /** Non-empty string (trimmed, capped) or null. v5 and older saves have none. */
 export function sanitizeExternalId(raw: unknown): string | null {
@@ -57,6 +57,8 @@ export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
     createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
     order,
     externalId: sanitizeExternalId(r.externalId),
+    // v15: a monthly task's own day (none before).
+    monthDay: typeof r.monthDay === 'number' && r.monthDay >= 1 && r.monthDay <= 31 ? Math.floor(r.monthDay) : null,
     // v9: time tracking (none before).
     trackedSeconds: clampInt(r.trackedSeconds, 0, 10_000_000, 0),
     timerStartedAt: typeof r.timerStartedAt === 'string' && Number.isFinite(Date.parse(r.timerStartedAt)) ? r.timerStartedAt : null,
@@ -88,6 +90,11 @@ export function previewNextStreak(
   const step = repeatStepDays({ repeatType: t.repeatType ?? 'none', repeatInterval: t.repeatInterval ?? 0 })
   if (lastKey !== null && dayDiff(lastKey, todayKey) <= step) return t.streakCount + 1
   return 1
+}
+
+/** The saved tasks, repaired; entries that are not objects are dropped. */
+function readSaved(persisted: unknown): Pick<TaskStore, 'tasks'> {
+  return { tasks: asRecords(asRecord(persisted).tasks).map(sanitizeTask) }
 }
 
 interface TaskStore {
@@ -174,6 +181,7 @@ function buildNewTask(task: NewTaskInput, order: number): Task {
     subtasks: cleanSubtasks,
     trackedSeconds: 0,
     timerStartedAt: null,
+    monthDay: null,
   }
 }
 
@@ -189,6 +197,7 @@ function cleanUpdate(updates: TaskUpdate): Partial<Task> {
   delete safeUpdates.externalId
   delete (safeUpdates as Partial<Task>).trackedSeconds
   delete (safeUpdates as Partial<Task>).timerStartedAt
+  delete (safeUpdates as Partial<Task>).monthDay
   if (safeUpdates.difficulty !== undefined) {
     safeUpdates.difficulty = clampDifficulty(safeUpdates.difficulty)
   }
@@ -199,6 +208,15 @@ function cleanUpdate(updates: TaskUpdate): Partial<Task> {
     safeUpdates.repeatInterval = clampInt(safeUpdates.repeatInterval, 0, 3650, 0)
   }
   return safeUpdates as Partial<Task>
+}
+
+/** The day a repeat counts from (see nextRecurrence). */
+const anchorDay = (t: Task) => dayKeyOf(t.dueDate) ?? dayKeyOf(t.reminder)
+
+/** Apply cleaned changes; a new date or repeat forgets the old month day. */
+function withChanges(t: Task, updates: Partial<Task>): Task {
+  const next = { ...t, ...updates }
+  return next.repeatType === t.repeatType && anchorDay(next) === anchorDay(t) ? next : { ...next, monthDay: null }
 }
 
 export const useTaskStore = create<TaskStore>()(
@@ -262,7 +280,7 @@ export const useTaskStore = create<TaskStore>()(
       updateTask: (id, updates) => {
         const safeUpdates = cleanUpdate(updates)
         set((state) => ({
-          tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...safeUpdates } : t)),
+          tasks: state.tasks.map((t) => (t.id === id ? withChanges(t, safeUpdates) : t)),
         }))
       },
 
@@ -312,7 +330,7 @@ export const useTaskStore = create<TaskStore>()(
             // Stale plan guard: the task was completed (or re-keyed) since planning.
             if (!u || t.isCompleted || t.externalId !== u.externalId) return t
             const { subtasks: plannedSubs, ...rest } = u.changes
-            const next: Task = { ...t, ...cleanUpdate(rest) }
+            const next = withChanges(t, cleanUpdate(rest))
             if (plannedSubs) {
               const current = new Map((t.subtasks ?? []).map((s) => [s.id, s] as const))
               next.subtasks = plannedSubs
@@ -356,6 +374,7 @@ export const useTaskStore = create<TaskStore>()(
             completedAt: null,
             dueDate: next.dueDate ?? t.dueDate,
             reminder: next.reminder,
+            monthDay: next.monthDay,
           }
         })
         if (changed) set({ tasks })
@@ -369,10 +388,11 @@ export const useTaskStore = create<TaskStore>()(
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
         if (isNewerPersistedVersion(version)) return { tasks: [] } as unknown as TaskStore
-        const r = asRecord(persisted)
-        const raw = Array.isArray(r.tasks) ? r.tasks : []
-        return { tasks: raw.map(sanitizeTask) } as unknown as TaskStore
+        return readSaved(persisted) as unknown as TaskStore
       },
+      // Every load is repaired, not only old saves: a damaged one (or an
+      // edited backup) must not crash the app.
+      merge: (persisted, current) => (persisted === undefined ? current : { ...current, ...readSaved(persisted) }),
     },
   ),
 )

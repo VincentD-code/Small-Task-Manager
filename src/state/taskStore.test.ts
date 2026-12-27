@@ -453,3 +453,20 @@ describe('task timers (schema v9)', () => {
     expect(useTaskStore.getState().tasks.map((t) => [t.trackedSeconds, t.timerStartedAt])).toEqual([[0, null], [0, null]])
   })
 })
+
+describe('monthly repeats (schema v15)', () => {
+  it('remembers the 31st through February, until the date is edited', () => {
+    const iso = (m: number, d: number) => new Date(2027, m - 1, d).toISOString()
+    const saved = sanitizeTask({ id: 'm', name: 'Rent', repeatType: 'monthly', dueDate: iso(1, 31), isCompleted: true, completedAt: iso(1, 31) })
+    expect(saved.monthDay).toBeNull() // older saves have none
+    useTaskStore.setState({ tasks: [saved] })
+    useTaskStore.getState().checkRepeatingTasks(Date.parse(iso(2, 28)))
+    const task = () => useTaskStore.getState().tasks[0]
+    expect(task()).toMatchObject({ dueDate: iso(2, 28), monthDay: 31, isCompleted: false })
+    // Saving the form with the same date keeps it; a new date forgets it.
+    useTaskStore.getState().updateTask('m', { name: 'Rent!', dueDate: iso(2, 28) })
+    expect(task().monthDay).toBe(31)
+    useTaskStore.getState().updateTask('m', { dueDate: iso(3, 5) })
+    expect(task().monthDay).toBeNull()
+  })
+})

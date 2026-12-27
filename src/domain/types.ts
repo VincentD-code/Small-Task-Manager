@@ -20,6 +20,12 @@ export interface Task {
   reminder: string | null
   repeatType: RepeatType
   repeatInterval: number
+  /**
+   * Day of the month a monthly task belongs on (schema v15), kept because
+   * short months clamp it: 31 Jan → 28 Feb → 31 Mar. Written only when the
+   * task comes back; null until then and after its date is edited.
+   */
+  monthDay: number | null
   subtasks: Subtask[]
   isCompleted: boolean
   completedAt: string | null
@@ -56,14 +62,14 @@ export interface Task {
  * externalId is optional (only the importer sets it). */
 export type NewTaskInput = Omit<
   Task,
-  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt'
+  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay'
 > & { externalId?: string | null }
 
 /** Safe update payload — id/createdAt/order/externalId/completion state are immutable here
  * (completion flows through toggleTask, ordering through moveTask, enforced
  * again at runtime). */
 export type TaskUpdate = Partial<
-  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay' | 'trackedSeconds' | 'timerStartedAt'>
+  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay'>
 >
 
 export interface Subtask {

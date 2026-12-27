@@ -1,5 +1,5 @@
 import type { RepeatType, Task } from './types'
-import { addDays, addMonths, dayDiff, dayKeyOf, dayKeyToDate } from './dates'
+import { addDays, addMonths, dayDiff, dayKeyOf, dayKeyToDate, isMonthEnd } from './dates'
 
 /** Days between occurrences, for streaks: how late can the next one be. */
 export function repeatStepDays(t: Pick<Task, 'repeatType' | 'repeatInterval'>): number {
@@ -17,10 +17,19 @@ export function repeatStepDays(t: Pick<Task, 'repeatType' | 'repeatInterval'>): 
   }
 }
 
-/** The k-th occurrence after `anchor` (k ≥ 1). Monthly counts from the anchor
- * so a 31st doesn't drift to the 28th within one step chain. */
-function occurrence(anchor: string, type: RepeatType, interval: number, k: number): string {
-  if (type === 'monthly') return addMonths(anchor, k)
+/**
+ * The day of the month a monthly task belongs on. A task for the 31st sits
+ * on the 28th in February; `monthDay` remembers the 31. It counts only while
+ * the task still sits on a month's last day, where clamping put it.
+ */
+function monthlyDay(anchor: string, monthDay: number | null | undefined): number {
+  const own = dayKeyToDate(anchor).getDate()
+  return monthDay && monthDay > own && isMonthEnd(anchor) ? monthDay : own
+}
+
+/** The k-th occurrence after `anchor` (k ≥ 1). */
+function occurrence(anchor: string, type: RepeatType, interval: number, k: number, monthDay: number): string {
+  if (type === 'monthly') return addMonths(anchor, k, monthDay)
   const step = type === 'weekly' ? 7 : type === 'every_x_days' ? Math.max(1, Math.floor(interval) || 1) : 1
   return addDays(anchor, step * k)
 }
@@ -35,6 +44,8 @@ export interface Recurrence {
   dueDate: string | null
   /** Reminder moved by the same number of days, time of day kept; or null. */
   reminder: string | null
+  /** Monthly tasks: the day of the month to come back to; null otherwise. */
+  monthDay: number | null
 }
 
 /**
@@ -47,7 +58,7 @@ export interface Recurrence {
  * Returns null for non-repeating, uncompleted or unreadable tasks.
  */
 export function nextRecurrence(
-  t: Pick<Task, 'repeatType' | 'repeatInterval' | 'isCompleted' | 'completedAt' | 'dueDate' | 'reminder'>,
+  t: Pick<Task, 'repeatType' | 'repeatInterval' | 'isCompleted' | 'completedAt' | 'dueDate' | 'reminder'> & Partial<Pick<Task, 'monthDay'>>,
 ): Recurrence | null {
   if (t.repeatType === 'none' || !t.isCompleted) return null
   const doneDay = dayKeyOf(t.completedAt)
@@ -55,9 +66,10 @@ export function nextRecurrence(
   const dueDay = dayKeyOf(t.dueDate)
   const reminderDay = dayKeyOf(t.reminder)
   const anchor = dueDay ?? reminderDay ?? doneDay
+  const monthDay = monthlyDay(anchor, t.monthDay)
   let next = anchor
   for (let k = 1; k <= MAX_STEPS; k++) {
-    next = occurrence(anchor, t.repeatType, t.repeatInterval, k)
+    next = occurrence(anchor, t.repeatType, t.repeatInterval, k, monthDay)
     if (next > doneDay) break
   }
   const shift = dayDiff(anchor, next)
@@ -65,6 +77,7 @@ export function nextRecurrence(
     day: next,
     dueDate: dueDay ? dayKeyToDate(next).toISOString() : null,
     reminder: shiftReminder(t.reminder, shift),
+    monthDay: t.repeatType === 'monthly' ? monthDay : null,
   }
 }
 

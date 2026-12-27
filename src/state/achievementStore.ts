@@ -13,6 +13,11 @@ export function sanitizeUnlocks(raw: unknown): Record<string, string> {
   return out
 }
 
+/** The saved unlocks, repaired (on every load). */
+function readSaved(persisted: unknown): Pick<AchievementStore, 'unlocked'> {
+  return { unlocked: sanitizeUnlocks(asRecord(persisted).unlocked) }
+}
+
 interface AchievementStore {
   unlocked: Record<string, string>
   /** Record achievements met now; returns the newly unlocked ids. Monotonic. */
@@ -39,8 +44,9 @@ export const useAchievementStore = create<AchievementStore>()(
       partialize: (s) => ({ unlocked: s.unlocked }),
       migrate: (persisted, version) => {
         if (isNewerPersistedVersion(version)) return { unlocked: {} } as unknown as AchievementStore
-        return { unlocked: sanitizeUnlocks(asRecord(persisted).unlocked) } as unknown as AchievementStore
+        return readSaved(persisted) as unknown as AchievementStore
       },
+      merge: (persisted, current) => (persisted === undefined ? current : { ...current, ...readSaved(persisted) }),
     },
   ),
 )

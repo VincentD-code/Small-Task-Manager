@@ -12,6 +12,11 @@ export function asRecord(v: unknown): Record<string, unknown> {
   return typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {}
 }
 
+/** The objects in a list; anything else (or no list) is dropped. */
+export function asRecords(v: unknown): Record<string, unknown>[] {
+  return Array.isArray(v) ? v.filter((e): e is Record<string, unknown> => typeof e === 'object' && e !== null && !Array.isArray(e)) : []
+}
+
 export function toFiniteNumber(v: unknown, fallback: number): number {
   const n = typeof v === 'number' ? v : Number(v)
   return Number.isFinite(n) ? n : fallback

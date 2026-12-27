@@ -6,6 +6,7 @@ import { StatsPanel } from '../features/stats/StatsPanel'
 import { SettingsPanel } from '../features/settings/SettingsPanel'
 import { UnlockWatcher } from './UnlockWatcher'
 import { TaskScheduler } from './TaskScheduler'
+import { NewerDataNotice } from './NewerDataNotice'
 import { BackupReminder } from './BackupReminder'
 import { ChunkErrorBoundary } from './ChunkErrorBoundary'
 import { Toaster } from '../ui/Toaster'
@@ -104,6 +105,7 @@ function App() {
           </div>
         </div>
       </header>
+      <NewerDataNotice />
 
       <div className="flex border-b border-stone-800 px-6 overflow-x-auto" role="tablist" aria-label="Main sections">
         {tabs.map(({ id, label }) => (
@@ -144,7 +146,7 @@ function App() {
       </div>
 
       {tab === 'tree' ? (
-        <main id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" tabIndex={0} className="flex-1 overflow-y-auto px-6 py-4">
+        <main id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" tabIndex={0} className="relative flex-1 overflow-y-auto px-6 py-4">
           <ChunkErrorBoundary what="the tree view">
             <Suspense fallback={<p className="py-8 text-center text-sm text-stone-400">Loading tree…</p>}>
               <TreeDisplay />
@@ -152,7 +154,10 @@ function App() {
           </ChunkErrorBoundary>
         </main>
       ) : (
-        <main className="flex-1 overflow-y-auto w-full min-w-0 max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        // `relative` keeps absolutely placed children (screen-reader text) inside
+        // this scroller; otherwise they stretch the page and add a second bar.
+        <main className="relative flex-1 overflow-y-auto min-w-0 w-full">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
           {tab === 'tasks' && (
             <div id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" tabIndex={0}><TaskList /></div>
           )}
@@ -165,6 +170,7 @@ function App() {
           {tab === 'dev' && showDev && (
             <div id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" tabIndex={0}><DevPanel /></div>
           )}
+          </div>
         </main>
       )}
       <UnlockWatcher />

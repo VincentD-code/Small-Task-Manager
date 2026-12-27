@@ -185,6 +185,30 @@ interface TreeGrowthStore {
   clear: () => void
 }
 
+/** The saved trees, repaired (on every load, whatever version wrote them). */
+function readSaved(persisted: unknown) {
+  const r = asRecord(persisted)
+  const unlockedScenes = sanitizeSceneUnlocks(r.unlockedScenes)
+  const scene = sanitizeScene(r.scene)
+  return {
+    tree: r.tree ? sanitizeTree(r.tree) : null,
+    archive: sanitizeArchive(r.archive),
+    // v8: seasons beyond the Grove keep their fruits (none before).
+    pastSeasons: sanitizePastSeasons(r.pastSeasons),
+    generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
+    unlockedSpecies: sanitizeUnlocked(r.unlockedSpecies),
+    // v14: backgrounds (the meadow before; UnlockWatcher adds what history has earned).
+    scene: unlockedScenes.includes(scene) ? scene : DEFAULT_SCENE_ID,
+    unlockedScenes,
+    // v10: overflow carry (none before).
+    carryPoints: clampCarry(r.carryPoints),
+    // v11: weekly reflections (none before).
+    reflections: sanitizeReflections(r.reflections),
+    // v12: season goals (none before; archive entries sanitize theirs).
+    seasonGoal: sanitizeSeasonGoal(r.seasonGoal),
+  }
+}
+
 export const useTreeGrowthStore = create<TreeGrowthStore>()(
   persist(
     (set, get) => ({
@@ -285,27 +309,9 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
         if (isNewerPersistedVersion(version)) return { tree: null, archive: [], pastSeasons: [], generation: 0, unlockedSpecies: [GROVE_SPECIES], scene: DEFAULT_SCENE_ID, unlockedScenes: [DEFAULT_SCENE_ID], carryPoints: 0, reflections: {}, seasonGoal: null } as unknown as TreeGrowthStore
-        const r = asRecord(persisted)
-        const unlockedScenes = sanitizeSceneUnlocks(r.unlockedScenes)
-        const scene = sanitizeScene(r.scene)
-        return {
-          tree: r.tree ? sanitizeTree(r.tree) : null,
-          archive: sanitizeArchive(r.archive),
-          // v8: seasons beyond the Grove keep their fruits (none before).
-          pastSeasons: sanitizePastSeasons(r.pastSeasons),
-          generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
-          unlockedSpecies: sanitizeUnlocked(r.unlockedSpecies),
-          // v14: backgrounds (the meadow before; UnlockWatcher adds what history has earned).
-          scene: unlockedScenes.includes(scene) ? scene : DEFAULT_SCENE_ID,
-          unlockedScenes,
-          // v10: overflow carry (none before).
-          carryPoints: clampCarry(r.carryPoints),
-          // v11: weekly reflections (none before).
-          reflections: sanitizeReflections(r.reflections),
-          // v12: season goals (none before; archive entries sanitize theirs).
-          seasonGoal: sanitizeSeasonGoal(r.seasonGoal),
-        } as unknown as TreeGrowthStore
+        return readSaved(persisted) as unknown as TreeGrowthStore
       },
+      merge: (persisted, current) => (persisted === undefined ? current : { ...current, ...readSaved(persisted) }),
     },
   ),
 )

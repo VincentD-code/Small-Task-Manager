@@ -16,6 +16,11 @@ interface FruitStore {
   clear: () => void
 }
 
+/** The saved fruits, repaired (on every load). */
+function readSaved(persisted: unknown): Pick<FruitStore, 'fruits'> {
+  return { fruits: sanitizeFruits(asRecord(persisted).fruits) }
+}
+
 export function fruitIdFor(taskId: string, completedAt: string): string {
   return `${taskId}:${completedAt}`
 }
@@ -70,10 +75,9 @@ export const useFruitStore = create<FruitStore>()(
       partialize: (s) => ({ fruits: s.fruits }),
       migrate: (persisted, version) => {
         if (isNewerPersistedVersion(version)) return { fruits: [] } as unknown as FruitStore
-        const r = asRecord(persisted)
-        const raw = Array.isArray(r.fruits) ? r.fruits : []
-        return { fruits: sanitizeFruits(raw) } as unknown as FruitStore
+        return readSaved(persisted) as unknown as FruitStore
       },
+      merge: (persisted, current) => (persisted === undefined ? current : { ...current, ...readSaved(persisted) }),
     },
   ),
 )
