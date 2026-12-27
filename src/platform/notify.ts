@@ -6,6 +6,7 @@
  * (Notification Triggers never shipped; periodic sync runs about twice a
  * day at best), and the Settings text says so.
  */
+import { estimateLabel } from '../domain/task-dates'
 import { safeStorage } from './storage'
 
 /** 'off' turns system notifications off even when the browser allows them. */
@@ -62,7 +63,7 @@ export async function notifyReminder(names: readonly string[]): Promise<boolean>
 
 /** A focus session has ended. Same rule: only while the app is hidden. */
 export const notifyFocusDone = (taskName: string, minutes: number): Promise<boolean> =>
-  notify('Focus complete', `${minutes} minutes on ${taskName}. Time for a short break.`, 'focus-done')
+  notify('Focus complete', `${estimateLabel(minutes)} on ${taskName}. Time for a short break.`, 'focus-done')
 
 async function notify(title: string, body: string, tag: string): Promise<boolean> {
   const visible = typeof document !== 'undefined' && document.visibilityState === 'visible'

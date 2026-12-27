@@ -8,7 +8,7 @@
  * the first page's URL arriving twice (load + launchQueue) is harmless.
  */
 
-export type LaunchTab = 'tasks' | 'tree' | 'stats'
+export type LaunchTab = 'tasks' | 'focus' | 'tree' | 'stats'
 
 export interface LaunchParams {
   /** Tab to show (`?tab=`). */
@@ -22,7 +22,7 @@ export function readLaunchParams(search: string): LaunchParams {
   const q = new URLSearchParams(search)
   const t = q.get('tab')
   return {
-    tab: t === 'tasks' || t === 'tree' || t === 'stats' ? t : null,
+    tab: t === 'tasks' || t === 'focus' || t === 'tree' || t === 'stats' ? t : null,
     newTask: q.get('new') === '1',
   }
 }

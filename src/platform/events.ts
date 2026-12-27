@@ -28,7 +28,7 @@ export interface AppEvents {
   /** A new app version is installed and waiting; `apply` switches and reloads. */
   'update-ready': { apply: () => void }
   /** Switch the app to a tab (e.g. from a toast button). */
-  'show-tab': { tab: 'tasks' | 'tree' | 'stats' | 'settings' }
+  'show-tab': { tab: 'tasks' | 'focus' | 'tree' | 'stats' | 'settings' }
 }
 
 type Handler<K extends keyof AppEvents> = (payload: AppEvents[K]) => void

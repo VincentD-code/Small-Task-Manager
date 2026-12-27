@@ -4,6 +4,7 @@ import { completionNotes, fanfareNotes, focusNotes, play, seasonNotes } from '..
 import { notifyFocusDone } from '../platform/notify'
 import { completeTask } from '../state/actions'
 import { spectrumFor } from '../domain/difficulty-spectrum'
+import { estimateLabel } from '../domain/task-dates'
 import { toast, useToastStore } from '../ui/toast-store'
 
 /**
@@ -39,7 +40,7 @@ export function installEffects(): () => void {
       }
     }),
     on('focus-finished', ({ taskId, taskName, minutes }) => {
-      const id = toast({ text: `Focus complete: ${minutes} min on ${taskName}. Take a short break.`, tone: 'success', ms: 15_000, action: { label: 'Task done', run: () => void completeTask(taskId) } })
+      const id = toast({ text: `Focus complete: ${estimateLabel(minutes)} on ${taskName}. Take a short break.`, tone: 'success', ms: 15_000, action: { label: 'Task done', run: () => void completeTask(taskId) } })
       focusToast = { taskId, id }
       play(focusNotes())
       void notifyFocusDone(taskName, minutes)

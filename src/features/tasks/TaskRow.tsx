@@ -67,6 +67,7 @@ import { useMenuKeys } from '../../ui/menu-keys'
 import { streakTier, streakTitle } from '../../domain/streak-tiers'
 import { toggleTodayFocus, useFocus } from '../../state/focus'
 import { readFocusMinutes, startFocusSession } from '../../state/focus-session'
+import { focusMinutesFor } from '../../domain/focus-session'
 import { focusIds, MAX_FOCUS } from '../../domain/focus'
 import { localDayKey } from '../../domain/dates'
 import { toast } from '../../ui/toast-store'
@@ -364,7 +365,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
                 }}
                 className={menuItem}
               >
-                Focus for {readFocusMinutes()} min
+                Focus for {estimateLabel(focusMinutesFor(task, readFocusMinutes(), Date.now()))}
               </button>
               <button
                 type="button"

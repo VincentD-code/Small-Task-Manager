@@ -154,12 +154,23 @@ not in backups); rules in `domain/focus.ts`.
 
 ## Focus mode
 
-**Focus for 25 min** (a row's ⋯ menu, or **F** on the focused row) starts one
-timed session on that task. (Not the same as *today's focus* above.)
+The **Focus tab**, **Focus for …** in a row's ⋯ menu, or **F** on the focused
+row starts one timed session on a task. (Not the same as *today's focus*
+above.)
 
-- A bar under the tabs shows the task and the time left on every screen,
-  with **Pause**, **Task done** and **Stop**. Length: 15, 25 or 45 minutes
-  (Settings → Focus, `task-tree-focus-minutes`).
+- **How long:** the time the task still needs, its estimate minus the
+  tracked time. Without an estimate, or once it is used up, the usual length
+  (15, 25, 45 or 60 minutes: Settings → Focus, `task-tree-focus-minutes`).
+  A repeating task gets its full estimate each time, because its tracked
+  time adds up over all rounds. A session is 4 hours at most.
+- **Focus tab** (`features/focus/FocusPanel.tsx`): pick a task (today's focus
+  first, then due ones) or type a new one with quick-add details, and choose
+  1 to 240 minutes. **Set task estimate to …** writes tracked time plus this
+  session back to the task. While a session runs the tab shows a large clock
+  in place of the bar.
+
+- A bar under the tabs shows the task and the time left on every other
+  screen, with **Pause**, **Task done** and **Stop**.
 - The session runs on the task's own timer, so pausing either pauses both,
   starting another task's timer pauses it, and the time lands in the
   tracked total. If the computer sleeps past the end, only the session's
@@ -168,7 +179,8 @@ timed session on that task. (Not the same as *today's focus* above.)
   after the session, turns it into the task's fruit in the same place.
 - At the end: a toast with **Task done**, a soft bell (if sound is on), and a
   system notification if allowed and the app is hidden. The bar then offers
-  **Another 25 min** (the bud stays ripe) or **Later** (the bud goes; the
+  **Another …** (as long as the last, or less if the task needs less; the
+  bud stays ripe) or **Later** (the bud goes; the
   time stays).
 - Gentle on purpose: leaving the window changes nothing, and stopping early
   costs nothing. No extra points either.

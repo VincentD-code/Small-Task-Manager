@@ -20,7 +20,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-27: 456/456 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-27: 463/463 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -33,7 +33,7 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 | `src/domain/` | Pure rules: types, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize`, task dates/fields/import, achievements, stats, species and background unlocks |
 | `src/state/` | Four `zustand/persist` stores, **schema v17**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
 | `src/engine/` | Seeded tree: `pixel/` (recipes, skeleton, pose, wind, motion, fruits, raster, still, `scenery/` backgrounds), `fruits.ts` (growth curve), `timelapse.ts`, `rng.ts` |
-| `src/features/` | `tasks/`, `tree/`, `stats/`, `settings/`, `dev/` screens |
+| `src/features/` | `tasks/`, `focus/`, `tree/`, `stats/`, `settings/`, `dev/` screens |
 | `src/platform/` | `storage.ts` (every key + `safeStorage`), `flags.ts`, `events.ts`, `sound.ts`, `pwa/` |
 | `src/ui/` | `ConfirmDialog`, `Toaster` + `toast-store`, `styles.ts` |
 
@@ -136,6 +136,13 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 - 2026-12-27 — **"Study with" (v0.11.0, schema v17):** links per task and
   per category, in the task store. Only the address types allowed in
   `domain/study-links.ts` get in, also on load.
+
+- 2026-12-27 — **Focus tab (v0.12.0):** the user wants focus as its own tab
+  with a free choice of time, tied to how long the task takes. A session
+  defaults to estimate minus tracked time (whole estimate for repeating
+  tasks), from every entry point; the usual length is only the fallback.
+  Every session still belongs to a task (the tab can create one), and the
+  estimate changes only when the user presses the button.
 
 ## Working notes
 

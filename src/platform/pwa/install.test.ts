@@ -38,7 +38,7 @@ describe('manifest', () => {
   const m = JSON.parse(manifestText)
   it('focuses the open window, offers shortcuts and opens .json task files', () => {
     expect(m.launch_handler.client_mode[0]).toBe('focus-existing')
-    expect(m.shortcuts.map((s: { url: string }) => s.url)).toEqual(['./?tab=tasks&new=1', './?tab=tree'])
+    expect(m.shortcuts.map((s: { url: string }) => s.url)).toEqual(['./?tab=tasks&new=1', './?tab=focus', './?tab=tree'])
     expect(m.file_handlers[0].accept['application/json']).toContain('.json')
     expect(m.id).toBe('./')
   })

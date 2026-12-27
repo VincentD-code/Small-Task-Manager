@@ -8,7 +8,7 @@ import { rescheduleOverdue } from '../domain/plan'
 import { growthPointsFor, stageForPoints } from '../engine/fruits'
 import { GROVE_SPECIES } from '../engine/pixel/recipes'
 import { emit } from '../platform/events'
-import { clearFocusSession, readFocusSession } from './focus-session'
+import { clearFocusSession, readFocusSession, startFocusSession } from './focus-session'
 import { useFruitStore } from './fruitStore'
 import { useTaskStore } from './taskStore'
 import { useTreeGrowthStore } from './treeGrowthStore'
@@ -151,6 +151,13 @@ export function addAndCompleteTask(input: NewTaskInput): string | null {
   if (!task) return null
   completeTask(task.id)
   return task.id
+}
+
+/** Add a task and start a focus session on it (Focus tab). */
+export function addAndFocusTask(input: NewTaskInput, minutes: number): boolean {
+  useTaskStore.getState().addTask(input)
+  const task = useTaskStore.getState().tasks.at(-1)
+  return !!task && startFocusSession(task.id, Date.now(), minutes)
 }
 
 /**

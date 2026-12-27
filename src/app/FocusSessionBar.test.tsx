@@ -11,7 +11,7 @@ beforeEach(() => {
   localStorage.clear()
   vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'Date'] })
   vi.setSystemTime(new Date(2026, 11, 27, 9))
-  useTaskStore.setState({ tasks: [sanitizeTask({ id: 'a', name: 'Lab report' })] })
+  useTaskStore.setState({ tasks: [sanitizeTask({ id: 'a', name: 'Lab report', estimatedTime: 0 })] })
   useFruitStore.setState({ fruits: [] })
 })
 afterEach(() => vi.useRealTimers())
@@ -41,7 +41,7 @@ describe('FocusSessionBar', () => {
   })
 
   it('adds study links for the whole category and opens them safely', () => {
-    useTaskStore.setState({ tasks: [sanitizeTask({ id: 'a', name: 'Lab report', category: 'GEE' })], categoryLinks: {} })
+    useTaskStore.setState({ tasks: [sanitizeTask({ id: 'a', name: 'Lab report', category: 'GEE', estimatedTime: 0 })], categoryLinks: {} })
     render(<FocusSessionBar />)
     act(() => void startFocusSession('a'))
     fireEvent.click(screen.getByRole('button', { name: 'Study with…' }))

@@ -172,9 +172,9 @@ export function SettingsPanel() {
       <Section title="Focus">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm text-stone-200">Session length</p>
+            <p className="text-sm text-stone-200">Usual session length</p>
             <p className="text-xs text-stone-400">
-              Start one from a task's ⋯ menu (or F). A bud swells on your tree while the time runs; finish the task and it becomes the fruit.
+              For tasks without a time estimate; the others get the time they still need. Start one on the Focus tab, from a task's ⋯ menu or with F. A bud swells on your tree while the time runs; finish the task and it becomes the fruit.
             </p>
           </div>
           <div role="group" aria-label="Focus session length" className="flex gap-2">

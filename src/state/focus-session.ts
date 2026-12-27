@@ -1,6 +1,6 @@
 /** The one focus session: stored as a pref, live across components and windows. */
-import { useSyncExternalStore } from 'react'
-import { focusProgress, newFocusSession, parseFocusMinutes, parseFocusSession, type FocusMinutes, type FocusSession } from '../domain/focus-session'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { clampFocusMinutes, focusMinutesFor, focusProgress, newFocusSession, parseFocusMinutes, parseFocusSession, type FocusProgress, type FocusSession } from '../domain/focus-session'
 import type { Task } from '../domain/types'
 import { growthPointsFor } from '../engine/fruits'
 import { budIdFor } from '../engine/pixel/fruits'
@@ -46,8 +46,9 @@ export function useFocusSession(): FocusSession | null {
   return useSyncExternalStore(subscribe, readFocusSession, readFocusSession)
 }
 
-export const readFocusMinutes = (): FocusMinutes => parseFocusMinutes(safeStorage.get(FOCUS_MINUTES_KEY))
-export const writeFocusMinutes = (m: FocusMinutes): void => void safeStorage.set(FOCUS_MINUTES_KEY, String(m))
+/** The usual session length, for tasks without an estimate. */
+export const readFocusMinutes = (): number => parseFocusMinutes(safeStorage.get(FOCUS_MINUTES_KEY))
+export const writeFocusMinutes = (m: number): void => void safeStorage.set(FOCUS_MINUTES_KEY, String(m))
 
 const taskOf = (s: FocusSession): Task | undefined => useTaskStore.getState().tasks.find((t) => t.id === s.taskId)
 
@@ -60,11 +61,15 @@ function newBudId(task: Task, nowMs: number): string {
   return budIdFor(skel, base, task.difficulty, earned, Math.max(earned, tree.grownPoints))
 }
 
-/** Start focusing on an active task (replaces any session) and start its timer. */
-export function startFocusSession(taskId: string, nowMs = Date.now()): boolean {
+/**
+ * Start focusing on an active task (replaces any session) and start its
+ * timer. Without `minutes` it lasts as long as the task still needs.
+ */
+export function startFocusSession(taskId: string, nowMs = Date.now(), minutes?: number): boolean {
   const task = useTaskStore.getState().tasks.find((t) => t.id === taskId)
   if (!task || task.isCompleted) return false
-  write(newFocusSession(task, readFocusMinutes(), nowMs, newBudId(task, nowMs), readFocusSession()))
+  const length = minutes === undefined ? focusMinutesFor(task, readFocusMinutes(), nowMs) : clampFocusMinutes(minutes)
+  write(newFocusSession(task, length, nowMs, newBudId(task, nowMs), readFocusSession()))
   useTaskStore.getState().startTimer(taskId, nowMs)
   return true
 }
@@ -102,4 +107,30 @@ export function checkFocusSession(nowMs = Date.now()): void {
   write({ ...s, finished: true })
   useTaskStore.getState().stopTimer(task.id, nowMs - p.overrun * 1000)
   emit('focus-finished', { taskId: task.id, taskName: task.name, minutes: s.minutes })
+}
+
+const TICK_MS = 1000
+
+/**
+ * The running session with its task and progress, ticking every second.
+ * Whatever shows it is also its clock: it notices the end (background tabs
+ * tick about once a minute, which is close enough).
+ */
+export function useFocusClock(): { session: FocusSession; task: Task; progress: FocusProgress } | null {
+  const session = useFocusSession()
+  const task = useTaskStore((s) => (session ? s.tasks.find((t) => t.id === session.taskId) : undefined))
+  const [now, setNow] = useState(Date.now)
+
+  useEffect(() => {
+    if (!session) return
+    const tick = () => {
+      checkFocusSession()
+      setNow(Date.now())
+    }
+    tick()
+    const id = setInterval(tick, TICK_MS)
+    return () => clearInterval(id)
+  }, [session, task])
+
+  return session && task ? { session, task, progress: focusProgress(session, task, now) } : null
 }

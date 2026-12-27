@@ -3,9 +3,8 @@ import { subscribeLaunch, takeNewTaskIntent } from '../../platform/pwa/launch'
 import type { Difficulty } from '../../domain/types'
 import { useTaskStore } from '../../state/taskStore'
 import { fullSpectrum, spectrumFor } from '../../domain/difficulty-spectrum'
-import { parseQuickAdd, type QuickParse } from '../../domain/quick-parse'
+import { parseQuickAdd, quickTaskInput, type QuickParse } from '../../domain/quick-parse'
 import { categoriesOf } from '../../domain/categories'
-import { parseDueDate } from '../../domain/task-fields'
 import { estimateLabel } from '../../domain/task-dates'
 import { dayKeyToDate } from '../../domain/dates'
 import { repeatLabel } from '../../domain/recurrence'
@@ -52,19 +51,7 @@ export function QuickAdd() {
   const submit = () => {
     const p = parseQuickAdd(name, new Date(), known)
     if (!p.name) return
-    addTask({
-      name: p.name,
-      description: '',
-      category: p.category ?? '',
-      // A typed d1–d10 wins over the dots.
-      difficulty: p.difficulty ?? difficulty,
-      estimatedTime: p.estimatedTime ?? 0,
-      dueDate: p.dueDay ? parseDueDate(p.dueDay) : null,
-      reminder: null,
-      repeatType: p.repeatType,
-      repeatInterval: p.repeatInterval,
-      subtasks: [],
-    })
+    addTask(quickTaskInput(p, difficulty))
     setName('')
     // Keep the chain going: refocus for the next quick entry.
     inputRef.current?.focus()

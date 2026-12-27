@@ -20,9 +20,10 @@
  *
  * An escape: anything inside "double quotes" is kept as typed.
  */
-import type { Difficulty, RepeatType } from './types'
+import type { Difficulty, NewTaskInput, RepeatType } from './types'
 import { addDays, dayDiff, isDayKey, localDayKey } from './dates'
 import { categoryKey } from './categories'
+import { parseDueDate } from './task-fields'
 
 export interface QuickParse {
   name: string
@@ -126,4 +127,20 @@ export function parseQuickAdd(input: string, now: Date = new Date(), knownCatego
     if (match) out.category = match
   }
   return out
+}
+
+/** The new task a parsed text makes; what was typed wins over the fallbacks. */
+export function quickTaskInput(p: QuickParse, difficulty: Difficulty, estimatedTime = 0): NewTaskInput {
+  return {
+    name: p.name,
+    description: '',
+    category: p.category ?? '',
+    difficulty: p.difficulty ?? difficulty,
+    estimatedTime: p.estimatedTime ?? estimatedTime,
+    dueDate: p.dueDay ? parseDueDate(p.dueDay) : null,
+    reminder: null,
+    repeatType: p.repeatType,
+    repeatInterval: p.repeatInterval,
+    subtasks: [],
+  }
 }

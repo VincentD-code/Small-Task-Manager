@@ -61,6 +61,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Focus mode with a swelling bud (W3), calmer rows, grouped Tree tab (v0.10.0)
 - [x] Every past season keeps its tree in the Grove (v0.10.1)
 - [x] "Study with": open links, VS Code and Claude from the focus bar (v0.11.0)
+- [x] Focus tab; session length follows the task's estimate (v0.12.0)
 - [ ] "Study with": PDFs on the computer ([brief](../briefs/study-with-brief.md))
 - [ ] Floating focus timer (Chrome and Edge)
 

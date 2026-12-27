@@ -4,6 +4,17 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.12.0 — 2026-12-27
+
+- **Focus tab**: a place of its own for focus sessions. Pick a task (or type
+  a new one), choose any time from 1 minute to 4 hours, and watch a large
+  clock while it runs. Right-clicking the installed app's icon offers it too.
+- **Focus time follows the task**: a session now lasts as long as the task
+  still needs, its estimate minus the time already tracked, also from the ⋯
+  menu and F. Tasks without an estimate use your usual length (Settings →
+  Focus, now also 1 h). The Focus tab can set the task's estimate from the
+  time you chose.
+
 ## 0.11.0 — 2026-12-27
 
 - **Study with**: keep links to your course page, VS Code project or Claude

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState, useSyncExternalStore } from 'react
 import { TaskList } from '../features/tasks/TaskList'
 import { isDevMode } from '../platform/devmode'
 import { DevPanel } from '../features/dev/DevPanel'
+import { FocusPanel } from '../features/focus/FocusPanel'
 import { StatsPanel } from '../features/stats/StatsPanel'
 import { SettingsPanel } from '../features/settings/SettingsPanel'
 import { UnlockWatcher } from './UnlockWatcher'
@@ -23,7 +24,7 @@ const TreeDisplay = lazy(() =>
   import('../features/tree/TreeDisplay').then((m) => ({ default: m.TreeDisplay })),
 )
 
-type Tab = 'tasks' | 'tree' | 'stats' | 'settings' | 'dev'
+type Tab = 'tasks' | 'focus' | 'tree' | 'stats' | 'settings' | 'dev'
 
 const TAB_KEY = 'task-tree-tab'
 /** Pre-rebrand tab pref; read once as fallback, then dropped. */
@@ -31,7 +32,7 @@ const LEGACY_TAB_KEY = 'spirit-bonsai-tab'
 
 function initialTab(): Tab {
   const v = safeStorage.get(TAB_KEY) ?? safeStorage.get(LEGACY_TAB_KEY)
-  if (v === 'tasks' || v === 'tree' || v === 'stats' || v === 'settings') return v
+  if (v === 'tasks' || v === 'focus' || v === 'tree' || v === 'stats' || v === 'settings') return v
   // A persisted dev tab in a non-dev session falls back to tasks.
   if (v === 'dev' && isDevMode()) return v
   return 'tasks'
@@ -41,7 +42,7 @@ function App() {
   const [tab, setTab] = useState<Tab>(initialTab)
   const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false)
 
-  // App shortcuts ("Tree", "New task") pick the tab; an opened .json file
+  // App shortcuts ("Tree", "Focus", "New task") pick the tab; an opened .json file
   // goes to Settings, where Import tasks takes it.
   useEffect(() => {
     const followLaunch = () => {
@@ -64,6 +65,7 @@ function App() {
   const showDev = isDevMode()
   const tabs: { id: Tab; label: string }[] = [
     { id: 'tasks', label: 'Tasks' },
+    { id: 'focus', label: 'Focus' },
     { id: 'tree', label: 'Tree' },
     { id: 'stats', label: 'Stats' },
     { id: 'settings', label: 'Settings' },
@@ -146,7 +148,8 @@ function App() {
         ))}
       </div>
 
-      <FocusSessionBar />
+      {/* The Focus tab shows the session itself, larger. */}
+      {tab !== 'focus' && <FocusSessionBar />}
 
       {tab === 'tree' ? (
         <main id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" tabIndex={0} className="relative flex-1 overflow-y-auto px-6 py-4">
@@ -163,6 +166,9 @@ function App() {
           <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
           {tab === 'tasks' && (
             <div id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" tabIndex={0}><TaskList /></div>
+          )}
+          {tab === 'focus' && (
+            <div id="panel-focus" role="tabpanel" aria-labelledby="tab-focus" tabIndex={0}><FocusPanel /></div>
           )}
           {tab === 'stats' && (
             <div id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" tabIndex={0}><StatsPanel /></div>

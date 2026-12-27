@@ -13,7 +13,7 @@ let off = () => {}
 
 beforeEach(() => {
   localStorage.clear()
-  useTaskStore.setState({ tasks: ['a', 'b'].map((id) => sanitizeTask({ id, name: id })) })
+  useTaskStore.setState({ tasks: ['a', 'b'].map((id) => sanitizeTask({ id, name: id, estimatedTime: 0 })) })
   useFruitStore.setState({ fruits: [] })
   finished.mockClear()
   off = on('focus-finished', finished)
@@ -40,6 +40,17 @@ describe('focus session', () => {
     checkFocusSession(T0 + 60 * min)
     expect(readFocusSession()).toMatchObject({ taskId: 'a', minutes: 15, finished: false })
     expect(task('a').trackedSeconds).toBe(300)
+  })
+
+  it("lasts the task's remaining estimate unless a time is chosen", () => {
+    useTaskStore.getState().updateTask('a', { estimatedTime: 90 })
+    startFocusSession('a', T0)
+    expect(readFocusSession()?.minutes).toBe(90)
+    stopFocusSession(T0 + 30 * min)
+    startFocusSession('a', T0 + 40 * min)
+    expect(readFocusSession()?.minutes).toBe(60)
+    startFocusSession('a', T0 + 40 * min, 10)
+    expect(readFocusSession()?.minutes).toBe(10)
   })
 
   it('completing the task turns the bud into its one fruit and ends the session', () => {
