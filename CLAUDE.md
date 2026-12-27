@@ -124,6 +124,8 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   compiler, and the canvas frame loop reads a ref on purpose.
 - 2026-12-27 — **Dependencies:** Dependabot groups minor and patch updates;
   each major version comes as its own PR.
+  Majors done the same day: Actions, TypeScript 7, Vitest 5 + jest-dom 8
+  (these two only work together). `@types/node` stays on 24, like Node.
 - 2026-12-27 — **Focus mode (W3, v0.10.0):** gentle rules. Leaving the
   window never pauses or punishes (studying needs PDFs); a session runs on
   the task's own timer; the bud becomes the task's fruit in the same place.
@@ -147,8 +149,8 @@ Everything planned so far is done; the finished steps 0–12 are in
 
 - [ ] Re-check offline on the live Pages URL.
 - [ ] Look at the streak ring once a real multi-day streak exists.
-- [ ] Major updates: GitHub Actions PR #2, then TypeScript 7, Vitest 5,
-      jsdom 31, jest-dom 8, one at a time.
+- [ ] jsdom 31: tried 2026-12-27, all tests pass, but it needs Node 24.15+
+      (this machine has 24.14). Update Node, then `npm i -D jsdom@^31`.
 - [ ] No automated test covers the live canvas or real IndexedDB; ask the
       user before adding a browser test tool.
 - [ ] Ask the user which wild idea (`docs/product/wild-ideas.md`) is next.
