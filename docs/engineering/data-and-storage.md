@@ -79,6 +79,7 @@ still load.
 | 14 | `scene` (current background) and `unlockedScenes` (only grows) in the tree store; `scene` on archived seasons (older saves: the meadow, then whatever their history has earned) |
 | 15 | `Task.monthDay`: the day of the month a monthly task returns to after a short month (older saves: null, the due date's own day) |
 | 16 | `pastSeasons` entries keep `seed`, `finalPoints`, `carry` and `scene`, so their tree can still be drawn (absent on seasons that left the Grove earlier) |
+| 17 | `Task.links` and `categoryLinks` in the task store ("Study with"; none before) |
 
 ## Backup, Restore, Reset (Settings → Data)
 

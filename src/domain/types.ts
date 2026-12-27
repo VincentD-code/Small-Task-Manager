@@ -1,3 +1,5 @@
+import type { StudyLink } from './study-links'
+
 export type Difficulty = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
 
 export type RepeatType = 'none' | 'daily' | 'weekly' | 'monthly' | 'every_x_days'
@@ -56,20 +58,22 @@ export interface Task {
   trackedSeconds: number
   /** When the running timer started (ISO), or null. At most one runs. */
   timerStartedAt: string | null
+  /** "Study with" links of this task alone (schema v17). Written only by setTaskLinks. */
+  links: StudyLink[]
 }
 
 /** addTask input: everything the app assigns itself is left out;
  * externalId is optional (only the importer sets it). */
 export type NewTaskInput = Omit<
   Task,
-  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay'
+  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay' | 'links'
 > & { externalId?: string | null }
 
 /** Safe update payload — id/createdAt/order/externalId/completion state are immutable here
  * (completion flows through toggleTask, ordering through moveTask, enforced
  * again at runtime). */
 export type TaskUpdate = Partial<
-  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay'>
+  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay' | 'links'>
 >
 
 export interface Subtask {

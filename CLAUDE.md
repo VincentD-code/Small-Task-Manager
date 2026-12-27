@@ -20,7 +20,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-27: 446/446 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-27: 456/456 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -31,7 +31,7 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 |---|---|
 | `src/app/` | Shell, boot, `TaskScheduler` (repeats + reminders, any tab), `UnlockWatcher`, `FocusSessionBar`, `effects.ts` (events → sound/particles/toasts) |
 | `src/domain/` | Pure rules: types, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize`, task dates/fields/import, achievements, stats, species and background unlocks |
-| `src/state/` | Four `zustand/persist` stores, **schema v16**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
+| `src/state/` | Four `zustand/persist` stores, **schema v17**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
 | `src/engine/` | Seeded tree: `pixel/` (recipes, skeleton, pose, wind, motion, fruits, raster, still, `scenery/` backgrounds), `fruits.ts` (growth curve), `timelapse.ts`, `rng.ts` |
 | `src/features/` | `tasks/`, `tree/`, `stats/`, `settings/`, `dev/` screens |
 | `src/platform/` | `storage.ts` (every key + `safeStorage`), `flags.ts`, `events.ts`, `sound.ts`, `pwa/` |
@@ -133,6 +133,9 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   window never pauses or punishes (studying needs PDFs); a session runs on
   the task's own timer; the bud becomes the task's fruit in the same place.
   "Focus session" is this; "today's focus" is the three daily picks.
+- 2026-12-27 — **"Study with" (v0.11.0, schema v17):** links per task and
+  per category, in the task store. Only the address types allowed in
+  `domain/study-links.ts` get in, also on load.
 
 ## Working notes
 
@@ -152,8 +155,8 @@ Everything planned so far is done; the finished steps 0–12 are in
 
 - [ ] Re-check offline on the live Pages URL.
 - [ ] Look at the streak ring once a real multi-day streak exists.
-- [ ] **Next feature: "Study with"** (links, VS Code, Claude and PDFs opened
-      from the focus bar, then a floating timer). Plan and open questions:
+- [ ] **"Study with", steps 2 and 3:** PDFs on the computer, then a floating
+      timer (step 1, links, is in v0.11.0). Plan and open questions:
       `docs/briefs/study-with-brief.md`.
 - [ ] No automated test covers the live canvas or real IndexedDB; ask the
       user before adding a browser test tool.

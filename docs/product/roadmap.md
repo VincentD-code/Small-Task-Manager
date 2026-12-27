@@ -60,7 +60,8 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Reliability: windows stay in sync, loads repaired, newer data protected (v0.9.1)
 - [x] Focus mode with a swelling bud (W3), calmer rows, grouped Tree tab (v0.10.0)
 - [x] Every past season keeps its tree in the Grove (v0.10.1)
-- [ ] "Study with": open links, VS Code, Claude and PDFs from the focus bar ([brief](../briefs/study-with-brief.md))
+- [x] "Study with": open links, VS Code and Claude from the focus bar (v0.11.0)
+- [ ] "Study with": PDFs on the computer ([brief](../briefs/study-with-brief.md))
 - [ ] Floating focus timer (Chrome and Edge)
 
 ## Phase 5 — Online Features (Optional)

@@ -1,6 +1,6 @@
 # Brief: "Study with" (study tools in focus mode)
 
-Status: planned 2026-12-27, not started. Builds on focus mode (v0.10.0, see
+Status: step 1 done 2026-12-27 (v0.11.0); steps 2 and 3 open. Builds on focus mode (v0.10.0, see
 [tasks.md](../product/tasks.md#focus-mode)).
 
 ## Why
@@ -26,7 +26,14 @@ the focus bar (`app/FocusSessionBar.tsx`).
 3. **Floating timer:** a small always-on-top window with the time left
    (Document Picture-in-Picture, Chrome and Edge only).
 
-## To settle
+## Decided for step 1 (2026-12-27)
+- Lists per category as well as per task (the user agreed).
+- Allowed: `https:`, `http:`, `vscode://file/`, `claude://claude.ai/`.
+  Import files don't carry links.
+- Claude chats with a prompt use the desktop app's documented
+  `claude://claude.ai/new?q=` link; the website's version isn't documented.
+
+## To settle (as planned; the rest concerns steps 2 and 3)
 - Lists per category as well as per task (proposed: all "Uni" tasks share
   one). The user hasn't confirmed this yet.
 - Allow only known link types (`https:`, `http:`, `vscode:`), also in the

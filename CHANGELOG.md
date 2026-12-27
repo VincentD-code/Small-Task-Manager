@@ -4,6 +4,15 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.11.0 — 2026-12-27
+
+- **Study with**: keep links to your course page, VS Code project or Claude
+  chat on a task, or on all tasks of a category, and open them from the
+  focus bar. "Quiz me (Claude)" starts a chat about the task in the Claude
+  desktop app. Set them up with "Study with…" in the focus bar or a task's
+  ⋯ menu.
+- Backups made now need this version or newer to restore.
+
 ## 0.10.1 — 2026-12-27
 
 - **Every season keeps its tree**: the Grove used to drop the tree of any

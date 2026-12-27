@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { clockLabel, focusProgress } from '../domain/focus-session'
+import { hrefFor, isWebLink, linksForTask } from '../domain/study-links'
 import { spectrumFor } from '../domain/difficulty-spectrum'
 import { completeTask } from '../state/actions'
 import { checkFocusSession, startFocusSession, stopFocusSession, useFocusSession, readFocusMinutes } from '../state/focus-session'
 import { useTaskStore } from '../state/taskStore'
+import { StudyLinksDialog } from '../features/tasks/StudyLinksDialog'
 import { buttonSmall, toggleSmall } from '../ui/styles'
 
 const TICK_MS = 1000
@@ -18,7 +20,9 @@ export function FocusSessionBar() {
   const task = useTaskStore((s) => (session ? s.tasks.find((t) => t.id === session.taskId) : undefined))
   const startTimer = useTaskStore((s) => s.startTimer)
   const stopTimer = useTaskStore((s) => s.stopTimer)
+  const categoryLinks = useTaskStore((s) => s.categoryLinks)
   const [now, setNow] = useState(Date.now)
+  const [editingLinks, setEditingLinks] = useState(false)
 
   useEffect(() => {
     if (!session) return
@@ -72,6 +76,25 @@ export function FocusSessionBar() {
           </>
         )}
       </div>
+      {!session.finished && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {linksForTask(task, categoryLinks).map((link) => (
+            <a
+              key={link.url}
+              href={hrefFor(link, task.name)}
+              {...(isWebLink(link) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              title={link.url}
+              className={buttonSmall}
+            >
+              {link.label}
+            </a>
+          ))}
+          <button type="button" onClick={() => setEditingLinks(true)} className="px-1 py-1.5 text-xs text-stone-400 hover:text-stone-200">
+            Study with…
+          </button>
+        </div>
+      )}
+      {editingLinks && <StudyLinksDialog task={task} onClose={() => setEditingLinks(false)} />}
       <div aria-hidden="true" className="absolute bottom-0 left-0 h-0.5 bg-emerald-500" style={{ width: `${share * 100}%` }} />
     </section>
   )

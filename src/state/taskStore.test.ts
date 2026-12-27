@@ -470,3 +470,29 @@ describe('monthly repeats (schema v15)', () => {
     expect(task().monthDay).toBeNull()
   })
 })
+
+describe('study links (schema v17)', () => {
+  const link = { label: 'Moodle', url: 'https://moodle.example.org/' }
+
+  it('older saves load without links; saved ones survive, repaired', async () => {
+    localStorage.setItem('task-store', JSON.stringify({ state: { tasks: [{ id: 'a', name: 'A' }] }, version: 16 }))
+    await useTaskStore.persist.rehydrate()
+    expect(useTaskStore.getState()).toMatchObject({ tasks: [{ links: [] }], categoryLinks: {} })
+    const bad = { label: 'x', url: 'javascript:alert(1)' }
+    localStorage.setItem('task-store', JSON.stringify({ state: { tasks: [{ id: 'a', links: [bad, link] }], categoryLinks: { gee: [link, bad] } }, version: STORE_SCHEMA_VERSION }))
+    await useTaskStore.persist.rehydrate()
+    expect(useTaskStore.getState()).toMatchObject({ tasks: [{ links: [link] }], categoryLinks: { gee: [link] } })
+  })
+
+  it('only setTaskLinks writes links, and an emptied category goes', () => {
+    useTaskStore.setState({ tasks: [sanitizeTask({ id: 'a', name: 'A' })], categoryLinks: {} })
+    const store = useTaskStore.getState()
+    store.setTaskLinks('a', [link])
+    store.updateTask('a', { links: [] } as never)
+    expect(useTaskStore.getState().tasks[0].links).toEqual([link])
+    store.setCategoryLinks('GEE', [link])
+    expect(useTaskStore.getState().categoryLinks).toEqual({ gee: [link] })
+    store.setCategoryLinks('gee', [])
+    expect(useTaskStore.getState().categoryLinks).toEqual({})
+  })
+})

@@ -173,6 +173,23 @@ timed session on that task. (Not the same as *today's focus* above.)
 - Gentle on purpose: leaving the window changes nothing, and stopping early
   costs nothing. No extra points either.
 
+### Study with
+
+**Study with…** (in the focus bar, or a row's ⋯ menu) keeps links to what
+you study with. During a session they are buttons in the bar.
+
+- A list belongs to one task or to **all tasks of its category**; the bar
+  shows both, the task's own first. Up to 12 links per list.
+- Web pages open in a new tab. A Windows file or folder path opens in VS
+  Code. **Quiz me (Claude)** opens a new chat in the Claude desktop app with
+  the prompt typed in; you send it. `{task}` in any address becomes the
+  task's name.
+- Only `https:`, `http:`, `vscode://file/` and `claude://claude.ai/` are
+  accepted, also when a save or backup is loaded. Import files don't carry
+  links. Links are in Backups.
+
+Code: `domain/study-links.ts`, `features/tasks/StudyLinksDialog.tsx`.
+
 One session at a time, stored as a pref (`task-tree-focus-session`, not in
 backups). Code: `domain/focus-session.ts`, `state/focus-session.ts`,
 `app/FocusSessionBar.tsx`; the bud is `pixelBud` in `engine/pixel/fruits.ts`.

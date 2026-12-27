@@ -59,6 +59,7 @@ import { useTaskStore } from '../../state/taskStore'
 import { dueLabel, estimateLabel, isOverdue } from '../../domain/task-dates'
 import { repeatLabel } from '../../domain/recurrence'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
+import { StudyLinksDialog } from './StudyLinksDialog'
 import { TaskFields } from './TaskFields'
 import { fieldsToUpdateInput, taskToFields, type TaskFieldsValue } from '../../domain/task-fields'
 import { menuItem } from '../../ui/styles'
@@ -110,6 +111,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
   const [expanded, setExpanded] = useState(false)
   const [fields, setFields] = useState<TaskFieldsValue | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [editingLinks, setEditingLinks] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const menu = useMenuKeys(menuOpen, setMenuOpen)
   const todayFocus = focusIds(useFocus(), localDayKey(Date.now()))
@@ -364,6 +366,18 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
               >
                 Focus for {readFocusMinutes()} min
               </button>
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                onClick={() => {
+                  menu.closeToButton()
+                  setEditingLinks(true)
+                }}
+                className={menuItem}
+              >
+                Study with…
+              </button>
               {onMoveUp && (
                 <button
                   type="button"
@@ -431,6 +445,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
           )}
         </div>
       </div>
+      {editingLinks && <StudyLinksDialog task={task} onClose={() => setEditingLinks(false)} />}
     </li>
   )
 }

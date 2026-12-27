@@ -19,20 +19,20 @@ describe('⋯ menu keyboard (ARIA menu button)', () => {
     const button = screen.getByRole('button', { name: 'More actions for Alpha' })
     fireEvent.click(button)
     const items = screen.getAllByRole('menuitem').filter((i) => !(i as HTMLButtonElement).disabled)
-    expect(items.map((i) => i.textContent)).toEqual(['Focus for 25 min', "Add to today's focus", 'Edit details', 'Delete'])
+    expect(items.map((i) => i.textContent)).toEqual(['Focus for 25 min', 'Study with…', "Add to today's focus", 'Edit details', 'Delete'])
     expect(document.activeElement).toBe(items[0])
     const menu = screen.getByRole('menu')
     fireEvent.keyDown(menu, { key: 'ArrowDown' })
     expect(document.activeElement).toBe(items[1])
     fireEvent.keyDown(menu, { key: 'ArrowUp' })
     fireEvent.keyDown(menu, { key: 'ArrowUp' })
-    expect(document.activeElement).toBe(items[3]) // wraps
+    expect(document.activeElement).toBe(items[items.length - 1]) // wraps
     fireEvent.keyDown(menu, { key: 'ArrowDown' })
     expect(document.activeElement).toBe(items[0]) // wraps back
     fireEvent.keyDown(menu, { key: 'Home' })
     expect(document.activeElement).toBe(items[0])
     fireEvent.keyDown(menu, { key: 'End' })
-    expect(document.activeElement).toBe(items[3])
+    expect(document.activeElement).toBe(items[items.length - 1])
     fireEvent.keyDown(menu, { key: 'Escape' })
     expect(screen.queryByRole('menu')).toBeNull()
     expect(document.activeElement).toBe(button)

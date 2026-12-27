@@ -3,6 +3,8 @@ import { persist } from 'zustand/middleware'
 import type { NewTaskInput, Task, TaskUpdate } from '../domain/types'
 import type { ImportPlan } from '../domain/task-import'
 import { dayDiff, dayKeyOf, isDayKey, localDayKey } from '../domain/dates'
+import { categoryKey } from '../domain/categories'
+import { sanitizeCategoryLinks, sanitizeStudyLinks, type CategoryLinks, type StudyLink } from '../domain/study-links'
 import { nextRecurrence, repeatStepDays } from '../domain/recurrence'
 import { STORE_SCHEMA_VERSION, asRecord, asRecords, clampDifficulty, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
@@ -62,6 +64,8 @@ export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
     // v9: time tracking (none before).
     trackedSeconds: clampInt(r.trackedSeconds, 0, 10_000_000, 0),
     timerStartedAt: typeof r.timerStartedAt === 'string' && Number.isFinite(Date.parse(r.timerStartedAt)) ? r.timerStartedAt : null,
+    // v17: "Study with" links (none before).
+    links: sanitizeStudyLinks(r.links),
   }
 }
 
@@ -93,12 +97,17 @@ export function previewNextStreak(
 }
 
 /** The saved tasks, repaired; entries that are not objects are dropped. */
-function readSaved(persisted: unknown): Pick<TaskStore, 'tasks'> {
-  return { tasks: asRecords(asRecord(persisted).tasks).map(sanitizeTask) }
+function readSaved(persisted: unknown): Pick<TaskStore, 'tasks' | 'categoryLinks'> {
+  const r = asRecord(persisted)
+  return { tasks: asRecords(r.tasks).map(sanitizeTask), categoryLinks: sanitizeCategoryLinks(r.categoryLinks) }
 }
 
 interface TaskStore {
   tasks: Task[]
+  /** v17: "Study with" links shared by all tasks of a category. */
+  categoryLinks: CategoryLinks
+  setTaskLinks: (id: string, links: readonly StudyLink[]) => void
+  setCategoryLinks: (category: string, links: readonly StudyLink[]) => void
   addTask: (task: NewTaskInput) => void
   toggleTask: (id: string) => void
   removeTask: (id: string) => void
@@ -182,6 +191,7 @@ function buildNewTask(task: NewTaskInput, order: number): Task {
     trackedSeconds: 0,
     timerStartedAt: null,
     monthDay: null,
+    links: [],
   }
 }
 
@@ -198,6 +208,7 @@ function cleanUpdate(updates: TaskUpdate): Partial<Task> {
   delete (safeUpdates as Partial<Task>).trackedSeconds
   delete (safeUpdates as Partial<Task>).timerStartedAt
   delete (safeUpdates as Partial<Task>).monthDay
+  delete (safeUpdates as Partial<Task>).links
   if (safeUpdates.difficulty !== undefined) {
     safeUpdates.difficulty = clampDifficulty(safeUpdates.difficulty)
   }
@@ -223,6 +234,16 @@ export const useTaskStore = create<TaskStore>()(
   persist(
     (set, get) => ({
       tasks: [],
+      categoryLinks: {},
+
+      setTaskLinks: (id, links) => {
+        const clean = sanitizeStudyLinks(links)
+        set((state) => ({ tasks: state.tasks.map((t) => (t.id === id ? { ...t, links: clean } : t)) }))
+      },
+
+      setCategoryLinks: (category, links) => {
+        set((state) => ({ categoryLinks: sanitizeCategoryLinks({ ...state.categoryLinks, [categoryKey(category)]: links }) }))
+      },
 
       addTask: (task) => {
         // Append at the end of manual order (max + 1 survives deletes).
@@ -384,10 +405,10 @@ export const useTaskStore = create<TaskStore>()(
       name: 'task-store',
       storage: localStorageJSON(),
       version: STORE_SCHEMA_VERSION,
-      partialize: (s) => ({ tasks: s.tasks }),
+      partialize: (s) => ({ tasks: s.tasks, categoryLinks: s.categoryLinks }),
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
-        if (isNewerPersistedVersion(version)) return { tasks: [] } as unknown as TaskStore
+        if (isNewerPersistedVersion(version)) return { tasks: [], categoryLinks: {} } as unknown as TaskStore
         return readSaved(persisted) as unknown as TaskStore
       },
       // Every load is repaired, not only old saves: a damaged one (or an
