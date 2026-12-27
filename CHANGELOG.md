@@ -4,6 +4,15 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## Unreleased
+
+- **Quick add keeps your words**: "Read Sun Tzu" and "Read the daily news"
+  stay whole; short day names, `45m`, `daily`, `weekly` and `monthly` count
+  only at the end. New: `every friday`, `every day`, `every week`,
+  `every month`.
+- **Reminders of repeating tasks** fire on every occurrence while the app
+  stays open, not only the first time.
+
 ## 0.9.0 — 2026-12-24
 
 - **The tree stands in real ground**: trunks widen into roots that sink

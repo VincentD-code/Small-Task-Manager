@@ -48,4 +48,21 @@ describe('quick add parsing', () => {
     expect(p('Month review').dueDay).toBeNull() // "month" is not Monday
     expect(p('d11 thing')).toMatchObject({ name: 'd11 thing', difficulty: null })
   })
+
+  it('keeps ordinary words that only look like details, unless they end the text', () => {
+    expect(p('Read Sun Tzu')).toMatchObject({ name: 'Read Sun Tzu', dueDay: null })
+    expect(p('Read the daily news')).toMatchObject({ name: 'Read the daily news', repeatType: 'none' })
+    expect(p('Weekly review friday')).toMatchObject({ name: 'Weekly review', repeatType: 'none', dueDay: '2026-12-25' })
+    expect(p('Buy 2m cable')).toMatchObject({ name: 'Buy 2m cable', estimatedTime: null })
+    expect(p('gym sat 45m d2 weekly')).toMatchObject({ name: 'gym', dueDay: '2026-12-26', estimatedTime: 45, difficulty: 2, repeatType: 'weekly' })
+    expect(p('Call mum tomorrow about rent')).toMatchObject({ name: 'Call mum about rent', dueDay: '2026-12-24' })
+  })
+
+  it('reads "every …" as a repeat', () => {
+    expect(p('every friday gym')).toMatchObject({ name: 'gym', repeatType: 'weekly', dueDay: '2026-12-25' })
+    expect(p('gym every fri')).toMatchObject({ name: 'gym', repeatType: 'weekly', dueDay: '2026-12-25' })
+    expect(p('gym every week')).toMatchObject({ name: 'gym', repeatType: 'weekly', dueDay: null })
+    expect(p('every day stretch')).toMatchObject({ name: 'stretch', repeatType: 'daily' })
+    expect(p('thank every teacher')).toMatchObject({ name: 'thank every teacher', repeatType: 'none' })
+  })
 })

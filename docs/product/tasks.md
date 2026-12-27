@@ -20,7 +20,8 @@ Each task contains:
   soonest-first, undated last)
 - Reminder: a date and time. While the app is open (any tab), a due
   reminder shows an alert banner. Stale (>24 h) reminders never fire, and
-  each fires once per session. If you allowed notifications (**Settings →
+  each fires once per session (a repeating task's moved reminder counts as
+  a new one, so it fires on every occurrence). If you allowed notifications (**Settings →
   Notifications**, an explicit button; never asked on load), a reminder
   that falls due while the app is minimised or in a background tab also
   shows as a system notification. Clicking it focuses the app (the service
@@ -193,10 +194,12 @@ over. A run counts at most 24 h. Tracked time survives reloads
 ## Quick add details
 
 Quick add understands details in the text, shown as chips before you
-press Enter: `d1`–`d10` (wins over the dots), estimates (`45m`, `2h`,
-`1.5h`, `1h30`), due days (`today`, `tomorrow`, a weekday, `in 3 days`,
-`24.12.`, `2026-12-24`), repeats (`daily`, `weekly`, `monthly`,
-`every 3 days`) and `#Category`. A first word that is already a category
+press Enter: `d1`–`d10` (wins over the dots), estimates (`45min`, `2h`,
+`1.5h`, `1h30`), due days (`today`, `tomorrow`, `friday`, `in 3 days`,
+`24.12.`, `2026-12-24`), repeats (`every day/week/month`, `every 3 days`,
+`every friday`) and `#Category`. Words that are also ordinary words (`fri`,
+`sun`, `45m`, `daily`, `weekly`, `monthly`) count only among the details at
+the **end**, so "Read Sun Tzu" and "Read the daily news" stay whole. A first word that is already a category
 also sets it ("GEE ch. 3" → GEE). Words in "double quotes" stay as typed.
 Code: `src/domain/quick-parse.ts`.
 
