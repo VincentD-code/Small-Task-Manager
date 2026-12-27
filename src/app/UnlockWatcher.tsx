@@ -1,5 +1,6 @@
 import { usePlanningSignals } from '../state/focus'
 import { useEffect, useMemo } from 'react'
+import { isFromOtherWindow } from '../state/window-sync'
 import { useHistory } from '../state/hooks'
 import { useTreeGrowthStore } from '../state/treeGrowthStore'
 import { useTaskStore } from '../state/taskStore'
@@ -17,7 +18,8 @@ function listText(names: string[]): string {
  * App-wide unlock bookkeeping (mounted once in App, independent of the
  * active tab): records milestone species, backgrounds and achievements as
  * history changes, and announces new ones through the `unlocked` event
- * (toast + fanfare, see effects.ts). Renders nothing.
+ * (toast + fanfare, see effects.ts). A change made in another window is
+ * recorded there, not here. Renders nothing.
  */
 export function UnlockWatcher() {
   const { fruits, seasons, generation, stage, unlockedSpecies } = useHistory()
@@ -27,12 +29,14 @@ export function UnlockWatcher() {
   const speciesCtx = useMemo(() => unlockContextFrom(seasons, generation, { stage, fruits }), [seasons, generation, stage, fruits])
 
   useEffect(() => {
+    if (isFromOtherWindow()) return
     const added = useTreeGrowthStore.getState().unlockSpecies(evaluateUnlocks(speciesCtx))
     if (added.length > 0) emit('unlocked', { kind: 'species', text: `New tree species: ${listText(added.map(speciesName))}. Plant it next season.` })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [speciesCtx])
 
   useEffect(() => {
+    if (isFromOtherWindow()) return
     const ctx = achievementContextFrom({
       currentFruits: fruits,
       archive: seasons,

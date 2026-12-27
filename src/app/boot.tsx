@@ -9,6 +9,7 @@ import { registerServiceWorker } from '../platform/pwa/register'
 import { installPromptCapture, requestPersistentStorage } from '../platform/pwa/install'
 import { installLaunchHandling } from '../platform/pwa/launch'
 import { installEffects } from './effects'
+import { installWindowSync } from '../state/window-sync'
 
 if (import.meta.env.PROD) {
   registerServiceWorker()
@@ -18,6 +19,7 @@ if (import.meta.env.PROD) {
 installPromptCapture()
 installLaunchHandling()
 installEffects()
+installWindowSync()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -37,6 +37,22 @@ export function isDurable(key: string): boolean {
   return mirror !== null && handled.has(key)
 }
 
+/** Told about every write made here (not those applied from another window). */
+type WriteListener = (key: string, value: string | null) => void
+const writeListeners = new Set<WriteListener>()
+
+export function onDurableWrite(l: WriteListener): () => void {
+  writeListeners.add(l)
+  return () => writeListeners.delete(l)
+}
+
+/** Another window saved `key` (it is already in the backend): update the mirror only. */
+export function applyExternalWrite(key: string, value: string | null): void {
+  if (!isDurable(key) || !mirror) return
+  if (value === null) mirror.delete(key)
+  else mirror.set(key, value)
+}
+
 function track(p: Promise<void>, key: string): void {
   const done = p
     .catch((err: unknown) => {
@@ -55,12 +71,14 @@ export function durableSet(key: string, value: string): void {
   if (!mirror || !backend) return
   mirror.set(key, value)
   track(backend.put(key, value), key)
+  for (const l of writeListeners) l(key, value)
 }
 
 export function durableRemove(key: string): void {
   if (!mirror || !backend) return
   mirror.delete(key)
   track(backend.remove(key), key)
+  for (const l of writeListeners) l(key, null)
 }
 
 /** Resolves once every write so far has reached the backend (or failed). */

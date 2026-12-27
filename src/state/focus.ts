@@ -17,8 +17,16 @@ function read(): Focus {
 }
 
 function subscribe(l: () => void): () => void {
+  // Also follows picks made in another window.
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === FOCUS_KEY) l()
+  }
   listeners.add(l)
-  return () => listeners.delete(l)
+  window.addEventListener('storage', onStorage)
+  return () => {
+    listeners.delete(l)
+    window.removeEventListener('storage', onStorage)
+  }
 }
 
 /** Today's focus, live across components. */
