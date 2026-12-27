@@ -8,7 +8,7 @@ import { useTreeGrowthStore } from './treeGrowthStore'
 /**
  * Everything history-based views need (stats, achievements, species
  * unlocks): the season's fruits plus every past season, the Grove's 12 and
- * the older ones kept without a tree (`seasons`, newest first). One
+ * the older ones (`seasons`, newest first). One
  * selector so the four views read the same fields the same way (I-C5).
  */
 export function useHistory() {

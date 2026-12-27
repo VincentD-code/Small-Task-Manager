@@ -88,7 +88,7 @@ Seasons are manual: **Start new season** asks for confirmation (naming the
 species to be planted), then archives the current tree with its fruit
 snapshot to the Grove (thumbnails drawn by the same generator and
 rasterizer as the live view) and plants a fresh seed of
-the chosen species. The Grove draws the last 12 seasons; older seasons keep their fruits and summary (without the tree), so Stats and achievements count every season. Generation only bumps when a
+the chosen species. The Grove shows the last 12 seasons, and **Show older** adds earlier ones 12 at a time. Stats and achievements count every season. (Seasons that left the Grove before v0.10.1 kept only their fruits and summary, so they have no tree to show.) Generation only bumps when a
 grown tree was actually archived — seed-stage rollovers don't inflate it.
 
 Click a Grove thumbnail to open that season full size (`GroveTreeView`):

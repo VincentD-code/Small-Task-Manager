@@ -34,9 +34,9 @@ function sanitizeSpecies(id: unknown): string {
   return isKnownSpecies(id) ? id : GROVE_SPECIES
 }
 
-// Past seasons kept in the Grove.
+// Seasons the Grove always draws; older ones on request.
 const MAX_ARCHIVE = 12
-/** Seasons kept after they leave the Grove (fruits only; tiny). */
+/** Seasons kept after they leave the Grove (each is tiny besides its fruits). */
 const MAX_PAST_SEASONS = 1000
 
 const clampPoints = (v: unknown) => Math.max(0, Math.min(FULL_POINTS, toFiniteNumber(v, 0)))
@@ -62,28 +62,37 @@ export function sanitizeTree(raw: unknown): TreeState | null {
   }
 }
 
+function sanitizeSeason(r: Record<string, unknown>, archivedAt: number): PastSeason {
+  return {
+    generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
+    species: sanitizeSpecies(r.species),
+    fruits: sanitizeFruits(r.fruits),
+    finalGrowthStage: clampStage(r.finalGrowthStage),
+    archivedAt: toFiniteNumber(r.archivedAt, archivedAt),
+    goal: sanitizeSeasonGoal(r.goal),
+  }
+}
+
+/** What is needed to draw a season's tree again. */
+function sanitizeSeasonTree(r: Record<string, unknown>, season: PastSeason): Pick<ArchivedTree, TreeField> {
+  const carry = clampCarry(r.carry)
+  return {
+    seed: clampSeed(r.seed),
+    // Before v13: what its fruits earned, at least its final stage's points.
+    finalPoints: Math.max(clampPoints(r.finalPoints), clampPoints(growthPointsFor(season.fruits, carry)), pointsForStage(season.finalGrowthStage)),
+    carry,
+    scene: sanitizeScene(r.scene),
+  }
+}
+
 function sanitizeArchive(raw: unknown): ArchivedTree[] {
   if (!Array.isArray(raw)) return []
   const out: ArchivedTree[] = []
   for (const e of raw.slice(0, MAX_ARCHIVE)) {
     const r = asRecord(e)
     if (typeof r.seed !== 'number' && !Array.isArray(r.nodes)) continue
-    const fruits = sanitizeFruits(r.fruits)
-    const finalGrowthStage = clampStage(r.finalGrowthStage)
-    const carry = clampCarry(r.carry)
-    out.push({
-      seed: clampSeed(r.seed),
-      generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
-      species: sanitizeSpecies(r.species),
-      fruits,
-      // Before v13: what its fruits earned, at least its final stage's points.
-      finalPoints: Math.max(clampPoints(r.finalPoints), clampPoints(growthPointsFor(fruits, carry)), pointsForStage(finalGrowthStage)),
-      carry,
-      finalGrowthStage,
-      archivedAt: toFiniteNumber(r.archivedAt, Date.now()),
-      scene: sanitizeScene(r.scene),
-      goal: sanitizeSeasonGoal(r.goal),
-    })
+    const season = sanitizeSeason(r, Date.now())
+    out.push({ ...season, ...sanitizeSeasonTree(r, season) })
   }
   return out
 }
@@ -106,25 +115,23 @@ export interface ArchivedTree {
   goal?: SeasonGoal | null
 }
 
-/**
- * A season that has left the Grove (only 12 are drawn): its fruits and
- * summary stay forever so statistics and achievements never lose history
- * (review I-D5, schema v8). Newest first, like the archive.
- */
-export type PastSeason = Omit<ArchivedTree, 'seed' | 'finalPoints' | 'carry' | 'scene'>
+type TreeField = 'seed' | 'finalPoints' | 'carry' | 'scene'
 
-/** Keep the Grove at MAX_ARCHIVE; overflow moves to pastSeasons without its tree. */
+/**
+ * A season that has left the Grove's newest 12: it stays forever, so
+ * statistics and achievements never lose history (review I-D5, schema v8).
+ * Since v16 it keeps its tree too; seasons that left before have none.
+ * Newest first, like the archive.
+ */
+export type PastSeason = Omit<ArchivedTree, TreeField> & Partial<Pick<ArchivedTree, TreeField>>
+
+/** Whether a past season can still be drawn (it left the Grove in v16 or later). */
+export const hasTree = (season: PastSeason): season is ArchivedTree => season.seed !== undefined
+
+/** Keep the Grove at MAX_ARCHIVE; overflow moves to pastSeasons, tree included. */
 function retireOverflow(archive: ArchivedTree[], pastSeasons: PastSeason[]): { archive: ArchivedTree[]; pastSeasons: PastSeason[] } {
   if (archive.length <= MAX_ARCHIVE) return { archive, pastSeasons }
-  const retired = archive.slice(MAX_ARCHIVE).map(({ generation, species, fruits, finalGrowthStage, archivedAt, goal }) => ({
-    generation,
-    species,
-    fruits,
-    finalGrowthStage,
-    archivedAt,
-    goal,
-  }))
-  return { archive: archive.slice(0, MAX_ARCHIVE), pastSeasons: [...retired, ...pastSeasons].slice(0, MAX_PAST_SEASONS) }
+  return { archive: archive.slice(0, MAX_ARCHIVE), pastSeasons: [...archive.slice(MAX_ARCHIVE), ...pastSeasons].slice(0, MAX_PAST_SEASONS) }
 }
 
 function sanitizePastSeasons(raw: unknown): PastSeason[] {
@@ -132,14 +139,10 @@ function sanitizePastSeasons(raw: unknown): PastSeason[] {
   const out: PastSeason[] = []
   for (const e of raw.slice(0, MAX_PAST_SEASONS)) {
     const r = asRecord(e)
-    out.push({
-      generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
-      species: sanitizeSpecies(r.species),
-      fruits: sanitizeFruits(r.fruits),
-      finalGrowthStage: clampStage(r.finalGrowthStage),
-      archivedAt: toFiniteNumber(r.archivedAt, 0),
-      goal: sanitizeSeasonGoal(r.goal),
-    })
+    const season = sanitizeSeason(r, 0)
+    // v16: the tree, when the season still had one. Never invent a seed.
+    const drawable = typeof r.seed === 'number' && Number.isFinite(r.seed)
+    out.push(drawable ? { ...season, ...sanitizeSeasonTree(r, season) } : season)
   }
   return out
 }
@@ -147,7 +150,7 @@ function sanitizePastSeasons(raw: unknown): PastSeason[] {
 interface TreeGrowthStore {
   tree: TreeState | null
   archive: ArchivedTree[]
-  /** Seasons older than the Grove's 12 (fruits + summary, no tree). */
+  /** Seasons older than the Grove's 12 (with their tree since v16). */
   pastSeasons: PastSeason[]
   generation: number
   /** Species earned through milestones (monotonic; grove always). */
@@ -193,7 +196,7 @@ function readSaved(persisted: unknown) {
   return {
     tree: r.tree ? sanitizeTree(r.tree) : null,
     archive: sanitizeArchive(r.archive),
-    // v8: seasons beyond the Grove keep their fruits (none before).
+    // v8: seasons beyond the Grove keep their fruits (none before); v16: and their tree.
     pastSeasons: sanitizePastSeasons(r.pastSeasons),
     generation: Math.max(0, Math.floor(toFiniteNumber(r.generation, 0))),
     unlockedSpecies: sanitizeUnlocked(r.unlockedSpecies),

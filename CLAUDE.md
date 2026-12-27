@@ -20,7 +20,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-27: 444/444 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-27: 446/446 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -31,7 +31,7 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 |---|---|
 | `src/app/` | Shell, boot, `TaskScheduler` (repeats + reminders, any tab), `UnlockWatcher`, `FocusSessionBar`, `effects.ts` (events → sound/particles/toasts) |
 | `src/domain/` | Pure rules: types, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize`, task dates/fields/import, achievements, stats, species and background unlocks |
-| `src/state/` | Four `zustand/persist` stores, **schema v15**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
+| `src/state/` | Four `zustand/persist` stores, **schema v16**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
 | `src/engine/` | Seeded tree: `pixel/` (recipes, skeleton, pose, wind, motion, fruits, raster, still, `scenery/` backgrounds), `fruits.ts` (growth curve), `timelapse.ts`, `rng.ts` |
 | `src/features/` | `tasks/`, `tree/`, `stats/`, `settings/`, `dev/` screens |
 | `src/platform/` | `storage.ts` (every key + `safeStorage`), `flags.ts`, `events.ts`, `sound.ts`, `pwa/` |
@@ -127,6 +127,8 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   Majors done the same day: Actions, TypeScript 7, Vitest 5 + jest-dom 8
   (these two only work together). Later that day: Node 26 here and in CI,
   `@types/node` 26 (keep all three in step) and jsdom 31.
+- 2026-12-27 — **Grove (v0.10.1, schema v16):** seasons past the newest 12
+  keep their tree data and are drawn on request. Never drop a season's seed.
 - 2026-12-27 — **Focus mode (W3, v0.10.0):** gentle rules. Leaving the
   window never pauses or punishes (studying needs PDFs); a session runs on
   the task's own timer; the bud becomes the task's fruit in the same place.

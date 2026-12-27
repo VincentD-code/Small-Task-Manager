@@ -1,6 +1,6 @@
 import { useMemo, useRef, useEffect, useState } from 'react'
 import { useFruitStore } from '../../state/fruitStore'
-import { useTreeGrowthStore, type ArchivedTree } from '../../state/treeGrowthStore'
+import { hasTree, useTreeGrowthStore, type ArchivedTree } from '../../state/treeGrowthStore'
 import { carryOver, growthPointsFor, minDifficultyForPoints, pointsToNextStage, stageForPoints, targetStageForFruits } from '../../engine/fruits'
 import { GROVE_SPECIES } from '../../engine/pixel/recipes'
 import { PixelTreeCanvas, type FruitHit } from './PixelTreeCanvas'
@@ -33,6 +33,9 @@ import { startSeason } from '../../state/actions'
 import { paintPixelTree } from '../../platform/pixel-paint'
 import { buttonSmall, toggleSmall } from '../../ui/styles'
 
+/** Older seasons shown per press; each thumbnail grows and draws a whole tree. */
+const OLDER_BATCH = 12
+
 const panelHeading = 'mt-3 mb-2 pt-3 border-t border-stone-800 text-xs font-semibold text-stone-400'
 
 function ArchiveThumb({ entry, taskwood, lightSign, phase }: { entry: ArchivedTree; taskwood: boolean; lightSign: 1 | -1; phase: SkyPhase }) {
@@ -61,6 +64,10 @@ function ArchiveThumb({ entry, taskwood, lightSign, phase }: { entry: ArchivedTr
 export function TreeDisplay() {
   const fruits = useFruitStore((s) => s.fruits)
   const archive = useTreeGrowthStore((s) => s.archive)
+  const pastSeasons = useTreeGrowthStore((s) => s.pastSeasons)
+  const olderTrees = useMemo(() => pastSeasons.filter(hasTree), [pastSeasons])
+  const [olderShown, setOlderShown] = useState(0)
+  const olderLeft = Math.max(0, olderTrees.length - olderShown)
   const [openSeason, setOpenSeason] = useState<ArchivedTree | null>(null)
   const [timelapse, setTimelapse] = useState(false)
   // Sky phase: re-checked every minute (Auto follows the clock).
@@ -357,7 +364,7 @@ export function TreeDisplay() {
         <div className="px-4 py-3 border-t border-stone-800 bg-stone-950/60">
           <p className="text-xs font-semibold text-stone-400 mb-2">Grove — past seasons <span className="font-normal">(open one to see it full size)</span></p>
           <div className="flex gap-3 overflow-x-auto pb-1">
-            {archive.map((entry) => (
+            {[...archive, ...olderTrees.slice(0, olderShown)].map((entry) => (
               <div key={`${entry.seed}-${entry.archivedAt}`} className="flex-shrink-0 w-24">
                 <button
                   type="button"
@@ -376,6 +383,11 @@ export function TreeDisplay() {
                 </div>
               </div>
             ))}
+            {olderLeft > 0 && (
+              <button type="button" className={`${buttonSmall} h-24 w-24 flex-shrink-0`} onClick={() => setOlderShown((n) => n + OLDER_BATCH)}>
+                Show {Math.min(OLDER_BATCH, olderLeft)} older
+              </button>
+            )}
           </div>
         </div>
       )}

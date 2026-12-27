@@ -78,6 +78,7 @@ still load.
 | 13 | Trees are species + seed + growth: the live tree is `{ species, seed, grownPoints }`, archived seasons get `finalPoints` and `carry`; node skeletons are dropped (older saves: points from fruits and stage) |
 | 14 | `scene` (current background) and `unlockedScenes` (only grows) in the tree store; `scene` on archived seasons (older saves: the meadow, then whatever their history has earned) |
 | 15 | `Task.monthDay`: the day of the month a monthly task returns to after a short month (older saves: null, the due date's own day) |
+| 16 | `pastSeasons` entries keep `seed`, `finalPoints`, `carry` and `scene`, so their tree can still be drawn (absent on seasons that left the Grove earlier) |
 
 ## Backup, Restore, Reset (Settings → Data)
 

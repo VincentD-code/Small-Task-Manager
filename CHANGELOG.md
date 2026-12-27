@@ -4,6 +4,13 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.10.1 — 2026-12-27
+
+- **Every season keeps its tree**: the Grove used to drop the tree of any
+  season older than the last 12. Now they all stay; "Show older" in the
+  Grove brings them up.
+- Backups made now need this version or newer to restore.
+
 ## 0.10.0 — 2026-12-27
 
 - **Focus mode**: pick "Focus for 25 min" in a task's ⋯ menu (or press F on

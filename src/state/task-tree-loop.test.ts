@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useFruitStore } from './fruitStore'
-import { useTreeGrowthStore } from './treeGrowthStore'
+import { hasTree, useTreeGrowthStore } from './treeGrowthStore'
 import { GROVE_SPECIES } from '../engine/pixel/recipes'
 import { growthPointsFor, stageForPoints, targetStageForFruits } from '../engine/fruits'
 import type { Difficulty } from '../domain/types'
@@ -97,9 +97,11 @@ describe('task-tree loop', () => {
     expect(state.generation).toBe(0)
   })
 
-  it('the Grove draws 12 seasons; older ones keep their fruits without their tree', () => {
+  it('the Grove holds 12 seasons; older ones keep their fruits and their tree', () => {
+    const seeds: number[] = []
     for (let s = 0; s < 14; s++) {
       complete(`s${s}`, 5, String(s + 1).padStart(2, '0'))
+      seeds.push(useTreeGrowthStore.getState().tree!.seed)
       useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits)
       useFruitStore.getState().clear()
     }
@@ -109,7 +111,18 @@ describe('task-tree loop', () => {
     // The two oldest seasons left the Grove but their history stays (I-D5).
     expect(state.pastSeasons.map((p) => p.generation)).toEqual([1, 0])
     expect(state.pastSeasons[1].fruits.map((f) => f.taskName)).toEqual(['Task s0'])
-    expect(state.pastSeasons[0]).not.toHaveProperty('seed')
+    expect(state.pastSeasons.map((p) => p.seed)).toEqual([seeds[1], seeds[0]])
+    expect(state.pastSeasons.every(hasTree)).toBe(true)
+  })
+
+  it('older seasons load with their tree, or without one if it was dropped before v16', async () => {
+    const old = { generation: 0, species: 'maple', fruits: [], finalGrowthStage: 4, archivedAt: 1, goal: null }
+    const kept = { ...old, generation: 1, seed: 42, finalPoints: 30, carry: 2, scene: 'meadow' }
+    localStorage.setItem('tree-growth-store', JSON.stringify({ state: { archive: [], pastSeasons: [kept, old] }, version: 15 }))
+    await useTreeGrowthStore.persist.rehydrate()
+    const seasons = useTreeGrowthStore.getState().pastSeasons
+    expect(seasons).toEqual([kept, old])
+    expect(seasons.map(hasTree)).toEqual([true, false])
   })
 
   it('a v7 save loads with no past seasons; a damaged list is repaired', async () => {
