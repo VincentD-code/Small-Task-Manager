@@ -14,7 +14,7 @@ const LOOK: Record<Season, { className: string; color: string; radius: string; l
  */
 export function WeatherLayer({ pref, seed, now = Date.now(), bright = false }: { pref: WeatherPref; seed: number; now?: number; bright?: boolean }) {
   const month = new Date(now).getMonth()
-  const season = pref === 'off' ? null : seasonOf(month, hemisphereFor(pref, Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''))
+  const season = pref === 'off' ? null : seasonOf(month, hemisphereFor(pref, new Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''))
   const particles = useMemo(() => (season ? weatherParticles(season, seed) : []), [season, seed])
   // Fireflies only show against a dark sky.
   if (!season || (bright && season === 'summer')) return null

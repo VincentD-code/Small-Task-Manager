@@ -5,7 +5,8 @@ describe('dates (local calendar days)', () => {
   it('builds zero-padded local keys that sort as strings', () => {
     expect(localDayKey(new Date(2026, 0, 5, 0, 30))).toBe('2026-01-05')
     expect(localDayKey(new Date(2026, 11, 23, 23, 59))).toBe('2026-12-23')
-    expect('2026-01-05' < '2026-01-10').toBe(true)
+    const keys = [new Date(2026, 0, 10), new Date(2026, 0, 5)].map(localDayKey)
+    expect(keys.toSorted()).toEqual(['2026-01-05', '2026-01-10'])
   })
 
   it('reads ISO strings in local time, null when invalid', () => {

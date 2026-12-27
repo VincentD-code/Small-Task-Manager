@@ -1,5 +1,6 @@
 # Dependency updates, once a month, grouped into one PR per ecosystem so
-# CI checks them together (review I-R3).
+# CI checks them together (review I-R3). Major npm versions come one by one,
+# so a breaking one can't hold back the safe updates.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -9,6 +10,7 @@ updates:
     groups:
       npm-dependencies:
         patterns: ["*"]
+        update-types: [minor, patch]
     open-pull-requests-limit: 5
   - package-ecosystem: github-actions
     directory: /

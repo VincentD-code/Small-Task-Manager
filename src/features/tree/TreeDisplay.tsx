@@ -211,7 +211,7 @@ export function TreeDisplay() {
             </span>
           </div>
         )}
-        <WeatherLayer pref={outdoors ? weatherPref : 'off'} seed={useTreeGrowthStore.getState().tree?.seed ?? 1} bright={bright} />
+        <WeatherLayer pref={outdoors ? weatherPref : 'off'} seed={tree?.seed ?? 1} bright={bright} />
         <FocusBirds bright={bright} />
       </div>
       <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">

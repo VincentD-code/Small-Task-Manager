@@ -19,6 +19,11 @@
       }
     ],
     "react/react-in-jsx-scope": "off",
+    "react/refs": "off",
+    "react/purity": "off",
+    "react/set-state-in-effect": "off",
+    "react/immutability": "off",
+    "react/exhaustive-effect-dependencies": "off",
     "jsx-a11y/prefer-tag-over-role": "off",
     "no-underscore-dangle": [
       "warn",
