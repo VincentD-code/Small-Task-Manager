@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dateGroup, dueLabel, estimateLabel, isOverdue, pendingReminders, sortByDue, sortByManual, REMINDER_STALE_MS } from './task-dates'
+import { dateGroup, dueLabel, estimateLabel, isOverdue, pendingReminders, reminderKey, sortByDue, sortByManual, REMINDER_STALE_MS } from './task-dates'
 
 /** ISO of local midnight ± days — timezone-safe due-date fixtures. */
 function isoLocalMidnight(offsetDays: number): string {
@@ -108,7 +108,13 @@ describe('pendingReminders', () => {
     const stale = task({ id: 'stale', reminder: new Date(NOW - REMINDER_STALE_MS - 1000).toISOString() })
     const all = [due, future, done, stale]
     expect(pendingReminders(all, NOW, new Set()).map((t) => t.id)).toEqual(['due'])
-    expect(pendingReminders(all, NOW, new Set(['due']))).toEqual([])
+    expect(pendingReminders(all, NOW, new Set([reminderKey(due)]))).toEqual([])
+  })
+
+  it('fires again when the reminder has moved (a repeating task, or an edit)', () => {
+    const fired = new Set([reminderKey(task({ id: 'a', reminder: new Date(NOW - 86_400_000).toISOString() }))])
+    const today = task({ id: 'a', reminder: new Date(NOW - 1000).toISOString() })
+    expect(pendingReminders([today], NOW, fired)).toEqual([today])
   })
 })
 

@@ -82,9 +82,14 @@ export const DATE_GROUPS: { key: DateGroup; title: string; empty: string }[] = [
   { key: 'nodate', title: 'No date', empty: 'No undated tasks.' },
 ]
 
+/** One reminder of one task: a moved reminder (repeat, edit) is a new one. */
+export function reminderKey(t: Pick<Task, 'id' | 'reminder'>): string {
+  return `${t.id}|${t.reminder ?? ''}`
+}
+
 /**
  * Tasks whose reminder time has passed and haven't fired this session.
- * Pure: the caller tracks fired ids (in-memory Set — no schema change).
+ * Pure: the caller tracks fired `reminderKey`s (in-memory Set — no schema change).
  */
 export function pendingReminders<T extends Pick<Task, 'id' | 'reminder' | 'isCompleted'>>(
   tasks: T[],
@@ -92,7 +97,7 @@ export function pendingReminders<T extends Pick<Task, 'id' | 'reminder' | 'isCom
   fired: ReadonlySet<string>,
 ): T[] {
   return tasks.filter((t) => {
-    if (t.isCompleted || fired.has(t.id)) return false
+    if (t.isCompleted || fired.has(reminderKey(t))) return false
     const at = toMs(t.reminder)
     return at !== null && at <= nowMs && nowMs - at <= REMINDER_STALE_MS
   })
