@@ -149,8 +149,12 @@ Everything planned so far is done; the finished steps 0–12 are in
 
 - [ ] Re-check offline on the live Pages URL.
 - [ ] Look at the streak ring once a real multi-day streak exists.
+- [ ] **Next feature: "Study with"** (links, VS Code, Claude and PDFs opened
+      from the focus bar, then a floating timer). Plan and open questions:
+      `docs/briefs/study-with-brief.md`.
 - [ ] jsdom 31: tried 2026-12-27, all tests pass, but it needs Node 24.15+
-      (this machine has 24.14). Update Node, then `npm i -D jsdom@^31`.
+      (this machine had 24.14; the user is updating Node). Check `node -v`,
+      then `npm i -D jsdom@^31`.
 - [ ] No automated test covers the live canvas or real IndexedDB; ask the
       user before adding a browser test tool.
 - [ ] Ask the user which wild idea (`docs/product/wild-ideas.md`) is next.

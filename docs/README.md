@@ -29,6 +29,7 @@ One source of truth per topic; other docs link to it.
   [sessions/completed-steps.md](sessions/completed-steps.md).
 - `briefs/` — specs and plans: task import, `pixel-tree-brief.md` (the
   procedural pixel tree with organic growth).
+  Next up: [briefs/study-with-brief.md](briefs/study-with-brief.md).
 - `examples/` — sample files (the 107-task study plan).
 
 ## Archive

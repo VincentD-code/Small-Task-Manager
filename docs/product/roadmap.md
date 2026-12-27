@@ -59,6 +59,8 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Real ground under the tree and 18 unlockable backgrounds (v0.9.0)
 - [x] Reliability: windows stay in sync, loads repaired, newer data protected (v0.9.1)
 - [x] Focus mode with a swelling bud (W3), calmer rows, grouped Tree tab (v0.10.0)
+- [ ] "Study with": open links, VS Code, Claude and PDFs from the focus bar ([brief](../briefs/study-with-brief.md))
+- [ ] Floating focus timer (Chrome and Edge)
 
 ## Phase 5 — Online Features (Optional)
 - [ ] Cloud save
