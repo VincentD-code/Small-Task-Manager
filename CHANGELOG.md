@@ -4,7 +4,7 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
-## Unreleased
+## 0.9.1 — 2026-12-27
 
 - **Several windows stay in step**: a change in one tab or window shows up
   in the others at once. Before, the last one to save could undo what
