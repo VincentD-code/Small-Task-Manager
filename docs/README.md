@@ -25,6 +25,8 @@ One source of truth per topic; other docs link to it.
   [sessions/pixel-tree-session.md](sessions/pixel-tree-session.md) and
   [sessions/overhaul-session.md](sessions/overhaul-session.md), with the
   review it works from in [sessions/overhaul-review.md](sessions/overhaul-review.md).
+  Finished plan steps 0–12:
+  [sessions/completed-steps.md](sessions/completed-steps.md).
 - `briefs/` — specs and plans: task import, `pixel-tree-brief.md` (the
   procedural pixel tree with organic growth).
 - `examples/` — sample files (the 107-task study plan).
