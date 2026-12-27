@@ -29,14 +29,14 @@ function TaskTimer({ task }: { task: Task }) {
           className={isOverEstimate(seconds, task.estimatedTime) ? 'text-amber-300' : running ? 'text-emerald-300' : 'text-stone-400'}
           title="Time tracked with the timer, against the estimate"
         >
-          <span aria-hidden="true">⏱ </span>
+          <span aria-hidden="true">⏱{"\uFE0E"} </span>
           <span className="sr-only">Tracked: </span>
           {trackedLabel(seconds, task.estimatedTime)}
         </span>
       ) : (
         est && (
           <span className="text-stone-400" title="Estimated time">
-            <span aria-hidden="true">⏱ </span>
+            <span aria-hidden="true">⏱{"\uFE0E"} </span>
             <span className="sr-only">Estimate: </span>
             {est}
           </span>
@@ -50,7 +50,7 @@ function TaskTimer({ task }: { task: Task }) {
         title={running ? 'Stop the timer' : 'Start a timer (stops any other)'}
         className={`min-w-6 min-h-6 px-1 rounded ${running ? 'text-emerald-300 bg-emerald-900/40' : 'text-stone-400 hover:text-stone-200'}`}
       >
-        {running ? '■' : '▶'}
+        {running ? '■\uFE0E' : '▶\uFE0E'}
       </button>
     </span>
   )
@@ -65,6 +65,7 @@ import { menuItem } from '../../ui/styles'
 import { useMenuKeys } from '../../ui/menu-keys'
 import { streakTier, streakTitle } from '../../domain/streak-tiers'
 import { toggleTodayFocus, useFocus } from '../../state/focus'
+import { readFocusMinutes, startFocusSession } from '../../state/focus-session'
 import { focusIds, MAX_FOCUS } from '../../domain/focus'
 import { localDayKey } from '../../domain/dates'
 import { toast } from '../../ui/toast-store'
@@ -194,7 +195,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
       <button
         onClick={() => onToggle(task.id)}
         aria-label={`Complete task: ${task.name}`}
-        data-row-toggle
+        data-row-toggle={task.id}
         className={`mt-0.5 w-6 h-6 sm:w-5 sm:h-5 border-2 border-stone-500 rounded flex-shrink-0 hover:border-emerald-500 focus-visible:border-emerald-500 focus-visible:outline-2 focus-visible:outline-emerald-500 transition-colors ${TIER_RING[streakTier(task.streakCount)?.name ?? ''] ?? ''}`}
       />
       <div className="flex-1 min-w-0">
@@ -239,7 +240,8 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
             style={{ background: spec.css }}
             title={`${spec.name} difficulty ${task.difficulty}`}
           >
-            D{task.difficulty} · {spec.name}
+            D{task.difficulty}
+            <span className="sr-only"> · {spec.name}</span>
           </span>
           {task.category.trim() && (
             <span
@@ -251,8 +253,8 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
           )}
           <TaskTimer task={task} />
           {task.streakCount > 1 && (
-            <span className="text-xs px-2 py-0.5 rounded bg-amber-900/40 text-amber-300" title={streakTitle(task.streakCount)}>
-              {task.streakCount} day streak · {streakTier(task.streakCount)?.name}
+            <span className="text-xs text-amber-300" title={streakTitle(task.streakCount)}>
+              {task.streakCount}-day streak
             </span>
           )}
           {dueLabel(task) && (
@@ -285,7 +287,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
         )}
 
         {repeatLabel(task) && !expanded && (
-          <span className="text-xs text-stone-400 mt-1 block">{repeatLabel(task)} · each cycle roots a new fruit</span>
+          <span className="text-xs text-stone-400 mt-1 block">{repeatLabel(task)}</span>
         )}
 
         {expanded && fields && (
@@ -348,8 +350,20 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
               role="menu"
               aria-label={`Actions for ${task.name}`}
               onKeyDown={menu.onMenuKeyDown}
-              className="absolute right-0 mt-1 w-36 py-1 bg-stone-900 border border-stone-700 rounded-lg shadow-lg z-10"
+              className="absolute right-0 mt-1 w-48 py-1 bg-stone-900 border border-stone-700 rounded-lg shadow-lg z-10"
             >
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                onClick={() => {
+                  menu.closeToButton()
+                  startFocusSession(task.id)
+                }}
+                className={menuItem}
+              >
+                Focus for {readFocusMinutes()} min
+              </button>
               {onMoveUp && (
                 <button
                   type="button"

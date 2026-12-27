@@ -40,6 +40,8 @@ export const STORAGE_KEYS: readonly StorageKey[] = [
   k('task-tree-sky', 'pref', 'sky behind the tree: auto / day / night'),
   k('task-tree-notify', 'pref', "'off' = no system notifications for reminders"),
   k('task-tree-focus', 'pref', "today's focus tasks (one day only)"),
+  k('task-tree-focus-session', 'pref', 'the running focus session, if any'),
+  k('task-tree-focus-minutes', 'pref', 'focus session length: 15 / 25 / 45'),
   k('task-tree-last-backup', 'pref', 'when a Backup was last downloaded (ms)'),
   k('task-tree-backup-nudge', 'pref', 'when the backup reminder last showed (ms)'),
   k('task-tree-wind', 'pref', 'wind on the tree'),

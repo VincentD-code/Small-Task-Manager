@@ -4,7 +4,7 @@ import { PIXEL_RECIPES } from './recipes'
 import { generateSkeleton } from './skeleton'
 import { createPose, poseAt } from './pose'
 import { abgr, createBuffer, rasterTree } from './raster'
-import { MAX_PIXEL_FRUITS, pixelFruitAnchors } from './fruits'
+import { budIdFor, MAX_PIXEL_FRUITS, pixelBud, pixelFruitAnchors } from './fruits'
 
 const fruit = (i: number, difficulty: Difficulty) => ({
   id: `f${i}`,
@@ -46,5 +46,37 @@ describe('pixel fruit anchors', () => {
     const buf = createBuffer(200, 200)
     rasterTree(buf, skel, pose, recipe, { lightSign: 1, t: 0, wind: 0, fruits: anchors })
     expect(buf.data.includes(abgr(anchors[0].color))).toBe(true)
+  })
+})
+
+describe('focus bud', () => {
+  const skel = generateSkeleton(PIXEL_RECIPES.grove, 77)
+  const done = Array.from({ length: 8 }, (_, i) => fruit(i, 5))
+
+  it('swells from small and pale into its fruit, where that fruit then roots', () => {
+    const next = { ...fruit(99, 7), id: 'a:focus:1' }
+    const root = pixelFruitAnchors(skel, [...done, next]).at(-1)!
+    const at = (share: number) => pixelBud(skel, { id: next.id, difficulty: 7, share }, 40, 100)
+    expect(at(1)).toEqual(root)
+    expect(at(0).seg).toBe(root.seg)
+    expect(at(0).size).toBeLessThan(at(0.5).size)
+    expect(at(0.5).size).toBeLessThan(at(1).size)
+    expect(at(0).color).not.toBe(at(1).color)
+  })
+
+  it('gets an id whose fruit roots exactly where the bud hung', () => {
+    for (let i = 0; i < 40; i++) {
+      const id = budIdFor(skel, `t${i}:focus`, 10, 40, 40)
+      const root = pixelFruitAnchors(skel, [...done, { ...fruit(99, 10), id }]).at(-1)!
+      expect(pixelBud(skel, { id, difficulty: 10, share: 1 }, 40, 40)).toEqual(root)
+    }
+  })
+
+  it('only ever hangs on wood that has grown', () => {
+    const pose = createPose(skel)
+    for (const points of [3, 10, 40, 90]) {
+      poseAt(skel, PIXEL_RECIPES.grove, points, pose)
+      for (let i = 0; i < 30; i++) expect(pose.grown[pixelBud(skel, { id: `b${i}`, difficulty: 10, share: 0.5 }, points, points).seg]).toBeGreaterThan(0)
+    }
   })
 })

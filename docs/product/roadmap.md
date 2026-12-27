@@ -57,6 +57,8 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Reminder notifications while the app is minimised or in the background (P2; a closed web app can't schedule them)
 - [x] Procedural pixel tree: continuous growth, spring-based wind, one renderer for every view; Pixi removed (v0.8.0)
 - [x] Real ground under the tree and 18 unlockable backgrounds (v0.9.0)
+- [x] Reliability: windows stay in sync, loads repaired, newer data protected (v0.9.1)
+- [x] Focus mode with a swelling bud (W3), calmer rows, grouped Tree tab (v0.10.0)
 
 ## Phase 5 — Online Features (Optional)
 - [ ] Cloud save

@@ -6,6 +6,7 @@ import { StatsPanel } from '../features/stats/StatsPanel'
 import { SettingsPanel } from '../features/settings/SettingsPanel'
 import { UnlockWatcher } from './UnlockWatcher'
 import { TaskScheduler } from './TaskScheduler'
+import { FocusSessionBar } from './FocusSessionBar'
 import { NewerDataNotice } from './NewerDataNotice'
 import { BackupReminder } from './BackupReminder'
 import { ChunkErrorBoundary } from './ChunkErrorBoundary'
@@ -144,6 +145,8 @@ function App() {
           </button>
         ))}
       </div>
+
+      <FocusSessionBar />
 
       {tab === 'tree' ? (
         <main id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" tabIndex={0} className="relative flex-1 overflow-y-auto px-6 py-4">

@@ -152,6 +152,31 @@ of them brings birds to the tree for the rest of the day: a visual bonus,
 never points. The focus lasts one local day (`task-tree-focus`, a pref,
 not in backups); rules in `domain/focus.ts`.
 
+## Focus mode
+
+**Focus for 25 min** (a row's ⋯ menu, or **F** on the focused row) starts one
+timed session on that task. (Not the same as *today's focus* above.)
+
+- A bar under the tabs shows the task and the time left on every screen,
+  with **Pause**, **Task done** and **Stop**. Length: 15, 25 or 45 minutes
+  (Settings → Focus, `task-tree-focus-minutes`).
+- The session runs on the task's own timer, so pausing either pauses both,
+  starting another task's timer pauses it, and the time lands in the
+  tracked total. If the computer sleeps past the end, only the session's
+  length is counted.
+- A **bud** swells on the tree meanwhile. Completing the task, during or
+  after the session, turns it into the task's fruit in the same place.
+- At the end: a toast with **Task done**, a soft bell (if sound is on), and a
+  system notification if allowed and the app is hidden. The bar then offers
+  **Another 25 min** (the bud stays ripe) or **Later** (the bud goes; the
+  time stays).
+- Gentle on purpose: leaving the window changes nothing, and stopping early
+  costs nothing. No extra points either.
+
+One session at a time, stored as a pref (`task-tree-focus-session`, not in
+backups). Code: `domain/focus-session.ts`, `state/focus-session.ts`,
+`app/FocusSessionBar.tsx`; the bud is `pixelBud` in `engine/pixel/fruits.ts`.
+
 ## Plan strip
 
 Above the list (when anything is due within 7 days): **Today** (overdue +
@@ -209,7 +234,8 @@ Code: `src/domain/quick-parse.ts`.
 
 On the Tasks tab, when not typing in a field and no dialog is open:
 **N** new task (focus quick add), **/** search, **J/K** next/previous
-task, **X** complete the focused task (focus stays in place), **?** the
+task, **X** complete the focused task (focus stays in place), **F** start a focus
+session on it, **?** the
 list (also the ⌨ button by the heading). Code:
 `src/features/tasks/use-task-shortcuts.ts`.
 
@@ -341,7 +367,7 @@ grace sources. Saves from before 2026-12-23 stored UTC days; that can be
 one day off once, then it's local.
 
 Tiers (`domain/streak-tiers.ts`) name a streak's length. The row chip
-shows "12 day streak · Warming up", its tooltip how far the next tier is,
+shows "12-day streak", its tooltip the tier and how far the next one is,
 and from Warming up on a coloured ring around the checkbox marks the tier.
 
 | Streak | Tier | Checkbox ring |

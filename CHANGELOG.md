@@ -4,6 +4,20 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.10.0 — 2026-12-27
+
+- **Focus mode**: pick "Focus for 25 min" in a task's ⋯ menu (or press F on
+  it). A bar shows the time left on every tab while a bud swells on your
+  tree; finish the task and the bud becomes its fruit. Pause, stop early or
+  switch windows as you like: nothing wilts and nothing is lost. The time
+  counts towards the task's timer. Choose 15, 25 or 45 minutes in Settings →
+  Focus; when it ends you get a message, a sound (if on) and a notification
+  (if allowed and the app is in the background).
+- **Calmer task rows**: short difficulty chip, quieter timer and streak
+  (the full names are in the tooltips).
+- **Tidier Tree tab**: controls are grouped under View and Season, and the
+  colour legend sits with the fruits.
+
 ## 0.9.1 — 2026-12-27
 
 - **Several windows stay in step**: a change in one tab or window shows up

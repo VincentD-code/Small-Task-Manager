@@ -1,4 +1,6 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { FOCUS_LENGTHS } from '../../domain/focus-session'
+import { readFocusMinutes, writeFocusMinutes } from '../../state/focus-session'
 import { DataSection } from './DataSection'
 import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../../platform/sound'
 import { safeStorage } from '../../platform/storage'
@@ -42,7 +44,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** One labelled on/off switch row. */
 const NOTIFY_HINT =
-  "Reminders pop up as system notifications while Task Tree is open but minimised or in a background tab. They can't arrive while it's closed: browsers don't let web apps schedule them."
+  "Reminders (and the end of a focus session) pop up as system notifications while Task Tree is open but minimised or in a background tab. They can't arrive while it's closed: browsers don't let web apps schedule them."
 
 function NotificationSettings() {
   const [support, setSupport] = useState<NotifySupport>(notificationSupport)
@@ -120,6 +122,7 @@ function useStorageInfo() {
 
 /** Settings tab: sound, tree display, data, and about the app. */
 export function SettingsPanel() {
+  const [focusMinutes, setFocusMinutes] = useState(readFocusMinutes)
   const [sound, setSound] = useState(readSoundFlag)
   const [theme, setTheme] = useState(readThemePref)
   const [lightRight, setLightRight] = useState(() => readLightDir() === 'right')
@@ -164,6 +167,33 @@ export function SettingsPanel() {
 
       <Section title="Notifications">
         <NotificationSettings />
+      </Section>
+
+      <Section title="Focus">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-sm text-stone-200">Session length</p>
+            <p className="text-xs text-stone-400">
+              Start one from a task's ⋯ menu (or F). A bud swells on your tree while the time runs; finish the task and it becomes the fruit.
+            </p>
+          </div>
+          <div role="group" aria-label="Focus session length" className="flex gap-2">
+            {FOCUS_LENGTHS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={focusMinutes === m}
+                onClick={() => {
+                  setFocusMinutes(m)
+                  writeFocusMinutes(m)
+                }}
+                className={toggleSmall(focusMinutes === m)}
+              >
+                {m} min
+              </button>
+            ))}
+          </div>
+        </div>
       </Section>
 
       <Section title="Sound">

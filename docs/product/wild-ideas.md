@@ -41,7 +41,9 @@ project removed).
 build and installer. **Decide by:** is a manual "set as wallpaper" export
 enough?
 
-## W3 — Focus mode (Pomodoro that grows the tree)
+## W3 — Focus mode (Pomodoro that grows the tree) — done in v0.10.0
+*Built with the gentler rule; see [tasks.md](tasks.md#focus-mode).*
+
 **Feels like:** press Focus on a task; a 25-minute timer runs; during it
 a bud slowly swells on the tree; finish and it becomes the fruit; leave
 the tab and the bud droops (but never dies).

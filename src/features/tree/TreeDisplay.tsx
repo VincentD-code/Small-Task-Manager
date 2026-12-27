@@ -9,6 +9,7 @@ import { GroveTreeView } from './GroveTreeView'
 import { SavePicture } from './SavePicture'
 import { TimelapsePlayer } from './TimelapsePlayer'
 import { localDayKey } from '../../domain/dates'
+import { useFocusBud } from './use-focus-bud'
 import { FocusBirds } from './FocusBirds'
 import { WeatherLayer } from './WeatherLayer'
 import { readSkyPref, readWeatherPref } from '../../platform/flags'
@@ -31,6 +32,8 @@ import { safeStorage } from '../../platform/storage'
 import { startSeason } from '../../state/actions'
 import { paintPixelTree } from '../../platform/pixel-paint'
 import { buttonSmall, toggleSmall } from '../../ui/styles'
+
+const panelHeading = 'mt-3 mb-2 pt-3 border-t border-stone-800 text-xs font-semibold text-stone-400'
 
 function ArchiveThumb({ entry, taskwood, lightSign, phase }: { entry: ArchivedTree; taskwood: boolean; lightSign: 1 | -1; phase: SkyPhase }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -101,6 +104,7 @@ export function TreeDisplay() {
   const tree = useTreeGrowthStore((s) => s.tree)
   // What the tree shows: it never shrinks, even when a task is un-completed.
   const shownPoints = Math.min(100, Math.max(points, tree?.grownPoints ?? 0))
+  const bud = useFocusBud()
   const canopyStage = stageForPoints(shownPoints)
   const targetStage = targetStageForFruits(fruits, carry)
   const deficit = pointsToNextStage(fruits, carry)
@@ -187,6 +191,7 @@ export function TreeDisplay() {
             wilt={wilt}
             scene={scene}
             phase={phase}
+            bud={bud}
             onFruitTap={setInspectedId}
             onFruitHover={handleHover}
             remember
@@ -230,15 +235,6 @@ export function TreeDisplay() {
             ? 'World Tree — fully grown. Plant a new season whenever you like; this tree moves to your Grove.'
             : `${deficit} ${deficit === 1 ? 'pt' : 'pts'} to stage ${targetStage + 1}${finisher === null ? ' — hardest tasks finish it' : ` — a D${finisher} finishes it`}`}
         </p>
-
-        <div className="mt-2 flex gap-1 justify-start flex-nowrap overflow-x-auto max-w-full px-1" aria-label="Difficulty spectrum legend">
-          {fullSpectrum().map((s) => (
-            <span key={s.difficulty} className="inline-flex items-center gap-1 text-xs text-stone-400">
-              <span aria-hidden="true" className="inline-block w-2 h-2 rounded-full" style={{ background: s.css }} />
-              {s.difficulty}
-            </span>
-          ))}
-        </div>
 
         {inspected && (
           <div role="status" className="mt-2 mx-auto max-w-sm rounded-lg border border-stone-700 bg-stone-800/70 px-3 py-2 text-left">
@@ -285,9 +281,18 @@ export function TreeDisplay() {
             ))}
           </div>
         )}
+        <div className="mt-2 flex gap-1 flex-wrap justify-center gap-x-2" aria-label="Difficulty spectrum legend">
+          {fullSpectrum().map((s) => (
+            <span key={s.difficulty} className="inline-flex items-center gap-1 text-xs text-stone-400">
+              <span aria-hidden="true" className="inline-block w-2 h-2 rounded-full" style={{ background: s.css }} />
+              {s.difficulty}
+            </span>
+          ))}
+        </div>
         <FruitList fruits={fruits} />
 
-        <div className="mt-2 flex flex-wrap gap-2 justify-center">
+        <h3 className={panelHeading}>View</h3>
+        <div className="flex flex-wrap gap-2 justify-center">
           <button
             onClick={handleTaskwoodToggle}
             aria-pressed={taskwood}
@@ -296,12 +301,6 @@ export function TreeDisplay() {
             className={toggleSmall(taskwood)}
           >
             {taskwood ? 'Taskwood ✓' : 'Taskwood'}
-          </button>
-          <button
-            onClick={() => setConfirmSeason(true)}
-            className={buttonSmall}
-          >
-            Start new season (archive to Grove)
           </button>
           {fruits.length > 0 && tree && (
             <button type="button" onClick={() => setTimelapse(true)} className={buttonSmall}>
@@ -318,7 +317,11 @@ export function TreeDisplay() {
           />
         </div>
         <ScenePanel phase={phase} lightSign={lightRight ? 1 : -1} />
+        <h3 className={panelHeading}>Season</h3>
         <SpeciesPanel nextSpecies={nextSpecies} onNextSpeciesChange={setNextSpecies} />
+        <button type="button" onClick={() => setConfirmSeason(true)} className={`mt-2 ${buttonSmall}`}>
+          Start new season (archive to Grove)
+        </button>
         {confirmSeason && (
           <ConfirmDialog
             title={`Start season ${generation + 2}?`}

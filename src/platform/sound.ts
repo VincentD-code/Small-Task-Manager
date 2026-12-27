@@ -54,6 +54,11 @@ export function fanfareNotes(): Note[] {
   return [60, 64, 67, 72, 76].map((m, i) => ({ freq: midiToHz(m), at: 0.35 + i * 0.09, dur: i === 4 ? 0.7 : 0.25, gain: 0.1, type: 'triangle' as OscillatorType }))
 }
 
+/** End of a focus session: two calm bells. */
+export function focusNotes(): Note[] {
+  return [72, 79].map((m, i) => ({ freq: midiToHz(m), at: i * 0.35, dur: 1.2, gain: 0.1, type: 'sine' as OscillatorType }))
+}
+
 /** New-season swell: a low open fifth. */
 export function seasonNotes(): Note[] {
   return [

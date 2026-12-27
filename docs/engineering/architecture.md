@@ -24,7 +24,7 @@ Grouped by feature; dependencies point downward only
 
 | Folder | What lives there | Rules |
 |---|---|---|
-| `app/` | Shell (`App.tsx`, tabs, header), boot (`main.tsx`), app-wide watchers: `TaskScheduler` (repeats + reminders), `UnlockWatcher` (species + achievements), `effects.ts` (event → sound, toasts), `ChunkErrorBoundary` | Wires things together; little logic |
+| `app/` | Shell (`App.tsx`, tabs, header), boot (`main.tsx`), app-wide watchers: `TaskScheduler` (repeats + reminders), `UnlockWatcher` (species + achievements), `FocusSessionBar` (focus mode and its clock), `effects.ts` (event → sound, toasts), `ChunkErrorBoundary` | Wires things together; little logic |
 | `domain/` | Pure rules: `types`, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize` (repair helpers), `task-dates`, `task-fields`, `task-import`, `achievements`, `stats`, `species-unlocks` | No React, storage or engine imports |
 | `state/` | Zustand stores (`taskStore`, `fruitStore`, `treeGrowthStore`, `achievementStore`), `persist.ts` (schema version, storage), `actions.ts` (completeTask, uncompleteTask, startSeason …), `hooks.ts` (`useHistory`) | Cross-store changes go through `actions.ts` |
 | `engine/` | Deterministic tree: `pixel/` (species recipes, skeleton generator, pose, wind, motion, fruit anchors, rasterizer, stills, `scenery/` (backgrounds); see [art-style.md](../product/art-style.md#tree-rendering)), `fruits.ts` (growth curve), `timelapse.ts`, `picture-layout.ts`, `rng.ts` | Pure and seeded; never reads storage (switches come in as arguments) |

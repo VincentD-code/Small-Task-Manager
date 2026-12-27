@@ -56,10 +56,18 @@ export function reminderText(names: readonly string[]): { title: string; body: s
  */
 export async function notifyReminder(names: readonly string[]): Promise<boolean> {
   if (names.length === 0) return false
+  const { title, body } = reminderText(names)
+  return notify(title, body, 'task-tree-reminder')
+}
+
+/** A focus session has ended. Same rule: only while the app is hidden. */
+export const notifyFocusDone = (taskName: string, minutes: number): Promise<boolean> =>
+  notify('Focus complete', `${minutes} minutes on ${taskName}. Time for a short break.`, 'focus-done')
+
+async function notify(title: string, body: string, tag: string): Promise<boolean> {
   const visible = typeof document !== 'undefined' && document.visibilityState === 'visible'
   if (!shouldNotify(notificationSupport(), notificationsEnabled(), visible)) return false
-  const { title, body } = reminderText(names)
-  const options: NotificationOptions = { body, tag: 'task-tree-reminder', icon: './icon-192.png' }
+  const options: NotificationOptions = { body, tag, icon: './icon-192.png' }
   try {
     const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined
     if (reg) await reg.showNotification(title, options)

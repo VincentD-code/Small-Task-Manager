@@ -1,9 +1,10 @@
 import { useEffect, type RefObject } from 'react'
+import { startFocusSession } from '../../state/focus-session'
 
 /**
  * Task list keyboard shortcuts (review I-T9), active while the list is on
  * screen: N new task, / search, J/K next/previous task, X complete the
- * focused task, ? show the list. Typing in a field, a modifier key or an
+ * focused task, F start a focus session on it, ? show the list. Typing in a field, a modifier key or an
  * open dialog turns them off, so they never steal real input.
  */
 export const TASK_SHORTCUTS: readonly { keys: string; does: string }[] = [
@@ -11,6 +12,7 @@ export const TASK_SHORTCUTS: readonly { keys: string; does: string }[] = [
   { keys: '/', does: 'Search tasks' },
   { keys: 'J / K', does: 'Next / previous task' },
   { keys: 'X', does: 'Complete the focused task' },
+  { keys: 'F', does: 'Start a focus session on the focused task' },
   { keys: '?', does: 'Show these shortcuts' },
   { keys: 'Esc', does: 'Clear the search, close a dialog' },
 ]
@@ -54,6 +56,13 @@ export function useTaskShortcuts(root: RefObject<HTMLElement | null>, onHelp: ()
           // Keep the place in the list: the next row moves up into this slot.
           requestAnimationFrame(() => focusAt(current))
           break
+        case 'f':
+        case 'F': {
+          const id = current === -1 ? undefined : toggles[current].dataset.rowToggle
+          if (!id) return
+          startFocusSession(id)
+          break
+        }
         case '?':
           onHelp()
           break

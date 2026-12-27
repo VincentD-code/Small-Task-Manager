@@ -29,3 +29,14 @@ describe('effects: World Tree season prompt', () => {
     offTab()
   })
 })
+
+describe('effects: focus session', () => {
+  it('announces the end once, and clears the toast when the task gets done', () => {
+    off = installEffects()
+    emit('focus-finished', { taskId: 't', taskName: 'Crown', minutes: 25 })
+    const shown = () => useToastStore.getState().toasts.filter((t) => t.text.startsWith('Focus complete: 25 min on Crown'))
+    expect(shown().map((t) => t.action?.label)).toEqual(['Task done'])
+    rooted(false)
+    expect(shown()).toEqual([])
+  })
+})

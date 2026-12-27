@@ -1,8 +1,10 @@
 import { emit, on } from '../platform/events'
 import { requestSeasonDialog } from '../platform/intents'
-import { completionNotes, fanfareNotes, play, seasonNotes } from '../platform/sound'
+import { completionNotes, fanfareNotes, focusNotes, play, seasonNotes } from '../platform/sound'
+import { notifyFocusDone } from '../platform/notify'
+import { completeTask } from '../state/actions'
 import { spectrumFor } from '../domain/difficulty-spectrum'
-import { toast } from '../ui/toast-store'
+import { toast, useToastStore } from '../ui/toast-store'
 
 /**
  * How events look and sound: toasts and chimes (the tree itself shows new
@@ -11,8 +13,11 @@ import { toast } from '../ui/toast-store'
  */
 export function installEffects(): () => void {
   let warnedSave = false
+  // The "Focus complete" toast goes once its task is done another way.
+  let focusToast: { taskId: string; id: number } | null = null
   const offs = [
-    on('fruit-rooted', ({ taskName, difficulty, reachedWorldTree, undo }) => {
+    on('fruit-rooted', ({ taskId, taskName, difficulty, reachedWorldTree, undo }) => {
+      if (focusToast?.taskId === taskId) useToastStore.getState().dismiss(focusToast.id)
       const spec = spectrumFor(difficulty)
       toast({ text: `${taskName} rooted on the tree`, tone: 'success', swatch: spec.css, action: { label: 'Undo', run: undo } })
       play(completionNotes(difficulty))
@@ -32,6 +37,12 @@ export function installEffects(): () => void {
           },
         })
       }
+    }),
+    on('focus-finished', ({ taskId, taskName, minutes }) => {
+      const id = toast({ text: `Focus complete: ${minutes} min on ${taskName}. Take a short break.`, tone: 'success', ms: 15_000, action: { label: 'Task done', run: () => void completeTask(taskId) } })
+      focusToast = { taskId, id }
+      play(focusNotes())
+      void notifyFocusDone(taskName, minutes)
     }),
     on('tasks-undoable', ({ text, undo }) => toast({ text, tone: 'info', action: { label: 'Undo', run: undo } })),
     on('season-started', () => play(seasonNotes())),

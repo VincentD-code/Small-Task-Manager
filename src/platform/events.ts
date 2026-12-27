@@ -15,6 +15,8 @@ export interface AppEvents {
     reachedWorldTree: boolean
     undo: () => void
   }
+  /** A focus session reached its full time. */
+  'focus-finished': { taskId: string; taskName: string; minutes: number }
   /** Tasks were deleted, cleared or rescheduled; `undo` puts them back as they were. */
   'tasks-undoable': { text: string; undo: () => void }
   /** A season was archived and a new seed planted. */

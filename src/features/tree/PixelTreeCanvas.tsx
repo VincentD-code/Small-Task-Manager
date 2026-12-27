@@ -5,7 +5,8 @@ import { generateSkeleton } from '../../engine/pixel/skeleton'
 import { createPose, poseAt } from '../../engine/pixel/pose'
 import { createWind, stepWind, WIND_DT } from '../../engine/pixel/wind'
 import { createBuffer, fruitPoint, rasterTree, treeFrame, type PixelBuffer } from '../../engine/pixel/raster'
-import { pixelFruitAnchors } from '../../engine/pixel/fruits'
+import { pixelBud, pixelFruitAnchors, type PixelBud, type PixelFruit } from '../../engine/pixel/fruits'
+import { growthPointsFor } from '../../engine/fruits'
 import { pixelLayout } from '../../engine/pixel/still'
 import { laySceneUnder, paintScene, sceneCover } from '../../engine/pixel/scenery'
 import type { SkyPhase } from '../../domain/sky'
@@ -61,6 +62,7 @@ export function PixelTreeCanvas({
   phase,
   onFruitTap,
   onFruitHover,
+  bud = null,
   infuseMs = INFUSE_MS,
   remember = false,
   label,
@@ -78,6 +80,8 @@ export function PixelTreeCanvas({
   phase: SkyPhase
   onFruitTap?: (id: string | null) => void
   onFruitHover?: (hit: FruitHit | null) => void
+  /** The running focus session's bud. */
+  bud?: PixelBud | null
   /** How long a rise in points takes to grow in. */
   infuseMs?: number
   /** Live tree only: grow from where it was last seen this session. */
@@ -89,6 +93,11 @@ export function PixelTreeCanvas({
   const recipe = pixelRecipeFor(species)
   const skel = useMemo(() => generateSkeleton(recipe, seed), [recipe, seed])
   const anchors = useMemo(() => pixelFruitAnchors(skel, fruits, carry), [skel, fruits, carry])
+
+  const budFruit = useMemo(
+    () => (bud && points > 0 ? pixelBud(skel, bud, growthPointsFor(fruits, carry), points) : null),
+    [skel, bud, fruits, carry, points],
+  )
 
   // Everything the frame loop reads, updated on every render.
   const seen = remember ? seenBySeed.get(seed) : undefined
@@ -102,6 +111,7 @@ export function PixelTreeCanvas({
     anchors: null as null | typeof anchors,
     motion: [] as FruitMotion[],
     seenFruits: new Set<string>() as ReadonlySet<string>,
+    bud: null as null | PixelFruit,
     taskwood,
     lightSign,
     wilt,
@@ -135,19 +145,20 @@ export function PixelTreeCanvas({
   if (L.anchors !== anchors) {
     // Fruits that joined since the last look root once their branch has grown.
     const first = L.anchors === null
-    const known = (id: string) => reduced || infuseMs === 0 || (first && (seen ? seen.fruits.has(id) : true))
+    const known = (id: string) => reduced || infuseMs === 0 || id === L.bud?.fruitId || (first && (seen ? seen.fruits.has(id) : true))
     L.motion = fruitMotions(anchors, L.motion, known, L.anim ? (L.anim.ms * 0.85) / 1000 : 0.2)
     L.seenFruits = new Set(anchors.map((a) => a.fruitId))
     L.anchors = anchors
     L.dirty = true
   }
-  if (L.taskwood !== taskwood || L.lightSign !== lightSign || L.wilt !== wilt) L.dirty = true
+  if (L.bud !== budFruit || L.taskwood !== taskwood || L.lightSign !== lightSign || L.wilt !== wilt) L.dirty = true
   if (L.scene !== scene || L.phase !== phase || L.lightSign !== lightSign) {
     L.backdrop = null
     L.dirty = true
   }
   L.scene = scene
   L.phase = phase
+  L.bud = budFruit
   L.taskwood = taskwood
   L.lightSign = lightSign
   L.wilt = wilt
@@ -249,7 +260,8 @@ export function PixelTreeCanvas({
         wind: strength,
         glow,
         treeScale,
-        fruits: anchorsNow,
+        // The bud comes last: it has no motion of its own.
+        fruits: L.bud ? [...anchorsNow, L.bud] : anchorsNow,
         fruitMotion: L.motion,
         particles,
         taskwood: L.taskwood,

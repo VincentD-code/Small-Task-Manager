@@ -8,6 +8,7 @@ import { rescheduleOverdue } from '../domain/plan'
 import { growthPointsFor, stageForPoints } from '../engine/fruits'
 import { GROVE_SPECIES } from '../engine/pixel/recipes'
 import { emit } from '../platform/events'
+import { clearFocusSession, readFocusSession } from './focus-session'
 import { useFruitStore } from './fruitStore'
 import { useTaskStore } from './taskStore'
 import { useTreeGrowthStore } from './treeGrowthStore'
@@ -34,6 +35,9 @@ function growForFruits(): void {
 export function completeTask(id: string): boolean {
   const task = useTaskStore.getState().tasks.find((t) => t.id === id)
   if (!task || task.isCompleted) return false
+  // A focus session's bud becomes this fruit, where it already hangs.
+  const session = readFocusSession()
+  const bud = session?.taskId === id ? session : null
   // Finishing stops the clock.
   useTaskStore.getState().stopTimer(id)
   useTaskStore.getState().toggleTask(id)
@@ -45,6 +49,7 @@ export function completeTask(id: string): boolean {
     const before = useFruitStore.getState().fruits.length
     const known = new Set(useFruitStore.getState().fruits.map((f) => f.id))
     useFruitStore.getState().addFruit({
+      ...(bud ? { id: bud.budId } : {}),
       taskId: task.id,
       taskName: task.name,
       difficulty: task.difficulty,
@@ -55,6 +60,7 @@ export function completeTask(id: string): boolean {
   } catch {
     // never break completion on fruit issues
   }
+  if (bud) clearFocusSession()
   growForFruits()
   if (rooted) {
     const stageAfter = stageForPoints(seasonPoints())

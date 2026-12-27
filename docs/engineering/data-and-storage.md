@@ -113,6 +113,8 @@ migrated; see `src/platform/flags.ts`):
 | `task-tree-sound` | sound on/off (off by default) |
 | `task-tree-wind` | wind on the tree (default on) |
 | `task-tree-particles` | loose leaves and sparks (default on) |
+| `task-tree-focus-session` | the running focus session, if any |
+| `task-tree-focus-minutes` | focus session length (15 / 25 / 45, default 25) |
 | `task-tree-dev` | show the Dev tab in production builds |
 
 The service worker caches under `task-tree-*` cache names (Cache Storage,
