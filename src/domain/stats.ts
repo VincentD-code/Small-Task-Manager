@@ -14,6 +14,7 @@ export interface StatFruit {
   difficulty: number
   completedAt: string
   minutes?: number
+  grownEarlier?: number
 }
 
 export interface StatSeason {

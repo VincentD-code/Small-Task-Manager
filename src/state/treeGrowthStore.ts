@@ -182,9 +182,9 @@ interface TreeGrowthStore {
   setScene: (scene: string) => void
   /**
    * Seasonal rollover. `nextSpecies` must already be unlocked, otherwise the
-   * new seed is a grove.
+   * new seed is a grove. `points` is what the season earned (its fruits, unless given).
    */
-  startNewSeason: (fruits?: TaskFruit[], nextSpecies?: string) => void
+  startNewSeason: (fruits?: TaskFruit[], nextSpecies?: string, points?: number) => void
   clear: () => void
 }
 
@@ -294,10 +294,10 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
         })
       },
 
-      startNewSeason: (fruits = [], nextSpecies = GROVE_SPECIES) => {
+      startNewSeason: (fruits = [], nextSpecies = GROVE_SPECIES, points = growthPointsFor(fruits, get().carryPoints)) => {
         const species = get().unlockedSpecies.includes(nextSpecies) ? nextSpecies : GROVE_SPECIES
         // Overflow past World Tree becomes the next season's head start.
-        const carry = carryOver(growthPointsFor(fruits, get().carryPoints))
+        const carry = carryOver(points)
         get().archiveAndReset(species, fruits)
         set({ carryPoints: carry })
       },

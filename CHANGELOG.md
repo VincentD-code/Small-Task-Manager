@@ -4,6 +4,15 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.20.0 — 2026-12-28
+
+- **Steps grow the tree**: ticking a subtask gives its share of what the task
+  is worth, right away. Finishing the task gives the rest and its fruit, so
+  splitting a long task never changes the total. The task shows what each step
+  gives.
+- Steps you already ticked on open tasks count too.
+- A repeating task comes back with its steps to do again.
+
 ## 0.19.0 — 2026-12-28
 
 - **Categories on the board**: in By category, **+ New category** makes a

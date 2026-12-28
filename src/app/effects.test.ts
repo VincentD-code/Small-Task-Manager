@@ -11,7 +11,7 @@ afterEach(() => {
 })
 
 const rooted = (reachedWorldTree: boolean) =>
-  emit('fruit-rooted', { taskId: 't', taskName: 'Crown', difficulty: 4, growth: 5, worldTree: true, reachedWorldTree, undo: () => {} })
+  emit('fruit-rooted', { taskId: 't', taskName: 'Crown', difficulty: 4, growth: 5, fromSteps: 2, worldTree: true, reachedWorldTree, undo: () => {} })
 
 describe('effects: World Tree season prompt', () => {
   it('offers the next season once, opening the Tree tab and its dialog', () => {

@@ -33,7 +33,7 @@ export function carryOver(seasonPoints: number): number {
 }
 
 /** Total canopy growth points across completed fruits, plus any carry. */
-export function growthPointsFor(fruits: readonly Pick<TaskFruit, 'difficulty' | 'minutes'>[], carry = 0): number {
+export function growthPointsFor(fruits: readonly Pick<TaskFruit, 'difficulty' | 'minutes' | 'grownEarlier'>[], carry = 0): number {
   let total = clampCarry(carry)
   for (const f of fruits) total += fruitGrowth(f)
   return total
@@ -44,7 +44,7 @@ export function growthPointsFor(fruits: readonly Pick<TaskFruit, 'difficulty' | 
  * the highest stage whose quadratic threshold the points reach, capped
  * at World Tree.
  */
-export function targetStageForFruits(fruits: readonly Pick<TaskFruit, 'difficulty' | 'minutes'>[], carry = 0): TreeStage {
+export function targetStageForFruits(fruits: readonly Pick<TaskFruit, 'difficulty' | 'minutes' | 'grownEarlier'>[], carry = 0): TreeStage {
   return stageForPoints(growthPointsFor(fruits, carry))
 }
 
@@ -60,10 +60,9 @@ export function stageForPoints(points: number): TreeStage {
  * Growth points still needed for the next canopy stage (0 at World Tree).
  * Powers the "X pts to stage N" progress text.
  */
-export function pointsToNextStage(fruits: readonly Pick<TaskFruit, 'difficulty' | 'minutes'>[], carry = 0): number {
-  const stage = targetStageForFruits(fruits, carry)
-  if (stage >= MAX_TREE_STAGE) return 0
-  return Math.max(0, pointsForStage(stage + 1) - growthPointsFor(fruits, carry))
+export function pointsToNextStage(points: number): number {
+  const stage = stageForPoints(points)
+  return stage >= MAX_TREE_STAGE ? 0 : Math.max(0, pointsForStage(stage + 1) - points)
 }
 
 /**

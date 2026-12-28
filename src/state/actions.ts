@@ -9,7 +9,7 @@ import { categoryKey } from '../domain/categories'
 import { sortByManual } from '../domain/task-dates'
 import { rescheduleOverdue } from '../domain/plan'
 import { growthPointsFor, stageForPoints } from '../engine/fruits'
-import { fruitGrowth, workMinutes } from '../domain/growth'
+import { fruitGrowth, growthOfSteps, stepGrowth, workMinutes } from '../domain/growth'
 import { fruitIdForBud } from '../engine/pixel/fruits'
 import { GROVE_SPECIES, pixelRecipeFor } from '../engine/pixel/recipes'
 import { generateSkeleton } from '../engine/pixel/skeleton'
@@ -19,10 +19,13 @@ import { useFruitStore } from './fruitStore'
 import { useTaskStore } from './taskStore'
 import { useTreeGrowthStore } from './treeGrowthStore'
 
-/** Current season's growth points: its fruits plus any carried head start. */
-function seasonPoints(): number {
+/** What the season's fruits are worth, plus any carried head start. */
+function fruitPoints(): number {
   return growthPointsFor(useFruitStore.getState().fruits, useTreeGrowthStore.getState().carryPoints)
 }
+
+/** Current season's growth points: fruits, plus the finished steps of open tasks. */
+const seasonPoints = () => fruitPoints() + growthOfSteps(useTaskStore.getState().tasks)
 
 /** Grow the season's tree to what the fruits earn (never shrinks). */
 function growForFruits(): void {
@@ -37,7 +40,7 @@ function growForFruits(): void {
 function rootedBudId(budId: string, growth: number): string {
   const { tree } = useTreeGrowthStore.getState()
   if (!tree) return budId
-  const earned = seasonPoints()
+  const earned = fruitPoints()
   return fruitIdForBud(generateSkeleton(pixelRecipeFor(tree.species), tree.seed), budId, growth, earned, Math.max(earned, tree.grownPoints))
 }
 
@@ -52,15 +55,16 @@ export function completeTask(id: string): boolean {
   // A focus session's bud becomes this fruit, where it already hangs.
   const session = readFocusSession()
   const bud = session?.taskId === id ? session : null
+  const stageBefore = stageForPoints(seasonPoints())
   // Finishing stops the clock.
   useTaskStore.getState().stopTimer(id)
   useTaskStore.getState().toggleTask(id)
   const done = useTaskStore.getState().tasks.find((t) => t.id === id)
   const minutes = workMinutes(done ?? task)
-  const growth = fruitGrowth({ difficulty: task.difficulty, minutes })
+  const growth = fruitGrowth({ difficulty: task.difficulty, minutes, grownEarlier: task.grownEarlier })
+  const fromSteps = Math.min(growth, stepGrowth(done ? { ...done, isCompleted: false } : task))
   let rooted = false
   let fruitId: string | null = null
-  const stageBefore = stageForPoints(seasonPoints())
   try {
     const before = useFruitStore.getState().fruits.length
     const known = new Set(useFruitStore.getState().fruits.map((f) => f.id))
@@ -71,6 +75,7 @@ export function completeTask(id: string): boolean {
       difficulty: task.difficulty,
       completedAt: done?.completedAt ?? new Date().toISOString(),
       minutes,
+      grownEarlier: task.grownEarlier,
     })
     rooted = useFruitStore.getState().fruits.length > before
     fruitId = useFruitStore.getState().fruits.find((f) => !known.has(f.id))?.id ?? null
@@ -86,6 +91,7 @@ export function completeTask(id: string): boolean {
       taskName: task.name,
       difficulty: task.difficulty,
       growth,
+      fromSteps,
       worldTree: stageAfter >= 10,
       reachedWorldTree: stageBefore < 10 && stageAfter >= 10,
       undo: () => undoCompletion(task, fruitId),
@@ -159,6 +165,14 @@ export function toggleTaskCompletion(id: string): void {
   if (!task) return
   if (task.isCompleted) uncompleteTask(id)
   else completeTask(id)
+}
+
+/** Tick or un-tick a step. A finished one grows the tree by its share of the task. */
+export function toggleStep(taskId: string, stepId: string): void {
+  const stageBefore = stageForPoints(seasonPoints())
+  useTaskStore.getState().toggleSubtask(taskId, stepId)
+  growForFruits()
+  if (stageBefore < 10 && stageForPoints(seasonPoints()) >= 10) emit('world-tree-reached', {})
 }
 
 /** A card was moved to another board column (`title` names a category's). */
@@ -264,7 +278,8 @@ export function addAndFocusTask(input: NewTaskInput, minutes: number): boolean {
  * Returns the species actually planted.
  */
 export function startSeason(nextSpecies: string): string {
-  useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits, nextSpecies)
+  useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits, nextSpecies, seasonPoints())
+  useTaskStore.getState().settleSteps()
   useFruitStore.getState().clear()
   // A carried head start grows the new seed straight away.
   growForFruits()

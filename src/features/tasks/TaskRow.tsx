@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Task } from '../../domain/types'
-import { deleteTask } from '../../state/actions'
+import { deleteTask, toggleStep } from '../../state/actions'
+import { growthPerStep } from '../../domain/growth'
 import { categoryColors } from '../../domain/categories'
 import { elapsedSeconds, isOverEstimate, trackedLabel } from '../../domain/time-tracking'
 
@@ -86,7 +87,14 @@ const TIER_RING: Record<string, string> = {
 
 /** The steps; on a board card they fold away, so a full column stays short. */
 function Steps({ closed, label, children }: { closed: boolean; label: string; children: ReactNode }) {
-  if (!closed) return <div className="mt-2 space-y-1">{children}</div>
+  if (!closed) {
+    return (
+      <div className="mt-2 space-y-1">
+        {children}
+        <p className="text-xs text-stone-400">{label}</p>
+      </div>
+    )
+  }
   return (
     <details className="mt-1.5 text-xs text-stone-400">
       <summary className="cursor-pointer rounded hover:text-stone-200">{label}</summary>
@@ -125,7 +133,6 @@ interface TaskRowProps {
  */
 export function TaskRow({ task, onToggle, glide = false, card = false, moves, reorderable, isDropTarget, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onDragStartTask, onDragEndTask, onDragOverTask, onDropTask }: TaskRowProps) {
   const updateTask = useTaskStore((s) => s.updateTask)
-  const toggleSubtask = useTaskStore((s) => s.toggleSubtask)
 
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState(task.name)
@@ -139,6 +146,7 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
   const inFocus = todayFocus.includes(task.id)
 
   const spec = spectrumFor(task.difficulty)
+  const perStep = growthPerStep(task)
   const progress = card ? taskProgress(task) : 0
 
   // Close the ⋯ menu on outside click (keys: useMenuKeys).
@@ -311,13 +319,13 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
         {task.description && !expanded && <p className="text-sm text-stone-400 mt-1 break-words line-clamp-3">{task.description}</p>}
 
         {task.subtasks.length > 0 && !expanded && (
-          <Steps closed={card} label={`${task.subtasks.filter((s) => s.isCompleted).length} of ${task.subtasks.length} steps`}>
+          <Steps closed={card} label={`${task.subtasks.filter((s) => s.isCompleted).length} of ${task.subtasks.length} steps${perStep > 0 ? ` · +${perStep} growth each` : ''}`}>
             {task.subtasks.map((s) => (
               <label key={s.id} className="flex items-center gap-2 text-sm text-stone-400 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={s.isCompleted}
-                  onChange={() => toggleSubtask(task.id, s.id)}
+                  onChange={() => toggleStep(task.id, s.id)}
                   className="accent-emerald-600"
                 />
                 {s.name}

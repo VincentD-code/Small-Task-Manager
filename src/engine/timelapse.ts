@@ -19,7 +19,7 @@ export interface TimelapseFrame {
   at: string | null
 }
 
-type FruitLike = Pick<TaskFruit, 'id' | 'difficulty' | 'completedAt' | 'minutes'>
+type FruitLike = Pick<TaskFruit, 'id' | 'difficulty' | 'completedAt' | 'minutes' | 'grownEarlier'>
 
 /** Fruits in completion order (stable for equal times). */
 export function fruitsInOrder<T extends FruitLike>(fruits: readonly T[]): T[] {

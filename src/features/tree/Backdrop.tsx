@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { growthPointsFor } from '../../engine/fruits'
+import { useSeasonPoints } from '../../state/hooks'
 import { sceneFor, scenePhase } from '../../engine/pixel/scenery'
 import { isOverdue } from '../../domain/task-dates'
 import { isBrightSky, localHour, SKY_BACKGROUND, skyPhase } from '../../domain/sky'
@@ -27,7 +27,7 @@ export default function Backdrop() {
   const fruits = useFruitStore((s) => s.fruits)
   const overdue = useTaskStore((s) => s.tasks.filter((t) => isOverdue(t)).length)
   const bud = useFocusBud()
-  const points = growthPointsFor(fruits, carry)
+  const { points } = useSeasonPoints()
   const [phase, setPhase] = useState(readPhase)
 
   useEffect(() => {

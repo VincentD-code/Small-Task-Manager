@@ -3,7 +3,8 @@ import { useFruitStore } from '../../state/fruitStore'
 import { hasTree, useTreeGrowthStore, type ArchivedTree } from '../../state/treeGrowthStore'
 import { fruitGrowth } from '../../domain/growth'
 import { estimateLabel } from '../../domain/task-dates'
-import { carryOver, growthPointsFor, minDifficultyForPoints, pointsToNextStage, stageForPoints, targetStageForFruits } from '../../engine/fruits'
+import { carryOver, minDifficultyForPoints, pointsToNextStage, stageForPoints } from '../../engine/fruits'
+import { useSeasonPoints } from '../../state/hooks'
 import { GROVE_SPECIES } from '../../engine/pixel/recipes'
 import { PixelTreeCanvas, type FruitHit } from './PixelTreeCanvas'
 import { FruitList } from './FruitList'
@@ -109,14 +110,14 @@ export function TreeDisplay() {
   // Overdue tasks droop the leaves a little (I-G7); done or moved, they recover.
   const overdueCount = useTaskStore((s) => s.tasks.filter((t) => isOverdue(t)).length)
   const wilt = wiltLevel(overdueCount)
-  const points = growthPointsFor(fruits, carry)
+  const { points, fromSteps } = useSeasonPoints()
   const tree = useTreeGrowthStore((s) => s.tree)
   // What the tree shows: it never shrinks, even when a task is un-completed.
   const shownPoints = Math.min(100, Math.max(points, tree?.grownPoints ?? 0))
   const bud = useFocusBud()
   const canopyStage = stageForPoints(shownPoints)
-  const targetStage = targetStageForFruits(fruits, carry)
-  const deficit = pointsToNextStage(fruits, carry)
+  const targetStage = stageForPoints(points)
+  const deficit = pointsToNextStage(points)
   const finisher = targetStage >= 10 ? null : minDifficultyForPoints(deficit)
 
   // Catch-up: plant the first seed, and grow to what the fruits earn.
@@ -231,7 +232,7 @@ export function TreeDisplay() {
       <div className="glass panel-in relative z-10 mx-auto -mt-20 mb-6 w-[min(56rem,calc(100%-2rem))] rounded-3xl px-5 py-4 text-center">
         <p className="text-2xl font-semibold tracking-tight text-stone-50">{stageName(canopyStage)}</p>
         <p className="text-xs text-stone-400">
-          Canopy {canopyStage} · {points} pts{carry > 0 ? ` (${carry} carried from last season)` : ''} · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}
+          Canopy {canopyStage} · {points} pts{carry > 0 ? ` (${carry} carried from last season)` : ''}{fromSteps > 0 ? ` (${fromSteps} from finished steps)` : ''} · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}
         </p>
         <SeasonGoalEditor />
         {overdueCount > 0 && (

@@ -42,7 +42,7 @@ function hashId(s: string): number {
   return (h ^ (h >>> 13)) >>> 0
 }
 
-type FruitLike = Pick<TaskFruit, 'id' | 'difficulty' | 'completedAt' | 'minutes'>
+type FruitLike = Pick<TaskFruit, 'id' | 'difficulty' | 'completedAt' | 'minutes' | 'grownEarlier'>
 
 type Pool = readonly PixelSegment[]
 

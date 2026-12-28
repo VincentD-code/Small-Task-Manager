@@ -47,12 +47,12 @@ describe('growth points and stages', () => {
     // 8 pts → stage 2 (threshold 4), 1 pt short of stage 3 (threshold 9).
     const fruits = d(4, 2)
     expect(targetStageForFruits(fruits)).toBe(2)
-    expect(pointsToNextStage(fruits)).toBe(1)
+    expect(pointsToNextStage(growthPointsFor(fruits))).toBe(1)
     expect(minDifficultyForPoints(1)).toBe(1)
     expect(minDifficultyForPoints(5)).toBe(5)
     // 19 pts short (stage 9→10) exceeds any single task.
     expect(minDifficultyForPoints(19)).toBeNull()
-    expect(pointsToNextStage(d(10, 10))).toBe(0)
+    expect(pointsToNextStage(growthPointsFor(d(10, 10)))).toBe(0)
   })
 })
 

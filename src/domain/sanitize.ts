@@ -41,6 +41,12 @@ export function fruitMinutes(raw: unknown): { minutes?: number } {
   return minutes > 0 ? { minutes } : {}
 }
 
+/** v21: growth given to earlier seasons (a task is worth at most 30); left out when none. */
+export function earlierGrowth(raw: unknown): { grownEarlier?: number } {
+  const grownEarlier = typeof raw === 'number' ? clampInt(raw, 0, 30, 0) : 0
+  return grownEarlier > 0 ? { grownEarlier } : {}
+}
+
 /** One fruit, or null when it has no id or task id. */
 export function sanitizeFruit(raw: unknown): TaskFruit | null {
   const r = asRecord(raw)
@@ -53,6 +59,7 @@ export function sanitizeFruit(raw: unknown): TaskFruit | null {
     difficulty: clampDifficulty(r.difficulty),
     completedAt: typeof r.completedAt === 'string' ? r.completedAt : new Date().toISOString(),
     ...fruitMinutes(r.minutes),
+    ...earlierGrowth(r.grownEarlier),
   }
 }
 

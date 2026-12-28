@@ -11,7 +11,7 @@ import { PlanStrip } from './PlanStrip'
 import { FocusStrip } from './FocusStrip'
 import { Welcome } from './Welcome'
 import { GoogleSyncButton } from './GoogleSync'
-import { useCategories } from '../../state/hooks'
+import { useCategories, useSeasonPoints } from '../../state/hooks'
 import { CategoryDialog } from './CategoryDialog'
 import { useFruitStore } from '../../state/fruitStore'
 import { useGoogleSync } from '../../state/google-sync'
@@ -24,7 +24,6 @@ import { TimeRings } from '../../ui/TimeRings'
 import { useMinute } from '../../ui/use-minute'
 import { withTransition } from '../../ui/transition'
 import { greeting } from '../../domain/time-rings'
-import { growthPointsFor } from '../../engine/fruits'
 import { useTreeGrowthStore } from '../../state/treeGrowthStore'
 import { TaskFilterBar } from './TaskFilterBar'
 import { TASK_SHORTCUTS, useTaskShortcuts } from './use-task-shortcuts'
@@ -65,8 +64,7 @@ export function TaskList() {
   const now = useMinute()
   const calendarOn = useGoogleSync((s) => s.calendar)
   const grown = useTreeGrowthStore((s) => s.tree?.grownPoints ?? 0)
-  const carry = useTreeGrowthStore((s) => s.carryPoints)
-  const season = Math.max(grown, useFruitStore((s) => growthPointsFor(s.fruits, carry)))
+  const season = Math.max(grown, useSeasonPoints().points)
   const [sortMode, setSortMode] = useState<SortMode>(initialSort)
   const boards = useTaskStore((s) => s.boards)
   const [boardPref, setBoardPref] = useState(() => safeStorage.get(OPEN_BOARD_KEY) ?? '')

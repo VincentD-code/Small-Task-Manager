@@ -6,6 +6,8 @@ import { dayDiff, dayKeyOf, isDayKey, localDayKey } from '../domain/dates'
 import { cleanBoardName, MAX_BOARDS, sanitizeBoards, type Board } from '../domain/board'
 import { categoriesOf, categoryKey, categoryOrder, cleanCategoryName, MAX_CATEGORIES, sanitizeCategories } from '../domain/categories'
 import { linksOfCategory, sanitizeCategoryLinks, sanitizeStudyLinks, type CategoryLinks, type StudyLink } from '../domain/study-links'
+import { stepGrowth } from '../domain/growth'
+import { earlierGrowth } from '../domain/sanitize'
 import { nextRecurrence, repeatStepDays } from '../domain/recurrence'
 import { STORE_SCHEMA_VERSION, asRecord, asRecords, clampDifficulty, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
@@ -67,6 +69,8 @@ export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
     timerStartedAt: typeof r.timerStartedAt === 'string' && Number.isFinite(Date.parse(r.timerStartedAt)) ? r.timerStartedAt : null,
     // v20: a repeating task's time until then can't be split, so this round starts at 0.
     earlierSeconds: clampInt(r.earlierSeconds, 0, 10_000_000, r.repeatType && r.repeatType !== 'none' ? clampInt(r.trackedSeconds, 0, 10_000_000, 0) : 0),
+    // v21 (none before).
+    ...earlierGrowth(r.grownEarlier),
     // v17: "Study with" links (none before).
     links: sanitizeStudyLinks(r.links),
     // v18: the board's Growing column (none before).
@@ -163,6 +167,8 @@ interface TaskStore {
   clearCompleted: (boardId?: string) => void
   updateTask: (id: string, updates: TaskUpdate) => void
   toggleSubtask: (taskId: string, subtaskId: string) => void
+  /** A season ends: what the finished steps of open tasks gave stays with it. */
+  settleSteps: () => void
   /**
    * Move an active task to `toIndex` in manual order (0-based among active
    * tasks, clamped). Completed tasks are untouched. Active orders are
@@ -250,6 +256,7 @@ function cleanUpdate(updates: TaskUpdate): Partial<Task> {
   delete (safeUpdates as Partial<Task>).trackedSeconds
   delete (safeUpdates as Partial<Task>).timerStartedAt
   delete (safeUpdates as Partial<Task>).earlierSeconds
+  delete (safeUpdates as Partial<Task>).grownEarlier
   delete (safeUpdates as Partial<Task>).monthDay
   delete (safeUpdates as Partial<Task>).links
   delete (safeUpdates as Partial<Task>).doing
@@ -461,6 +468,10 @@ export const useTaskStore = create<TaskStore>()(
         }))
       },
 
+      settleSteps: () => {
+        set((state) => ({ tasks: state.tasks.map((t) => (stepGrowth(t) > 0 ? { ...t, grownEarlier: (t.grownEarlier ?? 0) + stepGrowth(t) } : t)) }))
+      },
+
       moveTask: (id, toIndex) => {
         const ordered = get()
           .tasks.filter((t) => !t.isCompleted)
@@ -539,6 +550,9 @@ export const useTaskStore = create<TaskStore>()(
             reminder: next.reminder,
             monthDay: next.monthDay,
             earlierSeconds: t.trackedSeconds,
+            // A new round: its steps are to do again, and count again.
+            subtasks: t.subtasks.map((s) => ({ ...s, isCompleted: false })),
+            grownEarlier: undefined,
           }
         })
         if (changed) set({ tasks })

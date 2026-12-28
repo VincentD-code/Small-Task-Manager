@@ -67,6 +67,15 @@ of the task (from 5 minutes), else the estimate; with neither, the factor is 1.
 It is stored on the fruit (`minutes`, schema v20); older fruits have none, so
 trees grown before v0.19.0 keep their size.
 
+**Steps.** Each finished subtask of an open task gives its share of what the
+task is expected to be worth (`stepGrowth`; the longer of estimate and tracked
+time counts, so a timer that has just begun shrinks nothing). It is worked out
+from the ticks, never added up, so ticking twice earns nothing. Finishing the
+task replaces the shares with its fruit's full worth. When a season ends, the
+shares stay with its tree: `grownEarlier` (schema v21) on the task, later on
+its fruit, takes them off the next season's growth. Fruits, statistics and
+where fruits hang count finished tasks only.
+
 Stages are named Seed, Sprout, Sapling, Young Tree, Growing Tree, Maturing
 Tree, Mature Tree, Elder Tree, Ancient Tree, Great Tree and World Tree (0–10);
 the tree starts to glow at stage 8.

@@ -406,12 +406,13 @@ function SubtaskEditor({
 }
 
 /** What finishing the task will add to the tree (domain/growth). */
-function GrowthNote({ difficulty, estimatedTime }: Pick<TaskFieldsValue, 'difficulty' | 'estimatedTime'>) {
+function GrowthNote({ difficulty, estimatedTime, subtasks }: Pick<TaskFieldsValue, 'difficulty' | 'estimatedTime' | 'subtasks'>) {
   const minutes = estimatedTime > 0 ? estimatedTime : undefined
   return (
     <p className="text-xs text-stone-400">
       Grows the tree by about <strong className="text-emerald-300">{fruitGrowth({ difficulty, minutes })}</strong>: difficulty {difficulty}
       {minutes ? ` for ${estimateLabel(minutes)}` : ', no time given'}. Longer tasks grow more; tracked time counts first.
+      {subtasks.length > 0 && ` Each of its ${subtasks.length} subtasks gives its share when you tick it.`}
     </p>
   )
 }
@@ -441,7 +442,7 @@ export function TaskFields({ value, onChange, idPrefix, slim, estimateHint }: Ta
           <DueDateField idPrefix={idPrefix} dueDate={value.dueDate} onChange={(dueDate) => set({ dueDate })} />
           <ReminderField idPrefix={idPrefix} reminder={value.reminder} onChange={(reminder) => set({ reminder })} />
         </div>
-        <GrowthNote difficulty={value.difficulty} estimatedTime={value.estimatedTime} />
+        <GrowthNote difficulty={value.difficulty} estimatedTime={value.estimatedTime} subtasks={value.subtasks} />
         <RepeatFields
           idPrefix={idPrefix}
           repeatType={value.repeatType}
@@ -461,7 +462,7 @@ export function TaskFields({ value, onChange, idPrefix, slim, estimateHint }: Ta
         <DueDateField idPrefix={idPrefix} dueDate={value.dueDate} onChange={(dueDate) => set({ dueDate })} />
         <EstimateField idPrefix={idPrefix} estimatedTime={value.estimatedTime} hint={estimateHint} onChange={(estimatedTime) => set({ estimatedTime })} />
       </div>
-      <GrowthNote difficulty={value.difficulty} estimatedTime={value.estimatedTime} />
+      <GrowthNote difficulty={value.difficulty} estimatedTime={value.estimatedTime} subtasks={value.subtasks} />
       <button
         type="button"
         aria-expanded={showMore}

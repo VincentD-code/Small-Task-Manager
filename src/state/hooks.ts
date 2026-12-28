@@ -1,11 +1,20 @@
 import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { stageForPoints } from '../engine/fruits'
+import { growthPointsFor, stageForPoints } from '../engine/fruits'
 import { GROVE_SPECIES } from '../engine/pixel/recipes'
 import { categoriesOf, type CategoryInfo } from '../domain/categories'
+import { growthOfSteps } from '../domain/growth'
 import { useFruitStore } from './fruitStore'
 import { useTaskStore } from './taskStore'
 import { useTreeGrowthStore } from './treeGrowthStore'
+
+/** The season's growth points: fruits, carry, and the finished steps of open tasks. */
+export function useSeasonPoints(): { points: number; fromSteps: number } {
+  const fruits = useFruitStore((s) => s.fruits)
+  const carry = useTreeGrowthStore((s) => s.carryPoints)
+  const fromSteps = useTaskStore((s) => growthOfSteps(s.tasks))
+  return { points: growthPointsFor(fruits, carry) + fromSteps, fromSteps }
+}
 
 /** Every category: in use, or made by the user and still empty. */
 export function useCategories(): CategoryInfo[] {

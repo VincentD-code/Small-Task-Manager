@@ -6,7 +6,7 @@ Tasks and Calendar sync talks to the network, straight from the browser to Googl
 
 ## Stores
 
-Four `zustand/persist` stores, all on the shared **schema version 20**
+Four `zustand/persist` stores, all on the shared **schema version 21**
 (`STORE_SCHEMA_VERSION` in `src/state/persist.ts`). They live in
 **IndexedDB** (database `TaskTree`, object store `kv`, same keys), which
 has no 5–10 MB cap; preferences and dev knobs stay in `localStorage`.
@@ -84,6 +84,7 @@ still load.
 | 18 | `Task.doing` (the board's Growing column; older saves: false) |
 | 19 | `boards` in the task store and `Task.boardId` (none before; an unknown board becomes none) |
 | 20 | `minutes` on fruits (none before: worth their difficulty), `categories` in the task store (none before), `Task.earlierSeconds` (older repeating tasks: all their tracked time) |
+| 21 | `grownEarlier` on tasks and fruits: growth their steps gave to earlier seasons (none before) |
 
 ## Backup, Restore, Reset (Settings → Data)
 

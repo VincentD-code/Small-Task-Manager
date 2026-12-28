@@ -60,6 +60,8 @@ export interface Task {
   timerStartedAt: string | null
   /** v20: tracked in earlier rounds of a repeating task (part of trackedSeconds). */
   earlierSeconds: number
+  /** v21: growth its finished steps already gave to earlier seasons' trees; absent = none. */
+  grownEarlier?: number
   /** In the board's Growing column (schema v18). Written only by setDoing and completion. */
   doing: boolean
   /** The board it is on (schema v19), or '' for none. */
@@ -100,4 +102,6 @@ export interface TaskFruit {
   completedAt: string
   /** v20: how long it took (tracked, else estimated); absent = unknown. */
   minutes?: number
+  /** v21: part of its worth that its steps gave to earlier seasons. */
+  grownEarlier?: number
 }

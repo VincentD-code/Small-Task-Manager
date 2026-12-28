@@ -10,13 +10,17 @@ export interface AppEvents {
     taskId: string
     taskName: string
     difficulty: number
-    /** Growth points it added. */
+    /** Growth points it is worth. */
     growth: number
+    /** The part its finished steps had given already. */
+    fromSteps: number
     worldTree: boolean
     /** This completion is the one that made the tree a World Tree. */
     reachedWorldTree: boolean
     undo: () => void
   }
+  /** A finished step (not a whole task) made the tree a World Tree. */
+  'world-tree-reached': Record<string, never>
   /** A focus session reached its full time. */
   'focus-finished': { taskId: string; taskName: string; minutes: number }
   /** Tasks were deleted, cleared or rescheduled; `undo` puts them back as they were. */
