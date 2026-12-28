@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { TaskFruit } from '../domain/types'
 import { STORE_SCHEMA_VERSION, asRecord, isNewerPersistedVersion, localStorageJSON } from './persist'
-import { clampDifficulty, sanitizeFruits } from '../domain/sanitize'
+import { clampDifficulty, fruitMinutes, sanitizeFruits } from '../domain/sanitize'
 
 interface FruitStore {
   /** One entry per completion — repeats grow a new fruit each cycle. */
@@ -42,6 +42,7 @@ export const useFruitStore = create<FruitStore>()(
           taskName: fruit.taskName?.trim() ? fruit.taskName : 'Untitled',
           difficulty: clampDifficulty(fruit.difficulty),
           completedAt: fruit.completedAt,
+          ...fruitMinutes(fruit.minutes),
         }
         set((state) => ({ fruits: [...state.fruits, clean] }))
       },

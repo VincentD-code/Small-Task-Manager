@@ -11,6 +11,8 @@ import { PlanStrip } from './PlanStrip'
 import { FocusStrip } from './FocusStrip'
 import { Welcome } from './Welcome'
 import { GoogleSyncButton } from './GoogleSync'
+import { useCategories } from '../../state/hooks'
+import { CategoryDialog } from './CategoryDialog'
 import { useFruitStore } from '../../state/fruitStore'
 import { useGoogleSync } from '../../state/google-sync'
 import { BoardView } from './BoardView'
@@ -27,8 +29,8 @@ import { useTreeGrowthStore } from '../../state/treeGrowthStore'
 import { TaskFilterBar } from './TaskFilterBar'
 import { TASK_SHORTCUTS, useTaskShortcuts } from './use-task-shortcuts'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
-import { EMPTY_FILTER, filterTasks, isFilterActive } from '../../domain/task-filter'
-import { categoriesOf, categoryColors, categoryKey } from '../../domain/categories'
+import { EMPTY_FILTER, filterTasks, isFilterActive, NO_CATEGORY } from '../../domain/task-filter'
+import { categoryColors, categoryKey } from '../../domain/categories'
 
 // Its own file: most visits never open the calendar.
 const CalendarView = lazy(() => import('./CalendarView').then((m) => ({ default: m.CalendarView })))
@@ -72,7 +74,14 @@ export function TaskList() {
   const boardId = boards.some((b) => b.id === boardPref) ? boardPref : ''
   /** New tasks go to the board on screen. */
   const addTo = sortMode === 'board' ? boardId : ''
-  const [filter, setFilter] = useState(EMPTY_FILTER)
+  const categories = useCategories()
+  const [editedCategory, setEditedCategory] = useState<string | null>(null)
+  const [chosenFilter, setFilter] = useState(EMPTY_FILTER)
+  // A renamed or deleted category must not leave an empty list behind.
+  const filter = useMemo(
+    () => (chosenFilter.category === '' || chosenFilter.category === NO_CATEGORY || categories.some((c) => categoryKey(c.name) === categoryKey(chosenFilter.category)) ? chosenFilter : { ...chosenFilter, category: '' }),
+    [chosenFilter, categories],
+  )
   const searchRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const [showKeys, setShowKeys] = useState(false)
@@ -93,7 +102,6 @@ export function TaskList() {
     () => (sortMode === 'due' ? sortByDue(activeUnsorted) : sortByManual(activeUnsorted)),
     [activeUnsorted, sortMode],
   )
-  const categories = useMemo(() => categoriesOf(tasks), [tasks])
   const visibleTasks = useMemo(() => filterTasks(activeTasks, filter), [activeTasks, filter])
   // Reordering works on the whole list, so it pauses while filtering.
   const canReorder = sortMode === 'manual' && !filtering
@@ -293,7 +301,7 @@ export function TaskList() {
         </ul>
       )}
 
-      {sortMode === 'board' && (tasks.length > 0 || boards.length > 0) && (
+      {sortMode === 'board' && (
         <BoardView
           key={boardId}
           tasks={visibleTasks}
@@ -322,6 +330,11 @@ export function TaskList() {
                   'No category'
                 )}
                 <span className="text-xs font-normal px-1.5 py-0.5 rounded-full bg-stone-800 text-stone-400">{rows.length}</span>
+                {name && (
+                  <button type="button" className="inline-flex h-7 w-7 items-center justify-center rounded-full text-stone-300 hover:bg-stone-700/60 hover:text-stone-50" aria-label={`Edit category ${name}`} title="Rename or delete this category" onClick={() => setEditedCategory(name)}>
+                    <Icon name="settings" className="h-4 w-4" />
+                  </button>
+                )}
               </h3>
               <ul aria-label={`${name || 'No category'} tasks`} className={`${panel} divide-y divide-stone-700/50`}>
                 {rows.map((task) => renderRow(task, rowIndex.get(task.id) ?? 0))}
@@ -330,6 +343,8 @@ export function TaskList() {
           ))}
         </div>
       )}
+
+      {editedCategory !== null && <CategoryDialog name={editedCategory} onClose={() => setEditedCategory(null)} />}
 
       {sortMode === 'due' && groupedActive && visibleTasks.length > 0 && (
         <div className="space-y-5">
@@ -380,7 +395,7 @@ export function TaskList() {
             <div className="flex justify-end">
               <button
                 type="button"
-                onClick={clearCompletedTasks}
+                onClick={() => clearCompletedTasks()}
                 title="Remove completed tasks — their fruits stay on the tree"
                 className="text-xs px-3 py-1.5 rounded border border-stone-700 text-stone-400 hover:text-stone-200 hover:border-stone-500 transition-colors"
               >

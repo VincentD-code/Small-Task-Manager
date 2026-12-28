@@ -238,7 +238,12 @@ tasks, and all boards grow the same tree. Imported tasks start on no board. **By
 Seeds (to do), Growing (doing; `Task.doing`, schema v18) and Harvest (finished,
 newest first). Dropping a card on Harvest completes it and roots its
 fruit; dragging it out un-completes it. **By category:** one column per
-category, and moving a card changes its category. The ⋯ menu has the same
+category, and moving a card changes its category. Categories can be made,
+renamed (an existing name joins the two), moved and deleted there
+(`CategoryDialog`); `categories` in the task store (schema v20) keeps their
+order and the empty ones. A board shows the categories of its own tasks, the
+ones no task uses, and those just added on it. Every column but Harvest can
+take a new task directly. The ⋯ menu has the same
 moves for the keyboard. Filters apply to unfinished cards.
 
 ## Suggested times

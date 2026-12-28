@@ -21,7 +21,7 @@ export interface FocusSession {
   minutes: number
   /** The task's tracked seconds when the session began. */
   baseSeconds: number
-  /** Id the fruit gets if the task is completed, so it roots where the bud hangs. */
+  /** Id of the bud; the task's fruit gets one made from it, so it roots where the bud hangs. */
   budId: string
   /** The full time has been reached; the bud waits for the task to be done. */
   finished: boolean

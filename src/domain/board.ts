@@ -1,6 +1,6 @@
 /** Kanban board: which columns there are and which task sits where. Pure. */
 import type { Task } from './types'
-import { categoriesOf, categoryKey } from './categories'
+import { categoryKey, categoryOrder } from './categories'
 import { sortByManual } from './task-dates'
 import { elapsedSeconds } from './time-tracking'
 import { asRecord, asRecords } from './sanitize'
@@ -65,8 +65,18 @@ export interface BoardColumn {
 
 const newestFirst = (a: Task, b: Task) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '')
 
-/** `shown` are the active tasks after filtering; `all` gives the done ones and every category. */
-export function boardColumns(shown: readonly Task[], all: readonly Task[], mode: BoardMode): BoardColumn[] {
+/**
+ * The categories that get a column on one board: those of its tasks (`here`),
+ * those no task uses yet, and `pinned` ones (just added on this board).
+ */
+export function columnCategories(here: readonly Task[], all: readonly Task[], kept: readonly string[], pinned: readonly string[] = []): string[] {
+  const keys = (tasks: readonly Task[]) => new Set(tasks.map((t) => categoryKey(t.category)))
+  const [onBoard, anywhere, pins] = [keys(here), keys(all), new Set(pinned.map(categoryKey))]
+  return categoryOrder(all, kept).filter((n) => onBoard.has(categoryKey(n)) || !anywhere.has(categoryKey(n)) || pins.has(categoryKey(n)))
+}
+
+/** `shown` are the active tasks after filtering; `all` gives the done ones; `categories` are the columns by category. */
+export function boardColumns(shown: readonly Task[], all: readonly Task[], mode: BoardMode, categories: readonly string[] = categoryOrder(all, [])): BoardColumn[] {
   const active = sortByManual(shown.filter((t) => !t.isCompleted))
   if (mode === 'progress') {
     return [
@@ -75,7 +85,7 @@ export function boardColumns(shown: readonly Task[], all: readonly Task[], mode:
       { id: 'done', title: 'Harvest', hint: 'done', tasks: all.filter((t) => t.isCompleted).sort(newestFirst) },
     ]
   }
-  const named = categoriesOf([...all]).map((c) => ({ id: categoryKey(c.name), title: c.name }))
+  const named = categories.map((name) => ({ id: categoryKey(name), title: name }))
   return [...named, { id: '', title: 'No category' }].map((c) => ({
     ...c,
     hint: '',

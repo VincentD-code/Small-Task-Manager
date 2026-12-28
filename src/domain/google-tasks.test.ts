@@ -10,7 +10,7 @@ const local = (key: string, over: Partial<Task> = {}): Task => ({
   id: `local-${key}`, name: `Task ${key}`, description: '', category: 'Study', difficulty: 5, estimatedTime: 30, dueDate: null,
   reminder: null, repeatType: 'none', repeatInterval: 0, monthDay: null, subtasks: [], isCompleted: false, completedAt: null,
   streakCount: 0, lastStreakDay: null, createdAt: '2026-12-01T10:00:00.000Z', order: 0, externalId: `google:L/${key}`,
-  trackedSeconds: 0, timerStartedAt: null, links: [], doing: false, boardId: '', ...over,
+  trackedSeconds: 0, timerStartedAt: null, earlierSeconds: 0, links: [], doing: false, boardId: '', ...over,
 })
 /** Links after a first sync of these tasks. */
 const synced = (tasks: GoogleTask[]): GoogleLinks => planGoogleSync([], {}, fetched(tasks)).links

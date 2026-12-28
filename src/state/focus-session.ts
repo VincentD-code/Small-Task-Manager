@@ -2,15 +2,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { clampFocusMinutes, focusMinutesFor, focusProgress, newFocusSession, parseFocusMinutes, parseFocusSession, type FocusProgress, type FocusSession } from '../domain/focus-session'
 import type { Task } from '../domain/types'
-import { growthPointsFor } from '../engine/fruits'
-import { budIdFor } from '../engine/pixel/fruits'
-import { pixelRecipeFor } from '../engine/pixel/recipes'
-import { generateSkeleton } from '../engine/pixel/skeleton'
 import { emit } from '../platform/events'
 import { safeStorage } from '../platform/storage'
-import { useFruitStore } from './fruitStore'
 import { useTaskStore } from './taskStore'
-import { useTreeGrowthStore } from './treeGrowthStore'
 
 export const SESSION_KEY = 'task-tree-focus-session'
 export const FOCUS_MINUTES_KEY = 'task-tree-focus-minutes'
@@ -52,14 +46,7 @@ export const writeFocusMinutes = (m: number): void => void safeStorage.set(FOCUS
 
 const taskOf = (s: FocusSession): Task | undefined => useTaskStore.getState().tasks.find((t) => t.id === s.taskId)
 
-function newBudId(task: Task, nowMs: number): string {
-  const base = `${task.id}:focus:${new Date(nowMs).toISOString()}`
-  const { tree, carryPoints } = useTreeGrowthStore.getState()
-  if (!tree) return base
-  const earned = growthPointsFor(useFruitStore.getState().fruits, carryPoints)
-  const skel = generateSkeleton(pixelRecipeFor(tree.species), tree.seed)
-  return budIdFor(skel, base, task.difficulty, earned, Math.max(earned, tree.grownPoints))
-}
+const newBudId = (task: Task, nowMs: number) => `${task.id}:focus:${new Date(nowMs).toISOString()}`
 
 /**
  * Start focusing on an active task (replaces any session) and start its

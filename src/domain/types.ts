@@ -58,6 +58,8 @@ export interface Task {
   trackedSeconds: number
   /** When the running timer started (ISO), or null. At most one runs. */
   timerStartedAt: string | null
+  /** v20: tracked in earlier rounds of a repeating task (part of trackedSeconds). */
+  earlierSeconds: number
   /** In the board's Growing column (schema v18). Written only by setDoing and completion. */
   doing: boolean
   /** The board it is on (schema v19), or '' for none. */
@@ -70,14 +72,14 @@ export interface Task {
  * externalId is optional (only the importer sets it). */
 export type NewTaskInput = Omit<
   Task,
-  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay' | 'links' | 'doing' | 'boardId'
+  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt' | 'earlierSeconds' | 'monthDay' | 'links' | 'doing' | 'boardId'
 > & { externalId?: string | null; boardId?: string }
 
 /** Safe update payload — id/createdAt/order/externalId/completion state are immutable here
  * (completion flows through toggleTask, ordering through moveTask, enforced
  * again at runtime). */
 export type TaskUpdate = Partial<
-  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay' | 'links' | 'doing'>
+  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay' | 'trackedSeconds' | 'timerStartedAt' | 'earlierSeconds' | 'monthDay' | 'links' | 'doing'>
 >
 
 export interface Subtask {
@@ -96,4 +98,6 @@ export interface TaskFruit {
   taskName: string
   difficulty: Difficulty
   completedAt: string
+  /** v20: how long it took (tracked, else estimated); absent = unknown. */
+  minutes?: number
 }

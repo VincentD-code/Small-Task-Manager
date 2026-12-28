@@ -70,6 +70,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Calendar by month, week or day (v0.16.0)
 - [x] 24-hour week and day, event colours and details (v0.17.0)
 - [x] Several boards, suggested times, garden and sky theme (v0.18.0)
+- [x] Categories on the board, growth by time (v0.19.0)
 - [ ] "Study with": PDFs on the computer ([brief](../briefs/study-with-brief.md))
 - [ ] Floating focus timer (Chrome and Edge)
 

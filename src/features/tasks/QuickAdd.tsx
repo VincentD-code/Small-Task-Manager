@@ -6,7 +6,7 @@ import { addTasks } from '../../state/actions'
 import { fullSpectrum, spectrumFor } from '../../domain/difficulty-spectrum'
 import { parseQuickAdd, quickTaskInput, withDetail, type QuickParse } from '../../domain/quick-parse'
 import { SOURCE_LABEL, suggestEstimate } from '../../domain/estimates'
-import { categoriesOf } from '../../domain/categories'
+import { useCategories } from '../../state/hooks'
 import { estimateLabel } from '../../domain/task-dates'
 import { addDays, dayKeyToDate, localDayKey } from '../../domain/dates'
 import { repeatLabel } from '../../domain/recurrence'
@@ -52,7 +52,8 @@ export function QuickAdd({ onMore, moreOpen = false, boardId = '' }: { onMore?: 
   const inputRef = useRef<HTMLInputElement>(null)
   const tasks = useTaskStore((s) => s.tasks)
   const boards = useTaskStore((s) => s.boards)
-  const known = useMemo(() => categoriesOf(tasks).map((c) => c.name), [tasks])
+  const categories = useCategories()
+  const known = useMemo(() => categories.map((c) => c.name), [categories])
   const parsed = useMemo(() => parseQuickAdd(name, new Date(), known, boards), [name, known, boards])
   const guess = useMemo(() => (parsed.name && parsed.estimatedTime === null ? suggestEstimate(parsed.name, tasks) : null), [parsed, tasks])
   const suggestion = guess && declined !== parsed.name ? guess : null

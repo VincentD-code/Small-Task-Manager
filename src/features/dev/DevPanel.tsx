@@ -6,7 +6,7 @@ import { useTreeGrowthStore } from '../../state/treeGrowthStore'
 import { GROVE_SPECIES } from '../../engine/pixel/recipes'
 import { addDays, dayKeyOf, isDayKey } from '../../domain/dates'
 import { growthPointsFor, pointsForStage, targetStageForFruits } from '../../engine/fruits'
-import { spectrumFor } from '../../domain/difficulty-spectrum'
+import { fruitGrowth } from '../../domain/growth'
 import type { Difficulty } from '../../domain/types'
 import { PixelTreeLab } from './PixelTreeLab'
 
@@ -38,7 +38,7 @@ function simulateTaskCompletion(difficulty: number): string {
     description: '',
     category: '',
     difficulty: difficulty as Difficulty,
-    estimatedTime: 10,
+    estimatedTime: 60,
     dueDate: null,
     reminder: null,
     repeatType: 'none',
@@ -46,7 +46,7 @@ function simulateTaskCompletion(difficulty: number): string {
     subtasks: [],
   })
   const fruits = useFruitStore.getState().fruits
-  return `Rooted D${difficulty} (+${spectrumFor(difficulty).growth} pts, total ${growthPointsFor(fruits)} pts, stage ${targetStageForFruits(fruits)})`
+  return `Rooted D${difficulty} (+${fruitGrowth({ difficulty })} pts, total ${growthPointsFor(fruits)} pts, stage ${targetStageForFruits(fruits)})`
 }
 
 export function DevPanel() {

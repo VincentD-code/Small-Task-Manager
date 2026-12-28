@@ -1,6 +1,8 @@
 import { useMemo, useRef, useEffect, useState } from 'react'
 import { useFruitStore } from '../../state/fruitStore'
 import { hasTree, useTreeGrowthStore, type ArchivedTree } from '../../state/treeGrowthStore'
+import { fruitGrowth } from '../../domain/growth'
+import { estimateLabel } from '../../domain/task-dates'
 import { carryOver, growthPointsFor, minDifficultyForPoints, pointsToNextStage, stageForPoints, targetStageForFruits } from '../../engine/fruits'
 import { GROVE_SPECIES } from '../../engine/pixel/recipes'
 import { PixelTreeCanvas, type FruitHit } from './PixelTreeCanvas'
@@ -240,7 +242,7 @@ export function TreeDisplay() {
         <p className="text-sm text-stone-400">
           {targetStage >= 10
             ? 'World Tree — fully grown. Plant a new season whenever you like; this tree moves to your Grove.'
-            : `${deficit} ${deficit === 1 ? 'pt' : 'pts'} to stage ${targetStage + 1}${finisher === null ? ' — hardest tasks finish it' : ` — a D${finisher} finishes it`}`}
+            : `${deficit} ${deficit === 1 ? 'pt' : 'pts'} to stage ${targetStage + 1}${finisher === null ? ' — hardest tasks finish it' : ` — a D${finisher} of about an hour finishes it`}`}
         </p>
 
         {inspected && (
@@ -263,6 +265,7 @@ export function TreeDisplay() {
             <p className="mt-0.5 text-xs text-stone-400">
               D{inspected.difficulty} · {spectrumFor(inspected.difficulty).name} ·{' '}
               {new Date(inspected.completedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+              {' '}· +{fruitGrowth(inspected)} growth{inspected.minutes ? ` for ${estimateLabel(inspected.minutes)}` : ''}
             </p>
           </div>
         )}

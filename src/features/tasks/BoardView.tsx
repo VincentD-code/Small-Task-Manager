@@ -1,14 +1,18 @@
 import { useMemo, useState } from 'react'
-import { boardColumns, type BoardMode } from '../../domain/board'
-import { categoryColors } from '../../domain/categories'
+import { boardColumns, columnCategories, type BoardMode } from '../../domain/board'
+import { categoryColors, categoryKey } from '../../domain/categories'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import type { Task } from '../../domain/types'
 import { safeStorage } from '../../platform/storage'
-import { moveOnBoard, placeBefore, toggleTaskCompletion } from '../../state/actions'
+import { addToColumn, clearCompletedTasks, moveOnBoard, placeBefore, toggleTaskCompletion } from '../../state/actions'
+import { useTaskStore } from '../../state/taskStore'
+import { Icon } from '../../ui/icons'
 import { PixelIcon, type PixelName } from '../../ui/PixelIcon'
 import { buttonSmall, toggleSmall } from '../../ui/styles'
 import { withTransition } from '../../ui/transition'
+import { AddCard } from './AddCard'
 import { BoardTabs } from './BoardTabs'
+import { CategoryDialog } from './CategoryDialog'
 import { TaskRow } from './TaskRow'
 
 const MODE_KEY = 'task-tree-board'
@@ -43,12 +47,20 @@ export function BoardView({ tasks, allTasks, glide, boardId, onOpenBoard }: Prop
   const [over, setOver] = useState<string | null>(null)
   const [before, setBefore] = useState<string | null>(null)
   const [shown, setShown] = useState<Readonly<Record<string, number>>>({})
+  const kept = useTaskStore((s) => s.categories)
+  const moveCategory = useTaskStore((s) => s.moveCategory)
+  /** Categories added on this board; they may have tasks on other boards only. */
+  const [pinned, setPinned] = useState<readonly string[]>([])
+  /** The category being edited; null = a new one. */
+  const [editing, setEditing] = useState<{ name: string | null } | null>(null)
   const columns = useMemo(() => {
     const here = (list: readonly Task[]) => (boardId === '' ? list : list.filter((t) => t.boardId === boardId))
-    const all = boardColumns(here(tasks), here(allTasks), mode)
+    const all = boardColumns(here(tasks), here(allTasks), mode, columnCategories(here(allTasks), allTasks, kept, pinned))
     // An empty "No category" beside real ones is only noise.
     return mode === 'category' && all.length > 1 ? all.filter((c) => c.id !== '' || c.tasks.length > 0 || dragging) : all
-  }, [tasks, allTasks, mode, boardId, dragging])
+  }, [tasks, allTasks, mode, boardId, dragging, kept, pinned])
+  const named = columns.filter((c) => c.id !== '')
+  const editedAt = editing?.name ? named.findIndex((c) => c.id === categoryKey(editing.name!)) : -1
 
   const move = (id: string, column: string, title: string) => withTransition(() => moveOnBoard(id, mode, column, title))
   const endDrag = () => {
@@ -61,7 +73,12 @@ export function BoardView({ tasks, allTasks, glide, boardId, onOpenBoard }: Prop
     <section aria-label="Board" className="space-y-3 lg:w-[min(68rem,86vw)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <BoardTabs current={boardId} onOpen={(id) => withTransition(() => onOpenBoard(id))} dragging={dragging} onDropped={endDrag} />
-        <div role="group" aria-label="Board columns" className="flex gap-1.5">
+        <div role="group" aria-label="Board columns" className="flex flex-wrap gap-1.5">
+          {mode === 'category' && (
+            <button type="button" className={buttonSmall} onClick={() => setEditing({ name: null })}>
+              + New category
+            </button>
+          )}
           {MODES.map((m) => (
             <button
               key={m.id}
@@ -124,6 +141,16 @@ export function BoardView({ tasks, allTasks, glide, boardId, onOpenBoard }: Prop
                 </span>
                 {c.hint && <span className="font-normal text-stone-400">{c.hint}</span>}
                 <span className="ml-auto text-xs font-normal tabular-nums text-stone-400">{c.tasks.length}</span>
+                {mode === 'progress' && c.id === 'done' && c.tasks.length > 0 && (
+                  <button type="button" className={buttonSmall} title="Remove these finished tasks; their fruits stay on the tree" onClick={() => clearCompletedTasks(boardId || undefined)}>
+                    Clear
+                  </button>
+                )}
+                {mode === 'category' && c.id !== '' && (
+                  <button type="button" className="-my-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-stone-300 hover:bg-stone-700/60 hover:text-stone-50" aria-label={`Edit category ${c.title}`} title="Rename, move or delete this category" onClick={() => setEditing({ name: c.title })}>
+                    <Icon name="settings" className="h-4 w-4" />
+                  </button>
+                )}
               </h3>
               <ul aria-label={`${c.title} tasks`} className="space-y-1.5">
                 {c.tasks.slice(0, limit).map((t) =>
@@ -165,6 +192,9 @@ export function BoardView({ tasks, allTasks, glide, boardId, onOpenBoard }: Prop
                   ),
                 )}
               </ul>
+              {!(mode === 'progress' && c.id === 'done') && (
+                <AddCard column={c.title} onAdd={(input) => withTransition(() => addToColumn({ ...input, boardId: input.boardId ?? boardId }, mode, c.id, c.title))} />
+              )}
               {c.tasks.length > limit && (
                 <button type="button" className={`${buttonSmall} mt-2 w-full`} onClick={() => setShown({ ...shown, [c.id]: limit + CARDS_AT_ONCE })}>
                   Show {Math.min(CARDS_AT_ONCE, c.tasks.length - limit)} more of {c.tasks.length - limit}
@@ -175,6 +205,16 @@ export function BoardView({ tasks, allTasks, glide, boardId, onOpenBoard }: Prop
           )
         })}
       </div>
+      {editing && (
+        <CategoryDialog
+          name={editing.name}
+          onClose={() => setEditing(null)}
+          onSaved={(name) => setPinned([...pinned, name])}
+          onMove={(by) => moveCategory(editing.name!, by < 0 ? 'before' : 'after', named[editedAt + by].title)}
+          canMoveLeft={editedAt > 0}
+          canMoveRight={editedAt !== -1 && editedAt < named.length - 1}
+        />
+      )}
     </section>
   )
 }

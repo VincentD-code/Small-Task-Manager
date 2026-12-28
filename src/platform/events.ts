@@ -10,6 +10,8 @@ export interface AppEvents {
     taskId: string
     taskName: string
     difficulty: number
+    /** Growth points it added. */
+    growth: number
     worldTree: boolean
     /** This completion is the one that made the tree a World Tree. */
     reachedWorldTree: boolean

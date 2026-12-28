@@ -9,7 +9,10 @@ import { categoryKey } from '../domain/categories'
 import { sortByManual } from '../domain/task-dates'
 import { rescheduleOverdue } from '../domain/plan'
 import { growthPointsFor, stageForPoints } from '../engine/fruits'
-import { GROVE_SPECIES } from '../engine/pixel/recipes'
+import { fruitGrowth, workMinutes } from '../domain/growth'
+import { fruitIdForBud } from '../engine/pixel/fruits'
+import { GROVE_SPECIES, pixelRecipeFor } from '../engine/pixel/recipes'
+import { generateSkeleton } from '../engine/pixel/skeleton'
 import { emit } from '../platform/events'
 import { clearFocusSession, readFocusSession, startFocusSession } from './focus-session'
 import { useFruitStore } from './fruitStore'
@@ -30,6 +33,14 @@ function growForFruits(): void {
   }
 }
 
+/** The id that roots a finished bud's fruit where the bud hung. */
+function rootedBudId(budId: string, growth: number): string {
+  const { tree } = useTreeGrowthStore.getState()
+  if (!tree) return budId
+  const earned = seasonPoints()
+  return fruitIdForBud(generateSkeleton(pixelRecipeFor(tree.species), tree.seed), budId, growth, earned, Math.max(earned, tree.grownPoints))
+}
+
 /**
  * Complete an active task: mark it done, root one fruit, grow the tree.
  * Returns true when a fruit actually rooted (and emits `fruit-rooted`).
@@ -45,6 +56,8 @@ export function completeTask(id: string): boolean {
   useTaskStore.getState().stopTimer(id)
   useTaskStore.getState().toggleTask(id)
   const done = useTaskStore.getState().tasks.find((t) => t.id === id)
+  const minutes = workMinutes(done ?? task)
+  const growth = fruitGrowth({ difficulty: task.difficulty, minutes })
   let rooted = false
   let fruitId: string | null = null
   const stageBefore = stageForPoints(seasonPoints())
@@ -52,11 +65,12 @@ export function completeTask(id: string): boolean {
     const before = useFruitStore.getState().fruits.length
     const known = new Set(useFruitStore.getState().fruits.map((f) => f.id))
     useFruitStore.getState().addFruit({
-      ...(bud ? { id: bud.budId } : {}),
+      ...(bud ? { id: rootedBudId(bud.budId, growth) } : {}),
       taskId: task.id,
       taskName: task.name,
       difficulty: task.difficulty,
       completedAt: done?.completedAt ?? new Date().toISOString(),
+      minutes,
     })
     rooted = useFruitStore.getState().fruits.length > before
     fruitId = useFruitStore.getState().fruits.find((f) => !known.has(f.id))?.id ?? null
@@ -71,6 +85,7 @@ export function completeTask(id: string): boolean {
       taskId: task.id,
       taskName: task.name,
       difficulty: task.difficulty,
+      growth,
       worldTree: stageAfter >= 10,
       reachedWorldTree: stageBefore < 10 && stageAfter >= 10,
       undo: () => undoCompletion(task, fruitId),
@@ -112,11 +127,11 @@ export function deleteTask(id: string): void {
   emit('tasks-undoable', { text: `Deleted "${task.name}"`, undo: () => useTaskStore.getState().restoreTasks([task]) })
 }
 
-/** Clear completed tasks; the toast offers Undo. Their fruits stay. */
-export function clearCompletedTasks(): void {
-  const done = useTaskStore.getState().tasks.filter((t) => t.isCompleted)
+/** Clear completed tasks (of one board, if given); the toast offers Undo. Their fruits stay. */
+export function clearCompletedTasks(boardId?: string): void {
+  const done = useTaskStore.getState().tasks.filter((t) => t.isCompleted && (boardId === undefined || t.boardId === boardId))
   if (done.length === 0) return
-  useTaskStore.getState().clearCompleted()
+  useTaskStore.getState().clearCompleted(boardId)
   emit('tasks-undoable', {
     text: `Cleared ${done.length} completed task${done.length === 1 ? '' : 's'}`,
     undo: () => useTaskStore.getState().restoreTasks(done),
@@ -186,6 +201,35 @@ export function deleteBoard(id: string): void {
   const on = tasks.filter((t) => t.boardId === id).map((t) => t.id)
   removeBoard(id)
   emit('tasks-undoable', { text: `Deleted the board "${board.name}". Its tasks are still here.`, undo: () => restoreBoard(board, index, on) })
+}
+
+/** Rename a category everywhere (an existing name joins the two). The toast offers Undo. Returns the new name. */
+export function renameCategory(from: string, to: string): string | null {
+  const undo = categoryUndo(from)
+  const name = useTaskStore.getState().renameCategory(from, to)
+  if (name && name !== from) emit('tasks-undoable', { text: `"${from}" is now "${name}"`, undo })
+  return name
+}
+
+/** Delete a category; its tasks stay, without one. The toast offers Undo. */
+export function deleteCategory(name: string): void {
+  const undo = categoryUndo(name)
+  useTaskStore.getState().removeCategory(name)
+  emit('tasks-undoable', { text: `Deleted the category "${name}". Its tasks are still here.`, undo })
+}
+
+/** Remembers the categories as they are; call the result to put them back. */
+function categoryUndo(name: string): () => void {
+  const { categories, categoryLinks, tasks, restoreCategories } = useTaskStore.getState()
+  const mine = new Map(tasks.filter((t) => categoryKey(t.category) === categoryKey(name)).map((t) => [t.id, t.category] as const))
+  return () => restoreCategories({ categories, categoryLinks }, mine)
+}
+
+/** A task typed into a board column. */
+export function addToColumn(input: NewTaskInput, mode: BoardMode, column: string, title = ''): void {
+  useTaskStore.getState().addTask(mode === 'category' && !input.category && column !== '' ? { ...input, category: title } : input)
+  const id = useTaskStore.getState().tasks.at(-1)?.id
+  if (id && mode === 'progress' && column === 'doing') useTaskStore.getState().setDoing(id, true)
 }
 
 /** Several tasks at once (a pasted list); the toast offers Undo. */

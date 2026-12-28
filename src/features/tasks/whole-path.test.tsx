@@ -50,14 +50,15 @@ describe('from a new task to a grown tree', () => {
     off()
     expect(within(column('Harvest')).getByText('Essay')).toBeInTheDocument()
     expect(useFruitStore.getState().fruits).toMatchObject([{ taskName: 'Essay', difficulty: 7 }])
-    expect(points()).toBe(7)
+    // Difficulty 7 for the suggested 4 h: twice as much as for one hour.
+    expect(points()).toBe(14)
 
     act(() => undo())
     // Back where it was: on its board, in Growing. The tree never shrinks.
     expect(within(column('Growing')).getByText('Essay')).toBeInTheDocument()
     expect(useTaskStore.getState().tasks.find((t) => t.name === 'Essay')?.boardId).toBe(useTaskStore.getState().boards[0].id)
     expect(useFruitStore.getState().fruits).toHaveLength(0)
-    expect(points()).toBe(7)
+    expect(points()).toBe(14)
   })
 
   it('stays correct with many tasks on many boards, through a new season', () => {

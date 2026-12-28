@@ -1,6 +1,6 @@
 import type { Task } from './types'
 import { addDays, localDayKey } from './dates'
-import { spectrumFor } from './difficulty-spectrum'
+import { fruitGrowth } from './growth'
 import { weekStart, type StatFruit } from './stats'
 
 /** Reflections: one line per week, keyed by the week's Monday day key. */
@@ -45,7 +45,7 @@ export function weeklyReview(fruits: readonly StatFruit[], tasks: readonly Task[
     weekKey,
     lastWeekKey,
     fruits: thisWeek.length,
-    points: thisWeek.reduce((sum, f) => sum + spectrumFor(f.difficulty).growth, 0),
+    points: thisWeek.reduce((sum, f) => sum + fruitGrowth(f), 0),
     lastWeekFruits,
     activeDays: new Set(thisWeek.map((f) => localDayKey(Date.parse(f.completedAt)))).size,
     hardest,

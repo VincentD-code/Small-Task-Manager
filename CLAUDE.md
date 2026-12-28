@@ -21,7 +21,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-28: 526/526 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-28: 542/542 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -32,7 +32,7 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 |---|---|
 | `src/app/` | Shell, boot, `TaskScheduler` (repeats + reminders, any tab), `UnlockWatcher`, `FocusSessionBar`, `effects.ts` (events → sound/particles/toasts) |
 | `src/domain/` | Pure rules: types, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize`, task dates/fields/import, achievements, stats, species and background unlocks |
-| `src/state/` | Four `zustand/persist` stores, **schema v19**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
+| `src/state/` | Four `zustand/persist` stores, **schema v20**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
 | `src/engine/` | Seeded tree: `pixel/` (recipes, skeleton, pose, wind, motion, fruits, raster, still, `scenery/` backgrounds), `fruits.ts` (growth curve), `timelapse.ts`, `rng.ts` |
 | `src/features/` | `tasks/`, `focus/`, `tree/`, `stats/`, `settings/`, `dev/` screens |
 | `src/platform/` | `storage.ts` (every key + `safeStorage`), `flags.ts`, `events.ts`, `sound.ts`, `pwa/` |
@@ -173,6 +173,13 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   down, the user's own times first; no match means no time (review E19).
 - 2026-12-28 — **Theme:** pictures must carry meaning (plant = progress, fruit =
   finished, sky = time of day), never only decorate.
+- 2026-12-28 — **Growth by time (v0.19.0, schema v20):** the user wants growth
+  to scale with difficulty and the time a task takes. Difficulty × √hours,
+  factor 0.5–3 (`domain/growth.ts`); tracked time before the estimate, no time
+  = factor 1. Not applied to old fruits, so no tree changes size.
+- 2026-12-28 — **Categories (v0.19.0):** still just text on the task; the
+  `categories` list only keeps order and empty ones. Rename and delete go
+  through `state/actions.ts` and are undoable.
 
 ## Working notes
 

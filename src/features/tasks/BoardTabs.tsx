@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { MAX_BOARD_NAME, MAX_BOARDS } from '../../domain/board'
-import { categoriesOf } from '../../domain/categories'
 import { createBoard, deleteBoard } from '../../state/actions'
+import { useCategories } from '../../state/hooks'
 import { useTaskStore } from '../../state/taskStore'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { fieldInput, fieldLabel, iconButton } from '../../ui/styles'
 import { Icon } from '../../ui/icons'
+import { MoveButtons } from './MoveButtons'
 
 interface Props {
   /** '' = every task. */
@@ -20,6 +21,8 @@ interface Props {
 export function BoardTabs({ current, onOpen, dragging, onDropped }: Props) {
   const boards = useTaskStore((s) => s.boards)
   const tasks = useTaskStore((s) => s.tasks)
+  const moveBoard = useTaskStore((s) => s.moveBoard)
+  const categories = useCategories()
   const updateTask = useTaskStore((s) => s.updateTask)
   const renameBoard = useTaskStore((s) => s.renameBoard)
   const [editing, setEditing] = useState<'new' | 'rename' | null>(null)
@@ -27,7 +30,8 @@ export function BoardTabs({ current, onOpen, dragging, onDropped }: Props) {
   const [from, setFrom] = useState('')
   const [over, setOver] = useState<string | null>(null)
   const open = tasks.filter((t) => !t.isCompleted)
-  const board = boards.find((b) => b.id === current)
+  const at = boards.findIndex((b) => b.id === current)
+  const board = boards[at] as (typeof boards)[number] | undefined
 
   const start = (what: 'new' | 'rename') => {
     setName(what === 'rename' ? (board?.name ?? '') : '')
@@ -84,7 +88,7 @@ export function BoardTabs({ current, onOpen, dragging, onDropped }: Props) {
           </button>
         )}
         {board && (
-          <button type="button" className={iconButton} aria-label={`Edit board ${board.name}`} title="Rename or delete this board" onClick={() => start('rename')}>
+          <button type="button" className={iconButton} aria-label={`Edit board ${board.name}`} title="Rename, move or delete this board" onClick={() => start('rename')}>
             <Icon name="settings" />
           </button>
         )}
@@ -111,14 +115,14 @@ export function BoardTabs({ current, onOpen, dragging, onDropped }: Props) {
               {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- the dialog is only this field */}
               <input id="board-name" autoFocus value={name} maxLength={MAX_BOARD_NAME} onChange={(e) => setName(e.target.value)} className={fieldInput} placeholder="Exams, Home, Summer job…" autoComplete="off" />
             </div>
-            {editing === 'new' && categoriesOf(tasks).length > 0 && (
+            {editing === 'new' && categories.length > 0 && (
               <div>
                 <label htmlFor="board-from" className={fieldLabel}>
                   Start with the tasks of a category
                 </label>
                 <select id="board-from" value={from} onChange={(e) => setFrom(e.target.value)} className={fieldInput}>
                   <option value="">None, an empty board</option>
-                  {categoriesOf(tasks).map((c) => (
+                  {categories.map((c) => (
                     <option key={c.name} value={c.name}>
                       {c.name} ({c.active})
                     </option>
@@ -127,6 +131,8 @@ export function BoardTabs({ current, onOpen, dragging, onDropped }: Props) {
               </div>
             )}
             {editing === 'rename' && (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+              <MoveButtons onMove={(by) => moveBoard(current, by)} canMoveLeft={at > 0} canMoveRight={at < boards.length - 1} />
               <button
                 type="button"
                 className="text-sm text-red-300 underline hover:text-red-200"
@@ -138,6 +144,7 @@ export function BoardTabs({ current, onOpen, dragging, onDropped }: Props) {
               >
                 Delete this board
               </button>
+              </div>
             )}
           </form>
         </ConfirmDialog>

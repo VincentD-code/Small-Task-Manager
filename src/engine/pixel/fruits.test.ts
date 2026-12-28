@@ -4,7 +4,8 @@ import { PIXEL_RECIPES } from './recipes'
 import { generateSkeleton } from './skeleton'
 import { createPose, poseAt } from './pose'
 import { abgr, createBuffer, rasterTree } from './raster'
-import { budIdFor, MAX_PIXEL_FRUITS, pixelBud, pixelFruitAnchors } from './fruits'
+import { fruitGrowth } from '../../domain/growth'
+import { fruitIdForBud, isFruitOfBud, MAX_PIXEL_FRUITS, pixelBud, pixelFruitAnchors } from './fruits'
 
 const fruit = (i: number, difficulty: Difficulty) => ({
   id: `f${i}`,
@@ -53,22 +54,22 @@ describe('focus bud', () => {
   const skel = generateSkeleton(PIXEL_RECIPES.grove, 77)
   const done = Array.from({ length: 8 }, (_, i) => fruit(i, 5))
 
-  it('swells from small and pale into its fruit, where that fruit then roots', () => {
-    const next = { ...fruit(99, 7), id: 'a:focus:1' }
-    const root = pixelFruitAnchors(skel, [...done, next]).at(-1)!
-    const at = (share: number) => pixelBud(skel, { id: next.id, difficulty: 7, share }, 40, 100)
-    expect(at(1)).toEqual(root)
-    expect(at(0).seg).toBe(root.seg)
+  it('swells from small and pale into its fruit, on one branch', () => {
+    const at = (share: number) => pixelBud(skel, { id: 'a:focus:1', difficulty: 7, share }, 40, 100)
+    expect(at(0).seg).toBe(at(1).seg)
     expect(at(0).size).toBeLessThan(at(0.5).size)
     expect(at(0.5).size).toBeLessThan(at(1).size)
     expect(at(0).color).not.toBe(at(1).color)
   })
 
-  it('gets an id whose fruit roots exactly where the bud hung', () => {
+  it('the fruit roots exactly where the bud hung, however long the task took', () => {
     for (let i = 0; i < 40; i++) {
-      const id = budIdFor(skel, `t${i}:focus`, 10, 40, 40)
-      const root = pixelFruitAnchors(skel, [...done, { ...fruit(99, 10), id }]).at(-1)!
-      expect(pixelBud(skel, { id, difficulty: 10, share: 1 }, 40, 40)).toEqual(root)
+      const bud = `t${i}:focus`
+      const next = { ...fruit(99, 10), minutes: 10 + i * 20 }
+      const id = fruitIdForBud(skel, bud, fruitGrowth(next), 40, 40)
+      expect(isFruitOfBud(id, bud)).toBe(true)
+      const root = pixelFruitAnchors(skel, [...done, { ...next, id }]).at(-1)!
+      expect(root).toEqual({ ...pixelBud(skel, { id: bud, difficulty: 10, share: 1 }, 40, 40), fruitId: id })
     }
   })
 

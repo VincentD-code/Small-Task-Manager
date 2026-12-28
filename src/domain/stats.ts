@@ -5,6 +5,7 @@
  */
 
 import { localDayKey } from './dates'
+import { fruitGrowth } from './growth'
 
 export interface StatFruit {
   id: string
@@ -12,6 +13,7 @@ export interface StatFruit {
   taskName: string
   difficulty: number
   completedAt: string
+  minutes?: number
 }
 
 export interface StatSeason {
@@ -65,7 +67,7 @@ export function fruitsPerWeek(fruits: readonly StatFruit[], now: number, weeks =
     const i = index.get(weekStart(t))
     if (i === undefined) continue
     buckets[i].fruits += 1
-    buckets[i].points += f.difficulty
+    buckets[i].points += fruitGrowth(f)
   }
   return buckets
 }
@@ -94,6 +96,9 @@ export function hardestTasks(fruits: readonly StatFruit[], limit = 5): StatFruit
     .slice(0, limit)
 }
 
+const growthOf = (fruits: readonly StatFruit[]) => fruits.reduce((a, f) => a + fruitGrowth(f), 0)
+const averageDifficulty = (fruits: readonly StatFruit[]) => (fruits.length > 0 ? fruits.reduce((a, f) => a + f.difficulty, 0) / fruits.length : null)
+
 export interface SeasonSummaryRow {
   generation: number
   species: string
@@ -109,14 +114,13 @@ export interface SeasonSummaryRow {
 
 export function seasonSummaries(seasons: readonly StatSeason[]): SeasonSummaryRow[] {
   return seasons.map((s) => {
-    const points = s.fruits.reduce((a, f) => a + f.difficulty, 0)
     return {
       generation: s.generation,
       species: s.species,
       stage: s.stage,
       fruits: s.fruits.length,
-      points,
-      avgDifficulty: s.fruits.length > 0 ? points / s.fruits.length : null,
+      points: growthOf(s.fruits),
+      avgDifficulty: averageDifficulty(s.fruits),
       hardest: hardestTasks(s.fruits, 1)[0] ?? null,
       current: s.archivedAt === null,
       archivedAt: s.archivedAt,
@@ -137,7 +141,6 @@ export interface Totals {
 
 export function totals(seasons: readonly StatSeason[], seasonsArchived: number): Totals {
   const all = seasons.flatMap((s) => s.fruits)
-  const points = all.reduce((a, f) => a + f.difficulty, 0)
   const days = new Set<string>()
   for (const f of all) {
     const t = timeOf(f)
@@ -146,8 +149,8 @@ export function totals(seasons: readonly StatSeason[], seasonsArchived: number):
   }
   return {
     fruits: all.length,
-    points,
-    avgDifficulty: all.length > 0 ? points / all.length : null,
+    points: growthOf(all),
+    avgDifficulty: averageDifficulty(all),
     seasons: Math.max(seasonsArchived, seasons.filter((s) => s.archivedAt !== null).length),
     worldTrees: seasons.filter((s) => s.stage >= 10).length,
     activeDays: days.size,

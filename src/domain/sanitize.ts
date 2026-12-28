@@ -35,6 +35,12 @@ export function clampDifficulty(n: unknown): Difficulty {
 /** Most fruits kept per list (a season or one Grove entry). */
 export const MAX_FRUITS_PER_LIST = 5000
 
+/** v20: the time a fruit's task took, at most a week; left out when unknown. */
+export function fruitMinutes(raw: unknown): { minutes?: number } {
+  const minutes = typeof raw === 'number' ? clampInt(raw, 0, 10080, 0) : 0
+  return minutes > 0 ? { minutes } : {}
+}
+
 /** One fruit, or null when it has no id or task id. */
 export function sanitizeFruit(raw: unknown): TaskFruit | null {
   const r = asRecord(raw)
@@ -46,6 +52,7 @@ export function sanitizeFruit(raw: unknown): TaskFruit | null {
     taskName: typeof r.taskName === 'string' ? r.taskName : 'Untitled',
     difficulty: clampDifficulty(r.difficulty),
     completedAt: typeof r.completedAt === 'string' ? r.completedAt : new Date().toISOString(),
+    ...fruitMinutes(r.minutes),
   }
 }
 

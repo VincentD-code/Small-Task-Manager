@@ -22,7 +22,7 @@ export interface PixelTreeSpec {
   seed: number
   /** Growth points shown (0–100). */
   points: number
-  fruits: readonly Pick<TaskFruit, 'id' | 'difficulty' | 'completedAt'>[]
+  fruits: readonly Pick<TaskFruit, 'id' | 'difficulty' | 'completedAt' | 'minutes'>[]
   carry?: number
   /** Background (scenery/scenes.ts); the meadow when absent. */
   scene?: string

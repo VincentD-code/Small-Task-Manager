@@ -4,8 +4,8 @@ import type { NewTaskInput, Task, TaskUpdate } from '../domain/types'
 import type { ImportPlan } from '../domain/task-import'
 import { dayDiff, dayKeyOf, isDayKey, localDayKey } from '../domain/dates'
 import { cleanBoardName, MAX_BOARDS, sanitizeBoards, type Board } from '../domain/board'
-import { categoryKey } from '../domain/categories'
-import { sanitizeCategoryLinks, sanitizeStudyLinks, type CategoryLinks, type StudyLink } from '../domain/study-links'
+import { categoriesOf, categoryKey, categoryOrder, cleanCategoryName, MAX_CATEGORIES, sanitizeCategories } from '../domain/categories'
+import { linksOfCategory, sanitizeCategoryLinks, sanitizeStudyLinks, type CategoryLinks, type StudyLink } from '../domain/study-links'
 import { nextRecurrence, repeatStepDays } from '../domain/recurrence'
 import { STORE_SCHEMA_VERSION, asRecord, asRecords, clampDifficulty, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
@@ -65,6 +65,8 @@ export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
     // v9: time tracking (none before).
     trackedSeconds: clampInt(r.trackedSeconds, 0, 10_000_000, 0),
     timerStartedAt: typeof r.timerStartedAt === 'string' && Number.isFinite(Date.parse(r.timerStartedAt)) ? r.timerStartedAt : null,
+    // v20: a repeating task's time until then can't be split, so this round starts at 0.
+    earlierSeconds: clampInt(r.earlierSeconds, 0, 10_000_000, r.repeatType && r.repeatType !== 'none' ? clampInt(r.trackedSeconds, 0, 10_000_000, 0) : 0),
     // v17: "Study with" links (none before).
     links: sanitizeStudyLinks(r.links),
     // v18: the board's Growing column (none before).
@@ -108,10 +110,10 @@ function onKnownBoards(tasks: Task[], boards: readonly Board[]): Task[] {
 }
 
 /** The saved tasks, repaired; entries that are not objects are dropped. */
-function readSaved(persisted: unknown): Pick<TaskStore, 'tasks' | 'categoryLinks' | 'boards'> {
+function readSaved(persisted: unknown): Pick<TaskStore, 'tasks' | 'categoryLinks' | 'boards' | 'categories'> {
   const r = asRecord(persisted)
   const boards = sanitizeBoards(r.boards)
-  return { tasks: onKnownBoards(asRecords(r.tasks).map(sanitizeTask), boards), boards, categoryLinks: sanitizeCategoryLinks(r.categoryLinks) }
+  return { tasks: onKnownBoards(asRecords(r.tasks).map(sanitizeTask), boards), boards, categories: sanitizeCategories(r.categories), categoryLinks: sanitizeCategoryLinks(r.categoryLinks) }
 }
 
 interface TaskStore {
@@ -125,6 +127,20 @@ interface TaskStore {
   removeBoard: (id: string) => void
   /** Undo of removeBoard. */
   restoreBoard: (board: Board, index: number, taskIds: readonly string[]) => void
+  /** Swap a board with its neighbour (`by` -1 or 1). */
+  moveBoard: (id: string, by: -1 | 1) => void
+  /** v20: categories the user made or ordered; they stay without tasks. Others come from the tasks. */
+  categories: string[]
+  /** Returns the category's name (an existing one keeps its spelling), or null (no name, or too many). */
+  addCategory: (name: string) => string | null
+  /** Rename everywhere: tasks, shared links and the list. An existing name joins the two. Returns the new name. */
+  renameCategory: (from: string, to: string) => string | null
+  /** The category goes, with its shared links; its tasks stay, without one. */
+  removeCategory: (name: string) => void
+  /** Put a category right before or after another one. */
+  moveCategory: (name: string, side: 'before' | 'after', other: string) => void
+  /** Undo of a rename or removal: the lists as they were, and these tasks' categories. */
+  restoreCategories: (before: Pick<TaskStore, 'categories' | 'categoryLinks'>, taskCategories: ReadonlyMap<string, string>) => void
   /** v17: "Study with" links shared by all tasks of a category. */
   categoryLinks: CategoryLinks
   setTaskLinks: (id: string, links: readonly StudyLink[]) => void
@@ -141,10 +157,10 @@ interface TaskStore {
   /** Undo: put tasks back as they were (same ids; an existing id is replaced). */
   restoreTasks: (tasks: readonly Task[]) => void
   /**
-   * Remove all completed tasks. Fruits stay (the garden remembers) —
+   * Remove all completed tasks (of one board, if given). Fruits stay (the garden remembers) —
    * fruitStore is never touched here; growth is monotonic anyway.
    */
-  clearCompleted: () => void
+  clearCompleted: (boardId?: string) => void
   updateTask: (id: string, updates: TaskUpdate) => void
   toggleSubtask: (taskId: string, subtaskId: string) => void
   /**
@@ -213,6 +229,7 @@ function buildNewTask(task: NewTaskInput, order: number): Task {
     subtasks: cleanSubtasks,
     trackedSeconds: 0,
     timerStartedAt: null,
+    earlierSeconds: 0,
     monthDay: null,
     links: [],
     doing: false,
@@ -232,6 +249,7 @@ function cleanUpdate(updates: TaskUpdate): Partial<Task> {
   delete safeUpdates.externalId
   delete (safeUpdates as Partial<Task>).trackedSeconds
   delete (safeUpdates as Partial<Task>).timerStartedAt
+  delete (safeUpdates as Partial<Task>).earlierSeconds
   delete (safeUpdates as Partial<Task>).monthDay
   delete (safeUpdates as Partial<Task>).links
   delete (safeUpdates as Partial<Task>).doing
@@ -262,6 +280,71 @@ export const useTaskStore = create<TaskStore>()(
       tasks: [],
       categoryLinks: {},
       boards: [],
+      categories: [],
+
+      moveBoard: (id, by) => {
+        const boards = [...get().boards]
+        const from = boards.findIndex((b) => b.id === id)
+        const to = from + by
+        if (from === -1 || to < 0 || to >= boards.length) return
+        ;[boards[from], boards[to]] = [boards[to], boards[from]]
+        set({ boards })
+      },
+
+      addCategory: (raw) => {
+        const { tasks, categories } = get()
+        const typed = cleanCategoryName(raw)
+        const name = categoriesOf(tasks, categories).find((c) => categoryKey(c.name) === categoryKey(typed))?.name ?? typed
+        if (!name) return null
+        if (categories.some((c) => categoryKey(c) === categoryKey(name))) return name
+        if (categories.length >= MAX_CATEGORIES) return null
+        // After the ones on screen, which keep their places.
+        const order = categoryOrder(tasks, categories).filter((c) => categoryKey(c) !== categoryKey(name))
+        set({ categories: sanitizeCategories([...order.slice(0, MAX_CATEGORIES - 1), name]) })
+        return name
+      },
+
+      renameCategory: (from, raw) => {
+        const { tasks, categories, categoryLinks } = get()
+        const typed = cleanCategoryName(raw)
+        const key = categoryKey(from)
+        if (!typed || !key) return null
+        const others = categoriesOf(tasks, categories).filter((c) => categoryKey(c.name) !== key)
+        const name = others.find((c) => categoryKey(c.name) === categoryKey(typed))?.name ?? typed
+        const { [key]: moved = [], ...links } = categoryLinks
+        set({
+          // In its old place; joining another one, that one's place wins.
+          categories: sanitizeCategories(categoryOrder(tasks, categories).flatMap((c) => (categoryKey(c) !== key ? [c] : name === typed ? [name] : []))),
+          categoryLinks: sanitizeCategoryLinks({ ...links, [categoryKey(name)]: [...linksOfCategory(links, name), ...moved] }),
+          tasks: tasks.map((t) => (categoryKey(t.category) === key ? { ...t, category: name } : t)),
+        })
+        return name
+      },
+
+      removeCategory: (gone) => {
+        const key = categoryKey(gone)
+        if (!key) return
+        set((state) => {
+          const { [key]: _links, ...categoryLinks } = state.categoryLinks
+          return {
+            categories: state.categories.filter((c) => categoryKey(c) !== key),
+            categoryLinks,
+            tasks: state.tasks.map((t) => (categoryKey(t.category) === key ? { ...t, category: '' } : t)),
+          }
+        })
+      },
+
+      moveCategory: (name, side, other) => {
+        const order = categoryOrder(get().tasks, get().categories)
+        const moved = order.find((c) => categoryKey(c) === categoryKey(name))
+        const rest = order.filter((c) => c !== moved)
+        const at = rest.findIndex((c) => categoryKey(c) === categoryKey(other))
+        if (moved && at !== -1) set({ categories: sanitizeCategories(rest.toSpliced(side === 'before' ? at : at + 1, 0, moved)) })
+      },
+
+      restoreCategories: ({ categories, categoryLinks }, taskCategories) => {
+        set((state) => ({ categories, categoryLinks, tasks: state.tasks.map((t) => (taskCategories.has(t.id) ? { ...t, category: taskCategories.get(t.id)! } : t)) }))
+      },
 
       addBoard: (raw) => {
         const name = cleanBoardName(raw)
@@ -353,8 +436,8 @@ export const useTaskStore = create<TaskStore>()(
         })
       },
 
-      clearCompleted: () => {
-        set((state) => ({ tasks: state.tasks.filter((t) => !t.isCompleted) }))
+      clearCompleted: (boardId) => {
+        set((state) => ({ tasks: state.tasks.filter((t) => !t.isCompleted || (boardId !== undefined && t.boardId !== boardId)) }))
       },
 
       updateTask: (id, updates) => {
@@ -455,6 +538,7 @@ export const useTaskStore = create<TaskStore>()(
             dueDate: next.dueDate ?? t.dueDate,
             reminder: next.reminder,
             monthDay: next.monthDay,
+            earlierSeconds: t.trackedSeconds,
           }
         })
         if (changed) set({ tasks })
@@ -464,10 +548,10 @@ export const useTaskStore = create<TaskStore>()(
       name: 'task-store',
       storage: localStorageJSON(),
       version: STORE_SCHEMA_VERSION,
-      partialize: (s) => ({ tasks: s.tasks, categoryLinks: s.categoryLinks, boards: s.boards }),
+      partialize: (s) => ({ tasks: s.tasks, categoryLinks: s.categoryLinks, boards: s.boards, categories: s.categories }),
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
-        if (isNewerPersistedVersion(version)) return { tasks: [], categoryLinks: {}, boards: [] } as unknown as TaskStore
+        if (isNewerPersistedVersion(version)) return { tasks: [], categoryLinks: {}, boards: [], categories: [] } as unknown as TaskStore
         return readSaved(persisted) as unknown as TaskStore
       },
       // Every load is repaired, not only old saves: a damaged one (or an

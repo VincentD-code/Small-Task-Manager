@@ -2,8 +2,17 @@ import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { stageForPoints } from '../engine/fruits'
 import { GROVE_SPECIES } from '../engine/pixel/recipes'
+import { categoriesOf, type CategoryInfo } from '../domain/categories'
 import { useFruitStore } from './fruitStore'
+import { useTaskStore } from './taskStore'
 import { useTreeGrowthStore } from './treeGrowthStore'
+
+/** Every category: in use, or made by the user and still empty. */
+export function useCategories(): CategoryInfo[] {
+  const tasks = useTaskStore((s) => s.tasks)
+  const kept = useTaskStore((s) => s.categories)
+  return useMemo(() => categoriesOf(tasks, kept), [tasks, kept])
+}
 
 /**
  * Everything history-based views need (stats, achievements, species

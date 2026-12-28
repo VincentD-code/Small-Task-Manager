@@ -6,6 +6,7 @@
  */
 import type { Difficulty, TaskFruit } from '../../domain/types'
 import { hueToHex, spectrumFor } from '../../domain/difficulty-spectrum'
+import { fruitGrowth } from '../../domain/growth'
 import { growthPointsFor } from '../fruits'
 import { GROW_SPAN, type PixelSegment, type PixelSkeleton } from './skeleton'
 
@@ -24,7 +25,7 @@ export interface PixelFruit {
 
 /** The bud of a focus session (at most one per tree). */
 export interface PixelBud {
-  /** Id its fruit will have. */
+  /** Its fruit's id, or the start of it (see fruitIdForBud). */
   id: string
   difficulty: Difficulty
   /** 0–1: how far it has swollen. */
@@ -41,7 +42,7 @@ function hashId(s: string): number {
   return (h ^ (h >>> 13)) >>> 0
 }
 
-type FruitLike = Pick<TaskFruit, 'id' | 'difficulty' | 'completedAt'>
+type FruitLike = Pick<TaskFruit, 'id' | 'difficulty' | 'completedAt' | 'minutes'>
 
 type Pool = readonly PixelSegment[]
 
@@ -87,38 +88,45 @@ export function pixelFruitAnchors(skel: PixelSkeleton, fruits: readonly FruitLik
   const pool = fruitPool(skel)
   let reached = growthPointsFor([], carry)
   return ordered.map((f) => {
-    reached += spectrumFor(f.difficulty).growth
+    reached += fruitGrowth(f)
     return hang(f, anchorSeg(skel, pool, f.id, reached))
   })
 }
 
 /** Tries before settling for a spot the fruit may leave again. */
-const MAX_BUD_TRIES = 60
+const MAX_ID_TRIES = 5000
 
 /**
- * An id for a new bud (`base`, or `base~n`) whose fruit will root on a
- * branch that has grown already, so bud and fruit hang in the same place.
+ * The branch a bud hangs from: one that has grown, and that still counts
+ * whatever its task turns out to be worth (every fruit adds at least 1).
  */
-export function budIdFor(skel: PixelSkeleton, base: string, difficulty: Difficulty, earned: number, shown: number): string {
+const budSeg = (skel: PixelSkeleton, pool: Pool, budId: string, earned: number, shown: number) => anchorSeg(skel, pool, budId, Math.min(shown, earned + 1))
+
+/**
+ * An id (`budId`, or `budId~n`) for the fruit of a finished bud, so that it
+ * roots exactly where the bud hung. The task's worth is only known now: it
+ * depends on the time it took.
+ */
+export function fruitIdForBud(skel: PixelSkeleton, budId: string, growth: number, earned: number, shown: number): string {
   const pool = fruitPool(skel)
-  const reached = earned + spectrumFor(difficulty).growth
-  for (let n = 0; n < MAX_BUD_TRIES; n++) {
-    const id = n === 0 ? base : `${base}~${n}`
-    if (skel.segments[anchorSeg(skel, pool, id, reached)].birth + GROW_SPAN <= shown) return id
+  const seg = budSeg(skel, pool, budId, earned, shown)
+  for (let n = 0; n < MAX_ID_TRIES; n++) {
+    const id = n === 0 ? budId : `${budId}~${n}`
+    if (anchorSeg(skel, pool, id, earned + growth) === seg) return id
   }
-  return base
+  return budId
 }
+
+/** Whether a fruit grew from this bud. */
+export const isFruitOfBud = (fruitId: string, budId: string) => fruitId === budId || fruitId.startsWith(`${budId}~`)
 
 /**
  * The bud as a fruit to draw: small and pale at first, then swelling into
  * its fruit's size and colour. `earned` is what the season's fruits are
- * worth now, `shown` how far the tree has grown. It hangs where the fruit
- * will root; if that branch has yet to grow, on one that has.
+ * worth now, `shown` how far the tree has grown.
  */
 export function pixelBud(skel: PixelSkeleton, bud: PixelBud, earned: number, shown: number): PixelFruit {
-  const pool = fruitPool(skel)
-  const later = anchorSeg(skel, pool, bud.id, earned + spectrumFor(bud.difficulty).growth)
-  const seg = skel.segments[later].birth + GROW_SPAN <= shown ? later : anchorSeg(skel, pool, bud.id, shown)
+  const seg = budSeg(skel, fruitPool(skel), bud.id, earned, shown)
   const ripe = hang(bud, seg)
   const k = Math.max(0, Math.min(1, bud.share))
   const channel = (shift: number) => {

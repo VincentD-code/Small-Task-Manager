@@ -3,7 +3,7 @@
  * reaches. Where fruits hang on the tree is `pixel/fruits.ts`. Pure.
  */
 import type { Difficulty, TaskFruit, TreeStage } from '../domain/types'
-import { spectrumFor } from '../domain/difficulty-spectrum'
+import { fruitGrowth } from '../domain/growth'
 
 /** Diminishing thresholds: canopy stage s needs s² cumulative growth points
  * (1, 4, 9, …, 100). Early stages fly — any first task completes the
@@ -33,9 +33,9 @@ export function carryOver(seasonPoints: number): number {
 }
 
 /** Total canopy growth points across completed fruits, plus any carry. */
-export function growthPointsFor(fruits: readonly Pick<TaskFruit, 'difficulty'>[], carry = 0): number {
+export function growthPointsFor(fruits: readonly Pick<TaskFruit, 'difficulty' | 'minutes'>[], carry = 0): number {
   let total = clampCarry(carry)
-  for (const f of fruits) total += spectrumFor(f.difficulty).growth
+  for (const f of fruits) total += fruitGrowth(f)
   return total
 }
 
@@ -44,7 +44,7 @@ export function growthPointsFor(fruits: readonly Pick<TaskFruit, 'difficulty'>[]
  * the highest stage whose quadratic threshold the points reach, capped
  * at World Tree.
  */
-export function targetStageForFruits(fruits: readonly Pick<TaskFruit, 'difficulty'>[], carry = 0): TreeStage {
+export function targetStageForFruits(fruits: readonly Pick<TaskFruit, 'difficulty' | 'minutes'>[], carry = 0): TreeStage {
   return stageForPoints(growthPointsFor(fruits, carry))
 }
 
@@ -60,20 +60,20 @@ export function stageForPoints(points: number): TreeStage {
  * Growth points still needed for the next canopy stage (0 at World Tree).
  * Powers the "X pts to stage N" progress text.
  */
-export function pointsToNextStage(fruits: readonly Pick<TaskFruit, 'difficulty'>[], carry = 0): number {
+export function pointsToNextStage(fruits: readonly Pick<TaskFruit, 'difficulty' | 'minutes'>[], carry = 0): number {
   const stage = targetStageForFruits(fruits, carry)
   if (stage >= MAX_TREE_STAGE) return 0
   return Math.max(0, pointsForStage(stage + 1) - growthPointsFor(fruits, carry))
 }
 
 /**
- * Easiest difficulty whose single completion covers `points` (null when even
+ * Easiest difficulty whose single completion of about an hour covers `points` (null when even
  * a D10 falls short — several hard tasks needed). Powers the progress hint.
  */
 export function minDifficultyForPoints(points: number): Difficulty | null {
   if (!Number.isFinite(points) || points <= 0) return 1
   for (let d = 1; d <= 10; d++) {
-    if (spectrumFor(d as Difficulty).growth >= points) return d as Difficulty
+    if (fruitGrowth({ difficulty: d }) >= points) return d as Difficulty
   }
   return null
 }

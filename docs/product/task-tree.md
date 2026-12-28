@@ -12,7 +12,7 @@ Complete Tasks
     ↓
 A fruit roots on the tree (hue/size/shape = difficulty)
     ↓
-Every fruit adds its difficulty in growth points (stage s needs s² pts; World Tree = 100)
+Every fruit adds growth points: its difficulty, scaled by the time it took (stage s needs s² pts; World Tree = 100)
     ↓
 Start a new season (manual)
     ↓
@@ -26,9 +26,9 @@ Repeat — the Grove fills with past seasons
 The player creates real-life tasks, each with a difficulty from a rainbow
 spectrum (1 Ember-red … 10 Radiant-magenta). Completing a task roots one
 fruit on the tree, rendered hanging from the branches in the task's color.
-Fruits are the progress: every fruit adds its difficulty in growth points,
+Fruits are the progress: every fruit adds growth points (difficulty × time, see Growth scaling),
 and canopy stage follows total points against quadratic thresholds —
-World Tree costs 100 pts (~100 D1s, ~20 D5s, ~10 D10s; mixed use lands
+World Tree costs 100 pts (~100 D1s, ~20 D5s, ~10 D10s of an hour each; mixed use lands
 around 25–40 completions). Past that, fruits keep accumulating —
 a denser, more diverse tree — and seasons remain the long game.
 
@@ -39,7 +39,7 @@ branches.
 
 ## Rainbow difficulty
 
-| D | Name | Hue | Shape | Size | Glow | Growth |
+| D | Name | Hue | Shape | Size | Glow | Growth (1 h) |
 |---|---|---|---|---|---|---|
 | 1 | Ember | red 0° | dot | small | — | 1 pt |
 | 2 | Amber | orange 25° | dot | small | — | 2 pts |
@@ -59,6 +59,14 @@ a D5 grows as much as five D1s — and independent of visuals. See
 
 ## Growth scaling
 
+A fruit is worth `difficulty × √(hours)`, the factor kept between 0.5 and 3
+and the result rounded, at least 1 (`src/domain/growth.ts`): 15 min ×0.5,
+1 h ×1, 2 h ×1.4, 4 h ×2, 9 h and more ×3. The root keeps one long day from
+outgrowing a week of small tasks. The time is what was tracked in this round
+of the task (from 5 minutes), else the estimate; with neither, the factor is 1.
+It is stored on the fruit (`minutes`, schema v20); older fruits have none, so
+trees grown before v0.19.0 keep their size.
+
 Stages are named Seed, Sprout, Sapling, Young Tree, Growing Tree, Maturing
 Tree, Mature Tree, Elder Tree, Ancient Tree, Great Tree and World Tree (0–10);
 the tree starts to glow at stage 8.
@@ -67,7 +75,7 @@ Canopy stage *s* needs *s²* cumulative growth points (1, 4, 9, …, 100):
 diminishing returns, so early stages fly and late stages slow down. Any
 first task completes the Sprout (minimum weight 1 ≥ threshold 1); a debut
 D10 lands at stage 3. The footer shows live progress (`8 pts — 1 pt to
-stage 3 — a D1 finishes it`). Un-completing drops points but the canopy
+stage 3 — a D1 of about an hour finishes it`). Un-completing drops points but the canopy
 never shrinks — only the fruit goes.
 
 ## Fruits

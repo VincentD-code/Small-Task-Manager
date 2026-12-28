@@ -1,5 +1,4 @@
 import { useId, useMemo, useState } from 'react'
-import { categoriesOf } from '../../domain/categories'
 import { localDayKey } from '../../domain/dates'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { focusIds } from '../../domain/focus'
@@ -11,6 +10,7 @@ import type { Task } from '../../domain/types'
 import { addAndFocusTask } from '../../state/actions'
 import { useFocus } from '../../state/focus'
 import { readFocusMinutes, startFocusSession, useFocusClock } from '../../state/focus-session'
+import { useCategories } from '../../state/hooks'
 import { useTaskStore } from '../../state/taskStore'
 import { buttonPrimary, buttonSmall, fieldInput, fieldLabel, toggleSmall } from '../../ui/styles'
 import { FocusActions, StudyLinkButtons } from './FocusActions'
@@ -83,9 +83,9 @@ function useTaskChoices(): { title: string; tasks: Task[] }[] {
 function SessionSetup() {
   const id = useId()
   const groups = useTaskChoices()
-  const tasks = useTaskStore((s) => s.tasks)
   const updateTask = useTaskStore((s) => s.updateTask)
-  const known = useMemo(() => categoriesOf(tasks).map((c) => c.name), [tasks])
+  const categories = useCategories()
+  const known = useMemo(() => categories.map((c) => c.name), [categories])
   const [choice, setChoice] = useState<string | null>(null)
   const [name, setName] = useState('')
   /** The time as typed or picked; null follows the task. */

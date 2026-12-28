@@ -4,6 +4,22 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.19.0 — 2026-12-28
+
+- **Categories on the board**: in By category, **+ New category** makes a
+  column, and the button in a column's heading renames, moves or deletes it.
+  Renaming changes every task that has it, an existing name joins the two,
+  deleting keeps the tasks, and all of it can be undone. Empty categories
+  stay. The Category view has the same button.
+- **Longer tasks grow the tree more**: growth is the difficulty scaled by the
+  time the task took (tracked, else the estimate). An hour counts as before,
+  15 minutes half, 4 hours double, 9 hours or more triple. The task form and
+  the toast show how much. Fruits you already have keep their worth.
+- **Add a task in any column**, with the same details as at the top.
+- Harvest can be cleared per board, and boards can be moved left or right.
+- The board now shows before you have any task. Dialogs that ask for a name
+  start in the name field, and columns no longer swap places when a card moves.
+
 ## 0.18.0 — 2026-12-28
 
 - **Several boards**: make a board for exams, home, a job… with **+** in the

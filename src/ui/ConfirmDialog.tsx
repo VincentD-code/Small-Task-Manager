@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 interface Props {
@@ -21,7 +21,7 @@ interface Props {
 
 /**
  * Modal confirm step shared by every "are you sure" in the app. Focuses the
- * safe choice (Cancel) on open; Escape and a backdrop click cancel; focus
+ * safe choice (Cancel) on open, or the field that asks for it; Escape and a backdrop click cancel; focus
  * returns to whatever had it before the dialog opened.
  */
 export function ConfirmDialog({
@@ -38,12 +38,15 @@ export function ConfirmDialog({
 }: Props) {
   const id = useId()
   const cancelRef = useRef<HTMLButtonElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  // Before the first render's autofocus moves it.
+  const [previous] = useState(() => document.activeElement as HTMLElement | null)
   const cancelCb = useRef(onCancel)
   cancelCb.current = onCancel
 
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null
-    cancelRef.current?.focus()
+    // A field with autofocus keeps it: those dialogs are for typing.
+    if (!dialogRef.current?.contains(document.activeElement)) cancelRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') cancelCb.current()
     }
@@ -52,7 +55,7 @@ export function ConfirmDialog({
       window.removeEventListener('keydown', onKey)
       if (previous && document.contains(previous)) previous.focus()
     }
-  }, [])
+  }, [previous])
 
   // In <body>: a glass panel would otherwise trap `fixed` inside itself.
   return createPortal(
@@ -65,6 +68,7 @@ export function ConfirmDialog({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}

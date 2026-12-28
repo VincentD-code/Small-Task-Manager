@@ -5,7 +5,7 @@ import { generateSkeleton } from '../../engine/pixel/skeleton'
 import { createPose, poseAt } from '../../engine/pixel/pose'
 import { createWind, stepWind, WIND_DT } from '../../engine/pixel/wind'
 import { createBuffer, fruitPoint, rasterTree, treeFrame, type PixelBuffer } from '../../engine/pixel/raster'
-import { pixelBud, pixelFruitAnchors, type PixelBud, type PixelFruit } from '../../engine/pixel/fruits'
+import { isFruitOfBud, pixelBud, pixelFruitAnchors, type PixelBud, type PixelFruit } from '../../engine/pixel/fruits'
 import { growthPointsFor } from '../../engine/fruits'
 import { pixelLayout } from '../../engine/pixel/still'
 import { laySceneUnder, paintScene, sceneCover } from '../../engine/pixel/scenery'
@@ -150,7 +150,7 @@ export function PixelTreeCanvas({
   if (L.anchors !== anchors) {
     // Fruits that joined since the last look root once their branch has grown.
     const first = L.anchors === null
-    const known = (id: string) => reduced || infuseMs === 0 || id === L.bud?.fruitId || (first && (seen ? seen.fruits.has(id) : true))
+    const known = (id: string) => reduced || infuseMs === 0 || (L.bud !== null && isFruitOfBud(id, L.bud.fruitId)) || (first && (seen ? seen.fruits.has(id) : true))
     L.motion = fruitMotions(anchors, L.motion, known, L.anim ? (L.anim.ms * 0.85) / 1000 : 0.2)
     L.seenFruits = new Set(anchors.map((a) => a.fruitId))
     L.anchors = anchors

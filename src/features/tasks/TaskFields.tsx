@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { fullSpectrum } from '../../domain/difficulty-spectrum'
 import type { Difficulty, RepeatType } from '../../domain/types'
 import { newFieldSubtaskId, type TaskFieldSubtask, type TaskFieldsValue } from '../../domain/task-fields'
 import { fieldInput, fieldLabel } from '../../ui/styles'
 import { useTaskStore } from '../../state/taskStore'
-import { categoriesOf } from '../../domain/categories'
+import { useCategories } from '../../state/hooks'
+import { fruitGrowth } from '../../domain/growth'
+import { estimateLabel } from '../../domain/task-dates'
 
 interface TaskFieldsProps {
   value: TaskFieldsValue
@@ -90,8 +92,7 @@ function CategoryField({
   onChange: (category: string) => void
 }) {
   // Suggest the categories already in use, so "GEE" isn't typed five ways.
-  const tasks = useTaskStore((s) => s.tasks)
-  const known = useMemo(() => categoriesOf(tasks), [tasks])
+  const known = useCategories()
   return (
     <div>
       <label htmlFor={`${idPrefix}-category`} className={fieldLabel}>
@@ -404,6 +405,17 @@ function SubtaskEditor({
   )
 }
 
+/** What finishing the task will add to the tree (domain/growth). */
+function GrowthNote({ difficulty, estimatedTime }: Pick<TaskFieldsValue, 'difficulty' | 'estimatedTime'>) {
+  const minutes = estimatedTime > 0 ? estimatedTime : undefined
+  return (
+    <p className="text-xs text-stone-400">
+      Grows the tree by about <strong className="text-emerald-300">{fruitGrowth({ difficulty, minutes })}</strong>: difficulty {difficulty}
+      {minutes ? ` for ${estimateLabel(minutes)}` : ', no time given'}. Longer tasks grow more; tracked time counts first.
+    </p>
+  )
+}
+
 export function TaskFields({ value, onChange, idPrefix, slim, estimateHint }: TaskFieldsProps) {
   const [showMore, setShowMore] = useState(false)
   const set = (patch: Partial<TaskFieldsValue>) => onChange({ ...value, ...patch })
@@ -429,6 +441,7 @@ export function TaskFields({ value, onChange, idPrefix, slim, estimateHint }: Ta
           <DueDateField idPrefix={idPrefix} dueDate={value.dueDate} onChange={(dueDate) => set({ dueDate })} />
           <ReminderField idPrefix={idPrefix} reminder={value.reminder} onChange={(reminder) => set({ reminder })} />
         </div>
+        <GrowthNote difficulty={value.difficulty} estimatedTime={value.estimatedTime} />
         <RepeatFields
           idPrefix={idPrefix}
           repeatType={value.repeatType}
@@ -448,6 +461,7 @@ export function TaskFields({ value, onChange, idPrefix, slim, estimateHint }: Ta
         <DueDateField idPrefix={idPrefix} dueDate={value.dueDate} onChange={(dueDate) => set({ dueDate })} />
         <EstimateField idPrefix={idPrefix} estimatedTime={value.estimatedTime} hint={estimateHint} onChange={(estimatedTime) => set({ estimatedTime })} />
       </div>
+      <GrowthNote difficulty={value.difficulty} estimatedTime={value.estimatedTime} />
       <button
         type="button"
         aria-expanded={showMore}
