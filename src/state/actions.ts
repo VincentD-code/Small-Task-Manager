@@ -4,6 +4,7 @@
  * rules: complete → fruit → growth → effects.
  */
 import type { NewTaskInput, Task } from '../domain/types'
+import type { BoardMode } from '../domain/board'
 import { rescheduleOverdue } from '../domain/plan'
 import { growthPointsFor, stageForPoints } from '../engine/fruits'
 import { GROVE_SPECIES } from '../engine/pixel/recipes'
@@ -141,6 +142,20 @@ export function toggleTaskCompletion(id: string): void {
   if (!task) return
   if (task.isCompleted) uncompleteTask(id)
   else completeTask(id)
+}
+
+/** A card was moved to another board column (`title` names a category's). */
+export function moveOnBoard(id: string, mode: BoardMode, column: string, title = ''): void {
+  if (mode === 'category') {
+    useTaskStore.getState().updateTask(id, { category: column === '' ? '' : title })
+    return
+  }
+  if (column === 'done') {
+    completeTask(id)
+    return
+  }
+  uncompleteTask(id)
+  useTaskStore.getState().setDoing(id, column === 'doing')
 }
 
 /** Add a task and complete it at once (Dev tab simulation). Returns its id. */

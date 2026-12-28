@@ -13,6 +13,7 @@ import { Welcome } from './Welcome'
 import { GoogleSyncButton } from './GoogleSync'
 import { useFruitStore } from '../../state/fruitStore'
 import { CalendarView } from './CalendarView'
+import { BoardView } from './BoardView'
 import { TaskRow } from './TaskRow'
 import { safeStorage } from '../../platform/storage'
 import { iconButton, panel } from '../../ui/styles'
@@ -31,12 +32,13 @@ import { categoriesOf, categoryColors, categoryKey } from '../../domain/categori
 
 const SORT_KEY = 'task-tree-sort'
 
-type SortMode = 'manual' | 'due' | 'category' | 'calendar'
+type SortMode = 'manual' | 'due' | 'category' | 'board' | 'calendar'
 
 const VIEWS: readonly { id: SortMode; label: string; title: string }[] = [
   { id: 'manual', label: 'Manual', title: 'Your order (drag or Move up/down)' },
   { id: 'due', label: 'Due date', title: 'Soonest due date first' },
   { id: 'category', label: 'Category', title: 'Grouped by category (course), your order inside each' },
+  { id: 'board', label: 'Board', title: 'Kanban board: drag tasks between columns' },
   { id: 'calendar', label: 'Calendar', title: 'Month calendar of due dates' },
 ]
 /** Longer lists change at once: animating every row would stutter. */
@@ -44,7 +46,7 @@ const MAX_GLIDING = 60
 
 function initialSort(): SortMode {
   const v = safeStorage.get(SORT_KEY)
-  return v === 'due' || v === 'category' || v === 'calendar' ? v : 'manual'
+  return v === 'due' || v === 'category' || v === 'board' || v === 'calendar' ? v : 'manual'
 }
 
 export function TaskList() {
@@ -279,6 +281,8 @@ export function TaskList() {
         </ul>
       )}
 
+      {sortMode === 'board' && tasks.length > 0 && <BoardView tasks={visibleTasks} allTasks={tasks} glide={visibleTasks.length <= MAX_GLIDING} />}
+
       {sortMode === 'calendar' && activeTasks.length > 0 && <div className={`${panel} p-3`}><CalendarView tasks={visibleTasks} allTasks={tasks} /></div>}
 
       {sortMode === 'category' && categoryGroups && (
@@ -343,7 +347,7 @@ export function TaskList() {
         </p>
       )}
 
-      {completedTasks.length > 0 && (
+      {completedTasks.length > 0 && sortMode !== 'board' && (
         <details className="glass rounded-2xl px-4 py-2.5 text-stone-300">
           <summary className="cursor-pointer text-sm hover:text-stone-300">
             Completed ({completedTasks.length})

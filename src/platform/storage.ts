@@ -34,6 +34,7 @@ export const STORAGE_KEYS: readonly StorageKey[] = [
   // UI preferences.
   k('task-tree-tab', 'pref', 'last open tab'),
   k('task-tree-sort', 'pref', 'task list sort'),
+  k('task-tree-board', 'pref', 'board columns: progress or category'),
   k('task-tree-taskwood', 'pref', 'Taskwood view'),
   k('task-tree-light', 'pref', 'light direction'),
   k('task-tree-sound', 'pref', 'sound on/off'),

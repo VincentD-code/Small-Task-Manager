@@ -66,6 +66,8 @@ export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
     timerStartedAt: typeof r.timerStartedAt === 'string' && Number.isFinite(Date.parse(r.timerStartedAt)) ? r.timerStartedAt : null,
     // v17: "Study with" links (none before).
     links: sanitizeStudyLinks(r.links),
+    // v18: the board's Growing column (none before).
+    doing: r.doing === true && r.isCompleted !== true,
   }
 }
 
@@ -108,6 +110,8 @@ interface TaskStore {
   categoryLinks: CategoryLinks
   setTaskLinks: (id: string, links: readonly StudyLink[]) => void
   setCategoryLinks: (category: string, links: readonly StudyLink[]) => void
+  /** Board: started (Growing) or not. Active tasks only. */
+  setDoing: (id: string, doing: boolean) => void
   addTask: (task: NewTaskInput) => void
   toggleTask: (id: string) => void
   removeTask: (id: string) => void
@@ -192,6 +196,7 @@ function buildNewTask(task: NewTaskInput, order: number): Task {
     timerStartedAt: null,
     monthDay: null,
     links: [],
+    doing: false,
   }
 }
 
@@ -209,6 +214,7 @@ function cleanUpdate(updates: TaskUpdate): Partial<Task> {
   delete (safeUpdates as Partial<Task>).timerStartedAt
   delete (safeUpdates as Partial<Task>).monthDay
   delete (safeUpdates as Partial<Task>).links
+  delete (safeUpdates as Partial<Task>).doing
   if (safeUpdates.difficulty !== undefined) {
     safeUpdates.difficulty = clampDifficulty(safeUpdates.difficulty)
   }
@@ -245,6 +251,10 @@ export const useTaskStore = create<TaskStore>()(
         set((state) => ({ categoryLinks: sanitizeCategoryLinks({ ...state.categoryLinks, [categoryKey(category)]: links }) }))
       },
 
+      setDoing: (id, doing) => {
+        set((state) => ({ tasks: state.tasks.map((t) => (t.id === id && !t.isCompleted ? { ...t, doing } : t)) }))
+      },
+
       addTask: (task) => {
         // Append at the end of manual order (max + 1 survives deletes).
         set((state) => ({ tasks: [...state.tasks, buildNewTask(task, maxOrderOf(state.tasks) + 1)] }))
@@ -262,7 +272,7 @@ export const useTaskStore = create<TaskStore>()(
             }
             const todayKey = localDayKey(new Date())
             const streakCount = previewNextStreak(t, todayKey)
-            return { ...t, isCompleted: true, completedAt: now, streakCount, lastStreakDay: todayKey }
+            return { ...t, isCompleted: true, doing: false, completedAt: now, streakCount, lastStreakDay: todayKey }
           }),
         }))
       },

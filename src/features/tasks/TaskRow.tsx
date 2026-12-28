@@ -8,7 +8,7 @@ import { elapsedSeconds, isOverEstimate, trackedLabel } from '../../domain/time-
  * Estimate chip plus a start/stop timer (one runs at a time). While running
  * it re-renders every 15 s so the time moves.
  */
-function TaskTimer({ task }: { task: Task }) {
+function TaskTimer({ task, compact }: { task: Task; compact: boolean }) {
   const startTimer = useTaskStore((s) => s.startTimer)
   const stopTimer = useTaskStore((s) => s.stopTimer)
   const running = task.timerStartedAt !== null
@@ -42,7 +42,7 @@ function TaskTimer({ task }: { task: Task }) {
           </span>
         )
       )}
-      <button
+      {(!compact || running) && <button
         type="button"
         onClick={() => (running ? stopTimer(task.id) : startTimer(task.id))}
         aria-pressed={running}
@@ -52,7 +52,7 @@ function TaskTimer({ task }: { task: Task }) {
         className={`quiet min-w-6 min-h-6 px-1 rounded-full ${running ? 'text-emerald-300 bg-emerald-900/40' : 'text-stone-400 hover:text-stone-200'}`}
       >
         {running ? '■\uFE0E' : '▶\uFE0E'}
-      </button>
+      </button>}
     </span>
   )
 }
@@ -85,6 +85,9 @@ const TIER_RING: Record<string, string> = {
 interface TaskRowProps {
   task: Task
   onToggle: (id: string) => void
+  /** A board card: the whole row drags, and `moves` join the menu. */
+  card?: boolean
+  moves?: readonly { label: string; run: () => void }[]
   /** Glide to its new place when the list changes. */
   glide?: boolean
   /** Manual-sort affordances. Absent when due-date sort is active. */
@@ -107,7 +110,7 @@ interface TaskRowProps {
  * users get the same actions. In manual sort mode a drag grip + Move up/down
  * menu items expose reordering (drag for pointer, menu/arrows for keyboard).
  */
-export function TaskRow({ task, onToggle, glide = false, reorderable, isDropTarget, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onDragStartTask, onDragEndTask, onDragOverTask, onDropTask }: TaskRowProps) {
+export function TaskRow({ task, onToggle, glide = false, card = false, moves, reorderable, isDropTarget, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onDragStartTask, onDragEndTask, onDragOverTask, onDropTask }: TaskRowProps) {
   const updateTask = useTaskStore((s) => s.updateTask)
   const toggleSubtask = useTaskStore((s) => s.toggleSubtask)
 
@@ -170,11 +173,14 @@ export function TaskRow({ task, onToggle, glide = false, reorderable, isDropTarg
     // grip button and the ⋯ menu's Move up/down.
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <li
+      draggable={card && !expanded && !editingTitle ? true : undefined}
+      onDragStart={card ? onDragStartTask : undefined}
+      onDragEnd={card ? onDragEndTask : undefined}
       onDragOver={reorderable ? onDragOverTask : undefined}
       onDrop={reorderable ? onDropTask : undefined}
       className={`task-row quiet-host flex items-start gap-2.5 px-3 py-3 transition-colors hover:bg-stone-700/20 ${
         isDropTarget ? 'rounded-xl ring-2 ring-emerald-500' : ''
-      }`}
+      } ${card ? 'cursor-grab rounded-xl bg-stone-800/50' : ''}`}
       style={glide ? { viewTransitionName: `task-${task.id}`, viewTransitionClass: 'task-row' } : undefined}
     >
       {reorderable && (
@@ -246,7 +252,7 @@ export function TaskRow({ task, onToggle, glide = false, reorderable, isDropTarg
             </span>
           )}
           <span
-            className="quiet order-last text-xs px-1.5 rounded-full text-black font-medium"
+            className={`${card ? 'sr-only' : 'quiet'} order-last text-xs px-1.5 rounded-full text-black font-medium`}
             style={{ background: spec.css }}
             title={`${spec.name} difficulty ${task.difficulty}`}
           >
@@ -261,7 +267,7 @@ export function TaskRow({ task, onToggle, glide = false, reorderable, isDropTarg
               {task.category.trim()}
             </span>
           )}
-          <TaskTimer task={task} />
+          <TaskTimer task={task} compact={card} />
           {task.streakCount > 1 && (
             <span className="text-xs text-amber-300" title={streakTitle(task.streakCount)}>
               {task.streakCount}-day streak
@@ -386,6 +392,21 @@ export function TaskRow({ task, onToggle, glide = false, reorderable, isDropTarg
               >
                 Study with…
               </button>
+              {moves?.map((m) => (
+                <button
+                  key={m.label}
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  onClick={() => {
+                    setMenuOpen(false)
+                    m.run()
+                  }}
+                  className={menuItem}
+                >
+                  {m.label}
+                </button>
+              ))}
               {onMoveUp && (
                 <button
                   type="button"

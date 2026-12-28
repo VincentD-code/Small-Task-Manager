@@ -58,6 +58,8 @@ export interface Task {
   trackedSeconds: number
   /** When the running timer started (ISO), or null. At most one runs. */
   timerStartedAt: string | null
+  /** In the board's Growing column (schema v18). Written only by setDoing and completion. */
+  doing: boolean
   /** "Study with" links of this task alone (schema v17). Written only by setTaskLinks. */
   links: StudyLink[]
 }
@@ -66,14 +68,14 @@ export interface Task {
  * externalId is optional (only the importer sets it). */
 export type NewTaskInput = Omit<
   Task,
-  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay' | 'links'
+  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay' | 'links' | 'doing'
 > & { externalId?: string | null }
 
 /** Safe update payload — id/createdAt/order/externalId/completion state are immutable here
  * (completion flows through toggleTask, ordering through moveTask, enforced
  * again at runtime). */
 export type TaskUpdate = Partial<
-  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay' | 'links'>
+  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay' | 'links' | 'doing'>
 >
 
 export interface Subtask {

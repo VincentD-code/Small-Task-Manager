@@ -52,7 +52,7 @@ function asTask(input: ImportItem['input'], i: number, over: Partial<Task> = {})
     lastStreakDay: null,
     order: i,
     trackedSeconds: 0,
-    timerStartedAt: null, monthDay: null, links: [],
+    timerStartedAt: null, monthDay: null, links: [], doing: false,
     ...over,
   }
 }
