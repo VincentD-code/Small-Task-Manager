@@ -14,12 +14,12 @@ beforeEach(() => {
 describe('first run and empty states', () => {
   it('welcomes a first run until dismissed', () => {
     const { unmount } = render(<TaskList />)
-    expect(screen.getByRole('heading', { name: 'Welcome to Task Tree' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Welcome to Hourwood' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Got it' }))
-    expect(screen.queryByRole('heading', { name: 'Welcome to Task Tree' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Welcome to Hourwood' })).toBeNull()
     unmount()
     render(<TaskList />)
-    expect(screen.queryByRole('heading', { name: 'Welcome to Task Tree' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Welcome to Hourwood' })).toBeNull()
   })
 
   it('says "all done" once every task is finished', () => {
@@ -28,7 +28,7 @@ describe('first run and empty states', () => {
       reminder: null, repeatType: 'none', repeatInterval: 0, subtasks: [],
     })
     render(<TaskList />)
-    expect(screen.queryByRole('heading', { name: 'Welcome to Task Tree' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Welcome to Hourwood' })).toBeNull()
     expect(screen.getByText(/All done\. Your tree is growing/)).toBeInTheDocument()
   })
 })

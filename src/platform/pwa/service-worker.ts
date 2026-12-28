@@ -25,7 +25,7 @@ export const SW_CACHE_PREFIX = 'task-tree-'
 export function buildServiceWorker(version: string, files: readonly string[]): string {
   const precache = Array.from(new Set(['./', './index.html', ...files.map((f) => `./${f.replace(/^\.?\//, '')}`)])).sort()
   const cacheName = `${SW_CACHE_PREFIX}${version}`
-  return `/* Task Tree service worker — generated at build time, do not edit. */
+  return `/* Hourwood service worker — generated at build time, do not edit. */
 const CACHE = ${JSON.stringify(cacheName)};
 const PREFIX = ${JSON.stringify(SW_CACHE_PREFIX)};
 const PRECACHE = ${JSON.stringify(precache)};

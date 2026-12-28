@@ -316,8 +316,8 @@ export function TreeDisplay() {
           )}
           <SavePicture
             tree={tree ? { species: tree.species, seed: tree.seed, points: shownPoints, fruits, carry, scene } : null}
-            caption={`Task Tree · ${seasonTitle(generation, seasonGoal)} · ${speciesName(tree?.species ?? GROVE_SPECIES)} · ${fruits.length} ${fruits.length === 1 ? 'fruit' : 'fruits'}`}
-            fileBase={`task-tree-season-${generation + 1}-${localDayKey(new Date())}`}
+            caption={`Hourwood · ${seasonTitle(generation, seasonGoal)} · ${speciesName(tree?.species ?? GROVE_SPECIES)} · ${fruits.length} ${fruits.length === 1 ? 'fruit' : 'fruits'}`}
+            fileBase={`hourwood-season-${generation + 1}-${localDayKey(new Date())}`}
             taskwood={taskwood}
             lightSign={lightRight ? 1 : -1}
             phase={phase}

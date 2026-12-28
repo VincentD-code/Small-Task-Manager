@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Task Tree",
-  "short_name": "Task Tree",
+  "name": "Hourwood",
+  "short_name": "Hourwood",
   "description": "Complete real-life tasks to grow a living tree.",
   "start_url": ".",
   "scope": ".",
@@ -38,7 +38,7 @@
     {
       "name": "New task",
       "short_name": "New task",
-      "description": "Open Task Tree ready to add a task",
+      "description": "Open Hourwood ready to add a task",
       "url": "./?tab=tasks&new=1",
       "icons": [
         {

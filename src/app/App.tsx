@@ -78,7 +78,7 @@ function App() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-emerald-400">
-              Task Tree
+              Hourwood
               {showDev && (
                 <span className="ml-2 align-middle text-xs font-bold px-1.5 py-0.5 rounded bg-red-800 text-red-200" title="Developer mode: cheats enabled, state tainted for testing">
                   DEV
@@ -96,10 +96,10 @@ function App() {
               <button
                 onClick={() => {
                   void promptInstall().then((ok) => {
-                    if (ok) toast({ text: 'Installed: open Task Tree from your desktop or Start menu.', tone: 'success' })
+                    if (ok) toast({ text: 'Installed: open Hourwood from your desktop or Start menu.', tone: 'success' })
                   })
                 }}
-                title="Install Task Tree as an app: its own window and desktop icon, works offline"
+                title="Install Hourwood as an app: its own window and desktop icon, works offline"
                 className={toggleSmall(true)}
               >
                 Install app

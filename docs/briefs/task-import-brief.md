@@ -1,4 +1,4 @@
-# Brief for Claude Code: import an external study plan into Task Tree
+# Brief for Claude Code: import an external study plan into Hourwood
 
 Hand this file to Claude Code together with `study-plan-tasks.json`. Put the
 JSON in the repo at `docs/examples/study-plan-tasks.json` (it doubles as the

@@ -84,7 +84,7 @@ function rrule(t: Task): string | null {
  * the due day, repeats as RRULEs, a reminder as an alarm at its time.
  */
 export function buildIcs(tasks: readonly Task[], now: Date = new Date()): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Task Tree//Tasks//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Task Tree']
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Hourwood//Tasks//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Hourwood']
   for (const t of tasks) {
     if (t.isCompleted || !t.dueDate) continue
     const due = new Date(t.dueDate)

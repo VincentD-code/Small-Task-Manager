@@ -62,7 +62,7 @@ export function buildTaskExport(tasks: readonly Task[], sourceId: string, now: D
   return {
     format: TASK_IMPORT_FORMAT,
     version: TASK_IMPORT_VERSION,
-    source: sourceId === LOCAL_SOURCE_ID ? 'Task Tree (tasks made in the app)' : `Task Tree export of ${sourceId}`,
+    source: sourceId === LOCAL_SOURCE_ID ? 'Hourwood (tasks made in the app)' : `Hourwood export of ${sourceId}`,
     sourceId,
     exportedAt: now.toISOString(),
     ...(timeZone ? { timeZone } : {}),

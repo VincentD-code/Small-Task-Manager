@@ -1,4 +1,4 @@
-# CLAUDE.md — Task Tree
+# CLAUDE.md — Hourwood
 
 Local-first web app: completing real tasks roots rainbow fruits on a
 procedural pixel tree (Seed → World Tree at 100 growth points).
@@ -149,6 +149,12 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   in, only ticks go out, nothing is deleted on either side, and tasks done in
   Google need a confirm before they grow fruits. The CSP allows Google's
   sign-in script and Tasks API for this; the token stays in memory.
+
+- 2026-12-28 — **Name (v0.14.0):** the user renamed the app from Task Tree to
+  Hourwood. Only the visible name changed. Keep the repo name, the Pages URL
+  (saves and the Google client ID are tied to it), the `task-tree-*` keys,
+  the `TaskTree` database, the backup `app: 'task-tree'` tag and the
+  `task-tree-tasks` format: old saves and files depend on them.
 
 ## Working notes
 

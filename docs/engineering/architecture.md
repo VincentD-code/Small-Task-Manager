@@ -1,6 +1,6 @@
 # Architecture
 
-How Task Tree is built today. Product rules are in `docs/product/`; what
+How Hourwood is built today. Product rules are in `docs/product/`; what
 is saved and how is in [data-and-storage.md](data-and-storage.md).
 
 ## Platform

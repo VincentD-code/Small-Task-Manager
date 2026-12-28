@@ -4,6 +4,13 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.14.0 — 2026-12-28
+
+- **Task Tree is now Hourwood.** Same app, same address, and your tasks,
+  tree and older backups work as before. New backups and pictures are saved
+  as `hourwood-…`. An installed app takes the new name when the browser next
+  updates it.
+
 ## 0.13.0 — 2026-12-28
 
 - **Google Tasks**: connect your account in Settings → Google Tasks (one

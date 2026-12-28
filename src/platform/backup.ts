@@ -58,7 +58,7 @@ export function makeBackup(now: Date = new Date(), stores: StoreStrings = collec
 /** Timestamped (local time) so two backups on one day never collide. */
 export function backupFileName(now: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0')
-  return `task-tree-backup-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}T${p(now.getHours())}-${p(now.getMinutes())}-${p(now.getSeconds())}.json`
+  return `hourwood-backup-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}T${p(now.getHours())}-${p(now.getMinutes())}-${p(now.getSeconds())}.json`
 }
 
 /** Download a backup of the current stores. Throws if the browser can't. */
@@ -103,7 +103,7 @@ export function parseBackup(text: string): { ok: true; backup: ParsedBackup } | 
   }
   if (typeof parsed.stores !== 'object' || parsed.stores === null) return { ok: false, error: 'Invalid backup file.' }
   if (parsed.app !== undefined && parsed.app !== 'task-tree' && parsed.app !== 'spirit-bonsai') {
-    return { ok: false, error: 'Not a Task Tree backup.' }
+    return { ok: false, error: 'Not an Hourwood backup.' }
   }
   if (parsed.version !== undefined && parsed.version !== 1) return { ok: false, error: `Unsupported backup version: ${String(parsed.version)}.` }
   const raw = asRecord(parsed.stores)

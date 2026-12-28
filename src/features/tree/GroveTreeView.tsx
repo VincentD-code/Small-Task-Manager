@@ -93,13 +93,13 @@ export function GroveTreeView({
           className={buttonSmall}
           onClick={() => {
             const title = seasonTitle(entry.generation, entry.goal)
-            void saveTreePicture(`task-tree-season-${entry.generation + 1}-square.png`, { species: entry.species, seed: entry.seed, points, fruits, carry: entry.carry, scene: entry.scene }, {
+            void saveTreePicture(`hourwood-season-${entry.generation + 1}-square.png`, { species: entry.species, seed: entry.seed, points, fruits, carry: entry.carry, scene: entry.scene }, {
               width: 1200,
               height: 1200,
               taskwood,
               lightSign,
               phase,
-              caption: `Task Tree · ${title} · ${speciesName(entry.species)} · ${fruits.length} ${fruits.length === 1 ? 'fruit' : 'fruits'}`,
+              caption: `Hourwood · ${title} · ${speciesName(entry.species)} · ${fruits.length} ${fruits.length === 1 ? 'fruit' : 'fruits'}`,
             }).then((ok) =>
               toast(ok ? { text: 'Picture saved to your downloads.', tone: 'success' } : { text: "Couldn't make the picture in this browser.", tone: 'error' }),
             )

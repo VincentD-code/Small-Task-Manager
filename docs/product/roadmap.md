@@ -7,7 +7,7 @@
 > app is now a task-grown tree: completed tasks root rainbow fruits.
 >
 > **Web-only (2026-10):** the Tauri desktop shell was removed (tray,
-> autostart, updater, native notifications). Task Tree is a static Vite
+> autostart, updater, native notifications). Hourwood (then Task Tree) is a static Vite
 > build + PWA manifest; reminders poll in the foreground.
 
 ## Phase 1 — Foundation
@@ -63,6 +63,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] "Study with": open links, VS Code and Claude from the focus bar (v0.11.0)
 - [x] Focus tab; session length follows the task's estimate (v0.12.0)
 - [x] Google Tasks sync: tasks in, ticks out (v0.13.0)
+- [x] Renamed from Task Tree to Hourwood (v0.14.0)
 - [ ] "Study with": PDFs on the computer ([brief](../briefs/study-with-brief.md))
 - [ ] Floating focus timer (Chrome and Edge)
 

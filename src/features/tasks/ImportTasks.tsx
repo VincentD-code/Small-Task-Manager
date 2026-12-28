@@ -44,7 +44,7 @@ export function ImportTasks({ onError, onStatus }: Props) {
       .catch(() => onError('Import failed: the file could not be read.'))
   }
 
-  // "Open with Task Tree" on a .json file goes through the same confirm step.
+  // "Open with Hourwood" on a .json file goes through the same confirm step.
   const handleFileRef = useRef(handleFile)
   handleFileRef.current = handleFile
   useEffect(() => {

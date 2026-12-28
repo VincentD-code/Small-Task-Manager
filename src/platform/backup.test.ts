@@ -22,7 +22,7 @@ describe('backup files', () => {
 
   it('refuses before writing: wrong app, newer schema, damaged store, empty', () => {
     expect(parseBackup('nope')).toMatchObject({ ok: false })
-    expect(parseBackup(JSON.stringify({ app: 'other', stores: {} }))).toMatchObject({ ok: false, error: 'Not a Task Tree backup.' })
+    expect(parseBackup(JSON.stringify({ app: 'other', stores: {} }))).toMatchObject({ ok: false, error: 'Not an Hourwood backup.' })
     const newer = parseBackup(JSON.stringify({ stores: { 'task-store': store({ tasks: [] }, STORE_SCHEMA_VERSION + 1) } }))
     expect(newer.ok === false && newer.error).toMatch(/newer app version/)
     expect(parseBackup(JSON.stringify({ stores: { 'task-store': '{broken' } }))).toMatchObject({ ok: false })
@@ -49,7 +49,7 @@ describe('backup files', () => {
   })
 
   it('names files in local time without colons', () => {
-    expect(backupFileName(new Date(2026, 11, 3, 9, 5, 7))).toBe('task-tree-backup-2026-12-03T09-05-07.json')
+    expect(backupFileName(new Date(2026, 11, 3, 9, 5, 7))).toBe('hourwood-backup-2026-12-03T09-05-07.json')
     expect(summarizeStores({})).toEqual({ tasks: 0, fruits: 0, seasons: 0, achievements: 0 })
   })
 })

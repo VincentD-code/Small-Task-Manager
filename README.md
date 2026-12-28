@@ -1,4 +1,4 @@
-# Task Tree
+# Hourwood
 
 Complete real-life tasks to grow a living tree. Every completion roots a
 rainbow fruit on the branches — its color, size, and shape set by the
@@ -75,11 +75,11 @@ the app is open.
 ## Install as a desktop app
 
 Open the live site in Chrome or Edge and press **Install app** in the
-header or in Settings (or the install icon in the address bar). Task Tree then has its own
+header or in Settings (or the install icon in the address bar). Hourwood then has its own
 window and a desktop/Start-menu icon, opens offline, and keeps everything
 between launches: data is saved on every change, and the browser is asked
 never to evict it. Opening it again focuses the open window. Right-click
-the icon for **New task** and **Tree** shortcuts; "Open with → Task Tree"
+the icon for **New task** and **Tree** shortcuts; "Open with → Hourwood"
 on a `.json` task list imports it. The version is shown under the title;
 changes are in [`CHANGELOG.md`](CHANGELOG.md).
 

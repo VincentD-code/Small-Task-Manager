@@ -1,6 +1,6 @@
 /**
  * How the installed app is opened: from a manifest shortcut ("New task",
- * "Tree"), from a .json file ("Open with Task Tree"), or plainly.
+ * "Tree"), from a .json file ("Open with Hourwood"), or plainly.
  *
  * With `launch_handler: focus-existing`, a second launch focuses the open
  * window instead of opening another, and arrives through `launchQueue`

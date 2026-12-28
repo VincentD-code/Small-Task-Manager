@@ -13,17 +13,17 @@ const tree = { species: 'grove', seed: 3, points: 4, fruits: [] }
 
 describe('SavePicture', () => {
   it('saves a square PNG by default, or the screen wallpaper size', async () => {
-    render(<SavePicture tree={tree} caption="Task Tree · Season 1" fileBase="task-tree-season-1" taskwood={false} lightSign={1} phase="day" />)
+    render(<SavePicture tree={tree} caption="Hourwood · Season 1" fileBase="hourwood-season-1" taskwood={false} lightSign={1} phase="day" />)
     fireEvent.click(screen.getByRole('button', { name: 'Save picture' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save PNG' }))
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
-    expect(save.mock.calls[0]).toMatchObject(['task-tree-season-1-square.png', tree, { width: 1200, height: 1200, caption: 'Task Tree · Season 1' }])
+    expect(save.mock.calls[0]).toMatchObject(['hourwood-season-1-square.png', tree, { width: 1200, height: 1200, caption: 'Hourwood · Season 1' }])
 
     fireEvent.click(screen.getByRole('button', { name: 'Save picture' }))
     fireEvent.click(screen.getByLabelText(/Wallpaper \(2560 × 1440/))
     fireEvent.click(screen.getByRole('button', { name: 'Save PNG' }))
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
-    expect(save.mock.calls[1]).toMatchObject(['task-tree-season-1-wallpaper.png', tree, { width: 2560, height: 1440 }])
+    expect(save.mock.calls[1]).toMatchObject(['hourwood-season-1-wallpaper.png', tree, { width: 2560, height: 1440 }])
   })
 
   it('hides itself when there is no tree yet', () => {

@@ -46,7 +46,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** One labelled on/off switch row. */
 const NOTIFY_HINT =
-  "Reminders (and the end of a focus session) pop up as system notifications while Task Tree is open but minimised or in a background tab. They can't arrive while it's closed: browsers don't let web apps schedule them."
+  "Reminders (and the end of a focus session) pop up as system notifications while Hourwood is open but minimised or in a background tab. They can't arrive while it's closed: browsers don't let web apps schedule them."
 
 function NotificationSettings() {
   const [support, setSupport] = useState<NotifySupport>(notificationSupport)
@@ -304,7 +304,7 @@ export function SettingsPanel() {
 
       <Section title="App">
         <p className="text-sm text-stone-300">
-          Task Tree v{__APP_VERSION__} · {google ? 'saved on this device; syncs with your Google Tasks' : 'everything stays on this device'}
+          Hourwood v{__APP_VERSION__} · {google ? 'saved on this device; syncs with your Google Tasks' : 'everything stays on this device'}
           {storage.usedMb !== null && ` · ${storage.usedMb < 1 ? '< 1' : storage.usedMb.toFixed(1)} MB used`}
           {storage.persisted === true && ' · storage kept permanently'}
         </p>
@@ -314,7 +314,7 @@ export function SettingsPanel() {
             className={buttonSmall}
             onClick={() => {
               void promptInstall().then((ok) => {
-                if (ok) toast({ text: 'Installed: open Task Tree from your desktop or Start menu.', tone: 'success' })
+                if (ok) toast({ text: 'Installed: open Hourwood from your desktop or Start menu.', tone: 'success' })
               })
             }}
           >
