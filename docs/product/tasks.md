@@ -255,6 +255,10 @@ the toast offers Undo. Code: `src/domain/plan.ts`.
 
 ## Board
 
+The board tabs also stand above the Manual, Due date and Category lists: an open
+board limits the list, Inactive, Completed and its Clear, and takes new tasks.
+All views share the open board. The calendar, plan and today's focus show all.
+
 **View: Board** is a kanban board (`src/domain/board.ts`). The user can make up
 to 30 boards (`boards` in the task store, `Task.boardId`, schema v19); **All**
 shows every task. A task is on one board or none, deleting a board keeps its

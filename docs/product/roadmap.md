@@ -77,6 +77,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Inactive tasks, Do it again, and repeats that show when they return (v0.23.0)
 - [x] Repeat on weekdays, weekly reset on Sunday night, 24-hour clock (v0.24.0)
 - [x] Delete a finished task with its fruit and growth (v0.24.1)
+- [x] Board tabs above the lists (v0.25.0)
 - [ ] "Study with": PDFs on the computer ([brief](../briefs/study-with-brief.md))
 - [ ] Floating focus timer (Chrome and Edge)
 

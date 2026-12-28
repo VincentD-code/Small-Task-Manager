@@ -17,6 +17,7 @@ import { useCategories, useSeasonPoints } from '../../state/hooks'
 import { CategoryDialog } from './CategoryDialog'
 import { useFruitStore } from '../../state/fruitStore'
 import { useGoogleSync } from '../../state/google-sync'
+import { BoardTabs } from './BoardTabs'
 import { BoardView } from './BoardView'
 import { TaskRow } from './TaskRow'
 import { safeStorage } from '../../platform/storage'
@@ -72,8 +73,13 @@ export function TaskList() {
   const [boardPref, setBoardPref] = useState(() => safeStorage.get(OPEN_BOARD_KEY) ?? '')
   // A deleted board falls back to every task.
   const boardId = boards.some((b) => b.id === boardPref) ? boardPref : ''
-  /** New tasks go to the board on screen. */
-  const addTo = sortMode === 'board' ? boardId : ''
+  /** The board on screen ('' = every task): lists show only its tasks, and new ones go to it. The calendar shows all. */
+  const addTo = sortMode === 'calendar' ? '' : boardId
+  const openBoard = (id: string) => {
+    safeStorage.set(OPEN_BOARD_KEY, id)
+    setBoardPref(id)
+  }
+  const updateTask = useTaskStore((s) => s.updateTask)
   const categories = useCategories()
   const [editedCategory, setEditedCategory] = useState<string | null>(null)
   const [chosenFilter, setFilter] = useState(EMPTY_FILTER)
@@ -102,10 +108,11 @@ export function TaskList() {
     () => (sortMode === 'due' ? sortByDue(activeUnsorted) : sortByManual(activeUnsorted)),
     [activeUnsorted, sortMode],
   )
-  const visibleTasks = useMemo(() => filterTasks(activeTasks, filter), [activeTasks, filter])
+  const shownActive = useMemo(() => (addTo === '' ? activeTasks : activeTasks.filter((t) => t.boardId === addTo)), [activeTasks, addTo])
+  const visibleTasks = useMemo(() => filterTasks(shownActive, filter), [shownActive, filter])
   // Reordering works on the whole list, so it pauses while filtering.
   const canReorder = sortMode === 'manual' && !filtering
-  const completedTasks = useMemo(() => tasks.filter((t) => t.isCompleted && !isWaiting(t)), [tasks])
+  const completedTasks = useMemo(() => tasks.filter((t) => t.isCompleted && !isWaiting(t) && (addTo === '' || t.boardId === addTo)), [tasks, addTo])
   const inactiveTasks = useMemo(() => tasks.filter((t) => (t.paused || isWaiting(t)) && (addTo === '' || t.boardId === addTo)), [tasks, addTo])
 
   /**
@@ -179,7 +186,13 @@ export function TaskList() {
   }
 
   /** One row at its flat-list index (Manual and Due share the math). */
-  const renderRow = (task: Task, i: number) => (
+  const renderRow = (task: Task, i: number) => {
+    // Step over tasks of other boards, which are not on screen.
+    const at = visibleTasks.indexOf(task)
+    const above = visibleTasks[at - 1] as Task | undefined
+    const below = visibleTasks[at + 1] as Task | undefined
+    const stepTo = (other: Task | undefined) => () => other && moveActive(task.id, rowIndex.get(other.id) ?? i)
+    return (
     <TaskRow
       key={task.id}
       task={task}
@@ -187,16 +200,17 @@ export function TaskList() {
       glide={visibleTasks.length <= MAX_GLIDING}
       reorderable={canReorder}
       isDropTarget={canReorder && dropIndex === i && dragId !== task.id}
-      canMoveUp={i > 0}
-      canMoveDown={i < activeTasks.length - 1}
-      onMoveUp={canReorder ? () => moveActive(task.id, i - 1) : undefined}
-      onMoveDown={canReorder ? () => moveActive(task.id, i + 1) : undefined}
+      canMoveUp={above !== undefined}
+      canMoveDown={below !== undefined}
+      onMoveUp={canReorder ? stepTo(above) : undefined}
+      onMoveDown={canReorder ? stepTo(below) : undefined}
       onDragStartTask={(e) => handleDragStart(e, task.id)}
       onDragEndTask={handleDragEnd}
       onDragOverTask={(e) => handleDragOverRow(e, i)}
       onDropTask={(e) => handleDropRow(e, i)}
     />
-  )
+    )
+  }
 
   return (
     <div ref={rootRef} className="space-y-4">
@@ -262,7 +276,7 @@ export function TaskList() {
         </div>
         <div className="glass flex items-center rounded-full p-0.5">
           {sortMode === 'manual' && filtering && <span className="pl-3 text-xs text-stone-300">Clear filters to reorder</span>}
-          {activeTasks.length > 0 && (
+          {shownActive.length > 0 && (
             <button
               type="button"
               className={iconButton}
@@ -284,15 +298,27 @@ export function TaskList() {
         </div>
       </div>
 
-      {activeTasks.length > 0 && (
+      {(sortMode === 'manual' || sortMode === 'due' || sortMode === 'category') && (tasks.length > 0 || boards.length > 0) && (
+        <BoardTabs
+          current={boardId}
+          onOpen={(id) => withTransition(() => openBoard(id))}
+          dragging={dragId !== null}
+          onDropOn={(id) => {
+            if (dragId) updateTask(dragId, { boardId: id })
+            handleDragEnd()
+          }}
+        />
+      )}
+
+      {shownActive.length > 0 && (
         <div className="drawer" data-open={filtering || showFilters}>
           <div>
-            <TaskFilterBar ref={searchRef} filter={filter} onChange={setFilter} categories={categories} shown={visibleTasks.length} total={activeTasks.length} />
+            <TaskFilterBar ref={searchRef} filter={filter} onChange={setFilter} categories={categories} shown={visibleTasks.length} total={shownActive.length} />
           </div>
         </div>
       )}
 
-      {filtering && activeTasks.length > 0 && visibleTasks.length === 0 && (
+      {filtering && shownActive.length > 0 && visibleTasks.length === 0 && (
         <p className="text-center text-stone-400 py-6">No tasks match these filters.</p>
       )}
 
@@ -309,10 +335,7 @@ export function TaskList() {
           allTasks={tasks}
           glide={visibleTasks.length <= MAX_GLIDING}
           boardId={boardId}
-          onOpenBoard={(id) => {
-            safeStorage.set(OPEN_BOARD_KEY, id)
-            setBoardPref(id)
-          }}
+          onOpenBoard={openBoard}
         />
       )}
 
@@ -379,9 +402,11 @@ export function TaskList() {
 
       {tasks.length === 0 && fruitCount === 0 && <Welcome />}
 
-      {activeTasks.length === 0 && (sortMode === 'manual' || sortMode === 'due' || sortMode === 'category') && (tasks.length > 0 || fruitCount > 0) && (
+      {shownActive.length === 0 && (sortMode === 'manual' || sortMode === 'due' || sortMode === 'category') && (tasks.length > 0 || fruitCount > 0) && (
         <p className={`${panel} px-6 py-8 text-center text-stone-300`}>
-          {completedTasks.length > 0
+          {addTo !== ''
+            ? 'Nothing to do on this board. Add a task above, or open All to see the rest.'
+            : completedTasks.length > 0
             ? 'All done. Your tree is growing: add the next task above, or have a look on the Tree tab.'
             : 'No tasks right now. Type one above and press Enter.'}
         </p>
@@ -398,7 +423,7 @@ export function TaskList() {
             <div className="flex justify-end">
               <button
                 type="button"
-                onClick={() => clearCompletedTasks()}
+                onClick={() => clearCompletedTasks(addTo || undefined)}
                 title="Remove completed tasks — their fruits stay on the tree"
                 className="text-xs px-3 py-1.5 rounded border border-stone-700 text-stone-400 hover:text-stone-200 hover:border-stone-500 transition-colors"
               >

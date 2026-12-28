@@ -4,6 +4,12 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.25.0 — 2026-12-28
+
+- **Board tabs above every list**: Manual, Due date and Category can show one
+  board at a time. New tasks go to the open board, and in Manual a task can be
+  dragged onto a tab.
+
 ## 0.24.1 — 2026-12-28
 
 - **Delete a completed task with its progress**: Delete in the Completed list and
