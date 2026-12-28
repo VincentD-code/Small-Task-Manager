@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { disconnectGoogle, setGoogleClientId, useGoogleSync } from '../../state/google-sync'
-import { buttonSmall, fieldInput, fieldLabel } from '../../ui/styles'
+import { setCalendarOn } from '../../state/google-calendar'
+import { buttonSmall, fieldInput, fieldLabel, toggleSmall } from '../../ui/styles'
 import { toast } from '../../ui/toast-store'
 import { GoogleSyncButton } from '../tasks/GoogleSync'
 
@@ -9,15 +10,28 @@ const GUIDE = 'https://github.com/VincentD-code/Small-Task-Manager/blob/main/doc
 /** Set up, run and disconnect the Google Tasks sync. */
 export function GoogleSettings() {
   const clientId = useGoogleSync((s) => s.clientId)
+  const calendar = useGoogleSync((s) => s.calendar)
   const [draft, setDraft] = useState('')
 
   if (clientId) {
     return (
       <>
         <p className="text-xs text-stone-400">
-          Sync brings in new and changed Google tasks. Finishing one here ticks it off in Google. Nothing is ever deleted on
+          Sync brings in new and changed Google tasks. Finishing one here ticks it off in Google. No task is ever deleted on
           either side, and tasks you create here stay here.
         </p>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm text-stone-200">Google Calendar</p>
+            <p className="text-xs text-stone-400">
+              Tasks with a due date appear in a separate Hourwood calendar, and your own events show in the Calendar view. Your
+              own calendars are only read, never changed. Press Sync after turning this on.
+            </p>
+          </div>
+          <button type="button" role="switch" aria-checked={calendar} aria-label="Google Calendar" onClick={() => setCalendarOn(!calendar)} className={toggleSmall(calendar)}>
+            {calendar ? 'On' : 'Off'}
+          </button>
+        </div>
         <div className="flex flex-wrap gap-2">
           <GoogleSyncButton wide />
           <button

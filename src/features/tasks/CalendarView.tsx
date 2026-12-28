@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { Task } from '../../domain/types'
 import { buildIcs, monthGrid, tasksByDueDay } from '../../domain/calendar'
+import { eventsByDay } from '../../domain/google-calendar'
+import { useGoogleEvents } from '../../state/google-calendar'
 import { localDayKey } from '../../domain/dates'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { downloadText } from '../../platform/download'
@@ -18,6 +20,8 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
   })
   const weeks = useMemo(() => monthGrid(cursor.year, cursor.month), [cursor])
   const byDay = useMemo(() => tasksByDueDay(tasks), [tasks])
+  const google = useGoogleEvents(weeks[0][0], weeks[weeks.length - 1][6])
+  const eventsOn = useMemo(() => eventsByDay(google.events), [google.events])
   const monthKey = `${cursor.year}-${String(cursor.month + 1).padStart(2, '0')}`
   const title = new Date(cursor.year, cursor.month, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
   const step = (by: number) =>
@@ -57,6 +61,12 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
           Download .ics
         </button>
       </div>
+      {google.needsSignIn && (
+        <button type="button" className={buttonSmall} onClick={google.connect}>
+          Show my Google events
+        </button>
+      )}
+      {google.error && <p role="alert" className="text-xs text-amber-300">{google.error}</p>}
       <table className="w-full table-fixed border-collapse text-xs">
         <thead>
           <tr>
@@ -72,12 +82,16 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
             <tr key={week[0]}>
               {week.map((day) => {
                 const list = byDay.get(day) ?? []
+                const events = eventsOn.get(day) ?? []
+                const eventRows = events.slice(0, Math.max(1, MAX_PER_DAY - list.length))
+                const taskRows = list.slice(0, MAX_PER_DAY - eventRows.length)
+                const more = events.length + list.length - eventRows.length - taskRows.length
                 const inMonth = day.startsWith(monthKey)
                 const label = new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
                 return (
                   <td
                     key={day}
-                    aria-label={`${label}: ${list.length === 0 ? 'nothing due' : list.map((t) => t.name).join(', ')}`}
+                    aria-label={`${label}: ${list.length === 0 ? 'nothing due' : list.map((t) => t.name).join(', ')}${events.length > 0 ? `; events: ${events.map((e) => e.title).join(', ')}` : ''}`}
                     className={`align-top h-20 p-1 border border-stone-800 ${inMonth ? 'bg-stone-900/40' : 'bg-stone-950 text-stone-600'} ${
                       day === today ? 'outline outline-1 -outline-offset-1 outline-emerald-600' : ''
                     } ${day < today && list.length > 0 ? 'bg-red-950/30' : ''}`}
@@ -86,13 +100,19 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
                       {Number(day.slice(8))}
                     </div>
                     <ul className="space-y-0.5">
-                      {list.slice(0, MAX_PER_DAY).map((t) => (
+                      {eventRows.map((e) => (
+                        <li key={e.id} className="truncate border-l-2 pl-1 text-stone-400" style={{ borderColor: e.color }} title={`${e.time ? `${e.time} ` : ''}${e.title} (Google Calendar)`}>
+                          {e.time && <span className="tabular-nums">{e.time} </span>}
+                          {e.title}
+                        </li>
+                      ))}
+                      {taskRows.map((t) => (
                         <li key={t.id} className="flex items-center gap-1 truncate text-stone-300" title={t.name}>
                           <span aria-hidden="true" className="inline-block w-1.5 h-1.5 rounded-full shrink-0" style={{ background: spectrumFor(t.difficulty).css }} />
                           <span className="truncate">{t.name}</span>
                         </li>
                       ))}
-                      {list.length > MAX_PER_DAY && <li className="text-stone-400">+{list.length - MAX_PER_DAY} more</li>}
+                      {more > 0 && <li className="text-stone-400">+{more} more</li>}
                     </ul>
                   </td>
                 )

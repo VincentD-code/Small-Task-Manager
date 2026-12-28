@@ -51,6 +51,7 @@ export const STORAGE_KEYS: readonly StorageKey[] = [
   k('task-tree-wind', 'pref', 'wind on the tree'),
   k('task-tree-particles', 'pref', 'loose leaves and sparks'),
   k('task-tree-google-client', 'pref', 'Google OAuth client ID (public, no secret)'),
+  k('task-tree-google-calendar', 'pref', "Google Calendar on, or the id of Hourwood's calendar"),
   k(GOOGLE_LINKS_KEY, 'pref', 'what the last Google Tasks sync saw, and ticks still to send'),
   k('task-tree-backdrop', 'pref', 'the living tree behind every screen: on/off'),
   // Developer knobs.

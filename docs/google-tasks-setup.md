@@ -1,4 +1,4 @@
-# Connect Google Tasks
+# Connect Google Tasks and Calendar
 
 Hourwood has no server, so it signs in to Google with a client ID that you
 create once. It is free. A client ID is not a password: it only works on the
@@ -21,9 +21,15 @@ addresses you list in step 4.
    and no slash at the end). For a local dev server add its address too, such
    as `http://localhost:5173`. Leave redirect URIs empty and press **Create**.
 5. **Hourwood.** Copy the client ID (it ends in
-   `.apps.googleusercontent.com`) into **Settings → Google Tasks** and press
+   `.apps.googleusercontent.com`) into **Settings → Google** and press
    **Save**, then **Sync Google**. You don't need the client secret; never
    paste it anywhere.
+
+6. **Calendar (optional).** Open
+   <https://console.cloud.google.com/apis/library/calendar-json.googleapis.com>
+   and press **Enable** (same project). Then turn on **Google Calendar** in
+   **Settings → Google** and press **Sync Google**. Google asks for access
+   once more; tick every box.
 
 Google may warn that it hasn't verified the app. That is because it is your
 own private project; continue if the app name is yours. Tick the Google Tasks
@@ -34,7 +40,8 @@ permission if it is offered as a checkbox.
 - **`origin_mismatch`**: the address in step 4 doesn't match the one in the
   address bar. Changes can take a few minutes to arrive.
 - **Access blocked / access denied**: the account isn't a test user (step 3).
-- **Google Tasks said no (403)**: the API is not enabled (step 2).
+- **Google said no (403)**: the API is not enabled (step 2 for Tasks, step 6
+  for Calendar).
 - **The window was blocked**: allow pop-ups for the site.
 
 To take the access away later: **Disconnect** in Settings, or

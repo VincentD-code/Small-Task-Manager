@@ -16,7 +16,12 @@ keeps the install prompt and asks for persistent storage, and
 `platform/pwa/launch.ts` turns shortcut URLs and opened files into
 take-once intents for the shell, quick add and Import tasks. The page has a
 strict CSP (no `unsafe-eval`); the only outside addresses it allows are
-Google's, for the optional Google Tasks sync (`platform/google.ts`).
+Google's, for the optional Tasks and Calendar sync (`platform/google.ts`,
+`platform/google-calendar.ts`).
+
+`features/tree/Backdrop.tsx` draws the live tree behind every tab but Tree,
+at 30 frames a second. Weather is one small canvas (`WeatherLayer`): an
+animated element per flake under the glass panels cost most of the frame.
 
 ## Source layout (`src/`)
 

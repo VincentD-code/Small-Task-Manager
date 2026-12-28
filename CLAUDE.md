@@ -21,7 +21,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-28: 480/480 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-28: 500/500 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -32,7 +32,7 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 |---|---|
 | `src/app/` | Shell, boot, `TaskScheduler` (repeats + reminders, any tab), `UnlockWatcher`, `FocusSessionBar`, `effects.ts` (events → sound/particles/toasts) |
 | `src/domain/` | Pure rules: types, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize`, task dates/fields/import, achievements, stats, species and background unlocks |
-| `src/state/` | Four `zustand/persist` stores, **schema v17**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
+| `src/state/` | Four `zustand/persist` stores, **schema v18**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
 | `src/engine/` | Seeded tree: `pixel/` (recipes, skeleton, pose, wind, motion, fruits, raster, still, `scenery/` backgrounds), `fruits.ts` (growth curve), `timelapse.ts`, `rng.ts` |
 | `src/features/` | `tasks/`, `focus/`, `tree/`, `stats/`, `settings/`, `dev/` screens |
 | `src/platform/` | `storage.ts` (every key + `safeStorage`), `flags.ts`, `events.ts`, `sound.ts`, `pwa/` |
@@ -156,6 +156,17 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   (saves and the Google client ID are tied to it), the `task-tree-*` keys,
   the `TaskTree` database, the backup `app: 'task-tree'` tag and the
   `task-tree-tasks` format: old saves and files depend on them.
+- 2026-12-28 — **Redesign (v0.15.0):** the user wanted the page "neat, hidden
+  and animated" and themed around trees and time. The live tree is the
+  backdrop of every tab; controls hide (`.quiet`, `.drawer` in `index.css`)
+  but stay reachable by keyboard and visible on touch. Dialogs portal to
+  `body`, because glass panels trap `position: fixed`.
+- 2026-12-28 — **Board (v0.15.0, schema v18):** `Task.doing` is the only new
+  state; Harvest goes through `completeTask`, categories stand in for
+  Google's lists.
+- 2026-12-28 — **Google Calendar (v0.15.0):** writes only to a calendar the
+  app made (`calendar.app.created`); the user's own calendars are read-only.
+  Events are never turned into tasks and never saved.
 
 ## Working notes
 
@@ -173,7 +184,8 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 Everything planned so far is done; the finished steps 0–12 are in
 `docs/sessions/completed-steps.md`. Open:
 
-- [ ] Try the Google Tasks sync with a real account (tests use a fake Google).
+- [ ] Try the Google Calendar sync with a real account (tests use a fake Google;
+      Tasks sync is confirmed by the user).
 - [ ] Re-check offline on the live Pages URL.
 - [ ] Look at the streak ring once a real multi-day streak exists.
 - [ ] **"Study with", steps 2 and 3:** PDFs on the computer, then a floating

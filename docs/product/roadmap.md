@@ -64,6 +64,9 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Focus tab; session length follows the task's estimate (v0.12.0)
 - [x] Google Tasks sync: tasks in, ticks out (v0.13.0)
 - [x] Renamed from Task Tree to Hourwood (v0.14.0)
+- [x] Redesign: the tree's world behind every screen (v0.15.0)
+- [x] Kanban board, by progress or category (v0.15.0)
+- [x] Google Calendar: dated tasks out, events shown read-only (v0.15.0)
 - [ ] "Study with": PDFs on the computer ([brief](../briefs/study-with-brief.md))
 - [ ] Floating focus timer (Chrome and Edge)
 

@@ -13,6 +13,10 @@ import { useTaskStore } from './taskStore'
 import { isFromOtherWindow } from './window-sync'
 
 const CLIENT_KEY = 'task-tree-google-client'
+/** Absent = calendar off; otherwise CALENDAR_ON until Hourwood's calendar exists, then its id. */
+export const CALENDAR_KEY = 'task-tree-google-calendar'
+export const CALENDAR_ON = 'on'
+export const calendarPref = (): string => safeStorage.get(CALENDAR_KEY) ?? ''
 
 function readClientId(): string {
   const v = safeStorage.get(CLIENT_KEY) ?? ''
@@ -30,7 +34,8 @@ function readLinks(): GoogleLinks {
 const countUnsent = (links: GoogleLinks) => Object.values(links).filter((l) => l.want).length
 
 /** For the UI: '' = not set up; how many ticks Google hasn't been told. */
-export const useGoogleSync = create<{ clientId: string; unsent: number }>()(() => ({
+export const useGoogleSync = create<{ clientId: string; unsent: number; calendar: boolean }>()(() => ({
+  calendar: calendarPref() !== '',
   clientId: readClientId(),
   unsent: countUnsent(readLinks()),
 }))
@@ -53,7 +58,8 @@ export function disconnectGoogle(): void {
   signOut()
   safeStorage.remove(CLIENT_KEY)
   safeStorage.remove(GOOGLE_LINKS_KEY)
-  useGoogleSync.setState({ clientId: '', unsent: 0 })
+  safeStorage.remove(CALENDAR_KEY)
+  useGoogleSync.setState({ clientId: '', unsent: 0, calendar: false })
 }
 
 /** Tasks written to Google since the running fetch began. */
@@ -90,8 +96,8 @@ function sendWaiting(): Promise<void> {
 
 /** Everything a sync needs from Google. Sends waiting ticks first. */
 export async function fetchGoogle(): Promise<FetchedGoogle> {
-  const { clientId } = useGoogleSync.getState()
-  await signIn(clientId)
+  const { clientId, calendar } = useGoogleSync.getState()
+  await signIn(clientId, calendar)
   await sendWaiting()
   sent = new Set()
   const lists = await fetchOpenTasks()

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { DoneInGoogle, FetchedGoogle } from '../../domain/google-tasks'
 import { applyGoogle, fetchGoogle, planFetched, useGoogleSync, type SyncResult } from '../../state/google-sync'
+import { syncCalendar } from '../../state/google-calendar'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { iconButton, buttonSmall } from '../../ui/styles'
 import { Icon } from '../../ui/icons'
@@ -45,6 +46,9 @@ export function GoogleSyncButton({ wide = false }: { wide?: boolean }) {
 
   const apply = async (fetched: FetchedGoogle, confirmed: ReadonlySet<string>) => {
     toast({ text: describe(await applyGoogle(fetched, confirmed)), tone: 'info' })
+    if (!useGoogleSync.getState().calendar) return
+    const changed = await syncCalendar()
+    if (changed > 0) toast({ text: `Google Calendar: ${changed} event${changed === 1 ? '' : 's'} updated.`, tone: 'info' })
   }
 
   const sync = () =>

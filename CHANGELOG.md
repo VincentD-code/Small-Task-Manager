@@ -4,6 +4,23 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.15.0 — 2026-12-28
+
+- **A new look**: the app now lives in your tree's world. Your tree sways
+  behind every screen under a sky that follows the clock, and everything
+  else floats above it as glass panels. Controls stay hidden until you
+  reach for them, and tasks, panels and tabs move smoothly. A clock with
+  rings for the day, the week and your season greets you on the Tasks tab.
+  Settings are split into sections. Prefer it plain? Settings → Look →
+  **Living backdrop** turns the scenery off.
+- **Board**: a kanban view of your tasks. Drag cards between Seeds (to do),
+  Growing (doing) and Harvest (done, which grows the fruit), or switch to a
+  column per category. "Move to …" in a card's ⋯ menu does the same.
+- **Google Calendar**: turn it on in Settings → Google (one more setup step,
+  see `docs/google-tasks-setup.md`). Tasks with a due date appear in a
+  separate Hourwood calendar and follow your changes, and your own events
+  show in the Calendar view. Your own calendars are only read.
+
 ## 0.14.1 — 2026-12-28
 
 - **New icon**: a pixel tree growing through an hourglass, to go with the

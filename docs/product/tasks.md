@@ -229,6 +229,15 @@ the toast offers Undo. Code: `src/domain/plan.ts`.
 - **Category view** (View: Category): one section per category, most
   active first, then No category; your manual order inside each.
 
+## Board
+
+**View: Board** is a kanban board (`src/domain/board.ts`). **By progress:**
+Seeds (to do), Growing (doing; `Task.doing`, schema v18) and Harvest (the 12
+newest finished tasks). Dropping a card on Harvest completes it and roots its
+fruit; dragging it out un-completes it. **By category:** one column per
+category, and moving a card changes its category. The ⋯ menu has the same
+moves for the keyboard. Filters apply to unfinished cards.
+
 ## Calendar
 
 **View: Calendar** shows a month grid (Monday first) with each active
@@ -379,6 +388,25 @@ Code: `src/domain/task-export.ts`.
 - **Deleted** on one side: stays on the other, and doesn't come back.
 - Not synced: tasks made here, edits made here, subtask ticks, and due times
   and repeats (Google's API doesn't give them).
+
+### Google Calendar
+
+Off until turned on in Settings → Google.
+
+- **Going out:** every active task with a due date is an all-day event
+  (marked "free", repeats as RRULEs) in a calendar of its own called
+  Hourwood. Changes are sent a few seconds later while signed in, otherwise
+  by the next sync. A finished, deleted or undated task loses its event.
+  Edits made to those events in Google are not read back.
+- **Coming in:** events of the calendars ticked in Google Calendar show in
+  View: Calendar, read-only. They are kept in memory, never saved.
+- Turning it off or disconnecting leaves the Hourwood calendar in Google;
+  delete it there if you don't want it.
+
+Code: `domain/google-calendar.ts` (rules), `platform/google-calendar.ts`
+(API), `state/google-calendar.ts`.
+
+### Google Tasks code
 
 Tasks keep `externalId` `google:<list>/<task>`. Code: `domain/google-tasks.ts`
 (rules), `platform/google.ts` (sign-in, API), `state/google-sync.ts`.

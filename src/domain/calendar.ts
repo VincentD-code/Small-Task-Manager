@@ -64,7 +64,8 @@ function fold(line: string): string {
 const dateValue = (key: string) => key.replace(/-/g, '')
 const utcStamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
 
-function rrule(t: Task): string | null {
+/** Its repeat as an RRULE value, or null. */
+export function rrule(t: Task): string | null {
   switch (t.repeatType) {
     case 'daily':
       return 'FREQ=DAILY'
