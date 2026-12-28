@@ -49,7 +49,7 @@ export function BoardTabs({ current, onOpen, dragging, onDropOn }: Props) {
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-1">
+    <div data-tour="boards" className="flex min-w-0 items-center gap-1">
       <div role="group" aria-label="Boards" className="glass flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full p-1 text-sm [scrollbar-width:none]">
         {[{ id: '', name: 'All' }, ...boards].map((b) => {
           const count = b.id === '' ? open.length : open.filter((t) => t.boardId === b.id).length

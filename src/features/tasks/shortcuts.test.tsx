@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { Guide } from '../guide/Guide'
 import { TaskList } from './TaskList'
 import { useTaskStore } from '../../state/taskStore'
 
@@ -42,10 +43,10 @@ describe('task keyboard shortcuts', () => {
     expect(useTaskStore.getState().tasks.find((t) => t.name === 'Alpha')?.isCompleted).toBe(true)
   })
 
-  it('? shows the shortcut list, and shortcuts pause while it is open', () => {
-    render(<TaskList />)
+  it('? shows the shortcut list, and shortcuts pause while it is open', async () => {
+    render(<><Guide /><TaskList /></>)
     key('?')
-    expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toHaveTextContent('Complete the focused task')
+    expect(await screen.findByRole('dialog', { name: 'Help' })).toHaveTextContent('Complete the focused task')
     key('n')
     expect(screen.getByLabelText('Task name')).not.toHaveFocus()
   })

@@ -69,7 +69,7 @@ import { AddStep } from './AddStep'
 import { StepDetails } from './StepDetails'
 import { finishFields, readNameField, renameChanges } from '../../domain/typed-details'
 import { firstStepDay, nextDueDay } from '../../domain/steps'
-import { useNameContext } from '../../state/hooks'
+import { nameContext } from '../../state/hooks'
 import { fieldsToUpdateInput, parseDueDate, taskToFields, type TaskFieldsValue } from '../../domain/task-fields'
 import { menuItem } from '../../ui/styles'
 import { withTransition } from '../../ui/transition'
@@ -139,7 +139,6 @@ interface TaskRowProps {
 export function TaskRow({ task, onToggle, glide = false, card = false, moves, reorderable, isDropTarget, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onDragStartTask, onDragEndTask, onDragOverTask, onDropTask }: TaskRowProps) {
   const updateTask = useTaskStore((s) => s.updateTask)
 
-  const context = useNameContext()
   const [addingStep, setAddingStep] = useState(false)
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState(task.name)
@@ -176,7 +175,7 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
 
   const commitTitle = () => {
     setEditingTitle(false)
-    const changes = renameChanges(task.name, titleDraft, context())
+    const changes = renameChanges(task.name, titleDraft, nameContext())
     if (Object.keys(changes).length > 0) updateTask(task.id, changes)
   }
 
@@ -192,7 +191,7 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
       return
     }
     // Never save an empty name: fall back to the existing title.
-    const patch = fieldsToUpdateInput(finishFields(fields, task.name, context()))
+    const patch = fieldsToUpdateInput(finishFields(fields, task.name, nameContext()))
     if (typeof patch.name === 'string' && !patch.name.trim()) delete patch.name
     if (patch.name === task.name) delete patch.name
     updateTask(task.id, patch)
@@ -205,6 +204,7 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
     // grip button and the ⋯ menu's Move up/down.
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <li
+      data-tour="task"
       draggable={card && !expanded && !editingTitle ? true : undefined}
       onDragStart={card ? onDragStartTask : undefined}
       onDragEnd={card ? onDragEndTask : undefined}
@@ -361,7 +361,7 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
 
         {expanded && fields && (
           <div className="panel-in mt-3 rounded-xl bg-stone-900/60 p-3">
-            <TaskFields value={fields} onChange={setFields} idPrefix={`edit-${task.id}`} onNameDone={() => setFields(readNameField(fields, task.name, context()))} />
+            <TaskFields value={fields} onChange={setFields} idPrefix={`edit-${task.id}`} onNameDone={() => setFields(readNameField(fields, task.name, nameContext()))} />
             <div className="flex gap-2 justify-end mt-3">
               <button
                 type="button"

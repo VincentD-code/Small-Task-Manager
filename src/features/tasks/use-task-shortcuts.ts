@@ -4,7 +4,7 @@ import { startFocusSession } from '../../state/focus-session'
 /**
  * Task list keyboard shortcuts (review I-T9), active while the list is on
  * screen: N new task, / search, J/K next/previous task, X complete the
- * focused task, F start a focus session on it, ? show the list. Typing in a field, a modifier key or an
+ * focused task, F start a focus session on it, ? open Help. Typing in a field, a modifier key or an
  * open dialog turns them off, so they never steal real input.
  */
 export const TASK_SHORTCUTS: readonly { keys: string; does: string }[] = [
@@ -13,7 +13,7 @@ export const TASK_SHORTCUTS: readonly { keys: string; does: string }[] = [
   { keys: 'J / K', does: 'Next / previous task' },
   { keys: 'X', does: 'Complete the focused task' },
   { keys: 'F', does: 'Start a focus session on the focused task' },
-  { keys: '?', does: 'Show these shortcuts' },
+  { keys: '?', does: 'Open this help' },
   { keys: 'Esc', does: 'Clear the search, close a dialog' },
 ]
 

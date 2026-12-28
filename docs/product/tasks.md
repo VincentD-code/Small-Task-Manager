@@ -169,7 +169,7 @@ still blocks forged completion state.
 
 A first run (no tasks, no fruits) shows a three-step welcome (add a task
 and pick its colour, tick it off, watch it grow) until **Got it**
-(`task-tree-welcome`). Later, an empty list says what to do next ("All
+(`task-tree-welcome`), with **Show me around** for the tour. Later, an empty list says what to do next ("All
 done…" once everything is finished), and the Tree tab explains that a
 seed is planted until the first fruit roots.
 
@@ -353,13 +353,21 @@ the **end**, so "Read Sun Tzu" and "Read the daily news" stay whole. A first wor
 also sets it ("GEE ch. 3" → GEE). Words in "double quotes" stay as typed.
 Code: `src/domain/quick-parse.ts`.
 
+## Help and tour
+
+The **?** in the header (every tab; a dot until first used) opens Help: what
+can be typed after a name, where to find things, and the shortcuts. **Show me
+around** there, or on the welcome card, starts a tour of ten stops
+(`features/guide/tour-stops.ts`): it opens each tab, lights up the real thing
+(`data-tour="…"`) and changes nothing. Arrow keys step, Escape ends it. When a
+feature moves or is renamed, update its stop and `HelpDialog.tsx`.
+
 ## Keyboard shortcuts
 
 On the Tasks tab, when not typing in a field and no dialog is open:
 **N** new task (focus quick add), **/** search, **J/K** next/previous
 task, **X** complete the focused task (focus stays in place), **F** start a focus
-session on it, **?** the
-list (also the ⌨ button by the heading). Code:
+session on it, **?** Help. Code:
 `src/features/tasks/use-task-shortcuts.ts`.
 
 ## Slim form

@@ -52,6 +52,7 @@ export function QuickAdd({ onMore, moreOpen = false, boardId = '' }: { onMore?: 
   return (
     <form
       aria-label="Quick add a task"
+      data-tour="add"
       className="glass drawer-host rounded-3xl p-1.5"
       onSubmit={(e) => {
         e.preventDefault()

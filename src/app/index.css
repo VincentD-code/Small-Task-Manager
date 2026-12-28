@@ -124,3 +124,11 @@ html[data-theme="light"] {
   outline: 2px solid #10b981;
   outline-offset: 2px;
 }
+
+/* The tour: everything but the highlighted part is dimmed; both glide along. */
+.tour-spot { box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.65); transition: all 0.25s ease; }
+.tour-card { transition: top 0.25s ease, left 0.25s ease; }
+/* With a mouse on the dock, every tab says its name. */
+@media (hover: hover) and (min-width: 48rem) {
+  .dock:hover .dock-label { max-width: 6rem; margin-left: 0.4rem; opacity: 1; }
+}

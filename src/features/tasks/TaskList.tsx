@@ -1,5 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useTaskStore } from '../../state/taskStore'
+import { openHelp } from '../../state/guide'
 import type { NewTaskInput, Task } from '../../domain/types'
 import { isWaiting } from '../../domain/recurrence'
 import { DATE_GROUPS, dateGroup, isActive, sortByDue, sortByManual } from '../../domain/task-dates'
@@ -31,8 +32,7 @@ import { withTransition } from '../../ui/transition'
 import { greeting } from '../../domain/time-rings'
 import { useTreeGrowthStore } from '../../state/treeGrowthStore'
 import { TaskFilterBar } from './TaskFilterBar'
-import { TASK_SHORTCUTS, useTaskShortcuts } from './use-task-shortcuts'
-import { ConfirmDialog } from '../../ui/ConfirmDialog'
+import { useTaskShortcuts } from './use-task-shortcuts'
 import { EMPTY_FILTER, filterTasks, isFilterActive, NO_CATEGORY } from '../../domain/task-filter'
 import { categoryColors, categoryKey } from '../../domain/categories'
 
@@ -93,9 +93,8 @@ export function TaskList() {
   )
   const searchRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
-  const [showKeys, setShowKeys] = useState(false)
   const [showBank, setShowBank] = useState(false)
-  useTaskShortcuts(rootRef, useCallback(() => setShowKeys(true), []))
+  useTaskShortcuts(rootRef, openHelp)
   const filtering = isFilterActive(filter)
   const [dragId, setDragId] = useState<string | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
@@ -219,28 +218,6 @@ export function TaskList() {
   return (
     <div ref={rootRef} className="space-y-4">
       {showBank && <TaskBank boardId={addTo} onClose={() => setShowBank(false)} />}
-      {showKeys && (
-        <ConfirmDialog
-          title="Keyboard shortcuts"
-          summary="On the Tasks tab, when you are not typing in a field."
-          confirmLabel="Close"
-          cancelLabel="Close"
-          hideConfirm
-          onConfirm={() => setShowKeys(false)}
-          onCancel={() => setShowKeys(false)}
-        >
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            {TASK_SHORTCUTS.map((s) => (
-              <div key={s.keys} className="contents">
-                <dt>
-                  <kbd className="px-1.5 py-0.5 rounded bg-stone-800 border border-stone-600 text-stone-200">{s.keys}</kbd>
-                </dt>
-                <dd className="text-stone-300">{s.does}</dd>
-              </div>
-            ))}
-          </dl>
-        </ConfirmDialog>
-      )}
       <div className="flex items-center gap-4">
         <TimeRings season={season / 100} />
         <div className="min-w-0 flex-1">
@@ -270,7 +247,7 @@ export function TaskList() {
       <FocusStrip />
 
       <div className="drawer-tools flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="Task view" className="glass flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1 text-sm [scrollbar-width:none]">
+        <div role="group" aria-label="Task view" data-tour="views" className="glass flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1 text-sm [scrollbar-width:none]">
           {VIEWS.map((v) => (
             <button
               key={v.id}
@@ -302,11 +279,8 @@ export function TaskList() {
               <Icon name="search" />
             </button>
           )}
-          <button type="button" onClick={() => setShowBank(true)} className={iconButton} aria-label="Task bank" title="Task bank: add something you have done before">
+          <button type="button" onClick={() => setShowBank(true)} className={iconButton} aria-label="Task bank" data-tour="bank" title="Task bank: add something you have done before">
             <Icon name="bank" />
-          </button>
-          <button type="button" onClick={() => setShowKeys(true)} className={iconButton} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
-            <span aria-hidden="true" className="text-sm font-semibold">?</span>
           </button>
           <GoogleSyncButton />
         </div>

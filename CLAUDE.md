@@ -21,7 +21,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-28: 607/607 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-28: 611/611 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -34,7 +34,7 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 | `src/domain/` | Pure rules: types, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize`, task dates/fields/import, achievements, stats, species and background unlocks |
 | `src/state/` | Four `zustand/persist` stores, **schema v26**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
 | `src/engine/` | Seeded tree: `pixel/` (recipes, skeleton, pose, wind, motion, fruits, raster, still, `scenery/` backgrounds), `fruits.ts` (growth curve), `timelapse.ts`, `rng.ts` |
-| `src/features/` | `tasks/`, `focus/`, `tree/`, `stats/`, `settings/`, `dev/` screens |
+| `src/features/` | `tasks/`, `focus/`, `tree/`, `stats/`, `settings/`, `guide/`, `dev/` screens |
 | `src/platform/` | `storage.ts` (every key + `safeStorage`), `flags.ts`, `events.ts`, `sound.ts`, `pwa/` |
 | `src/ui/` | `ConfirmDialog`, `Toaster` + `toast-store`, `styles.ts` |
 
@@ -209,6 +209,8 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   `domain/typed-details.ts`; time spent is `roundSeconds`, "when is it due" is
   `nextDueDay`, dated things are `dueItems`. Extend these, don't write a second one.
   Steps have optional details and are called "steps" in the UI.
+- 2026-12-28 — **Help and tour (v0.28.0):** the tour points at real elements by
+  `data-tour`. A moved or renamed feature needs its stop and Help text updated.
 
 ## Working notes
 

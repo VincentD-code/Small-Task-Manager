@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { safeStorage } from '../../platform/storage'
+import { startTour } from '../../state/guide'
 import { fullSpectrum } from '../../domain/difficulty-spectrum'
 import { buttonPrimary } from '../../ui/styles'
 
@@ -46,16 +47,21 @@ export function Welcome() {
         </li>
       </ol>
       <p className="text-xs text-stone-400">Everything stays on this device. Settings → Data has Backup and Restore.</p>
-      <button
-        type="button"
-        className={buttonPrimary}
-        onClick={() => {
-          safeStorage.set(WELCOME_KEY, 'done')
-          setHidden(true)
-        }}
-      >
-        Got it
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={buttonPrimary} onClick={startTour}>
+          Show me around
+        </button>
+        <button
+          type="button"
+          className="rounded-full px-3 py-2 text-sm text-stone-300 hover:text-stone-50"
+          onClick={() => {
+            safeStorage.set(WELCOME_KEY, 'done')
+            setHidden(true)
+          }}
+        >
+          Got it
+        </button>
+      </div>
     </section>
   )
 }

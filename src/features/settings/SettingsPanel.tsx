@@ -170,6 +170,7 @@ export function SettingsPanel() {
           <button
             key={g}
             type="button"
+            data-tour={g === 'Data' ? 'data' : undefined}
             aria-pressed={group === g}
             onClick={() => withTransition(() => setGroup(g))}
             className={`relative rounded-full px-3 py-1 transition-colors ${group === g ? 'text-stone-50' : 'text-stone-300 hover:text-stone-50'}`}

@@ -143,6 +143,7 @@ function SessionSetup() {
   return (
     <form
       aria-label="Start a focus session"
+      data-tour="focus"
       className="glass space-y-5 rounded-3xl p-4 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault()

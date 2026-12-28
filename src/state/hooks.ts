@@ -64,9 +64,8 @@ export function useSuggestTime(): (name: string) => EstimateSuggestion | null {
   return useCallback((name) => suggestEstimate(name, past), [past])
 }
 
-/** What details typed into a name are read against, asked for when needed. */
-export function useNameContext(): () => NameContext {
-  const categories = useCategories()
-  const boards = useTaskStore((s) => s.boards)
-  return useCallback(() => ({ now: new Date(), categories: categories.map((c) => c.name), boards }), [categories, boards])
+/** What details typed into a name are read against. Read when asked for: every row has it at hand, none waits for changes. */
+export function nameContext(): NameContext {
+  const { tasks, categories, boards } = useTaskStore.getState()
+  return { now: new Date(), categories: categoriesOf(tasks, categories.map((c) => c.name)).map((c) => c.name), boards }
 }

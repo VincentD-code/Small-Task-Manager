@@ -4,6 +4,14 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.28.0 — 2026-12-28
+
+- **A tour of the app:** ten short stops that point at the real thing. Start it
+  from Help or the welcome card.
+- **Help** (the ? at the top right, on every tab): what you can type after a
+  name, where to find things, and the keyboard shortcuts.
+- With a mouse over the tabs, each one shows its name.
+
 ## 0.27.0 — 2026-12-28
 
 - **Steps can have a day, a time and a difficulty**, typed like a task:

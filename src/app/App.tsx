@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState, useSyncExternalStore } from 'react
 import { TaskList } from '../features/tasks/TaskList'
 import { isDevMode } from '../platform/devmode'
 import { FocusPanel } from '../features/focus/FocusPanel'
+import { Guide } from '../features/guide/Guide'
 import { StatsPanel } from '../features/stats/StatsPanel'
 import { UnlockWatcher } from './UnlockWatcher'
 import { TaskScheduler } from './TaskScheduler'
@@ -116,6 +117,7 @@ function App() {
               Install app
             </button>
           )}
+          <Guide />
           <NotificationHistory />
         </div>
       </header>
