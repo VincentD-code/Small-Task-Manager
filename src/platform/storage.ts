@@ -35,6 +35,7 @@ export const STORAGE_KEYS: readonly StorageKey[] = [
   k('task-tree-tab', 'pref', 'last open tab'),
   k('task-tree-sort', 'pref', 'task list sort'),
   k('task-tree-board', 'pref', 'board columns: progress or category'),
+  k('task-tree-calendar', 'pref', 'calendar range: month, week or day'),
   k('task-tree-taskwood', 'pref', 'Taskwood view'),
   k('task-tree-light', 'pref', 'light direction'),
   k('task-tree-sound', 'pref', 'sound on/off'),

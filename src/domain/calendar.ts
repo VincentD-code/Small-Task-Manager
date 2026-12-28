@@ -2,7 +2,7 @@
  * Calendar view and .ics export (review I-T11). Pure.
  */
 import type { Task } from './types'
-import { addDays, localDayKey } from './dates'
+import { addDays, addMonths, dayKeyToDate, localDayKey } from './dates'
 import { repeatStepDays } from './recurrence'
 
 /** Day keys of a month grid: whole Monday-first weeks covering the month. */
@@ -21,6 +21,27 @@ export function monthGrid(year: number, month0: number): string[][] {
     weeks.push(week)
   }
   return weeks
+}
+
+export type CalendarSpan = 'month' | 'week' | 'day'
+
+export const isCalendarSpan = (raw: unknown): raw is CalendarSpan => raw === 'month' || raw === 'week' || raw === 'day'
+
+/** The days a span shows around `key`; for a month, its days without the grid's edges. */
+export function spanDays(span: CalendarSpan, key: string): string[] {
+  if (span === 'day') return [key]
+  if (span === 'week') {
+    const monday = addDays(key, -((dayKeyToDate(key).getDay() + 6) % 7))
+    return Array.from({ length: 7 }, (_, i) => addDays(monday, i))
+  }
+  const month = key.slice(0, 7)
+  return monthGrid(Number(month.slice(0, 4)), Number(month.slice(5)) - 1).flat().filter((d) => d.startsWith(month))
+}
+
+/** One month, week or day on (1) or back (-1). */
+export function stepSpan(span: CalendarSpan, key: string, by: 1 | -1): string {
+  if (span === 'month') return addMonths(key, by)
+  return addDays(key, span === 'week' ? 7 * by : by)
 }
 
 /** Active tasks by local due day. */

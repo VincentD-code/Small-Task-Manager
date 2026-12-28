@@ -240,9 +240,10 @@ moves for the keyboard. Filters apply to unfinished cards.
 
 ## Calendar
 
-**View: Calendar** shows a month grid (Monday first) with each active
-task on its due day (up to three, then "+N more"; past days with tasks
-tinted red), with month paging and Today. Filters apply. **Download .ics**
+**View: Calendar** has three ranges. **Month** is a grid (Monday first) with
+each active task on its due day (up to five lines, then "+N more"; past days
+with tasks tinted red); clicking a day opens it. **Week** and **Day** list
+everything, without a limit. The arrows step by the chosen range. Filters apply. **Download .ics**
 saves every active dated task as all-day events for Google Calendar,
 Outlook or Apple Calendar: repeats become RRULEs and a reminder becomes an
 alarm. It is a snapshot, so download again after changes. Code:

@@ -4,6 +4,13 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.16.0 — 2026-12-28
+
+- **Calendar by month, week or day**: Week and Day show every task and
+  event, however full the day is. Click a day in the month to open it. The
+  month shows five lines a day instead of three, and Day also shows when
+  events end.
+
 ## 0.15.0 — 2026-12-28
 
 - **A new look**: the app now lives in your tree's world. Your tree sways

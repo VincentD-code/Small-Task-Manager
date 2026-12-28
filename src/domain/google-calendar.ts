@@ -38,6 +38,8 @@ export interface GoogleEvent {
   title: string
   /** "14:30" style label, or null for all-day. */
   time: string | null
+  /** When it ends, same style; null for all-day or when it ends another day. */
+  until: string | null
   /** For sorting inside a day; all-day first. */
   startMs: number
   color: string
@@ -87,6 +89,8 @@ export function planEvents(wanted: readonly OutEvent[], existing: readonly unkno
   return plan
 }
 
+const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+
 /** One of the user's events, or null when it can't be shown. */
 export function parseGoogleEvent(raw: unknown, color: string): GoogleEvent | null {
   const r = asRecord(raw)
@@ -97,6 +101,7 @@ export function parseGoogleEvent(raw: unknown, color: string): GoogleEvent | nul
   let first: string | null
   let last: string | null
   let time: string | null = null
+  let until: string | null = null
   let startMs = 0
   if (isDayKey(start.date)) {
     first = start.date
@@ -105,14 +110,15 @@ export function parseGoogleEvent(raw: unknown, color: string): GoogleEvent | nul
     first = typeof start.dateTime === 'string' ? dayKeyOf(start.dateTime) : null
     if (!first) return null
     startMs = Date.parse(start.dateTime as string)
-    time = new Date(startMs).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+    time = clock(startMs)
     // Ending at midnight still belongs to the day before.
     const endMs = typeof end.dateTime === 'string' ? Date.parse(end.dateTime) : NaN
     last = Number.isFinite(endMs) ? dayKeyOf(new Date(Math.max(startMs, endMs - 1)).toISOString()) : first
+    if (endMs > startMs && last === first) until = clock(endMs)
   }
   const length = Math.min(MAX_EVENT_DAYS, Math.max(0, dayDiff(first, last ?? first)) + 1)
   const from = first
-  return { id: r.id, title, time, startMs, color, days: Array.from({ length }, (_, i) => addDays(from, i)) }
+  return { id: r.id, title, time, until, startMs, color, days: Array.from({ length }, (_, i) => addDays(from, i)) }
 }
 
 export function eventsByDay(events: readonly GoogleEvent[]): Map<string, GoogleEvent[]> {

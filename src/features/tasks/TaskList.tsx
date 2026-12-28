@@ -283,7 +283,7 @@ export function TaskList() {
 
       {sortMode === 'board' && tasks.length > 0 && <BoardView tasks={visibleTasks} allTasks={tasks} glide={visibleTasks.length <= MAX_GLIDING} />}
 
-      {sortMode === 'calendar' && activeTasks.length > 0 && <div className={`${panel} p-3 lg:w-[min(56rem,80vw)]`}><CalendarView tasks={visibleTasks} allTasks={tasks} /></div>}
+      {sortMode === 'calendar' && activeTasks.length > 0 && <div className={`${panel} p-3 lg:w-[min(68rem,86vw)]`}><CalendarView tasks={visibleTasks} allTasks={tasks} /></div>}
 
       {sortMode === 'category' && categoryGroups && (
         <div className="space-y-5">

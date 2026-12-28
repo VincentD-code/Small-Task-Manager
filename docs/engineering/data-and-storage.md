@@ -122,6 +122,7 @@ migrated; see `src/platform/flags.ts`):
 | `task-tree-google-client` | Google OAuth client ID (public; no secret, and the access token is never saved) |
 | `task-tree-google-links` | what the last Google sync saw, and ticks still to send; dropped by Restore and rebuilt from `externalId` |
 | `task-tree-google-calendar` | Google Calendar on (`on`), or the id of Hourwood's own calendar |
+| `task-tree-calendar` | calendar range: `month`, `week` or `day` |
 | `task-tree-board` | board columns: `progress` or `category` |
 | `task-tree-backdrop` | living backdrop behind the screens (default on) |
 | `task-tree-dev` | show the Dev tab in production builds |

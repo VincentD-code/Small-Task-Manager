@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildIcs, monthGrid, tasksByDueDay } from './calendar'
+import { buildIcs, monthGrid, spanDays, stepSpan, tasksByDueDay } from './calendar'
 import { sanitizeTask } from '../state/taskStore'
 
 describe('calendar', () => {
@@ -9,6 +9,15 @@ describe('calendar', () => {
     expect(dec.at(-1)!.at(-1)).toBe('2027-01-03')
     expect(dec).toHaveLength(5)
     expect(monthGrid(2027, 1)[0][0]).toBe('2027-02-01') // Feb 2027 starts on a Monday
+  })
+
+  it('steps through months, weeks and days across a year end', () => {
+    expect(spanDays('week', '2027-01-01')).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'])
+    expect(spanDays('day', '2027-01-01')).toEqual(['2027-01-01'])
+    expect(spanDays('month', '2027-02-10')).toHaveLength(28)
+    expect(stepSpan('week', '2026-12-28', 1)).toBe('2027-01-04')
+    expect(stepSpan('day', '2027-01-01', -1)).toBe('2026-12-31')
+    expect(stepSpan('month', '2027-01-31', 1)).toBe('2027-02-28')
   })
 
   it('groups active dated tasks by local due day', () => {
