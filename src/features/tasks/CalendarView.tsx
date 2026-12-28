@@ -4,10 +4,12 @@ import { buildIcs, isCalendarSpan, monthGrid, spanDays, stepSpan, tasksByDueDay,
 import { eventsByDay, type GoogleEvent } from '../../domain/google-calendar'
 import { useGoogleEvents } from '../../state/google-calendar'
 import { dayKeyToDate, localDayKey } from '../../domain/dates'
+import { isPast } from '../../domain/time-grid'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { downloadText } from '../../platform/download'
 import { safeStorage } from '../../platform/storage'
 import { buttonSmall, toggleSmall } from '../../ui/styles'
+import { useMinute } from '../../ui/use-minute'
 import { withTransition } from '../../ui/transition'
 import { EventDetails } from './EventDetails'
 import { TimeGrid } from './TimeGrid'
@@ -41,7 +43,7 @@ function Dot({ task }: { task: Task }) {
   return <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: spectrumFor(task.difficulty).css }} />
 }
 
-function MonthCell({ day, today, tasks, events, inMonth, onOpen }: CellProps & { inMonth: boolean; onOpen: (day: string) => void }) {
+function MonthCell({ day, today, tasks, events, inMonth, nowMs, onOpen }: CellProps & { inMonth: boolean; nowMs: number; onOpen: (day: string) => void }) {
   const eventRows = events.slice(0, Math.max(1, MAX_PER_CELL - tasks.length))
   const taskRows = tasks.slice(0, MAX_PER_CELL - eventRows.length)
   const more = events.length + tasks.length - eventRows.length - taskRows.length
@@ -59,11 +61,11 @@ function MonthCell({ day, today, tasks, events, inMonth, onOpen }: CellProps & {
         aria-label={`Open ${longDay(day)}`}
         className={`block w-full text-right after:absolute after:inset-0 after:content-[''] ${day === today ? 'font-semibold text-emerald-300' : inMonth ? 'text-stone-400' : ''}`}
       >
-        {Number(day.slice(8))}
+        <span className={day === today ? 'rounded-full bg-emerald-700 px-1.5 py-0.5 text-white' : ''}>{Number(day.slice(8))}</span>
       </button>
       <ul className="space-y-0.5">
         {eventRows.map((e, i) => (
-          <li key={`${e.id}-${i}`} className="truncate border-l-2 pl-1 text-stone-400" style={{ borderColor: e.color }}>
+          <li key={`${e.id}-${i}`} className={`truncate border-l-2 pl-1 text-stone-400 ${isPast(e, nowMs) ? 'is-past' : ''}`} style={{ borderColor: e.color }}>
             {e.time && <span className="tabular-nums">{e.time} </span>}
             {e.title}
           </li>
@@ -82,7 +84,8 @@ function MonthCell({ day, today, tasks, events, inMonth, onOpen }: CellProps & {
 
 /** Due dates and Google events by month, week or day, with an .ics download. */
 export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allTasks: readonly Task[] }) {
-  const today = localDayKey(new Date())
+  const now = useMinute()
+  const today = localDayKey(now)
   const [span, setSpan] = useState<CalendarSpan>(() => {
     const saved = safeStorage.get(SPAN_KEY)
     return isCalendarSpan(saved) ? saved : 'month'
@@ -165,7 +168,7 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
             {weeks.map((week) => (
               <tr key={week[0]}>
                 {week.map((day) => (
-                  <MonthCell key={day} day={day} today={today} tasks={byDay.get(day) ?? []} events={eventsOn.get(day) ?? []} inMonth={day.startsWith(month)} onOpen={openDay} />
+                  <MonthCell key={day} day={day} today={today} tasks={byDay.get(day) ?? []} events={eventsOn.get(day) ?? []} inMonth={day.startsWith(month)} nowMs={now.getTime()} onOpen={openDay} />
                 ))}
               </tr>
             ))}

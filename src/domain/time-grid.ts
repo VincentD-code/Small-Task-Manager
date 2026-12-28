@@ -19,6 +19,10 @@ export interface Block {
 /** All-day events, and timed ones of a day or longer, go above the hours. */
 export const isAllDay = (e: GoogleEvent): boolean => e.time === null || e.endMs - e.startMs >= DAY_MINUTES * 60_000
 
+/** Over: a timed event once it has ended, an all-day one after its last day. */
+export const isPast = (e: GoogleEvent, nowMs: number): boolean =>
+  e.time === null ? e.days[e.days.length - 1] < localDayKey(nowMs) : e.endMs <= nowMs
+
 function minuteOn(day: string, ms: number): number {
   const diff = dayDiff(day, localDayKey(ms))
   if (diff !== 0) return diff < 0 ? 0 : DAY_MINUTES

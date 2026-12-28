@@ -3,7 +3,7 @@ import type { Task } from '../../domain/types'
 import type { GoogleEvent } from '../../domain/google-calendar'
 import { dayKeyToDate, localDayKey } from '../../domain/dates'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
-import { DAY_MINUTES, isAllDay, layoutDay } from '../../domain/time-grid'
+import { DAY_MINUTES, isAllDay, isPast, layoutDay } from '../../domain/time-grid'
 import { useMinute } from '../../ui/use-minute'
 
 const HOUR_PX = 52
@@ -36,13 +36,14 @@ const tint = (color: string) => `color-mix(in oklab, ${color} 38%, var(--color-s
 export function TimeGrid({ days, onOpenDay, onOpenEvent }: Props) {
   const now = useMinute()
   const today = localDayKey(now)
+  const nowMs = now.getTime()
+  const showsToday = days.some((d) => d.day === today)
   const nowMinute = now.getHours() * 60 + now.getMinutes()
   const scroller = useRef<HTMLDivElement>(null)
   const wide = days.length === 1
   const columns = { gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0, 1fr))` }
 
   useLayoutEffect(() => {
-    const showsToday = days.some((d) => d.day === localDayKey(new Date()))
     const hour = showsToday ? Math.max(0, new Date().getHours() - 1) : MORNING
     if (scroller.current) scroller.current.scrollTop = hour * HOUR_PX
     // Only on opening: paging keeps the hours in view.
@@ -64,15 +65,16 @@ export function TimeGrid({ days, onOpenDay, onOpenEvent }: Props) {
                     type="button"
                     onClick={() => onOpenDay(day)}
                     aria-label={`Open ${label}`}
+                    aria-current={day === today ? 'date' : undefined}
                     className={`flex w-full items-baseline justify-center gap-1.5 rounded-lg py-1 hover:bg-stone-700/50 ${day === today ? 'bg-emerald-900/40' : ''}`}
                   >
                     <span className="text-stone-400">{dayKeyToDate(day).toLocaleDateString(undefined, { weekday: 'short' })}</span>
-                    <span className={`text-sm font-semibold ${day === today ? 'text-emerald-300' : 'text-stone-100'}`}>{Number(day.slice(8))}</span>
+                    <span className={`text-sm font-semibold ${day === today ? 'rounded-full bg-emerald-700 px-2 text-white' : day < today ? 'text-stone-400' : 'text-stone-100'}`}>{Number(day.slice(8))}</span>
                   </button>
                 )}
                 <ul className="space-y-1">
                   {strip.map((e, i) => (
-                    <li key={`${e.id}-${i}`}>
+                    <li key={`${e.id}-${i}`} className={isPast(e, nowMs) ? 'is-past' : ''}>
                       <button
                         type="button"
                         onClick={() => onOpenEvent(e)}
@@ -98,11 +100,17 @@ export function TimeGrid({ days, onOpenDay, onOpenEvent }: Props) {
         <div ref={scroller} tabIndex={0} role="region" aria-label="Hours" className="h-[60vh] min-h-80 overflow-y-auto [scrollbar-gutter:stable]">
           <div className="relative grid text-xs" style={{ ...columns, height: DAY_MINUTES * PX }}>
             <div aria-hidden="true" className="relative">
-              {HOURS.map((h) => (
+              {/* The time label takes the place of an hour it would cover. */}
+              {HOURS.filter((h) => !showsToday || Math.abs(h * 60 - nowMinute) > 20).map((h) => (
                 <span key={h} className={`absolute right-2 whitespace-nowrap tabular-nums text-stone-400 ${h === 0 ? '' : '-translate-y-1/2'}`} style={{ top: h * HOUR_PX }}>
                   {hourLabel(h)}
                 </span>
               ))}
+              {showsToday && (
+                <span className="absolute right-1 z-20 -translate-y-1/2 whitespace-nowrap rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-white" style={{ top: nowMinute * PX }}>
+                  {now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '')}
+                </span>
+              )}
             </div>
             {days.map(({ day, label, events }) => (
               <div
@@ -110,9 +118,11 @@ export function TimeGrid({ days, onOpenDay, onOpenEvent }: Props) {
                 className={`relative border-l border-stone-700/60 ${day === today ? 'bg-emerald-900/15' : ''}`}
                 style={{ backgroundImage: `repeating-linear-gradient(to bottom, color-mix(in oklab, var(--color-stone-600) 45%, transparent) 0 1px, transparent 1px ${HOUR_PX}px)` }}
               >
+                {/* The part of the week that is behind us. */}
+                {day <= today && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 bg-stone-950/45" style={{ height: (day < today ? DAY_MINUTES : nowMinute) * PX }} />}
                 <ul aria-label={`Events on ${label}`}>
                   {layoutDay(day, events).map(({ event: e, top, height, lane, lanes }, i) => (
-                    <li key={`${e.id}-${i}`} className="absolute p-px" style={{ top: top * PX, height: height * PX, left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%` }}>
+                    <li key={`${e.id}-${i}`} className={`absolute p-px ${isPast(e, nowMs) ? 'is-past' : ''}`} style={{ top: top * PX, height: height * PX, left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%` }}>
                       <button
                         type="button"
                         onClick={() => onOpenEvent(e)}
@@ -138,6 +148,7 @@ export function TimeGrid({ days, onOpenDay, onOpenEvent }: Props) {
                     </li>
                   ))}
                 </ul>
+                {showsToday && day !== today && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t border-dashed border-red-500/50" style={{ top: nowMinute * PX }} />}
                 {day === today && (
                   <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-red-500" style={{ top: nowMinute * PX }}>
                     <span className="absolute -left-1 -top-[5px] h-2 w-2 rounded-full bg-red-500" />

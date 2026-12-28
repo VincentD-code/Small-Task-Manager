@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { parseGoogleEvent, type GoogleEvent } from '../../domain/google-calendar'
 import { EventDetails } from './EventDetails'
@@ -7,7 +7,20 @@ import { TimeGrid } from './TimeGrid'
 const event = (over: object = {}) =>
   parseGoogleEvent({ id: 'a', summary: 'Lecture', location: 'Room 4', start: { dateTime: new Date(2026, 11, 30, 9).toISOString() }, end: { dateTime: new Date(2026, 11, 30, 11).toISOString() }, ...over }, { name: 'Uni', color: '#123456' }) as GoogleEvent
 
+afterEach(() => vi.useRealTimers())
+
 describe('time grid', () => {
+  it('fades what is over and marks today', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 30, 12) })
+    const later = event({ id: 'b', summary: 'Lab', start: { dateTime: new Date(2026, 11, 30, 11).toISOString() }, end: { dateTime: new Date(2026, 11, 30, 13).toISOString() } })
+    render(<TimeGrid days={[{ day: '2026-12-30', label: 'Wed', tasks: [], events: [event(), later] }, { day: '2026-12-31', label: 'Thu', tasks: [], events: [] }]} onOpenDay={() => {}} onOpenEvent={() => {}} />)
+    const [lecture, lab] = within(screen.getByRole('list', { name: 'Events on Wed' })).getAllByRole('listitem')
+    expect(lecture).toHaveClass('is-past')
+    expect(lab).not.toHaveClass('is-past')
+    expect(screen.getByRole('button', { name: 'Open Wed' })).toHaveAttribute('aria-current', 'date')
+    expect(screen.getByRole('button', { name: 'Open Thu' })).not.toHaveAttribute('aria-current')
+  })
+
   it('shows a timed event at its hours with its place, and opens it', () => {
     const open = vi.fn()
     const lecture = event()

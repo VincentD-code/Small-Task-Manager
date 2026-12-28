@@ -4,6 +4,12 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.17.1 — 2026-12-28
+
+- **Where you are in the week**: the calendar marks today, shades the time
+  that has passed and shows the current time beside the red line. Events that
+  are over fade; hover over one to see it clearly.
+
 ## 0.17.0 — 2026-12-28
 
 - **24-hour calendar**: Week and Day now draw your Google events on a full

@@ -245,7 +245,9 @@ each active task on its due day (up to five lines, then "+N more"; past days
 with tasks tinted red); clicking a day opens it. **Week** and **Day**
 draw 24 hours (`TimeGrid`, layout in `domain/time-grid.ts`): timed Google
 events in the hours, overlaps side by side; tasks and all-day events above,
-without a limit. Clicking an event shows its details (`EventDetails`). The arrows step by the chosen range. Filters apply. **Download .ics**
+without a limit. Passed time is shaded and
+events that are over fade (`isPast`); overdue tasks never do. Clicking an
+event shows its details (`EventDetails`). The arrows step by the chosen range. Filters apply. **Download .ics**
 saves every active dated task as all-day events for Google Calendar,
 Outlook or Apple Calendar: repeats become RRULEs and a reminder becomes an
 alarm. It is a snapshot, so download again after changes. Code:

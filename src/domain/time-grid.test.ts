@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseGoogleEvent, type GoogleEvent } from './google-calendar'
-import { DAY_MINUTES, isAllDay, layoutDay, MIN_BLOCK_MINUTES } from './time-grid'
+import { DAY_MINUTES, isAllDay, isPast, layoutDay, MIN_BLOCK_MINUTES } from './time-grid'
 
 const DAY = '2026-12-30'
 const at = (h: number, m = 0, day = 30) => ({ dateTime: new Date(2026, 11, day, h, m).toISOString() })
@@ -24,6 +24,14 @@ describe('time grid', () => {
     const [late] = layoutDay(DAY, [event('l', at(23, 55), at(23, 58))])
     expect(late.height).toBe(MIN_BLOCK_MINUTES)
     expect(late.top + late.height).toBe(DAY_MINUTES)
+  })
+
+  it('knows when an event is over', () => {
+    const now = new Date(2026, 11, 30, 11).getTime()
+    expect(isPast(event('a', at(9), at(11)), now)).toBe(true)
+    expect(isPast(event('b', at(9), at(11, 1)), now)).toBe(false)
+    expect(isPast(event('c', { date: DAY }, { date: '2026-12-31' }), now)).toBe(false)
+    expect(isPast(event('d', { date: '2026-12-29' }, { date: DAY }), now)).toBe(true)
   })
 
   it('leaves all-day and day-long events to the strip above', () => {
