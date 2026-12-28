@@ -22,6 +22,7 @@ export function GroveTreeView({
   taskwood,
   lightSign,
   phase,
+  onRename,
   onClose,
 }: {
   entry: ArchivedTree
@@ -29,6 +30,7 @@ export function GroveTreeView({
   lightSign: 1 | -1
   /** Time of day of the background. */
   phase: SkyPhase
+  onRename: () => void
   onClose: () => void
 }) {
   const [replay, setReplay] = useState(false)
@@ -82,7 +84,10 @@ export function GroveTreeView({
         />
       </div>
       )}
-      <div className="flex justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
+        <button type="button" className={buttonSmall} onClick={onRename}>
+          {entry.goal?.name ? 'Rename season' : 'Name this season'}
+        </button>
         {fruits.length > 0 && (
           <button type="button" className={buttonSmall} aria-pressed={replay} onClick={() => setReplay((r) => !r)}>
             {replay ? 'Back to the tree' : 'Time-lapse'}

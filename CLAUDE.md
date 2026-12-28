@@ -21,7 +21,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-28: 622/622 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-28: 635/635 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -215,6 +215,11 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   calendars, so the user chose .ics import over a server. Read-only, replaced by
   name, never in backups. ical.js (MPL-2.0) is the one runtime library besides
   React and Zustand; import `domain/ics.ts` only dynamically.
+- 2026-12-28 — **Import and boards (v0.30.0):** the import fills an empty board
+  from the file's `board` name or the category's board, and never moves a
+  placed task. The format stays v1.
+- 2026-12-28 — **Season names (v0.30.0):** a season's name is its `goal.name`
+  (no new field). Every season can be renamed, past ones through `renameSeason`.
 
 ## Working notes
 

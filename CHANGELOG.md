@@ -4,6 +4,15 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.30.0 — 2026-12-28
+
+- **Name your seasons:** "Name this season" on the Tree tab, both names when you
+  start a new one, and past seasons from the Grove or Stats.
+- **Imported tasks land on their board:** the one the file names, or the one
+  their category belongs to. This also places tasks you imported before you made the
+  board. A task you put on a board yourself is never moved.
+- Exported task lists include the board.
+
 ## 0.29.0 — 2026-12-28
 
 - **Import .ics** in the calendar: see events from Apple Calendar, Outlook or

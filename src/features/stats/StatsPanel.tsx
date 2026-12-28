@@ -1,9 +1,10 @@
 import { useTreeGrowthStore } from '../../state/treeGrowthStore'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useHistory } from '../../state/hooks'
-import { difficultyHistogram, fruitsPerWeek, hardestTasks, seasonsFrom, seasonSummaries, totals } from '../../domain/stats'
+import { difficultyHistogram, fruitsPerWeek, hardestTasks, seasonsFrom, seasonSummaries, totals, type SeasonSummaryRow } from '../../domain/stats'
 import { fullSpectrum, spectrumFor } from '../../domain/difficulty-spectrum'
 import { speciesName } from '../../domain/species-unlocks'
+import { SeasonNameDialog } from '../tree/SeasonNameDialog'
 import { BarChart, type Bar } from './BarChart'
 import { WeeklyReviewCard } from './WeeklyReviewCard'
 import { AchievementsSection } from './AchievementsSection'
@@ -25,7 +26,9 @@ function Tile({ label, value, hint }: { label: string; value: string | number; h
 /** Statistics: fruits per week, difficulty mix, hardest tasks, season summaries. */
 export function StatsPanel({ now = Date.now() }: { now?: number }) {
   const { fruits, seasons: past, generation, stage, species } = useHistory()
-  const goalName = useTreeGrowthStore((s) => s.seasonGoal?.name ?? '')
+  const goal = useTreeGrowthStore((s) => s.seasonGoal)
+  const goalName = goal?.name ?? ''
+  const [naming, setNaming] = useState<SeasonSummaryRow | null>(null)
 
   const seasons = useMemo(
     () => seasonsFrom(past, { generation, species, stage, fruits, name: goalName }),
@@ -135,7 +138,15 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
                 <tr key={`${r.generation}-${r.archivedAt ?? 'now'}`} className="border-t border-stone-800">
                   <td className="py-1 whitespace-nowrap">
                     {r.generation + 1}
-                    {r.name && <span className="ml-1 text-stone-200">{r.name}</span>}
+                    <button
+                      type="button"
+                      onClick={() => setNaming(r)}
+                      aria-label={r.name ? `Rename season ${r.generation + 1}: ${r.name}` : `Name season ${r.generation + 1}`}
+                      title={r.name ? 'Rename' : undefined}
+                      className={`ml-1 rounded px-1 hover:bg-stone-700/60 hover:text-stone-50 ${r.name ? 'text-stone-200' : 'text-stone-400 underline decoration-dotted'}`}
+                    >
+                      {r.name || 'name it'}
+                    </button>
                     {r.current ? <span className="ml-1 text-emerald-400">(now)</span> : <span className="ml-1 text-stone-400">{shortDate(r.archivedAt!)}</span>}
                   </td>
                   <td className="py-1">{speciesName(r.species)}</td>
@@ -150,6 +161,19 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
           </table>
         </div>
         <p className="mt-1 text-xs text-stone-400">History covers every season: the current one, the Grove and older seasons.</p>
+        {naming && (
+          <SeasonNameDialog
+            generation={naming.generation}
+            goal={naming.current ? goal : { name: naming.name, endDay: null }}
+            past={!naming.current}
+            onSave={(next) => {
+              const store = useTreeGrowthStore.getState()
+              if (naming.current) store.setSeasonGoal(next)
+              else store.renameSeason({ generation: naming.generation, archivedAt: naming.archivedAt ?? 0 }, next.name)
+            }}
+            onClose={() => setNaming(null)}
+          />
+        )}
       </div>
     </section>
   )

@@ -286,14 +286,16 @@ and leaves shift slightly toward a dry olive. A line under the
 stage name says why. Done or rescheduled, the tree recovers at once.
 Nothing is lost and the tree never shrinks; Grove thumbnails never wilt.
 
-## Season goals
+## Season names
 
-**Set a goal** under the stage name gives the season a name ("Exam
-block", "Moving house") and an optional end day; the Tree tab shows
-"Season 3 · Exam block · ends in 12 days". Starting a new season moves
-the goal into the Grove entry (the thumbnail shows its name) and the
-Stats season table; the new season starts without one. Nothing ends a
-season automatically. `domain/season-goal.ts`; schema v12.
+**Name this season** under the stage name gives the season a name ("Exam
+block") and, if you like, an end day: "Season 3 · Exam block · ends in 12
+days". **Start new season** asks for both names: the season that ends and the
+one that begins (either can stay empty). The Grove thumbnail and the Stats
+season table show the names. Past seasons can be renamed: open the tree in
+the Grove, or press the name in Stats, which also covers old seasons without a
+tree. Nothing ends a season automatically. Kept as the season's `goal`
+(`domain/season-goal.ts`, schema v12), `renameSeason` in `treeGrowthStore.ts`.
 
 ## Weekly review
 

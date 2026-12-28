@@ -21,6 +21,7 @@ const WHERE: readonly [string, string][] = [
   ['Repeat a task', 'Type "every sunday", or ⋯, then Edit details, then Repeat.'],
   ['See what repeats and when', 'Finished repeating tasks wait under Inactive with the day they return.'],
   ['Do something again', 'The box icon on the Tasks tab is the task bank: everything you have finished.'],
+  ['Name a season', 'Tree, then Name this season. Past ones: open the tree in the Grove, or press the name in Stats.'],
   ['Undo or delete a finished task', 'Open Completed below your list. Delete also takes its fruit off the tree.'],
   ['Rename, move or delete a category', 'The sliders icon beside its name, in Category or on the Board by category.'],
   ['Change when the sun rises and sets', 'Press the sun or moon in the calendar, in Week or Day.'],

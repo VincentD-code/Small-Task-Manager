@@ -166,6 +166,8 @@ interface TreeGrowthStore {
   /** v12: the current season's goal (moves into the archive with it). */
   seasonGoal: SeasonGoal | null
   setSeasonGoal: (goal: SeasonGoal | null) => void
+  /** Name a past season, wherever it is kept; '' takes the name off. */
+  renameSeason: (season: Pick<PastSeason, 'generation' | 'archivedAt'>, name: string) => void
   setReflection: (weekKey: string, text: string) => void
   /** Manual season rollover: archive the grown tree + its fruits, plant fresh. */
   archiveAndReset: (newSpecies?: string, fruits?: TaskFruit[]) => void
@@ -229,6 +231,12 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
       seasonGoal: null,
 
       setSeasonGoal: (goal) => set({ seasonGoal: sanitizeSeasonGoal(goal) }),
+
+      renameSeason: ({ generation, archivedAt }, name) => {
+        const named = <T extends PastSeason>(s: T): T =>
+          s.generation === generation && s.archivedAt === archivedAt ? { ...s, goal: sanitizeSeasonGoal({ name, endDay: s.goal?.endDay ?? null }) } : s
+        set({ archive: get().archive.map(named), pastSeasons: get().pastSeasons.map(named) })
+      },
 
       setReflection: (weekKey, text) => {
         const next = { ...get().reflections }

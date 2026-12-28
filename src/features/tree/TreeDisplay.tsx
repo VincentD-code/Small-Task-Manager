@@ -20,7 +20,8 @@ import { isBrightSky, SKY_BACKGROUND, type SkyPhase } from '../../domain/sky'
 import { useTaskStore } from '../../state/taskStore'
 import { isOverdue } from '../../domain/task-dates'
 import { wiltLevel } from '../../domain/wilt'
-import { SeasonGoalEditor } from './SeasonGoalEditor'
+import { SeasonName } from './SeasonName'
+import { SeasonNameDialog, SeasonNameField } from './SeasonNameDialog'
 import { seasonTitle } from '../../domain/season-goal'
 import { subscribeIntents, takeSeasonDialog } from '../../platform/intents'
 import { fullSpectrum, spectrumFor, stageName } from '../../domain/difficulty-spectrum'
@@ -72,6 +73,11 @@ export function TreeDisplay() {
   const [olderShown, setOlderShown] = useState(0)
   const olderLeft = Math.max(0, olderTrees.length - olderShown)
   const [openSeason, setOpenSeason] = useState<ArchivedTree | null>(null)
+  const [renaming, setRenaming] = useState<ArchivedTree | null>(null)
+  const renameSeason = useTreeGrowthStore((s) => s.renameSeason)
+  /** Typed in the new-season dialog; null = not touched. */
+  const [endingName, setEndingName] = useState<string | null>(null)
+  const [nextName, setNextName] = useState('')
   const [timelapse, setTimelapse] = useState(false)
   // Sky phase: re-checked every minute (Auto follows the clock).
   const [phase, setPhase] = useState<SkyPhase>(currentSkyPhase)
@@ -145,11 +151,17 @@ export function TreeDisplay() {
     safeStorage.set(TASKWOOD_KEY, next ? 'on' : 'off')
   }
 
-  const handleNewSeason = () => {
+  const closeSeasonDialog = () => {
     setConfirmSeason(false)
+    setEndingName(null)
+    setNextName('')
+  }
+
+  const handleNewSeason = () => {
+    closeSeasonDialog()
     try {
-      const planted = startSeason(nextSpecies)
-      setSeasonDone(`Season ${generation + 1} archived to the Grove. A ${speciesName(planted)} seed is planted.`)
+      const planted = startSeason(nextSpecies, { ending: endingName ?? undefined, next: nextName })
+      setSeasonDone(`${seasonTitle(generation, { name: (endingName ?? seasonGoal?.name ?? '').trim(), endDay: null })} archived to the Grove. A ${speciesName(planted)} seed is planted.`)
       if (seasonTimerRef.current) clearTimeout(seasonTimerRef.current)
       seasonTimerRef.current = setTimeout(() => setSeasonDone(null), 4000)
     } catch {
@@ -234,7 +246,7 @@ export function TreeDisplay() {
         <p className="text-xs text-stone-400">
           Canopy {canopyStage} · {points} pts{carry > 0 ? ` (${carry} carried from last season)` : ''}{fromSteps > 0 ? ` (${fromSteps} from finished steps)` : ''} · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}
         </p>
-        <SeasonGoalEditor />
+        <SeasonName />
         {overdueCount > 0 && (
           <p className="mt-1 text-xs text-amber-300">
             {overdueCount} overdue {overdueCount === 1 ? 'task' : 'tasks'}: the leaves droop a little until {overdueCount === 1 ? "it's" : "they're"} done or moved. Nothing is lost.
@@ -345,8 +357,10 @@ export function TreeDisplay() {
             }
             confirmLabel="Archive and plant"
             onConfirm={handleNewSeason}
-            onCancel={() => setConfirmSeason(false)}
+            onCancel={closeSeasonDialog}
           >
+            <SeasonNameField id="ending-season-name" label={`Name of season ${generation + 1}, which ends (optional)`} value={endingName ?? seasonGoal?.name ?? ''} onChange={setEndingName} />
+            <SeasonNameField id="next-season-name" label={`Name of season ${generation + 2}, which begins (optional)`} value={nextName} onChange={setNextName} placeholder="You can also name it later" />
             <p className="text-xs text-stone-400">
               Your tasks are not changed. The archived tree can't be brought back.
             </p>
@@ -425,9 +439,14 @@ export function TreeDisplay() {
           taskwood={taskwood}
           lightSign={lightRight ? 1 : -1}
           phase={phase}
+          onRename={() => {
+            setRenaming(openSeason)
+            setOpenSeason(null)
+          }}
           onClose={() => setOpenSeason(null)}
         />
       )}
+      {renaming && <SeasonNameDialog generation={renaming.generation} goal={renaming.goal} past onSave={({ name }) => renameSeason(renaming, name)} onClose={() => setRenaming(null)} />}
     </div>
   )
 }

@@ -365,14 +365,18 @@ export function addAndFocusTask(input: NewTaskInput, minutes: number): boolean {
 /**
  * Archive the season (tree + fruits) to the Grove and plant `nextSpecies`
  * (a locked species falls back to grove). Tasks are not touched.
- * Returns the species actually planted.
+ * Returns the species actually planted. `names`: for the season that ends
+ * (left as it is when not given) and the one that begins.
  */
-export function startSeason(nextSpecies: string): string {
+export function startSeason(nextSpecies: string, names: { ending?: string; next?: string } = {}): string {
+  const { seasonGoal, setSeasonGoal } = useTreeGrowthStore.getState()
+  if (names.ending !== undefined) setSeasonGoal({ name: names.ending, endDay: seasonGoal?.endDay ?? null })
   useTreeGrowthStore.getState().startNewSeason(useFruitStore.getState().fruits, nextSpecies, seasonPoints())
   useTaskStore.getState().settleSteps()
   useFruitStore.getState().clear()
   // A carried head start grows the new seed straight away.
   growForFruits()
+  if (names.next?.trim()) setSeasonGoal({ name: names.next, endDay: null })
   const planted = useTreeGrowthStore.getState().tree?.species ?? GROVE_SPECIES
   emit('season-started', { season: useTreeGrowthStore.getState().generation + 1, species: planted })
   return planted
