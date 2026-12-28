@@ -80,6 +80,5 @@ describe('from a new task to a grown tree', () => {
     expect(useTreeGrowthStore.getState().archive[0].fruits).toHaveLength(20)
     expect(useTaskStore.getState().tasks).toHaveLength(240)
     expect(useFruitStore.getState().fruits).toHaveLength(0)
-    // 240 rows: about 1 s alone, but over the usual 5 s on a busy computer.
-  }, 20_000)
+  })
 })

@@ -50,5 +50,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
+    // Room for several waits (vitest.setup.ts) when suites run side by side.
+    testTimeout: 20_000,
   },
 })
