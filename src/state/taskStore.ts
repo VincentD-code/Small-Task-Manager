@@ -8,7 +8,7 @@ import { categoryKey, categoryStacks, cleanCategoryName, entriesOf, MAX_CATEGORI
 import { linksOfCategory, sanitizeCategoryLinks, sanitizeStudyLinks, type CategoryLinks, type StudyLink } from '../domain/study-links'
 import { stepGrowth } from '../domain/growth'
 import { earlierGrowth } from '../domain/sanitize'
-import { isWaiting, newRound, nextRecurrence, repeatStepDays, resumed } from '../domain/recurrence'
+import { cleanRepeatDays, isWaiting, newRound, nextRecurrence, onRepeatDays, repeatStepDays, resumed } from '../domain/recurrence'
 import { isActive } from '../domain/task-dates'
 import { STORE_SCHEMA_VERSION, asRecord, asRecords, clampDifficulty, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
@@ -46,6 +46,8 @@ export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
     reminder: typeof r.reminder === 'string' ? r.reminder : null,
     repeatType: r.repeatType === 'daily' || r.repeatType === 'weekly' || r.repeatType === 'monthly' || r.repeatType === 'every_x_days' ? r.repeatType : 'none',
     repeatInterval: clampInt(r.repeatInterval, 0, 3650, 0),
+    // v24 (none before).
+    ...(r.repeatType === 'weekly' && cleanRepeatDays('weekly', r.repeatDays) ? { repeatDays: cleanRepeatDays('weekly', r.repeatDays) } : {}),
     subtasks: subtasksRaw
       .map((s) => {
         const sr = asRecord(s)
@@ -100,12 +102,12 @@ function makeTaskId(): string {
  * non-repeating tasks, 7 for weekly, X for every-X-days, 31 for monthly).
  */
 export function previewNextStreak(
-  t: Pick<Task, 'streakCount' | 'lastStreakDay' | 'completedAt'> & Partial<Pick<Task, 'repeatType' | 'repeatInterval'>>,
+  t: Pick<Task, 'streakCount' | 'lastStreakDay' | 'completedAt'> & Partial<Pick<Task, 'repeatType' | 'repeatInterval' | 'repeatDays' | 'dueDate' | 'reminder'>>,
   todayKey: string,
 ): number {
   const lastKey = t.lastStreakDay ?? dayKeyOf(t.completedAt)
   if (lastKey === todayKey) return t.streakCount
-  const step = repeatStepDays({ repeatType: t.repeatType ?? 'none', repeatInterval: t.repeatInterval ?? 0 })
+  const step = repeatStepDays({ ...t, repeatType: t.repeatType ?? 'none', repeatInterval: t.repeatInterval ?? 0 })
   if (lastKey !== null && dayDiff(lastKey, todayKey) <= step) return t.streakCount + 1
   return 1
 }
@@ -233,8 +235,9 @@ function buildNewTask(task: NewTaskInput, order: number): Task {
     }))
     .filter((s) => s.name.trim() !== '')
   const name = typeof task.name === 'string' && task.name.trim() ? task.name : 'Untitled'
-  return {
+  return onRepeatDays(null, {
     ...task,
+    repeatDays: cleanRepeatDays(task.repeatType, task.repeatDays),
     name,
     difficulty: clampDifficulty(task.difficulty),
     estimatedTime: clampInt(task.estimatedTime, 0, 10080, 30),
@@ -255,7 +258,7 @@ function buildNewTask(task: NewTaskInput, order: number): Task {
     links: [],
     doing: false,
     boardId: typeof task.boardId === 'string' ? task.boardId : '',
-  }
+  })
 }
 
 /** updateTask's cleaning: strip identity/completion/order, clamp numbers. */
@@ -293,7 +296,8 @@ const anchorDay = (t: Task) => dayKeyOf(t.dueDate) ?? dayKeyOf(t.reminder)
 
 /** Apply cleaned changes; a new date or repeat forgets the old month day. */
 function withChanges(t: Task, updates: Partial<Task>): Task {
-  const next = { ...t, ...updates }
+  const merged = { ...t, ...updates }
+  const next = onRepeatDays(t, { ...merged, repeatDays: cleanRepeatDays(merged.repeatType, merged.repeatDays) })
   return next.repeatType === t.repeatType && anchorDay(next) === anchorDay(t) ? next : { ...next, monthDay: null }
 }
 

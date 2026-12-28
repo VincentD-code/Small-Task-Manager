@@ -22,6 +22,8 @@ export interface Task {
   reminder: string | null
   repeatType: RepeatType
   repeatInterval: number
+  /** v24: weekly tasks: the weekdays they are for (0 = Sunday … 6), sorted; absent = no fixed days. */
+  repeatDays?: number[]
   /**
    * Day of the month a monthly task belongs on (schema v15), kept because
    * short months clamp it: 31 Jan → 28 Feb → 31 Mar. Written only when the

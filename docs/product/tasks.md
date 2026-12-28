@@ -48,6 +48,11 @@ after the day it was completed**, and its due date and reminder move to
 that day (the reminder keeps its time of day):
 
 - Daily, due 20 Dec, completed 23 Dec → back on 24 Dec, due 24 Dec.
+- Weekly on chosen days (`repeatDays`, schema v24), Mon/Wed/Fri: Monday's done on
+  Tuesday → back Wednesday; Friday's done early on Thursday → back Monday.
+  Choosing days gives the task a due date, the first of them from today.
+- Weekly without days, date or reminder: once a week on any day. It is fresh when
+  Sunday ends (Monday, 00:00). An unfinished one keeps its ticked steps.
 - Weekly, due Mon 21 Dec, completed Wed 23 Dec → back Mon 28 Dec.
 - Weekly, due Mon 28 Dec, completed early on 23 Dec → back Mon 4 Jan.
 - Monthly keeps the day of month, clamped in short months and back again
@@ -306,7 +311,7 @@ Quick add understands details in the text, shown as chips before you
 press Enter: `d1`–`d10` (wins over the dots), estimates (`45min`, `2h`,
 `1.5h`, `1h30`), due days (`today`, `tomorrow`, `friday`, `in 3 days`,
 `24.12.`, `2026-12-24`), repeats (`every day/week/month`, `every 3 days`,
-`every friday`) and `#Category`. Words that are also ordinary words (`fri`,
+`every friday`, `every mon, wed and fri`, `every weekday`) and `#Category`. Words that are also ordinary words (`fri`,
 `sun`, `45m`, `daily`, `weekly`, `monthly`) count only among the details at
 the **end**, so "Read Sun Tzu" and "Read the daily news" stay whole. A first word that is already a category
 also sets it ("GEE ch. 3" → GEE). Words in "double quotes" stay as typed.
@@ -359,6 +364,7 @@ Example file and test fixture: `docs/examples/study-plan-tasks.json`.
     reminder: string | null, // ISO datetime
     repeatType: 'none' | 'daily' | 'weekly' | 'monthly' | 'every_x_days',
     repeatInterval: number,
+    repeatDays?: number[], // weekly only, 0 = Sunday … 6
     subtasks: { name: string, isCompleted: boolean }[],
     isCompleted: boolean, // informational in v1
   }>

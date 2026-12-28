@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import type { GoogleEvent } from '../../domain/google-calendar'
+import { timeOfDay } from '../../domain/clock'
+import { useClock } from '../../state/clock'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { buttonSmall } from '../../ui/styles'
 
@@ -13,19 +15,21 @@ function Out({ href, children, className = 'break-words text-emerald-300 underli
   )
 }
 
-function when(e: GoogleEvent): string {
+function when(e: GoogleEvent, h24: boolean): string {
   const day = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
   const first = new Date(`${e.days[0]}T00:00:00`)
   const last = new Date(`${e.days[e.days.length - 1]}T00:00:00`)
   if (e.time === null) return e.days.length > 1 ? day.formatRange(first, last) : `${day.format(first)}, all day`
-  const full = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
-  return full.formatRange(e.startMs, e.endMs)
+  const at = (ms: number) => timeOfDay(ms, h24)
+  if (e.days.length > 1) return `${day.format(e.startMs)}, ${at(e.startMs)} – ${day.format(e.endMs)}, ${at(e.endMs)}`
+  return `${day.format(first)}, ${at(e.startMs)}${e.endMs > e.startMs ? ` – ${at(e.endMs)}` : ''}`
 }
 
 /** One Google event in full. Read-only: changes are made in Google. */
 export function EventDetails({ event, onClose }: { event: GoogleEvent; onClose: () => void }) {
+  const h24 = useClock((s) => s.h24)
   return (
-    <ConfirmDialog title={event.title} summary={when(event)} confirmLabel="" hideConfirm cancelLabel="Close" onConfirm={onClose} onCancel={onClose}>
+    <ConfirmDialog title={event.title} summary={when(event, h24)} confirmLabel="" hideConfirm cancelLabel="Close" onConfirm={onClose} onCancel={onClose}>
       <dl className="max-h-[50vh] space-y-3 overflow-y-auto text-sm text-stone-200">
         <div>
           <dt className="text-xs text-stone-400">Calendar</dt>

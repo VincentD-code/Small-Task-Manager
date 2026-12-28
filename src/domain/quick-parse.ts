@@ -9,8 +9,8 @@
  * - due `today`, `tomorrow`/`tmrw`, a full weekday (`friday`: the next one,
  *   today included), `in 3 days`, `24.12.`, `24.12.2026`, `2026-12-24`
  *   (a `d.m.` over 60 days back means next year)
- * - repeat `every day/week/month`, `every 3 days`, `every friday` (weekly,
- *   due that day)
+ * - repeat `every day/week/month`, `every 3 days`, `every weekday`, `every
+ *   friday`, `every mon, wed and fri` (weekly on those days, due the first)
  * - board `@uni` (only a board that exists; spaces left out)
  * - category `#GEE`; or, without a tag, a first word that is already a
  *   category (it stays in the name too)
@@ -24,6 +24,7 @@
 import type { Difficulty, NewTaskInput, RepeatType } from './types'
 import { addDays, dayDiff, isDayKey, localDayKey } from './dates'
 import { categoryKey } from './categories'
+import { firstRepeatDay } from './recurrence'
 import { parseDueDate } from './task-fields'
 import { boardByTag, type Board } from './board'
 
@@ -36,6 +37,8 @@ export interface QuickParse {
   dueDay: string | null
   repeatType: RepeatType
   repeatInterval: number
+  /** Weekly on these weekdays (0 = Sunday); absent = none named. */
+  repeatDays?: number[]
   category: string | null
   /** The board named with `@`, or null. */
   boardId: string | null
@@ -47,6 +50,24 @@ function weekdayIndex(word: string): number {
   const w = word.toLowerCase()
   if (w.length < 3) return -1
   return WEEKDAYS.findIndex((d) => w.startsWith(d) && 'sunday monday tuesday wednesday thursday friday saturday'.includes(w))
+}
+
+/** "mon, wed and fri" → the days named at the start, and how many words that took. */
+function namedDays(words: readonly string[]): { days: number[]; used: number } {
+  const days: number[] = []
+  let used = 0
+  for (let at = 0; at < words.length; at++) {
+    const joined = at > 0 && (words[at] === 'and' || words[at] === '&')
+    if (joined) at++
+    const word = words[at]?.replace(/,$/, '') ?? ''
+    const day = weekdayIndex(word)
+    // After "every friday", a bare "sun" is part of the name ("every friday sun salute").
+    const inList = at === 0 || joined || words[at - 1].endsWith(',') || word.endsWith('day') || !words[at - 1].endsWith('day')
+    if (day === -1 || !inList) break
+    days.push(day)
+    used = at + 1
+  }
+  return { days: [...new Set(days)].sort((a, b) => a - b), used }
 }
 
 function validDay(y: number, m: number, d: number): string | null {
@@ -100,7 +121,8 @@ function readPiece(tokens: readonly string[], i: number, now: Date): { piece: Pi
     if (next === 'day') return read({ repeatType: 'daily' }, 2)
     if (next === 'week') return read({ repeatType: 'weekly' }, 2)
     if (next === 'month') return read({ repeatType: 'monthly' }, 2)
-    if (weekdayIndex(next) !== -1) return read({ repeatType: 'weekly', dueDay: weekdayDue(next) }, 2)
+    const named = next === 'weekday' ? { days: [1, 2, 3, 4, 5], used: 1 } : namedDays(tokens.slice(i + 1).map((w) => w.toLowerCase()))
+    if (named.days.length > 0) return read({ repeatType: 'weekly', repeatDays: named.days, dueDay: firstRepeatDay(named.days, today) }, 1 + named.used)
   }
   if (raw.length > 1 && raw.startsWith('#')) return read({ category: raw.slice(1) })
   return read(null)
@@ -171,6 +193,7 @@ export function quickTaskInput(p: QuickParse, difficulty: Difficulty, estimatedT
     reminder: null,
     repeatType: p.repeatType,
     repeatInterval: p.repeatInterval,
+    ...(p.repeatDays ? { repeatDays: p.repeatDays } : {}),
     subtasks: [],
     ...(p.boardId ? { boardId: p.boardId } : {}),
   }

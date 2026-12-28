@@ -1,3 +1,5 @@
+import { timeOfDay } from '../domain/clock'
+import { useClock } from '../state/clock'
 import { useState } from 'react'
 import { ConfirmDialog } from './ConfirmDialog'
 import { useToastStore } from './toast-store'
@@ -18,6 +20,7 @@ const TONE_DOT: Record<string, string> = {
  * live toast only; from history they could act on stale state.
  */
 export function NotificationHistory() {
+  const h24 = useClock((s) => s.h24)
   const history = useToastStore((s) => s.history)
   const clearHistory = useToastStore((s) => s.clearHistory)
   const [open, setOpen] = useState(false)
@@ -68,7 +71,7 @@ export function NotificationHistory() {
                   <span aria-hidden="true" className={`mt-1.5 inline-block w-2 h-2 rounded-full shrink-0 ${TONE_DOT[t.tone] ?? 'bg-stone-400'}`} />
                   <span className="flex-1">{t.text}</span>
                   <time className="text-xs text-stone-400 shrink-0" dateTime={new Date(t.at).toISOString()}>
-                    {new Date(t.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                    {timeOfDay(t.at, h24)}
                   </time>
                 </li>
               ))}

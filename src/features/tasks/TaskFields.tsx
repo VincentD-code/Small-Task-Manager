@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { fullSpectrum } from '../../domain/difficulty-spectrum'
 import type { Difficulty, RepeatType } from '../../domain/types'
 import { newFieldSubtaskId, type TaskFieldSubtask, type TaskFieldsValue } from '../../domain/task-fields'
-import { fieldInput, fieldLabel } from '../../ui/styles'
+import { WEEK } from '../../domain/recurrence'
+import { fieldInput, fieldLabel, toggleSmall } from '../../ui/styles'
 import { useTaskStore } from '../../state/taskStore'
 import { useCategories } from '../../state/hooks'
 import { fruitGrowth } from '../../domain/growth'
@@ -245,12 +246,16 @@ function RepeatFields({
   idPrefix,
   repeatType,
   repeatInterval,
+  repeatDays,
+  dueDate,
   onChange,
 }: {
   idPrefix: string
   repeatType: RepeatType
   repeatInterval: number
-  onChange: (patch: { repeatType?: RepeatType; repeatInterval?: number }) => void
+  repeatDays: number[]
+  dueDate: string
+  onChange: (patch: { repeatType?: RepeatType; repeatInterval?: number; repeatDays?: number[] }) => void
 }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -272,6 +277,31 @@ function RepeatFields({
         </select>
         {repeatType !== 'none' && <p className="mt-1 text-xs text-stone-400">Once done, it waits under Inactive and comes back fresh, with its steps unticked.</p>}
       </div>
+
+      {repeatType === 'weekly' && (
+        <div>
+          <p id={`${idPrefix}-days`} className={fieldLabel}>
+            On these days
+          </p>
+          <div role="group" aria-labelledby={`${idPrefix}-days`} className="flex flex-wrap gap-1">
+            {WEEK.map((d) => {
+              const on = repeatDays.includes(d.id)
+              return (
+                <button key={d.id} type="button" aria-pressed={on} onClick={() => onChange({ repeatDays: on ? repeatDays.filter((x) => x !== d.id) : [...repeatDays, d.id] })} className={toggleSmall(on)}>
+                  {d.short}
+                </button>
+              )
+            })}
+          </div>
+          <p className="mt-1 text-xs text-stone-400">
+            {repeatDays.length > 0
+              ? 'Fresh at 00:00 on each of these days.'
+              : dueDate
+                ? 'None chosen: every week on the weekday of its due date.'
+                : 'None chosen: once a week on any day. It resets when Sunday ends (Monday, 00:00).'}
+          </p>
+        </div>
+      )}
 
       {repeatType === 'every_x_days' && (
         <div>
@@ -448,6 +478,8 @@ export function TaskFields({ value, onChange, idPrefix, slim, estimateHint }: Ta
           idPrefix={idPrefix}
           repeatType={value.repeatType}
           repeatInterval={value.repeatInterval}
+          repeatDays={value.repeatDays}
+          dueDate={value.dueDate}
           onChange={set}
         />
         <SubtaskEditor idPrefix={idPrefix} subtasks={value.subtasks} onChange={(subtasks) => set({ subtasks })} />
@@ -490,6 +522,8 @@ export function TaskFields({ value, onChange, idPrefix, slim, estimateHint }: Ta
             idPrefix={idPrefix}
             repeatType={value.repeatType}
             repeatInterval={value.repeatInterval}
+            repeatDays={value.repeatDays}
+            dueDate={value.dueDate}
             onChange={set}
           />
           <SubtaskEditor idPrefix={idPrefix} subtasks={value.subtasks} onChange={(subtasks) => set({ subtasks })} />

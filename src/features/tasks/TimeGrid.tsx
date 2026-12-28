@@ -6,6 +6,8 @@ import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { DAY_MINUTES, isAllDay, isPast, layoutDay } from '../../domain/time-grid'
 import { skyStops, type SkyHours, type SkyTint } from '../../domain/sky'
 import { readSkyHours, writeSkyHours } from '../../platform/flags'
+import { hourOfDay, shortTime, timeOfDay } from '../../domain/clock'
+import { useClock } from '../../state/clock'
 import { refreshBackdrop } from '../../state/backdrop'
 import { PixelIcon } from '../../ui/PixelIcon'
 import { useMinute } from '../../ui/use-minute'
@@ -40,17 +42,17 @@ interface Props {
 /** Night blue, a warm dawn and dusk, clear day: the hours of the tree's own sky. */
 const TINTS: Record<SkyTint, string> = { night: 'rgb(60 74 150 / 0.22)', warm: 'rgb(224 138 84 / 0.2)', clear: 'transparent' }
 const skyGradient = (hours: SkyHours) => `linear-gradient(to bottom, ${skyStops(hours).map((s) => `${TINTS[s.tint]} ${(s.at / DAY_MINUTES) * 100}%`).join(', ')})`
-const timeLabel = (minutes: number) => new Date(2026, 0, 1, 0, minutes).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 /** Leaf-shaped corners. */
 const LEAF = 'rounded-[3px_12px_3px_12px]'
 
-const hourLabel = (h: number) => new Date(2026, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })
 /** An event's colour, calm enough for text on top in both themes. */
 const tint = (color: string) => `color-mix(in oklab, ${color} 38%, var(--color-stone-900))`
 
 /** A day or a week on 24 hours, with tasks and all-day events above. */
 export function TimeGrid({ days, onOpenDay, onOpenEvent }: Props) {
   const now = useMinute()
+  const h24 = useClock((s) => s.h24)
+  const timeLabel = (minutes: number) => timeOfDay(new Date(2026, 0, 1, 0, minutes), h24)
   const today = localDayKey(now)
   const nowMs = now.getTime()
   const showsToday = days.some((d) => d.day === today)
@@ -159,12 +161,12 @@ export function TimeGrid({ days, onOpenDay, onOpenEvent }: Props) {
               {/* The time label takes the place of an hour it would cover. */}
               {HOURS.filter((h) => !showsToday || Math.abs(h * 60 - nowMinute) > 20).map((h) => (
                 <span key={h} className={`absolute right-2 whitespace-nowrap tabular-nums text-stone-400 ${h === 0 ? '' : '-translate-y-1/2'}`} style={{ top: h * HOUR_PX }}>
-                  {hourLabel(h)}
+                  {hourOfDay(h, h24)}
                 </span>
               ))}
               {showsToday && (
                 <span className="absolute right-1 z-20 -translate-y-1/2 whitespace-nowrap rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-white" style={{ top: nowMinute * PX }}>
-                  {now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '')}
+                  {shortTime(now, h24)}
                 </span>
               )}
               </div>
@@ -183,20 +185,20 @@ export function TimeGrid({ days, onOpenDay, onOpenEvent }: Props) {
                       <button
                         type="button"
                         onClick={() => onOpenEvent(e)}
-                        title={`${e.time}${e.until ? ` – ${e.until}` : ''} ${e.title}${e.location ? `\n${e.location}` : ''}`}
+                        title={`${timeOfDay(e.startMs, h24)}${e.until ? ` – ${timeOfDay(e.endMs, h24)}` : ''} ${e.title}${e.location ? `\n${e.location}` : ''}`}
                         className={`flex h-full w-full flex-col justify-start overflow-hidden ${LEAF} border-l-4 px-1 py-0.5 text-left leading-tight text-stone-100 transition hover:brightness-125`}
                         style={{ background: tint(e.color), borderColor: e.color }}
                       >
                         {height < ONE_LINE ? (
                           <span className="w-full truncate">
-                            <span className="font-medium">{e.title}</span> <span className="tabular-nums text-stone-300">{e.time}</span>
+                            <span className="font-medium">{e.title}</span> <span className="tabular-nums text-stone-300">{timeOfDay(e.startMs, h24)}</span>
                           </span>
                         ) : (
                           <>
                             <span className="w-full break-words font-medium">{e.title}</span>
                             <span className="w-full tabular-nums text-stone-300">
-                              {e.time}
-                              {(wide || lanes === 1) && e.until && ` – ${e.until}`}
+                              {timeOfDay(e.startMs, h24)}
+                              {(wide || lanes === 1) && e.until && ` – ${timeOfDay(e.endMs, h24)}`}
                             </span>
                             {e.location && <span className="w-full break-words text-stone-300">{e.location}</span>}
                           </>

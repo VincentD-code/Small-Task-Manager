@@ -75,6 +75,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Adjustable sun and moon: get-up and sleep times (v0.21.0)
 - [x] Movable categories: stacked, and to another board with their tasks (v0.22.0)
 - [x] Inactive tasks, Do it again, and repeats that show when they return (v0.23.0)
+- [x] Repeat on weekdays, weekly reset on Sunday night, 24-hour clock (v0.24.0)
 - [ ] "Study with": PDFs on the computer ([brief](../briefs/study-with-brief.md))
 - [ ] Floating focus timer (Chrome and Edge)
 

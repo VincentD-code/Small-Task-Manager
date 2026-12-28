@@ -77,6 +77,7 @@ export function buildTaskExport(tasks: readonly Task[], sourceId: string, now: D
       reminder: t.reminder,
       repeatType: t.repeatType,
       repeatInterval: t.repeatInterval,
+      ...(t.repeatDays ? { repeatDays: t.repeatDays } : {}),
       subtasks: t.subtasks.map((s) => ({ name: s.name, isCompleted: s.isCompleted })),
       isCompleted: t.isCompleted,
       completedAt: t.completedAt,

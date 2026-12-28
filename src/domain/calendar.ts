@@ -105,7 +105,7 @@ export function rrule(t: Task): string | null {
     case 'daily':
       return 'FREQ=DAILY'
     case 'weekly':
-      return 'FREQ=WEEKLY'
+      return t.repeatDays?.length ? `FREQ=WEEKLY;BYDAY=${t.repeatDays.map((d) => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][d]).join(',')}` : 'FREQ=WEEKLY'
     case 'monthly':
       return 'FREQ=MONTHLY'
     case 'every_x_days':

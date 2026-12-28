@@ -61,6 +61,11 @@ describe('quick add parsing', () => {
   it('reads "every …" as a repeat', () => {
     expect(p('every friday gym')).toMatchObject({ name: 'gym', repeatType: 'weekly', dueDay: '2026-12-25' })
     expect(p('gym every fri')).toMatchObject({ name: 'gym', repeatType: 'weekly', dueDay: '2026-12-25' })
+    expect(p('gym every mon, wed and fri 1h')).toMatchObject({ name: 'gym', repeatType: 'weekly', repeatDays: [1, 3, 5], estimatedTime: 60 })
+    expect(p('gym every tue thu')).toMatchObject({ name: 'gym', repeatDays: [2, 4] })
+    expect(p('every weekday standup')).toMatchObject({ name: 'standup', repeatDays: [1, 2, 3, 4, 5] })
+    expect(p('every friday sun salute')).toMatchObject({ name: 'sun salute', repeatDays: [5] })
+    expect(p('every friday and more')).toMatchObject({ name: 'and more', repeatDays: [5] })
     expect(p('gym every week')).toMatchObject({ name: 'gym', repeatType: 'weekly', dueDay: null })
     expect(p('every day stretch')).toMatchObject({ name: 'stretch', repeatType: 'daily' })
     expect(p('thank every teacher')).toMatchObject({ name: 'thank every teacher', repeatType: 'none' })

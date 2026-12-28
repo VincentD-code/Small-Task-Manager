@@ -59,6 +59,23 @@ describe('repeating tasks', () => {
   })
 })
 
+it('chosen weekdays give the task a date, and move it when they change', () => {
+  const weekday = () => new Date(task().dueDate!).getDay()
+  const other = (new Date().getDay() + 2) % 7
+  put({ repeatType: 'weekly' })
+  const { updateTask } = useTaskStore.getState()
+  updateTask('a', { repeatDays: [other] })
+  expect(dayKeyOf(task().dueDate)).toBe(addDays(today, 2))
+  updateTask('a', { repeatDays: [(other + 1) % 7] })
+  expect(weekday()).toBe((other + 1) % 7)
+  // A day the user picks is kept, and days survive a reload.
+  updateTask('a', { dueDate: iso(1) })
+  expect(dayKeyOf(task().dueDate)).toBe(addDays(today, 1))
+  expect(sanitizeTask(JSON.parse(JSON.stringify(task()))).repeatDays).toEqual([(other + 1) % 7])
+  updateTask('a', { repeatType: 'daily' })
+  expect(task().repeatDays).toBeUndefined()
+})
+
 it('a finished one-off task can be done again, without its old dates and time', () => {
   put({ dueDate: iso(-3), reminder: iso(-3), trackedSeconds: 900 })
   completeTask('a')

@@ -44,6 +44,7 @@ export const STORAGE_KEYS: readonly StorageKey[] = [
   k('task-tree-theme', 'pref', 'light / dark / system'),
   k('task-tree-weather', 'pref', 'seasonal weather: auto / north / south / off'),
   k('task-tree-sky', 'pref', 'sky behind the tree: auto / day / night'),
+  k('task-tree-clock', 'pref', 'times in 24 (default) or 12 hours'),
   k('task-tree-day-hours', 'pref', 'get-up and sleep times (sun and moon), minutes after midnight'),
   k('task-tree-notify', 'pref', "'off' = no system notifications for reminders"),
   k('task-tree-focus', 'pref', "today's focus tasks (one day only)"),

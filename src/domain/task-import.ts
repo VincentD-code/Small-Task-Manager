@@ -3,6 +3,7 @@
  * have no side effects and mint no ids — the store applies the plan.
  * Format and merge rules: docs/product/tasks.md → "Import".
  */
+import { cleanRepeatDays } from './recurrence'
 import type { NewTaskInput, RepeatType, Task, TaskUpdate } from './types'
 import { MAX_JSON_FILE_BYTES, asRecord, clampDifficulty, clampInt } from './sanitize'
 import { parseDueDate, toDateInputValue } from './task-fields'
@@ -122,6 +123,8 @@ function parseItem(raw: unknown, sourceId: string): { item: ImportItem } | { rea
     repairs.push('repeatInterval clamped')
   }
 
+  const repeatDays = cleanRepeatDays(repeatType, r.repeatDays)
+
   const due = convertDueDate(r.dueDate)
   if (!due.ok) repairs.push('invalid dueDate')
   const reminder = convertReminder(r.reminder)
@@ -152,6 +155,8 @@ function parseItem(raw: unknown, sourceId: string): { item: ImportItem } | { rea
         reminder: reminder.value,
         repeatType,
         repeatInterval,
+        // Older files don't have it: then the task's own days stay.
+        ...(repeatDays ? { repeatDays } : {}),
         subtasks,
       },
     },
@@ -232,6 +237,7 @@ function diffItem(t: Task, input: ImportItem['input']): ImportUpdate['changes'] 
   if (!sameInstant(t.reminder, input.reminder)) changes.reminder = input.reminder
   if (t.repeatType !== input.repeatType) changes.repeatType = input.repeatType
   if (t.repeatInterval !== input.repeatInterval) changes.repeatInterval = input.repeatInterval
+  if (input.repeatDays && String(t.repeatDays ?? '') !== String(input.repeatDays)) changes.repeatDays = input.repeatDays
   const current = (t.subtasks ?? []).map((s) => s.name.trim())
   const next = input.subtasks.map((s) => s.name)
   if (current.length !== next.length || current.some((n, i) => n !== next[i])) {

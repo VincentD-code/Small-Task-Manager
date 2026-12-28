@@ -4,6 +4,15 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.24.0 — 2026-12-28
+
+- **Repeat on chosen weekdays**: Weekly now has buttons for Mon to Sun. Quick add
+  understands `every mon, wed and fri` and `every weekday`.
+- **A weekly task without days or a date resets when Sunday ends** (Monday,
+  00:00), instead of seven days after you finished it.
+- **24-hour clock** everywhere in the app. Press the clock on the Tasks tab, or
+  use Settings → Look, for 12-hour time.
+
 ## 0.23.0 — 2026-12-28
 
 - **Inactive tasks**: ⋯ → Make inactive sets a task aside. It leaves your lists,

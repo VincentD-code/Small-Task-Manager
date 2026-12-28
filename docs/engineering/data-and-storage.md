@@ -6,7 +6,7 @@ Tasks and Calendar sync talks to the network, straight from the browser to Googl
 
 ## Stores
 
-Four `zustand/persist` stores, all on the shared **schema version 23**
+Four `zustand/persist` stores, all on the shared **schema version 24**
 (`STORE_SCHEMA_VERSION` in `src/state/persist.ts`). They live in
 **IndexedDB** (database `TaskTree`, object store `kv`, same keys), which
 has no 5–10 MB cap; preferences and dev knobs stay in `localStorage`.
@@ -87,6 +87,7 @@ still load.
 | 21 | `grownEarlier` on tasks and fruits: growth their steps gave to earlier seasons (none before) |
 | 22 | `categories` entries are `{ name, under, boardId }` (before: names, read as unstacked and on no board) |
 | 23 | `Task.paused`: set aside by the user (none before) |
+| 24 | `Task.repeatDays`: weekdays of a weekly task (none before) |
 
 ## Backup, Restore, Reset (Settings → Data)
 
@@ -128,6 +129,7 @@ migrated; see `src/platform/flags.ts`):
 | `task-tree-google-links` | what the last Google sync saw, and ticks still to send; dropped by Restore and rebuilt from `externalId` |
 | `task-tree-google-calendar` | Google Calendar on (`on`), or the id of Hourwood's own calendar |
 | `task-tree-calendar` | calendar range: `month`, `week` or `day` |
+| `task-tree-clock` | times in 24 hours (`24`, the default) or `12` |
 | `task-tree-day-hours` | get-up and sleep times, as minutes after midnight (`450-1230`) |
 | `task-tree-open-board` | id of the board that is open |
 | `task-tree-board` | board columns: `progress` or `category` |

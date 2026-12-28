@@ -2,12 +2,15 @@ import type { RepeatType, Task } from './types'
 import { addDays, addMonths, dayDiff, dayKeyOf, dayKeyToDate, isMonthEnd, localDayKey } from './dates'
 
 /** Days between occurrences, for streaks: how late can the next one be. */
-export function repeatStepDays(t: Pick<Task, 'repeatType' | 'repeatInterval'>): number {
+export function repeatStepDays(t: Pick<Task, 'repeatType' | 'repeatInterval'> & Partial<Pick<Task, 'repeatDays' | 'dueDate' | 'reminder'>>): number {
   switch (t.repeatType) {
     case 'daily':
       return 1
     case 'weekly':
-      return 7
+      // Chosen days: the widest gap between two of them.
+      if (t.repeatDays?.length) return Math.max(...t.repeatDays.map((d, i, all) => (i + 1 < all.length ? all[i + 1] - d : all[0] + 7 - d)))
+      // Any day: Monday of one week, Sunday of the next.
+      return t.dueDate === null && t.reminder === null ? 13 : 7
     case 'monthly':
       return 31
     case 'every_x_days':
@@ -15,6 +18,37 @@ export function repeatStepDays(t: Pick<Task, 'repeatType' | 'repeatInterval'>): 
     default:
       return 1
   }
+}
+
+const weekdayOf = (day: string) => dayKeyToDate(day).getDay()
+
+/** Weekdays as saved: weekly tasks only, whole numbers 0 to 6, once each, sorted; undefined for none. */
+export function cleanRepeatDays(type: RepeatType, raw: unknown): number[] | undefined {
+  if (type !== 'weekly' || !Array.isArray(raw)) return undefined
+  const days = [...new Set(raw.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b)
+  return days.length > 0 ? days : undefined
+}
+
+/** The first of these weekdays from `day` on, that day included. */
+export function firstRepeatDay(days: readonly number[], day: string): string {
+  return addDays(day, Math.min(...days.map((d) => (d - weekdayOf(day) + 7) % 7)))
+}
+
+/**
+ * A task with chosen weekdays always has a due date, so its plan, calendar and
+ * reminders know the day: the first chosen one from today when it has none,
+ * or when the days changed and its date is no longer one of them.
+ */
+export function onRepeatDays(prev: Task | null, next: Task, nowMs = Date.now()): Task {
+  const days = next.repeatDays
+  if (!days || next.isCompleted) return next
+  const due = dayKeyOf(next.dueDate)
+  const daysChanged = String(prev?.repeatDays ?? '') !== String(days)
+  // A date the user gives is the first round, whatever its weekday.
+  if (due && (!prev || !daysChanged || due !== dayKeyOf(prev.dueDate) || days.includes(weekdayOf(due)))) return next
+  const day = firstRepeatDay(days, localDayKey(nowMs))
+  const from = due ?? dayKeyOf(next.reminder)
+  return { ...next, dueDate: dayKeyToDate(day).toISOString(), reminder: from ? shiftReminder(next.reminder, dayDiff(from, day)) : next.reminder }
 }
 
 /**
@@ -55,10 +89,13 @@ export interface Recurrence {
  * the completion day). The next occurrence is the first one strictly after
  * the day it was completed, so finishing late doesn't leave it overdue, and
  * finishing early doesn't make it come back before its next slot.
+ * Weekly tasks come back on their chosen weekdays (`repeatDays`); without any,
+ * and without a date, they are for once a week on any day, and a new week
+ * starts on Monday at 00:00, when Sunday ends.
  * Returns null for non-repeating, uncompleted or unreadable tasks.
  */
 export function nextRecurrence(
-  t: Pick<Task, 'repeatType' | 'repeatInterval' | 'isCompleted' | 'completedAt' | 'dueDate' | 'reminder'> & Partial<Pick<Task, 'monthDay'>>,
+  t: Pick<Task, 'repeatType' | 'repeatInterval' | 'isCompleted' | 'completedAt' | 'dueDate' | 'reminder'> & Partial<Pick<Task, 'monthDay' | 'repeatDays'>>,
 ): Recurrence | null {
   if (t.repeatType === 'none' || !t.isCompleted) return null
   const doneDay = dayKeyOf(t.completedAt)
@@ -67,15 +104,20 @@ export function nextRecurrence(
   const reminderDay = dayKeyOf(t.reminder)
   const anchor = dueDay ?? reminderDay ?? doneDay
   const monthDay = monthlyDay(anchor, t.monthDay)
+  const days = t.repeatType === 'weekly' && t.repeatDays?.length ? t.repeatDays : null
+  const anyDay = t.repeatType === 'weekly' && !days && !dueDay && !reminderDay
   let next = anchor
-  for (let k = 1; k <= MAX_STEPS; k++) {
+  // Done early counts for the day it was due.
+  if (days) next = firstRepeatDay(days, addDays(anchor > doneDay ? anchor : doneDay, 1))
+  else if (anyDay) next = firstRepeatDay([1], addDays(doneDay, 1))
+  else for (let k = 1; k <= MAX_STEPS; k++) {
     next = occurrence(anchor, t.repeatType, t.repeatInterval, k, monthDay)
     if (next > doneDay) break
   }
   const shift = dayDiff(anchor, next)
   return {
     day: next,
-    dueDate: dueDay ? dayKeyToDate(next).toISOString() : null,
+    dueDate: dueDay || days ? dayKeyToDate(next).toISOString() : null,
     reminder: shiftReminder(t.reminder, shift),
     monthDay: t.repeatType === 'monthly' ? monthDay : null,
   }
@@ -129,13 +171,23 @@ export function resumed(t: Task, nowMs = Date.now()): Task {
   return next ? { ...back, dueDate: next.dueDate, reminder: next.reminder, monthDay: next.monthDay } : back
 }
 
+const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+/** Weekdays in the order the app shows them, Monday first. */
+export const WEEK: readonly { id: number; short: string }[] = [1, 2, 3, 4, 5, 6, 0].map((id) => ({ id, short: SHORT_DAYS[id] }))
+
+function daysLabel(days: readonly number[]): string {
+  if (days.length === 7) return 'Repeats daily'
+  if (String(days) === '1,2,3,4,5') return 'Repeats every weekday'
+  return `Repeats every ${WEEK.filter((d) => days.includes(d.id)).map((d) => d.short).join(', ')}`
+}
+
 /** Human label: "Repeats daily", "Repeats every 3 days"; null for none. */
-export function repeatLabel(t: Pick<Task, 'repeatType' | 'repeatInterval'>): string | null {
+export function repeatLabel(t: Pick<Task, 'repeatType' | 'repeatInterval'> & Partial<Pick<Task, 'repeatDays'>>): string | null {
   switch (t.repeatType) {
     case 'daily':
       return 'Repeats daily'
     case 'weekly':
-      return 'Repeats weekly'
+      return t.repeatDays?.length ? daysLabel(t.repeatDays) : 'Repeats weekly'
     case 'monthly':
       return 'Repeats monthly'
     case 'every_x_days': {

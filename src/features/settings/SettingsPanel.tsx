@@ -9,6 +9,7 @@ import { safeStorage } from '../../platform/storage'
 import { LIGHT_KEY, PARTICLE_FLAG_KEY, SKY_KEY, WEATHER_KEY, WIND_FLAG, readLightDir, readParticlesFlag, readSkyHours, readSkyPref, readWeatherPref, readWindFlag, writeSkyHours, type WeatherPrefValue } from '../../platform/flags'
 import { canInstall, promptInstall, subscribeInstall } from '../../platform/pwa/install'
 import { hasLaunchFiles, subscribeLaunch } from '../../platform/pwa/launch'
+import { setClock24, useClock } from '../../state/clock'
 import { refreshBackdrop, setBackdrop, useBackdrop } from '../../state/backdrop'
 import { withTransition } from '../../ui/transition'
 import { toast } from '../../ui/toast-store'
@@ -131,6 +132,7 @@ type Group = (typeof GROUPS)[number]
 
 /** Settings tab: sound, tree display, data, and about the app. */
 export function SettingsPanel() {
+  const h24 = useClock((s) => s.h24)
   const [focusMinutes, setFocusMinutes] = useState(readFocusMinutes)
   // An opened .json file lands on Data, where Import tasks takes it.
   const [group, setGroup] = useState<Group>(() => (hasLaunchFiles() ? 'Data' : 'Look'))
@@ -205,6 +207,7 @@ export function SettingsPanel() {
             ))}
           </div>
         </div>
+        <Toggle label="24-hour clock" hint="15:46 instead of 3:46 PM, everywhere in the app. Pressing the clock on the Tasks tab switches it too." on={h24} onChange={setClock24} />
       </Section>
       <Section title="Sound">
         <Toggle

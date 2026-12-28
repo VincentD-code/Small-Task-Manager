@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RepeatType } from './types'
 import { localDayKey } from './dates'
-import { nextRecurrence, repeatLabel, repeatStepDays } from './recurrence'
+import { cleanRepeatDays, nextRecurrence, repeatLabel, repeatStepDays } from './recurrence'
 
 const at = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min).toISOString()
 
@@ -37,8 +37,34 @@ describe('nextRecurrence', () => {
     expect(early.day).toBe('2027-01-04')
   })
 
-  it('weekly without a due date: a week after completion', () => {
-    expect(nextRecurrence(done('weekly', at(2026, 12, 23, 9)))!.day).toBe('2026-12-30')
+  it('weekly without days or a date: once a week, fresh when Sunday ends', () => {
+    // Wed 23, Sun 27 at 23:59 and Mon 28 at 00:00.
+    expect(nextRecurrence(done('weekly', at(2026, 12, 23, 9)))!.day).toBe('2026-12-28')
+    expect(nextRecurrence(done('weekly', at(2026, 12, 27, 23, 59)))!.day).toBe('2026-12-28')
+    expect(nextRecurrence(done('weekly', at(2026, 12, 28)))!.day).toBe('2027-01-04')
+  })
+
+  it('weekly on chosen days: the next of them, with its due date and reminder', () => {
+    const days = { repeatDays: [1, 3, 5] }
+    const next = (completed: string, due: string | null, reminder: string | null = null) => nextRecurrence({ ...done('weekly', completed, { dueDate: due, reminder }), ...days })!
+    expect(next(at(2026, 12, 21, 20), at(2026, 12, 21)).day).toBe('2026-12-23')
+    expect(next(at(2026, 12, 25), at(2026, 12, 25)).day).toBe('2026-12-28')
+    // Late (Monday's on Tuesday), then early (Friday's on Thursday).
+    expect(next(at(2026, 12, 22), at(2026, 12, 21)).day).toBe('2026-12-23')
+    expect(next(at(2026, 12, 24), at(2026, 12, 25)).day).toBe('2026-12-28')
+    const r = next(at(2026, 12, 21), at(2026, 12, 21), at(2026, 12, 21, 8, 15))
+    expect([localDayKey(new Date(r.dueDate!)), new Date(r.reminder!).getHours()]).toEqual(['2026-12-23', 8])
+    expect(localDayKey(new Date(next(at(2026, 12, 21), null).dueDate!))).toBe('2026-12-23')
+  })
+
+  it('cleans, labels and spaces the days', () => {
+    expect(cleanRepeatDays('weekly', [5, 1, 1, 9, 'x', 0])).toEqual([0, 1, 5])
+    expect([cleanRepeatDays('daily', [1]), cleanRepeatDays('weekly', []), cleanRepeatDays('weekly', 'no')]).toEqual([undefined, undefined, undefined])
+    const label = (repeatDays: number[]) => repeatLabel({ repeatType: 'weekly', repeatInterval: 0, repeatDays })
+    expect([label([0, 1, 3]), label([1, 2, 3, 4, 5]), label([0, 1, 2, 3, 4, 5, 6])]).toEqual(['Repeats every Mon, Wed, Sun', 'Repeats every weekday', 'Repeats daily'])
+    const step = (repeatDays: number[]) => repeatStepDays({ repeatType: 'weekly', repeatInterval: 0, repeatDays })
+    expect([step([1, 3, 5]), step([2]), step([1, 2, 3, 4, 5])]).toEqual([3, 7, 3])
+    expect(repeatStepDays({ repeatType: 'weekly', repeatInterval: 0, dueDate: null, reminder: null })).toBe(13)
   })
 
   it('monthly keeps the day of month, clamped', () => {

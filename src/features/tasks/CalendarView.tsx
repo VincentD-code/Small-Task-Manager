@@ -9,6 +9,8 @@ import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { downloadText } from '../../platform/download'
 import { safeStorage } from '../../platform/storage'
 import { useHistory } from '../../state/hooks'
+import { timeOfDay } from '../../domain/clock'
+import { useClock } from '../../state/clock'
 import { PixelIcon } from '../../ui/PixelIcon'
 import { buttonSmall, toggleSmall } from '../../ui/styles'
 import { useMinute } from '../../ui/use-minute'
@@ -59,6 +61,7 @@ function Harvest({ fruits }: { fruits: readonly TaskFruit[] }) {
 }
 
 function MonthCell({ day, today, tasks, events, fruits, inMonth, nowMs, onOpen }: CellProps & { fruits: readonly TaskFruit[]; inMonth: boolean; nowMs: number; onOpen: (day: string) => void }) {
+  const h24 = useClock((s) => s.h24)
   const eventRows = events.slice(0, Math.max(1, MAX_PER_CELL - tasks.length))
   const taskRows = tasks.slice(0, MAX_PER_CELL - eventRows.length)
   const more = events.length + tasks.length - eventRows.length - taskRows.length
@@ -81,7 +84,7 @@ function MonthCell({ day, today, tasks, events, fruits, inMonth, nowMs, onOpen }
       <ul className="space-y-0.5">
         {eventRows.map((e, i) => (
           <li key={`${e.id}-${i}`} className={`truncate border-l-2 pl-1 text-stone-400 ${isPast(e, nowMs) ? 'is-past' : ''}`} style={{ borderColor: e.color }}>
-            {e.time && <span className="tabular-nums">{e.time} </span>}
+            {e.time && <span className="tabular-nums">{timeOfDay(e.startMs, h24)} </span>}
             {e.title}
           </li>
         ))}

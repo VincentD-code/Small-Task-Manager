@@ -20,6 +20,8 @@ export interface TaskFieldsValue {
   reminder: string
   repeatType: RepeatType
   repeatInterval: number
+  /** Weekly: chosen weekdays (0 = Sunday); [] = none. */
+  repeatDays: number[]
   subtasks: TaskFieldSubtask[]
   /** '' = on no board. */
   boardId: string
@@ -36,6 +38,7 @@ export function emptyTaskFields(): TaskFieldsValue {
     reminder: '',
     repeatType: 'none',
     repeatInterval: 1,
+    repeatDays: [],
     subtasks: [],
     boardId: '',
   }
@@ -72,6 +75,7 @@ export function taskToFields(t: Task): TaskFieldsValue {
     reminder: toReminderInputValue(t.reminder),
     repeatType: t.repeatType,
     repeatInterval: t.repeatInterval || 1,
+    repeatDays: t.repeatDays ?? [],
     subtasks: (t.subtasks ?? []).map((s) => ({ ...s })),
     boardId: t.boardId,
   }
@@ -103,6 +107,7 @@ export function fieldsToCreateInput(v: TaskFieldsValue): NewTaskInput {
     repeatType: v.repeatType,
     boardId: v.boardId,
     repeatInterval: v.repeatType === 'every_x_days' ? Math.max(1, Math.floor(v.repeatInterval) || 1) : 0,
+    repeatDays: v.repeatType === 'weekly' ? v.repeatDays : [],
     subtasks: v.subtasks
       .filter((s) => s.name.trim() !== '')
       .map((s) => ({ ...s, name: s.name.trim() })),
@@ -122,6 +127,7 @@ export function fieldsToUpdateInput(v: TaskFieldsValue): TaskUpdate {
     repeatType: v.repeatType,
     boardId: v.boardId,
     repeatInterval: v.repeatType === 'every_x_days' ? Math.max(1, Math.floor(v.repeatInterval) || 1) : 0,
+    repeatDays: v.repeatType === 'weekly' ? v.repeatDays : [],
     subtasks: v.subtasks
       // A renamed-to-blank subtask is removed, ticked or not.
       .filter((s) => s.name.trim() !== '')
