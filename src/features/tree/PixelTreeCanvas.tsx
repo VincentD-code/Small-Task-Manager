@@ -20,6 +20,8 @@ const GLOW_FADE_MS = 1800
 const TAP_IMPULSE = 5
 /** The wind steps at 60 Hz; faster screens skip the frames in between. */
 const MIN_FRAME_MS = 1000 / 60 - 3
+/** Behind other screens half that is plenty, and leaves room for typing. */
+const CALM_FRAME_MS = 1000 / 30 - 3
 /** How hard a rooting fruit bounces its branch. */
 const ROOT_KICK = 1.6
 /** Leaves a tap shakes loose. */
@@ -65,6 +67,7 @@ export function PixelTreeCanvas({
   bud = null,
   infuseMs = INFUSE_MS,
   remember = false,
+  calm = false,
   label,
 }: {
   species: string
@@ -86,6 +89,8 @@ export function PixelTreeCanvas({
   infuseMs?: number
   /** Live tree only: grow from where it was last seen this session. */
   remember?: boolean
+  /** Draw at 30 frames a second (the backdrop). */
+  calm?: boolean
   /** Accessible name; without one the canvas is decorative. */
   label?: string
 }) {
@@ -207,7 +212,7 @@ export function PixelTreeCanvas({
         last = now
         return
       }
-      if (now - last < MIN_FRAME_MS) return
+      if (now - last < (calm ? CALM_FRAME_MS : MIN_FRAME_MS)) return
       if (L.anim) {
         const k = Math.max(0, Math.min(1, (now - L.anim.start) / L.anim.ms))
         L.shown = L.anim.from + (L.anim.to - L.anim.from) * ease(k)
@@ -285,7 +290,7 @@ export function PixelTreeCanvas({
     }
     // L is a stable ref object; recipe follows skel.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [skel, reduced])
+  }, [skel, reduced, calm])
 
   const onHoverRef = useRef(onFruitHover)
   onHoverRef.current = onFruitHover

@@ -14,7 +14,7 @@ export function Welcome() {
   if (hidden) return null
   const colours = fullSpectrum()
   return (
-    <section aria-labelledby="welcome-title" className="p-5 rounded-xl border border-emerald-900/60 bg-emerald-950/20 space-y-4">
+    <section aria-labelledby="welcome-title" className="glass p-5 rounded-2xl space-y-4">
       <h3 id="welcome-title" className="text-lg font-semibold text-emerald-300">
         Welcome to Hourwood
       </h3>

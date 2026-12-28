@@ -11,7 +11,7 @@ interface Props {
   total: number
 }
 
-const select = 'px-2 py-1.5 rounded bg-stone-900 border border-stone-700 text-sm text-stone-200'
+const select = 'px-3 py-1.5 rounded-full bg-stone-900 border border-stone-700 text-sm text-stone-200'
 
 const DUE_LABELS: Record<DueFilter, string> = {
   any: 'Any due date',
@@ -26,7 +26,7 @@ export const TaskFilterBar = forwardRef<HTMLInputElement, Props>(function TaskFi
   const set = (patch: Partial<TaskFilter>) => onChange({ ...filter, ...patch })
   const active = isFilterActive(filter)
   return (
-    <div role="search" aria-label="Filter tasks" className="flex flex-wrap items-center gap-2">
+    <div role="search" aria-label="Filter tasks" className="glass flex flex-wrap items-center gap-2 rounded-3xl p-2">
       <input
         ref={searchRef}
         type="search"
@@ -40,7 +40,7 @@ export const TaskFilterBar = forwardRef<HTMLInputElement, Props>(function TaskFi
         }}
         placeholder="Search tasks…  ( / )"
         aria-label="Search tasks"
-        className="flex-1 min-w-40 px-3 py-1.5 rounded bg-stone-900 border border-stone-700 text-sm text-stone-100 placeholder:text-stone-400"
+        className="flex-1 min-w-40 px-3 py-1.5 rounded-full bg-stone-900 border border-stone-700 text-sm text-stone-100 placeholder:text-stone-400"
       />
       <select aria-label="Filter by category" value={filter.category} onChange={(e) => set({ category: e.target.value })} className={select}>
         <option value="">All categories</option>

@@ -9,9 +9,14 @@ import { useToastStore } from '../../ui/toast-store'
 
 beforeEach(() => localStorage.clear())
 
+const renderSection = (name: string) => {
+  render(<SettingsPanel />)
+  fireEvent.click(within(screen.getByRole('group', { name: 'Settings sections' })).getByRole('button', { name }))
+}
+
 describe('Settings: data', () => {
   it('previews what the backup holds and changes nothing on Cancel', async () => {
-    render(<SettingsPanel />)
+    renderSection('Data')
     const backup = {
       app: 'task-tree',
       version: 1,
@@ -30,7 +35,7 @@ describe('Settings: data', () => {
   })
 
   it('the Restore button offers a file or automatic snapshots', () => {
-    render(<SettingsPanel />)
+    renderSection('Data')
     fireEvent.click(screen.getByRole('button', { name: 'Restore progress from a backup file or snapshot' }))
     const dialog = screen.getByRole('dialog', { name: 'Restore' })
     expect(dialog).toHaveTextContent('From a backup file…')
@@ -56,7 +61,7 @@ describe('Settings: data', () => {
   })
 
   it('switches save as prefs and push render options', () => {
-    render(<SettingsPanel />)
+    renderSection('Tree')
     const wind = screen.getByRole('switch', { name: 'Wind' })
     expect(wind).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(wind)
@@ -66,7 +71,7 @@ describe('Settings: data', () => {
   })
 
   it('the Sky choice is Auto by default and saves Day or Night', () => {
-    render(<SettingsPanel />)
+    renderSection('Tree')
     const group = screen.getByRole('radiogroup', { name: 'Sky' })
     expect(group).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Day' })).toHaveAttribute('aria-checked', 'false')
@@ -81,7 +86,7 @@ describe('Settings: data', () => {
     const N = Object.assign(function Notification() {}, { permission: 'default', requestPermission })
     vi.stubGlobal('Notification', N)
     try {
-      render(<SettingsPanel />)
+      renderSection('Look')
       expect(requestPermission).not.toHaveBeenCalled()
       fireEvent.click(screen.getByRole('button', { name: 'Allow notifications' }))
       expect(requestPermission).toHaveBeenCalledOnce()

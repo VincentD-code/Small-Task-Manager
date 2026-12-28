@@ -15,7 +15,7 @@ export function FocusStrip() {
   return (
     <section
       aria-label="Today's focus"
-      className={`px-3 py-2 rounded-lg border text-sm ${complete ? 'border-amber-700 bg-amber-950/30' : 'border-stone-800 bg-stone-900/40'}`}
+      className={`glass px-4 py-2.5 rounded-2xl text-sm ${complete ? 'ring-1 ring-amber-600' : ''}`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-semibold text-stone-200">

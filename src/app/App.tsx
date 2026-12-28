@@ -16,6 +16,10 @@ import { NotificationHistory } from '../ui/NotificationHistory'
 import { toast } from '../ui/toast-store'
 import { safeStorage } from '../platform/storage'
 import { toggleSmall } from '../ui/styles'
+import { Icon, type IconName } from '../ui/icons'
+import { withTransition } from '../ui/transition'
+import { useBackdrop } from '../state/backdrop'
+import { useFocusSession } from '../state/focus-session'
 import { canInstall, promptInstall, subscribeInstall } from '../platform/pwa/install'
 import { hasLaunchFiles, subscribeLaunch, takeLaunchTab } from '../platform/pwa/launch'
 import { on } from '../platform/events'
@@ -23,6 +27,8 @@ import { on } from '../platform/events'
 const TreeDisplay = lazy(() =>
   import('../features/tree/TreeDisplay').then((m) => ({ default: m.TreeDisplay })),
 )
+
+const Backdrop = lazy(() => import('../features/tree/Backdrop'))
 
 type Tab = 'tasks' | 'focus' | 'tree' | 'stats' | 'settings' | 'dev'
 
@@ -62,63 +68,68 @@ function App() {
     safeStorage.set(TAB_KEY, tab)
   }, [tab])
 
+  const backdrop = useBackdrop()
+  const inSession = useFocusSession() !== null
   const showDev = isDevMode()
-  const tabs: { id: Tab; label: string }[] = [
+  const tabs: { id: Tab & IconName; label: string }[] = [
     { id: 'tasks', label: 'Tasks' },
     { id: 'focus', label: 'Focus' },
     { id: 'tree', label: 'Tree' },
     { id: 'stats', label: 'Stats' },
     { id: 'settings', label: 'Settings' },
-    ...(showDev ? [{ id: 'dev' as Tab, label: 'Dev' }] : []),
+    ...(showDev ? [{ id: 'dev' as const, label: 'Dev' }] : []),
   ]
 
+  // The Focus tab shows the session itself, larger.
+  const sessionBar = inSession && tab !== 'focus'
+
   return (
-    <div className="h-dvh bg-stone-950 text-stone-100 flex flex-col">
-      <header className="border-b border-stone-800 px-6 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-emerald-400">
-              Hourwood
-              {showDev && (
-                <span className="ml-2 align-middle text-xs font-bold px-1.5 py-0.5 rounded bg-red-800 text-red-200" title="Developer mode: cheats enabled, state tainted for testing">
-                  DEV
-                </span>
-              )}
-            </h1>
-            <p className="text-sm text-stone-400">
-              Complete tasks. Grow your tree.{' '}
-              <span className="text-stone-400" title="App version (see CHANGELOG.md)">v{__APP_VERSION__}</span>
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <NotificationHistory />
-            {installable && (
-              <button
-                onClick={() => {
-                  void promptInstall().then((ok) => {
-                    if (ok) toast({ text: 'Installed: open Hourwood from your desktop or Start menu.', tone: 'success' })
-                  })
-                }}
-                title="Install Hourwood as an app: its own window and desktop icon, works offline"
-                className={toggleSmall(true)}
-              >
-                Install app
-              </button>
-            )}
-          </div>
+    <div className="relative h-dvh overflow-hidden bg-stone-950 text-stone-100">
+      {tab !== 'tree' && backdrop.on && (
+        <Suspense fallback={null}>
+          <Backdrop key={backdrop.version} />
+        </Suspense>
+      )}
+
+      <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-4 pt-4 pointer-events-none *:pointer-events-auto">
+        <h1 className="glass flex h-11 items-center gap-2 rounded-full py-1 pl-1.5 pr-1.5 sm:pr-4 text-base font-semibold text-stone-100">
+          <img src="./icon-192.png" alt="" width={32} height={32} className="rounded-full [image-rendering:pixelated]" />
+          <span className="sr-only sm:not-sr-only">Hourwood</span>
+          {showDev && (
+            <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-red-800 text-red-200" title="Developer mode: cheats enabled, state tainted for testing">
+              DEV
+            </span>
+          )}
+        </h1>
+        <div className="flex items-center gap-2">
+          {installable && (
+            <button
+              onClick={() => {
+                void promptInstall().then((ok) => {
+                  if (ok) toast({ text: 'Installed: open Hourwood from your desktop or Start menu.', tone: 'success' })
+                })
+              }}
+              title="Install Hourwood as an app: its own window and desktop icon, works offline"
+              className={toggleSmall(true)}
+            >
+              Install app
+            </button>
+          )}
+          <NotificationHistory />
         </div>
       </header>
-      <NewerDataNotice />
 
-      <div className="flex border-b border-stone-800 px-6 overflow-x-auto" role="tablist" aria-label="Main sections">
+      <div className="dock glass fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 gap-1 rounded-full p-1 sm:bottom-auto sm:top-4" role="tablist" aria-label="Main sections">
         {tabs.map(({ id, label }) => (
           <button
             key={id}
             role="tab"
             aria-selected={tab === id}
             aria-controls={`panel-${id}`}
+            aria-label={label}
+            title={label}
             id={`tab-${id}`}
-            onClick={() => setTab(id)}
+            onClick={() => withTransition(() => setTab(id))}
             onKeyDown={(e) => {
               const idx = tabs.findIndex((t) => t.id === id)
               const focusTab = (nextId: Tab) => {
@@ -137,24 +148,28 @@ function App() {
                 focusTab(tabs[tabs.length - 1].id)
               }
             }}
-            className={`relative px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-              tab === id
-                ? 'border-emerald-500 text-emerald-400'
-                : 'border-transparent text-stone-400 hover:text-stone-300'
+            className={`relative flex h-9 items-center rounded-full px-2.5 text-sm font-medium transition-colors ${
+              tab === id ? 'text-white' : 'text-stone-300 hover:text-stone-50'
             }`}
           >
-            {label}
+            {tab === id && <span aria-hidden="true" className="dock-pill absolute inset-0 rounded-full bg-emerald-700" />}
+            <span aria-hidden="true" className="relative flex items-center">
+              <Icon name={id} />
+              <span className={`dock-label ${tab === id ? 'is-on' : ''}`}>{label}</span>
+            </span>
           </button>
         ))}
       </div>
 
-      {/* The Focus tab shows the session itself, larger. */}
-      {tab !== 'focus' && <FocusSessionBar />}
+      <div className="absolute inset-x-0 top-18 z-10">
+        <NewerDataNotice />
+        {sessionBar && <FocusSessionBar />}
+      </div>
 
       {tab === 'tree' ? (
-        <main id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" tabIndex={0} className="relative flex-1 overflow-y-auto px-6 py-4">
+        <main id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" tabIndex={0} className="relative h-full overflow-y-auto">
           <ChunkErrorBoundary what="the tree view">
-            <Suspense fallback={<p className="py-8 text-center text-sm text-stone-400">Loading tree…</p>}>
+            <Suspense fallback={<p className="pt-32 text-center text-sm text-stone-400">Loading tree…</p>}>
               <TreeDisplay />
             </Suspense>
           </ChunkErrorBoundary>
@@ -162,8 +177,8 @@ function App() {
       ) : (
         // `relative` keeps absolutely placed children (screen-reader text) inside
         // this scroller; otherwise they stretch the page and add a second bar.
-        <main className="relative flex-1 overflow-y-auto min-w-0 w-full">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <main className="relative h-full overflow-y-auto min-w-0 w-full">
+          <div key={tab} className={`panel-in mx-auto max-w-2xl px-4 pb-28 lg:ml-[max(1.5rem,7vw)] ${sessionBar ? 'pt-48 sm:pt-40' : 'pt-24'}`}>
           {tab === 'tasks' && (
             <div id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" tabIndex={0}><TaskList /></div>
           )}

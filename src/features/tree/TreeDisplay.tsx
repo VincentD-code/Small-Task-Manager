@@ -55,7 +55,7 @@ function ArchiveThumb({ entry, taskwood, lightSign, phase }: { entry: ArchivedTr
       ref={canvasRef}
       width={192}
       height={192}
-      className="h-24 w-24 rounded border border-stone-700"
+      className="h-24 w-24 rounded-xl border border-stone-700"
     />
   )
 }
@@ -164,17 +164,17 @@ export function TreeDisplay() {
   const hoveredFruit = hovered ? (fruits.find((f) => f.id === hovered.id) ?? null) : null
 
   return (
-    <div ref={containerRef} className="w-full flex flex-col gap-2">
+    <div ref={containerRef} className="w-full flex flex-col">
       {/* The canvas paints the chosen background in the light of the hour
           (Auto follows the clock, or Day/Night), the same in both themes;
           the CSS sky only shows until its first frame.
           The tree canvas: tap a fruit to inspect it, Escape dismisses. The
           recent-fruit chips below are the keyboard path to the same info. */}
-      <div className="relative">
+      <div className="sticky top-0 h-dvh min-h-[380px] shrink-0">
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={canvasRef}
-        className={`w-full shrink-0 h-[55vh] min-h-[360px] max-h-[620px] relative rounded-xl overflow-hidden border border-stone-800 ${fruits.length > 0 ? 'cursor-pointer' : ''}`}
+        className={`absolute inset-0 overflow-hidden ${fruits.length > 0 ? 'cursor-pointer' : ''}`}
         style={{ background: SKY_BACKGROUND[phase] }}
         data-sky={phase}
         data-scene={scene}
@@ -226,8 +226,8 @@ export function TreeDisplay() {
         <WeatherLayer pref={outdoors ? weatherPref : 'off'} seed={tree?.seed ?? 1} bright={bright} />
         <FocusBirds bright={bright} />
       </div>
-      <div className="px-4 py-2 text-center border-t border-stone-800 bg-stone-900/80">
-        <p className="text-lg font-semibold text-stone-200">{stageName(canopyStage)}</p>
+      <div className="glass panel-in relative z-10 mx-auto -mt-36 mb-6 w-[min(56rem,calc(100%-2rem))] rounded-3xl px-5 py-4 text-center">
+        <p className="text-2xl font-semibold tracking-tight text-stone-50">{stageName(canopyStage)}</p>
         <p className="text-xs text-stone-400">
           Canopy {canopyStage} · {points} pts{carry > 0 ? ` (${carry} carried from last season)` : ''} · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}
         </p>
@@ -361,7 +361,7 @@ export function TreeDisplay() {
       </div>
 
       {archive.length > 0 && (
-        <div className="px-4 py-3 border-t border-stone-800 bg-stone-950/60">
+        <div className="glass relative z-10 mx-auto mb-28 w-[min(56rem,calc(100%-2rem))] rounded-3xl px-5 py-4">
           <p className="text-xs font-semibold text-stone-400 mb-2">Grove — past seasons <span className="font-normal">(open one to see it full size)</span></p>
           <div className="flex gap-3 overflow-x-auto pb-1">
             {[...archive, ...olderTrees.slice(0, olderShown)].map((entry) => (

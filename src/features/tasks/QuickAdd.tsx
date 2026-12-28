@@ -8,6 +8,8 @@ import { categoriesOf } from '../../domain/categories'
 import { estimateLabel } from '../../domain/task-dates'
 import { dayKeyToDate } from '../../domain/dates'
 import { repeatLabel } from '../../domain/recurrence'
+import { iconButton } from '../../ui/styles'
+import { Icon } from '../../ui/icons'
 
 /** What the parser understood, as short chips under the field. */
 function understood(p: QuickParse): string[] {
@@ -29,7 +31,7 @@ function understood(p: QuickParse): string[] {
  * Stays focused so Enter chains into the next task. Full details live in
  * the row expander / New Task form (the power path).
  */
-export function QuickAdd() {
+export function QuickAdd({ onMore, moreOpen = false }: { onMore?: () => void; moreOpen?: boolean }) {
   const addTask = useTaskStore((s) => s.addTask)
   const [name, setName] = useState('')
   const [difficulty, setDifficulty] = useState<Difficulty>(5)
@@ -60,12 +62,13 @@ export function QuickAdd() {
   return (
     <form
       aria-label="Quick add a task"
-      className="flex flex-wrap items-center gap-2 p-2 bg-stone-800/50 border border-stone-700 rounded-lg"
+      className="glass drawer-host rounded-3xl p-1.5"
       onSubmit={(e) => {
         e.preventDefault()
         submit()
       }}
     >
+      <div className="flex items-center gap-1">
       <input
         ref={inputRef}
         type="text"
@@ -73,9 +76,24 @@ export function QuickAdd() {
         onChange={(e) => setName(e.target.value)}
         placeholder="Add a task… e.g. Do the laundry tomorrow 1h d3"
         aria-label="Task name"
-        className="basis-full sm:basis-auto flex-1 min-w-0 px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100 placeholder:text-stone-400"
+        className="min-w-0 flex-1 rounded-full bg-transparent px-4 py-2 text-stone-50 placeholder:text-stone-400 focus-visible:outline-none"
       />
-      <div className="flex items-center gap-1" role="radiogroup" aria-label="Difficulty">
+      <button
+        type="submit"
+        disabled={!parsed.name}
+        className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-600 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-700 disabled:text-stone-400"
+      >
+        Add
+      </button>
+      {onMore && (
+        <button type="button" onClick={onMore} aria-expanded={moreOpen} aria-label={moreOpen ? 'Close the full form' : '+ New Task'} title={moreOpen ? 'Close the full form' : 'New task with every field'} className={iconButton}>
+          <Icon name="plus" className={`h-5 w-5 transition-transform duration-300 ${moreOpen ? 'rotate-45' : ''}`} />
+        </button>
+      )}
+      </div>
+      <div className="drawer" data-open={name !== ''}>
+        <div>
+      <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2 pt-1" role="radiogroup" aria-label="Difficulty">
         {fullSpectrum().map((s) => {
           const selected = difficulty === s.difficulty
           return (
@@ -98,15 +116,10 @@ export function QuickAdd() {
           )
         })}
       </div>
-      <button
-        type="submit"
-        disabled={!parsed.name}
-        className="ml-auto sm:ml-0 px-3 py-2 bg-emerald-700 rounded hover:bg-emerald-600 text-white disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium"
-      >
-        Add
-      </button>
+        </div>
+      </div>
       {chips.length > 0 && (
-        <p className="basis-full text-xs text-stone-400 flex flex-wrap gap-1" aria-live="polite">
+        <p className="flex flex-wrap gap-1 px-4 pb-2 text-xs text-stone-400" aria-live="polite">
           <span className="sr-only">Understood:</span>
           {chips.map((c) => (
             <span key={c} className="px-2 py-0.5 rounded-full bg-stone-900 border border-stone-700 text-stone-300">

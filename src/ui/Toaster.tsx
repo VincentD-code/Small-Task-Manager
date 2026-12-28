@@ -13,7 +13,7 @@ function ToastCard({ t }: { t: Toast }) {
   const dismiss = useToastStore((s) => s.dismiss)
   const tone = TONE[t.tone]
   return (
-    <div className={`pointer-events-auto flex w-full items-start gap-2 rounded-lg border bg-stone-900/95 px-3 py-2 text-sm shadow-lg ${tone.box}`}>
+    <div className={`pointer-events-auto flex w-full items-start gap-2 toast-in rounded-2xl border bg-stone-900/95 px-3 py-2 text-sm shadow-lg ${tone.box}`}>
       {t.swatch ? (
         <span aria-hidden="true" className="mt-1 inline-block h-3 w-3 flex-shrink-0 rounded-full" style={{ background: t.swatch }} />
       ) : (
@@ -49,7 +49,7 @@ export function Toaster() {
   const urgent = toasts.filter((t) => t.tone === 'error' || t.tone === 'reminder')
   const polite = toasts.filter((t) => t.tone !== 'error' && t.tone !== 'reminder')
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-4 sm:items-end">
+    <div className="pointer-events-none fixed inset-x-0 bottom-20 sm:bottom-4 z-50 flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-4 sm:items-end">
       <div role="alert" className="flex w-full max-w-sm flex-col gap-2">
         {urgent.map((t) => <ToastCard key={t.id} t={t} />)}
       </div>

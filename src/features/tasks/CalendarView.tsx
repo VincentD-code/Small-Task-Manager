@@ -50,7 +50,7 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
         </button>
         <button
           type="button"
-          onClick={() => downloadText(`task-tree-${today}.ics`, buildIcs(allTasks), 'text/calendar')}
+          onClick={() => downloadText(`hourwood-${today}.ics`, buildIcs(allTasks), 'text/calendar')}
           className={`${buttonSmall} ml-auto`}
           title="All active tasks with a due date, for Google Calendar, Outlook or Apple Calendar (a snapshot: download again after changes)"
         >

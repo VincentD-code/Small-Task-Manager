@@ -8,6 +8,9 @@ import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../../plat
 import { safeStorage } from '../../platform/storage'
 import { LIGHT_KEY, PARTICLE_FLAG_KEY, SKY_KEY, WEATHER_KEY, WIND_FLAG, readLightDir, readParticlesFlag, readSkyPref, readWeatherPref, readWindFlag, type WeatherPrefValue } from '../../platform/flags'
 import { canInstall, promptInstall, subscribeInstall } from '../../platform/pwa/install'
+import { hasLaunchFiles, subscribeLaunch } from '../../platform/pwa/launch'
+import { refreshBackdrop, setBackdrop, useBackdrop } from '../../state/backdrop'
+import { withTransition } from '../../ui/transition'
 import { toast } from '../../ui/toast-store'
 import { buttonSmall, sectionHeading, toggleSmall } from '../../ui/styles'
 import { readThemePref, setThemePref, type ThemePref } from '../../platform/theme'
@@ -35,7 +38,7 @@ const THEMES: { id: ThemePref; label: string }[] = [
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={`settings-${title}`} className="p-4 rounded-lg border border-stone-800 bg-stone-900/40 space-y-3">
+    <section aria-labelledby={`settings-${title}`} className="glass p-5 rounded-2xl space-y-4">
       <h3 id={`settings-${title}`} className={sectionHeading}>
         {title}
       </h3>
@@ -122,9 +125,22 @@ function useStorageInfo() {
   return info
 }
 
+const GROUPS = ['Look', 'Tree', 'Focus', 'Google', 'Data', 'About'] as const
+type Group = (typeof GROUPS)[number]
+
 /** Settings tab: sound, tree display, data, and about the app. */
 export function SettingsPanel() {
   const [focusMinutes, setFocusMinutes] = useState(readFocusMinutes)
+  // An opened .json file lands on Data, where Import tasks takes it.
+  const [group, setGroup] = useState<Group>(() => (hasLaunchFiles() ? 'Data' : 'Look'))
+  useEffect(
+    () =>
+      subscribeLaunch(() => {
+        if (hasLaunchFiles()) setGroup('Data')
+      }),
+    [],
+  )
+  const backdropOn = useBackdrop((s) => s.on)
   const [sound, setSound] = useState(readSoundFlag)
   const [theme, setTheme] = useState(readThemePref)
   const [lightRight, setLightRight] = useState(() => readLightDir() === 'right')
@@ -136,12 +152,34 @@ export function SettingsPanel() {
   const storage = useStorageInfo()
   const google = useGoogleSync((s) => s.clientId !== '')
 
-  const setPref = (key: string, value: string) => safeStorage.set(key, value)
+  /** Tree settings show at once on the living backdrop. */
+  const setPref = (key: string, value: string) => {
+    safeStorage.set(key, value)
+    refreshBackdrop()
+  }
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold text-stone-100">Settings</h2>
+      <h2 className="text-2xl font-semibold tracking-tight text-stone-50 on-scene">Settings</h2>
 
+      <div role="group" aria-label="Settings sections" className="glass inline-flex max-w-full flex-wrap gap-0.5 rounded-3xl p-1 text-sm">
+        {GROUPS.map((g) => (
+          <button
+            key={g}
+            type="button"
+            aria-pressed={group === g}
+            onClick={() => withTransition(() => setGroup(g))}
+            className={`relative rounded-full px-3 py-1 transition-colors ${group === g ? 'text-stone-50' : 'text-stone-300 hover:text-stone-50'}`}
+          >
+            {group === g && <span aria-hidden="true" className="absolute inset-0 rounded-full bg-stone-700 [view-transition-name:view-pill]" />}
+            <span className="relative">{g}</span>
+          </button>
+        ))}
+      </div>
+
+      <div key={group} className="panel-in space-y-4">
+      {group === 'Look' && (
+        <>
       <Section title="Appearance">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -167,38 +205,6 @@ export function SettingsPanel() {
           </div>
         </div>
       </Section>
-
-      <Section title="Notifications">
-        <NotificationSettings />
-      </Section>
-
-      <Section title="Focus">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm text-stone-200">Usual session length</p>
-            <p className="text-xs text-stone-400">
-              For tasks without a time estimate; the others get the time they still need. Start one on the Focus tab, from a task's ⋯ menu or with F. A bud swells on your tree while the time runs; finish the task and it becomes the fruit.
-            </p>
-          </div>
-          <div role="group" aria-label="Focus session length" className="flex gap-2">
-            {FOCUS_LENGTHS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={focusMinutes === m}
-                onClick={() => {
-                  setFocusMinutes(m)
-                  writeFocusMinutes(m)
-                }}
-                className={toggleSmall(focusMinutes === m)}
-              >
-                {m} min
-              </button>
-            ))}
-          </div>
-        </div>
-      </Section>
-
       <Section title="Sound">
         <Toggle
           label="Sound effects"
@@ -212,8 +218,20 @@ export function SettingsPanel() {
           }}
         />
       </Section>
-
+      <Section title="Notifications">
+        <NotificationSettings />
+      </Section>
+        </>
+      )}
+      {group === 'Tree' && (
+        <>
       <Section title="Tree">
+        <Toggle
+          label="Living backdrop"
+          hint="Your tree stands behind every screen. Turn it off for a plain page, or to save battery."
+          on={backdropOn}
+          onChange={setBackdrop}
+        />
         <Toggle
           label="Light from the right"
           hint="Which side leaf and fruit highlights fall from."
@@ -257,6 +275,7 @@ export function SettingsPanel() {
                   setSky(c.id)
                   if (c.id === 'auto') safeStorage.remove(SKY_KEY)
                   else safeStorage.set(SKY_KEY, c.id)
+                  refreshBackdrop()
                 }}
                 className={toggleSmall(sky === c.id)}
               >
@@ -266,7 +285,6 @@ export function SettingsPanel() {
           </div>
         </div>
       </Section>
-
       <Section title="Seasons">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -284,6 +302,7 @@ export function SettingsPanel() {
                   setWeather(c.id)
                   if (c.id === 'auto') safeStorage.remove(WEATHER_KEY)
                   else safeStorage.set(WEATHER_KEY, c.id)
+                  refreshBackdrop()
                 }}
                 className={toggleSmall(weather === c.id)}
               >
@@ -293,15 +312,54 @@ export function SettingsPanel() {
           </div>
         </div>
       </Section>
-
-      <Section title="Data">
-        <DataSection />
+        </>
+      )}
+      {group === 'Focus' && (
+        <>
+      <Section title="Focus">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-sm text-stone-200">Usual session length</p>
+            <p className="text-xs text-stone-400">
+              For tasks without a time estimate; the others get the time they still need. Start one on the Focus tab, from a task's ⋯ menu or with F. A bud swells on your tree while the time runs; finish the task and it becomes the fruit.
+            </p>
+          </div>
+          <div role="group" aria-label="Focus session length" className="flex gap-2">
+            {FOCUS_LENGTHS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={focusMinutes === m}
+                onClick={() => {
+                  setFocusMinutes(m)
+                  writeFocusMinutes(m)
+                }}
+                className={toggleSmall(focusMinutes === m)}
+              >
+                {m} min
+              </button>
+            ))}
+          </div>
+        </div>
       </Section>
-
+        </>
+      )}
+      {group === 'Google' && (
+        <>
       <Section title="Google Tasks">
         <GoogleSettings />
       </Section>
-
+        </>
+      )}
+      {group === 'Data' && (
+        <>
+      <Section title="Data">
+        <DataSection />
+      </Section>
+        </>
+      )}
+      {group === 'About' && (
+        <>
       <Section title="App">
         <p className="text-sm text-stone-300">
           Hourwood v{__APP_VERSION__} · {google ? 'saved on this device; syncs with your Google Tasks' : 'everything stays on this device'}
@@ -328,6 +386,9 @@ export function SettingsPanel() {
         )}
         <p className="text-xs text-stone-400">Keyboard shortcuts: press ? on the Tasks tab.</p>
       </Section>
+        </>
+      )}
+      </div>
     </div>
   )
 }

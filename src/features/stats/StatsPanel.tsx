@@ -14,7 +14,7 @@ const fmtAvg = (v: number | null) => (v === null ? '—' : v.toFixed(1))
 
 function Tile({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className="rounded-lg border border-stone-800 bg-stone-900/60 px-3 py-2">
+    <div className="rounded-2xl bg-stone-800/50 px-4 py-3">
       <div className="text-2xl font-semibold text-stone-100 tabular-nums">{value}</div>
       <div className="text-xs text-stone-400">{label}</div>
       {hint && <div className="text-xs text-stone-400">{hint}</div>}
@@ -60,8 +60,8 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
 
   if (t.fruits === 0) {
     return (
-      <section aria-labelledby="stats-heading" className="py-8 text-center">
-        <h2 id="stats-heading" className="text-lg font-semibold text-stone-100">Statistics</h2>
+      <section aria-labelledby="stats-heading" className="glass rounded-3xl px-5 py-8 text-center">
+        <h2 id="stats-heading" className="text-2xl font-semibold tracking-tight text-stone-50">Statistics</h2>
         <p className="mt-2 text-sm text-stone-400">Complete a task to start your statistics. Every fruit counts.</p>
         <div className="mt-8 text-left">
           <AchievementsSection />
@@ -71,8 +71,8 @@ export function StatsPanel({ now = Date.now() }: { now?: number }) {
   }
 
   return (
-    <section aria-labelledby="stats-heading" className="flex flex-col gap-6">
-      <h2 id="stats-heading" className="text-lg font-semibold text-stone-100">Statistics</h2>
+    <section aria-labelledby="stats-heading" className="glass flex flex-col gap-7 rounded-3xl p-5 sm:p-6">
+      <h2 id="stats-heading" className="text-2xl font-semibold tracking-tight text-stone-50">Statistics</h2>
 
       <WeeklyReviewCard fruits={all} now={now} />
 

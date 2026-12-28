@@ -14,15 +14,15 @@ export function FocusSessionBar() {
   const { session, task, progress } = clock
   const { share, secondsLeft, running } = progress
   return (
-    <section aria-label="Focus session" className="relative border-b border-stone-800 bg-stone-900/60 px-6 py-2">
+    <section aria-label="Focus session" className="glass panel-in relative mx-4 overflow-hidden rounded-2xl px-4 py-2 lg:ml-[max(2.5rem,calc(7vw+1rem))] lg:max-w-[40rem]">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <span aria-hidden="true" className="inline-block h-3 w-3 flex-shrink-0 rounded-full" style={{ background: spectrumFor(task.difficulty).css, transform: `scale(${0.5 + share * 0.5})` }} />
-        <span className="min-w-0 flex-1 truncate text-stone-200">
+        <span className="min-w-0 flex-1 basis-3/4 truncate sm:basis-0 text-stone-200">
           <span className="text-stone-400">{session.finished ? 'Focus complete: ' : running ? 'Focus: ' : 'Paused: '}</span>
           {task.name}
         </span>
         {session.finished ? (
-          <span className="text-stone-400">Its bud is ready to be a fruit.</span>
+          <span className="sr-only">Its bud is ready to be a fruit.</span>
         ) : (
           <span role="timer" aria-label="Time left" className="font-semibold tabular-nums text-stone-100">
             {clockLabel(secondsLeft)}

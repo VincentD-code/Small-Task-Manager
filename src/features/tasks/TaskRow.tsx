@@ -48,7 +48,8 @@ function TaskTimer({ task }: { task: Task }) {
         aria-pressed={running}
         aria-label={`${running ? 'Stop' : 'Start'} timer for ${task.name}`}
         title={running ? 'Stop the timer' : 'Start a timer (stops any other)'}
-        className={`min-w-6 min-h-6 px-1 rounded ${running ? 'text-emerald-300 bg-emerald-900/40' : 'text-stone-400 hover:text-stone-200'}`}
+        data-on={running}
+        className={`quiet min-w-6 min-h-6 px-1 rounded-full ${running ? 'text-emerald-300 bg-emerald-900/40' : 'text-stone-400 hover:text-stone-200'}`}
       >
         {running ? '■\uFE0E' : '▶\uFE0E'}
       </button>
@@ -63,6 +64,7 @@ import { StudyLinksDialog } from './StudyLinksDialog'
 import { TaskFields } from './TaskFields'
 import { fieldsToUpdateInput, taskToFields, type TaskFieldsValue } from '../../domain/task-fields'
 import { menuItem } from '../../ui/styles'
+import { withTransition } from '../../ui/transition'
 import { useMenuKeys } from '../../ui/menu-keys'
 import { streakTier, streakTitle } from '../../domain/streak-tiers'
 import { toggleTodayFocus, useFocus } from '../../state/focus'
@@ -83,6 +85,8 @@ const TIER_RING: Record<string, string> = {
 interface TaskRowProps {
   task: Task
   onToggle: (id: string) => void
+  /** Glide to its new place when the list changes. */
+  glide?: boolean
   /** Manual-sort affordances. Absent when due-date sort is active. */
   reorderable?: boolean
   isDropTarget?: boolean
@@ -103,7 +107,7 @@ interface TaskRowProps {
  * users get the same actions. In manual sort mode a drag grip + Move up/down
  * menu items expose reordering (drag for pointer, menu/arrows for keyboard).
  */
-export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onDragStartTask, onDragEndTask, onDragOverTask, onDropTask }: TaskRowProps) {
+export function TaskRow({ task, onToggle, glide = false, reorderable, isDropTarget, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onDragStartTask, onDragEndTask, onDragOverTask, onDropTask }: TaskRowProps) {
   const updateTask = useTaskStore((s) => s.updateTask)
   const toggleSubtask = useTaskStore((s) => s.toggleSubtask)
 
@@ -168,9 +172,10 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
     <li
       onDragOver={reorderable ? onDragOverTask : undefined}
       onDrop={reorderable ? onDropTask : undefined}
-      className={`flex items-start gap-2 p-3 bg-stone-800/30 border rounded-lg transition-colors ${
-        isDropTarget ? 'border-emerald-500 ring-1 ring-emerald-500' : 'border-stone-700'
+      className={`task-row quiet-host flex items-start gap-2.5 px-3 py-3 transition-colors hover:bg-stone-700/20 ${
+        isDropTarget ? 'rounded-xl ring-2 ring-emerald-500' : ''
       }`}
+      style={glide ? { viewTransitionName: `task-${task.id}`, viewTransitionClass: 'task-row' } : undefined}
     >
       {reorderable && (
         <span
@@ -190,16 +195,18 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
               onMoveDown?.()
             }
           }}
-          className="mt-0.5 cursor-grab active:cursor-grabbing text-stone-400 hover:text-stone-200 select-none focus-visible:outline-2 focus-visible:outline-emerald-500 rounded"
+          className="quiet mt-0.5 -mx-1 cursor-grab active:cursor-grabbing text-stone-400 hover:text-stone-200 select-none focus-visible:outline-2 focus-visible:outline-emerald-500 rounded"
         >
           <span aria-hidden="true">⠿</span>
         </span>
       )}
       <button
-        onClick={() => onToggle(task.id)}
+        // A keyboard press (detail 0) stays instant: X moves on to the next row.
+        onClick={(e) => (e.detail === 0 ? onToggle(task.id) : withTransition(() => onToggle(task.id)))}
         aria-label={`Complete task: ${task.name}`}
         data-row-toggle={task.id}
-        className={`mt-0.5 w-6 h-6 sm:w-5 sm:h-5 border-2 border-stone-500 rounded flex-shrink-0 hover:border-emerald-500 focus-visible:border-emerald-500 focus-visible:outline-2 focus-visible:outline-emerald-500 transition-colors ${TIER_RING[streakTier(task.streakCount)?.name ?? ''] ?? ''}`}
+        className={`mt-0.5 fruit-check w-6 h-6 sm:w-5 sm:h-5 border-2 rounded-full flex-shrink-0 focus-visible:outline-2 focus-visible:outline-emerald-500 ${TIER_RING[streakTier(task.streakCount)?.name ?? ''] ?? ''}`}
+        style={{ borderColor: spec.css, color: spec.css }}
       />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
@@ -227,7 +234,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
               onClick={startTitleEdit}
               title="Click to rename"
               aria-label={`Rename task: ${task.name}`}
-              className="font-medium text-stone-200 hover:text-stone-50 text-left rounded focus-visible:outline-2 focus-visible:outline-emerald-500"
+              className="font-medium text-stone-100 hover:text-stone-50 text-left rounded focus-visible:outline-2 focus-visible:outline-emerald-500"
             >
               {task.name}
             </button>
@@ -239,7 +246,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
             </span>
           )}
           <span
-            className="text-xs px-2 py-0.5 rounded-full text-black font-medium"
+            className="quiet order-last text-xs px-1.5 rounded-full text-black font-medium"
             style={{ background: spec.css }}
             title={`${spec.name} difficulty ${task.difficulty}`}
           >
@@ -262,8 +269,8 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
           )}
           {dueLabel(task) && (
             <span
-              className={`text-xs px-2 py-0.5 rounded ${
-                isOverdue(task) ? 'bg-red-900/60 text-red-300 font-medium' : 'bg-stone-700 text-stone-400'
+              className={`text-xs px-2 py-0.5 rounded-full ${
+                isOverdue(task) ? 'bg-red-900/60 text-red-300 font-medium' : 'bg-stone-800 text-stone-300'
               }`}
             >
               {dueLabel(task)}
@@ -294,7 +301,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
         )}
 
         {expanded && fields && (
-          <div className="mt-3 p-3 border border-stone-700 rounded-lg bg-stone-900/40">
+          <div className="panel-in mt-3 rounded-xl bg-stone-900/60 p-3">
             <TaskFields value={fields} onChange={setFields} idPrefix={`edit-${task.id}`} />
             <div className="flex gap-2 justify-end mt-3">
               <button
@@ -310,7 +317,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
               <button
                 type="button"
                 onClick={saveDetails}
-                className="px-3 py-1.5 text-sm bg-emerald-700 rounded hover:bg-emerald-600 text-white"
+                className="px-4 py-1.5 text-sm bg-emerald-700 rounded-full hover:bg-emerald-600 text-white"
               >
                 Save
               </button>
@@ -326,7 +333,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
           aria-expanded={expanded}
           aria-label={`${expanded ? 'Hide' : 'Show'} details for ${task.name}`}
           title={expanded ? 'Hide details' : 'Show details'}
-          className="w-7 h-7 flex items-center justify-center rounded text-stone-400 hover:text-stone-200 hover:bg-stone-700/60 focus-visible:outline-2 focus-visible:outline-emerald-500"
+          className="quiet w-7 h-7 flex items-center justify-center rounded-full text-stone-400 hover:text-stone-200 hover:bg-stone-700/60 focus-visible:outline-2 focus-visible:outline-emerald-500"
         >
           <span aria-hidden="true" className={`inline-block transition-transform ${expanded ? 'rotate-180' : ''}`}>
             ▾
@@ -342,7 +349,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
             aria-expanded={menuOpen}
             aria-label={`More actions for ${task.name}`}
             title="More actions"
-            className="w-7 h-7 flex items-center justify-center rounded text-stone-300 hover:text-stone-50 hover:bg-stone-700/60 focus-visible:outline-2 focus-visible:outline-emerald-500"
+            className="w-7 h-7 flex items-center justify-center rounded-full text-stone-300 hover:text-stone-50 hover:bg-stone-700/60 focus-visible:outline-2 focus-visible:outline-emerald-500"
           >
             <span aria-hidden="true">⋯</span>
           </button>
@@ -353,7 +360,7 @@ export function TaskRow({ task, onToggle, reorderable, isDropTarget, canMoveUp, 
               role="menu"
               aria-label={`Actions for ${task.name}`}
               onKeyDown={menu.onMenuKeyDown}
-              className="absolute right-0 mt-1 w-48 py-1 bg-stone-900 border border-stone-700 rounded-lg shadow-lg z-10"
+              className="pop-in absolute right-0 mt-1 w-52 overflow-hidden py-1.5 bg-stone-900 border border-stone-700 rounded-2xl shadow-2xl z-10"
             >
               <button
                 type="button"

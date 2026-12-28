@@ -19,7 +19,7 @@ export function GoogleSettings() {
           either side, and tasks you create here stay here.
         </p>
         <div className="flex flex-wrap gap-2">
-          <GoogleSyncButton />
+          <GoogleSyncButton wide />
           <button
             type="button"
             className={buttonSmall}

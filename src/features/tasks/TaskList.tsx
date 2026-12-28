@@ -15,7 +15,14 @@ import { useFruitStore } from '../../state/fruitStore'
 import { CalendarView } from './CalendarView'
 import { TaskRow } from './TaskRow'
 import { safeStorage } from '../../platform/storage'
-import { buttonPrimary } from '../../ui/styles'
+import { iconButton, panel } from '../../ui/styles'
+import { Icon } from '../../ui/icons'
+import { TimeRings } from '../../ui/TimeRings'
+import { useMinute } from '../../ui/use-minute'
+import { withTransition } from '../../ui/transition'
+import { greeting } from '../../domain/time-rings'
+import { growthPointsFor } from '../../engine/fruits'
+import { useTreeGrowthStore } from '../../state/treeGrowthStore'
 import { TaskFilterBar } from './TaskFilterBar'
 import { TASK_SHORTCUTS, useTaskShortcuts } from './use-task-shortcuts'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
@@ -25,6 +32,15 @@ import { categoriesOf, categoryColors, categoryKey } from '../../domain/categori
 const SORT_KEY = 'task-tree-sort'
 
 type SortMode = 'manual' | 'due' | 'category' | 'calendar'
+
+const VIEWS: readonly { id: SortMode; label: string; title: string }[] = [
+  { id: 'manual', label: 'Manual', title: 'Your order (drag or Move up/down)' },
+  { id: 'due', label: 'Due date', title: 'Soonest due date first' },
+  { id: 'category', label: 'Category', title: 'Grouped by category (course), your order inside each' },
+  { id: 'calendar', label: 'Calendar', title: 'Month calendar of due dates' },
+]
+/** Longer lists change at once: animating every row would stutter. */
+const MAX_GLIDING = 60
 
 function initialSort(): SortMode {
   const v = safeStorage.get(SORT_KEY)
@@ -37,6 +53,11 @@ export function TaskList() {
   const addTask = useTaskStore((s) => s.addTask)
   const moveTask = useTaskStore((s) => s.moveTask)
   const [showForm, setShowForm] = useState(false)
+  const [showFilters, setShowFilters] = useState(false)
+  const now = useMinute()
+  const grown = useTreeGrowthStore((s) => s.tree?.grownPoints ?? 0)
+  const carry = useTreeGrowthStore((s) => s.carryPoints)
+  const season = Math.max(grown, useFruitStore((s) => growthPointsFor(s.fruits, carry)))
   const [sortMode, setSortMode] = useState<SortMode>(initialSort)
   const [filter, setFilter] = useState(EMPTY_FILTER)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -141,6 +162,7 @@ export function TaskList() {
       key={task.id}
       task={task}
       onToggle={handleToggle}
+      glide={visibleTasks.length <= MAX_GLIDING}
       reorderable={canReorder}
       isDropTarget={canReorder && dropIndex === i && dragId !== task.id}
       canMoveUp={i > 0}
@@ -155,7 +177,7 @@ export function TaskList() {
   )
 
   return (
-    <div ref={rootRef} className="space-y-6">
+    <div ref={rootRef} className="space-y-4">
       {showKeys && (
         <ConfirmDialog
           title="Keyboard shortcuts"
@@ -178,29 +200,15 @@ export function TaskList() {
           </dl>
         </ConfirmDialog>
       )}
-      <div className="flex justify-between items-center">
-        <h2 className="text-xl font-semibold text-stone-100">
-          Tasks
-          <button
-            type="button"
-            onClick={() => setShowKeys(true)}
-            className="ml-2 align-middle text-xs font-normal px-1.5 py-0.5 rounded border border-stone-700 text-stone-400 hover:text-stone-200"
-            aria-label="Keyboard shortcuts"
-            title="Keyboard shortcuts (?)"
-          >
-            ⌨
-          </button>
-        </h2>
-        <div className="flex items-center gap-2">
-          <GoogleSyncButton />
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className={buttonPrimary}
-          >
-            {showForm ? 'Cancel' : '+ New Task'}
-          </button>
+      <div className="flex items-center gap-4">
+        <TimeRings season={season / 100} />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-2xl font-semibold tracking-tight text-stone-50 on-scene">{greeting(now)}</h2>
+          <PlanStrip />
         </div>
       </div>
+
+      <QuickAdd onMore={() => setShowForm(!showForm)} moreOpen={showForm} />
 
       {showForm && (
         <TaskForm
@@ -211,73 +219,54 @@ export function TaskList() {
           onCancel={() => setShowForm(false)}
         />
       )}
-
-      <QuickAdd />
-
-      <PlanStrip />
       <FocusStrip />
 
-      <div className="flex items-center justify-between">
-        <div role="group" aria-label="Task view" className="flex items-center gap-1 text-sm">
-          <span className="text-stone-400 mr-1">View:</span>
-          <button
-            type="button"
-            aria-pressed={sortMode === 'manual'}
-            onClick={() => setSortMode('manual')}
-            title="Your order (drag or Move up/down)"
-            className={`px-3 py-1 rounded-full border transition-colors ${
-              sortMode === 'manual'
-                ? 'border-emerald-600 bg-emerald-800/40 text-emerald-200'
-                : 'border-stone-700 text-stone-400 hover:border-stone-500'
-            }`}
-          >
-            Manual
-          </button>
-          <button
-            type="button"
-            aria-pressed={sortMode === 'due'}
-            onClick={() => setSortMode('due')}
-            title="Soonest due date first"
-            className={`px-3 py-1 rounded-full border transition-colors ${
-              sortMode === 'due'
-                ? 'border-emerald-600 bg-emerald-800/40 text-emerald-200'
-                : 'border-stone-700 text-stone-400 hover:border-stone-500'
-            }`}
-          >
-            Due date
-          </button>
-          <button
-            type="button"
-            aria-pressed={sortMode === 'category'}
-            onClick={() => setSortMode('category')}
-            title="Grouped by category (course), your order inside each"
-            className={`px-3 py-1 rounded-full border transition-colors ${
-              sortMode === 'category'
-                ? 'border-emerald-600 bg-emerald-800/40 text-emerald-200'
-                : 'border-stone-700 text-stone-400 hover:border-stone-500'
-            }`}
-          >
-            Category
-          </button>
-          <button
-            type="button"
-            aria-pressed={sortMode === 'calendar'}
-            onClick={() => setSortMode('calendar')}
-            title="Month calendar of due dates"
-            className={`px-3 py-1 rounded-full border transition-colors ${
-              sortMode === 'calendar'
-                ? 'border-emerald-600 bg-emerald-800/40 text-emerald-200'
-                : 'border-stone-700 text-stone-400 hover:border-stone-500'
-            }`}
-          >
-            Calendar
-          </button>
+      <div className="drawer-tools flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Task view" className="glass flex items-center gap-0.5 rounded-full p-1 text-sm">
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              aria-pressed={sortMode === v.id}
+              onClick={() => withTransition(() => setSortMode(v.id))}
+              title={v.title}
+              className={`relative rounded-full px-3 py-1 transition-colors ${sortMode === v.id ? 'text-stone-50' : 'text-stone-300 hover:text-stone-50'}`}
+            >
+              {sortMode === v.id && <span aria-hidden="true" className="absolute inset-0 rounded-full bg-stone-700 [view-transition-name:view-pill]" />}
+              <span className="relative">{v.label}</span>
+            </button>
+          ))}
         </div>
-        {sortMode === 'manual' && filtering && <span className="text-xs text-stone-400">Clear filters to reorder</span>}
+        <div className="glass flex items-center rounded-full p-0.5">
+          {sortMode === 'manual' && filtering && <span className="pl-3 text-xs text-stone-300">Clear filters to reorder</span>}
+          {activeTasks.length > 0 && (
+            <button
+              type="button"
+              className={iconButton}
+              aria-label="Search and filter"
+              aria-expanded={filtering || showFilters}
+              title="Search and filter ( / )"
+              onClick={() => {
+                if (!showFilters) searchRef.current?.focus()
+                setShowFilters(!showFilters)
+              }}
+            >
+              <Icon name="search" />
+            </button>
+          )}
+          <button type="button" onClick={() => setShowKeys(true)} className={iconButton} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+            <span aria-hidden="true" className="text-sm font-semibold">?</span>
+          </button>
+          <GoogleSyncButton />
+        </div>
       </div>
 
       {activeTasks.length > 0 && (
-        <TaskFilterBar ref={searchRef} filter={filter} onChange={setFilter} categories={categories} shown={visibleTasks.length} total={activeTasks.length} />
+        <div className="drawer" data-open={filtering || showFilters}>
+          <div>
+            <TaskFilterBar ref={searchRef} filter={filter} onChange={setFilter} categories={categories} shown={visibleTasks.length} total={activeTasks.length} />
+          </div>
+        </div>
       )}
 
       {filtering && activeTasks.length > 0 && visibleTasks.length === 0 && (
@@ -285,12 +274,12 @@ export function TaskList() {
       )}
 
       {sortMode === 'manual' && visibleTasks.length > 0 && (
-        <ul aria-label="Tasks" className="space-y-2">
+        <ul aria-label="Tasks" className={`${panel} divide-y divide-stone-700/50`}>
           {visibleTasks.map((task) => renderRow(task, rowIndex.get(task.id) ?? 0))}
         </ul>
       )}
 
-      {sortMode === 'calendar' && activeTasks.length > 0 && <CalendarView tasks={visibleTasks} allTasks={tasks} />}
+      {sortMode === 'calendar' && activeTasks.length > 0 && <div className={`${panel} p-3`}><CalendarView tasks={visibleTasks} allTasks={tasks} /></div>}
 
       {sortMode === 'category' && categoryGroups && (
         <div className="space-y-5">
@@ -306,7 +295,7 @@ export function TaskList() {
                 )}
                 <span className="text-xs font-normal px-1.5 py-0.5 rounded-full bg-stone-800 text-stone-400">{rows.length}</span>
               </h3>
-              <ul aria-label={`${name || 'No category'} tasks`} className="space-y-2">
+              <ul aria-label={`${name || 'No category'} tasks`} className={`${panel} divide-y divide-stone-700/50`}>
                 {rows.map((task) => renderRow(task, rowIndex.get(task.id) ?? 0))}
               </ul>
             </section>
@@ -332,7 +321,7 @@ export function TaskList() {
                   </span>
                 </h3>
                 {rows.length > 0 ? (
-                  <ul aria-label={`${title} tasks`} className="space-y-2">
+                  <ul aria-label={`${title} tasks`} className={`${panel} divide-y divide-stone-700/50`}>
                     {rows.map((task) => renderRow(task, rowIndex.get(task.id) ?? 0))}
                   </ul>
                 ) : (
@@ -347,7 +336,7 @@ export function TaskList() {
       {tasks.length === 0 && fruitCount === 0 && <Welcome />}
 
       {activeTasks.length === 0 && (tasks.length > 0 || fruitCount > 0) && (
-        <p className="text-center text-stone-400 py-8">
+        <p className={`${panel} px-6 py-8 text-center text-stone-300`}>
           {completedTasks.length > 0
             ? 'All done. Your tree is growing: add the next task above, or have a look on the Tree tab.'
             : 'No tasks right now. Type one above and press Enter.'}
@@ -355,7 +344,7 @@ export function TaskList() {
       )}
 
       {completedTasks.length > 0 && (
-        <details className="text-stone-400">
+        <details className="glass rounded-2xl px-4 py-2.5 text-stone-300">
           <summary className="cursor-pointer text-sm hover:text-stone-300">
             Completed ({completedTasks.length})
           </summary>

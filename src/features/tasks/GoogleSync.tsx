@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { DoneInGoogle, FetchedGoogle } from '../../domain/google-tasks'
 import { applyGoogle, fetchGoogle, planFetched, useGoogleSync, type SyncResult } from '../../state/google-sync'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
-import { buttonSmall } from '../../ui/styles'
+import { iconButton, buttonSmall } from '../../ui/styles'
+import { Icon } from '../../ui/icons'
 import { toast } from '../../ui/toast-store'
 
 const plural = (n: number) => `${n} task${n === 1 ? '' : 's'}`
@@ -24,7 +25,7 @@ interface Pending {
  * "Sync Google" button; nothing until a client ID is set. Asks first before
  * the first import, and before tasks ticked off in Google grow fruits.
  */
-export function GoogleSyncButton() {
+export function GoogleSyncButton({ wide = false }: { wide?: boolean }) {
   const clientId = useGoogleSync((s) => s.clientId)
   const unsent = useGoogleSync((s) => s.unsent)
   const [busy, setBusy] = useState(false)
@@ -64,16 +65,19 @@ export function GoogleSyncButton() {
   }
 
   if (!clientId) return null
+  const text = `Sync Google${unsent > 0 ? ` (${unsent} to send)` : ''}`
   return (
     <>
       <button
         type="button"
-        className={buttonSmall}
+        className={wide ? buttonSmall : `${iconButton} relative`}
+        aria-label={busy ? 'Syncing…' : text}
         disabled={busy}
         onClick={() => void sync()}
-        title="Bring in new and changed Google tasks, and tick off there what you finished here"
+        title={`${text}. Bring in new and changed Google tasks, and tick off there what you finished here`}
       >
-        {busy ? 'Syncing…' : `Sync Google${unsent > 0 ? ` (${unsent} to send)` : ''}`}
+        {wide ? (busy ? 'Syncing…' : text) : <Icon name="sync" className={`h-5 w-5 ${busy ? 'animate-spin' : ''}`} />}
+        {!wide && unsent > 0 && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-400" />}
       </button>
       {pending && (
         <ConfirmDialog

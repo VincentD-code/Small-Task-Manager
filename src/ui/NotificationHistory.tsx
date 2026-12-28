@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ConfirmDialog } from './ConfirmDialog'
 import { useToastStore } from './toast-store'
-import { buttonSmall } from './styles'
+import { Icon } from './icons'
 
 const TONE_DOT: Record<string, string> = {
   success: 'bg-emerald-500',
@@ -39,11 +39,11 @@ export function NotificationHistory() {
         }}
         aria-label={`Notifications${unseen > 0 ? `, ${unseen} new` : ''}`}
         title="Recent notifications"
-        className={`${buttonSmall} relative`}
+        className="glass relative inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-200 hover:text-stone-50"
       >
-        <span aria-hidden="true">🔔</span>
+        <Icon name="bell" />
         {unseen > 0 && (
-          <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-emerald-600 text-white text-xs leading-4 text-center">
+          <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-emerald-600 text-white text-xs leading-4 text-center">
             {unseen}
           </span>
         )}

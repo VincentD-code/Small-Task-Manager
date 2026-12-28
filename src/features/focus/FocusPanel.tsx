@@ -24,7 +24,7 @@ export function FocusPanel() {
   const clock = useFocusClock()
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold text-stone-100">Focus</h2>
+      <h2 className="text-2xl font-semibold tracking-tight text-stone-50 on-scene">Focus</h2>
       {clock ? <RunningSession {...clock} /> : <SessionSetup />}
     </div>
   )
@@ -33,7 +33,7 @@ export function FocusPanel() {
 function RunningSession({ session, task, progress }: { session: FocusSession; task: Task; progress: FocusProgress }) {
   const { share, secondsLeft, running } = progress
   return (
-    <section aria-label="Focus session" className="flex flex-col items-center gap-5 rounded-lg border border-stone-700 bg-stone-800/30 px-4 py-8">
+    <section aria-label="Focus session" className="flex flex-col items-center gap-5 glass rounded-3xl px-4 py-8">
       <p className="max-w-full break-words text-center text-lg text-stone-100">{task.name}</p>
       <div className="relative w-full max-w-64">
         <svg viewBox="0 0 200 200" aria-hidden="true" className="block w-full -rotate-90">
@@ -117,7 +117,7 @@ function SessionSetup() {
   return (
     <form
       aria-label="Start a focus session"
-      className="space-y-5 rounded-lg border border-stone-700 bg-stone-800/30 p-4 sm:p-6"
+      className="glass space-y-5 rounded-3xl p-4 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault()
         start()
@@ -177,7 +177,7 @@ function SessionSetup() {
             onChange={(e) => setTyped(e.target.value)}
             aria-label="Minutes"
             aria-invalid={!valid}
-            className="w-32 rounded border border-stone-600 bg-stone-900 px-2 py-2 text-center text-4xl font-semibold tabular-nums text-stone-100"
+            className="w-32 rounded-2xl border border-stone-600 bg-stone-900/70 px-2 py-2 text-center text-4xl font-semibold tabular-nums text-stone-100"
           />
           <span aria-hidden="true" className="text-stone-400">min</span>
           <button type="button" onClick={() => step(5)} aria-label="5 minutes more" className={buttonSmall}>

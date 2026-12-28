@@ -51,6 +51,7 @@ export const STORAGE_KEYS: readonly StorageKey[] = [
   k('task-tree-particles', 'pref', 'loose leaves and sparks'),
   k('task-tree-google-client', 'pref', 'Google OAuth client ID (public, no secret)'),
   k(GOOGLE_LINKS_KEY, 'pref', 'what the last Google Tasks sync saw, and ticks still to send'),
+  k('task-tree-backdrop', 'pref', 'the living tree behind every screen: on/off'),
   // Developer knobs.
   k('task-tree-dev', 'dev', 'show the Dev tab in production builds'),
   // Old keys, read once as fallbacks or simply cleared.

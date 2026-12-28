@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 interface Props {
   title: string
@@ -53,9 +54,10 @@ export function ConfirmDialog({
     }
   }, [])
 
-  return (
+  // In <body>: a glass panel would otherwise trap `fixed` inside itself.
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
+      className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
       role="presentation"
       onMouseDown={(e) => {
         // Backdrop click cancels (clicks inside the dialog don't reach here as target).
@@ -67,7 +69,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-summary`}
-        className={`bg-stone-900 border border-stone-700 rounded-xl w-full p-6 space-y-4 ${size === 'wide' ? 'max-w-2xl max-h-[92vh] overflow-y-auto' : 'max-w-md'}`}
+        className={`panel-in bg-stone-900 border border-stone-700 rounded-2xl shadow-2xl w-full p-6 space-y-4 ${size === 'wide' ? 'max-w-2xl max-h-[92vh] overflow-y-auto' : 'max-w-md'}`}
       >
         <h2 id={`${id}-title`} className="text-lg font-semibold text-stone-100">{title}</h2>
         <div id={`${id}-summary`} className="text-sm text-stone-300">{summary}</div>
@@ -77,7 +79,7 @@ export function ConfirmDialog({
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="flex-1 px-4 py-2.5 rounded font-medium bg-stone-700 hover:bg-stone-600 text-stone-200 transition-colors"
+            className="flex-1 px-4 py-2.5 rounded-full font-medium bg-stone-700 hover:bg-stone-600 text-stone-200 transition-colors"
           >
             {cancelLabel}
           </button>
@@ -85,7 +87,7 @@ export function ConfirmDialog({
             <button
               type="button"
               onClick={onConfirm}
-              className={`flex-1 px-4 py-2.5 rounded font-semibold text-white transition-colors ${
+              className={`flex-1 px-4 py-2.5 rounded-full font-semibold text-white transition-colors ${
                 tone === 'danger' ? 'bg-red-700 hover:bg-red-600' : 'bg-emerald-700 hover:bg-emerald-600'
               }`}
             >
@@ -94,6 +96,7 @@ export function ConfirmDialog({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
