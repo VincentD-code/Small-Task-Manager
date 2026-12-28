@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
-import type { Task } from '../../domain/types'
-import { buildIcs, isCalendarSpan, monthGrid, spanDays, stepSpan, tasksByDueDay, type CalendarSpan } from '../../domain/calendar'
+import type { Task, TaskFruit } from '../../domain/types'
+import { buildIcs, fruitsByDay, isCalendarSpan, monthGrid, spanDays, stepSpan, tasksByDueDay, type CalendarSpan } from '../../domain/calendar'
 import { eventsByDay, type GoogleEvent } from '../../domain/google-calendar'
 import { useGoogleEvents } from '../../state/google-calendar'
 import { dayKeyToDate, localDayKey } from '../../domain/dates'
@@ -8,6 +8,8 @@ import { isPast } from '../../domain/time-grid'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { downloadText } from '../../platform/download'
 import { safeStorage } from '../../platform/storage'
+import { useHistory } from '../../state/hooks'
+import { PixelIcon } from '../../ui/PixelIcon'
 import { buttonSmall, toggleSmall } from '../../ui/styles'
 import { useMinute } from '../../ui/use-minute'
 import { withTransition } from '../../ui/transition'
@@ -39,11 +41,24 @@ interface CellProps {
   events: readonly GoogleEvent[]
 }
 
-function Dot({ task }: { task: Task }) {
-  return <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: spectrumFor(task.difficulty).css }} />
+/** Fruits drawn in a month cell before "+n". */
+const MAX_CELL_FRUITS = 6
+
+/** What was finished that day: the fruits it grew. */
+function Harvest({ fruits }: { fruits: readonly TaskFruit[] }) {
+  if (fruits.length === 0) return null
+  return (
+    <p className="mt-1 flex flex-wrap items-center" title={`Finished: ${fruits.map((f) => f.taskName).join(', ')}`}>
+      <span className="sr-only">{fruits.length} finished</span>
+      {fruits.slice(0, MAX_CELL_FRUITS).map((f) => (
+        <PixelIcon key={f.id} name="fruit" color={spectrumFor(f.difficulty).css} className="h-3.5 w-3.5" />
+      ))}
+      {fruits.length > MAX_CELL_FRUITS && <span aria-hidden="true" className="pl-0.5 text-stone-400">+{fruits.length - MAX_CELL_FRUITS}</span>}
+    </p>
+  )
 }
 
-function MonthCell({ day, today, tasks, events, inMonth, nowMs, onOpen }: CellProps & { inMonth: boolean; nowMs: number; onOpen: (day: string) => void }) {
+function MonthCell({ day, today, tasks, events, fruits, inMonth, nowMs, onOpen }: CellProps & { fruits: readonly TaskFruit[]; inMonth: boolean; nowMs: number; onOpen: (day: string) => void }) {
   const eventRows = events.slice(0, Math.max(1, MAX_PER_CELL - tasks.length))
   const taskRows = tasks.slice(0, MAX_PER_CELL - eventRows.length)
   const more = events.length + tasks.length - eventRows.length - taskRows.length
@@ -72,12 +87,13 @@ function MonthCell({ day, today, tasks, events, inMonth, nowMs, onOpen }: CellPr
         ))}
         {taskRows.map((t) => (
           <li key={t.id} className="flex items-center gap-1 text-stone-300">
-            <Dot task={t} />
+            <PixelIcon name="leaf" className="h-3 w-3" />
             <span className="truncate">{t.name}</span>
           </li>
         ))}
         {more > 0 && <li className="font-medium text-emerald-300">+{more} more</li>}
       </ul>
+      <Harvest fruits={fruits} />
     </td>
   )
 }
@@ -100,6 +116,8 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
   const byDay = useMemo(() => tasksByDueDay(tasks), [tasks])
   const google = useGoogleEvents(weeks[0][0], weeks[weeks.length - 1][6])
   const eventsOn = useMemo(() => eventsByDay(google.events), [google.events])
+  const { fruits, seasons } = useHistory()
+  const fruitsOn = useMemo(() => fruitsByDay([fruits, ...seasons.map((s) => s.fruits)].flat()), [fruits, seasons])
   const days = spanDays(span, cursor)
 
   const show = (next: CalendarSpan) => {
@@ -168,7 +186,7 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
             {weeks.map((week) => (
               <tr key={week[0]}>
                 {week.map((day) => (
-                  <MonthCell key={day} day={day} today={today} tasks={byDay.get(day) ?? []} events={eventsOn.get(day) ?? []} inMonth={day.startsWith(month)} nowMs={now.getTime()} onOpen={openDay} />
+                  <MonthCell key={day} day={day} today={today} tasks={byDay.get(day) ?? []} events={eventsOn.get(day) ?? []} fruits={fruitsOn.get(day) ?? []} inMonth={day.startsWith(month)} nowMs={now.getTime()} onOpen={openDay} />
                 ))}
               </tr>
             ))}
@@ -176,7 +194,7 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
         </table>
       )}
       {span !== 'month' && (
-        <TimeGrid key={span} days={days.map((day) => ({ day, label: longDay(day), tasks: byDay.get(day) ?? [], events: eventsOn.get(day) ?? [] }))} onOpenDay={span === 'week' ? openDay : undefined} onOpenEvent={setOpened} />
+        <TimeGrid key={span} days={days.map((day) => ({ day, label: longDay(day), tasks: byDay.get(day) ?? [], events: eventsOn.get(day) ?? [], fruits: fruitsOn.get(day) ?? [] }))} onOpenDay={span === 'week' ? openDay : undefined} onOpenEvent={setOpened} />
       )}
       {opened && <EventDetails event={opened} onClose={() => setOpened(null)} />}
     </section>

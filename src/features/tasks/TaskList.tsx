@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTaskStore } from '../../state/taskStore'
 import type { Task } from '../../domain/types'
 import { DATE_GROUPS, dateGroup, sortByDue, sortByManual } from '../../domain/task-dates'
@@ -12,7 +12,7 @@ import { FocusStrip } from './FocusStrip'
 import { Welcome } from './Welcome'
 import { GoogleSyncButton } from './GoogleSync'
 import { useFruitStore } from '../../state/fruitStore'
-import { CalendarView } from './CalendarView'
+import { useGoogleSync } from '../../state/google-sync'
 import { BoardView } from './BoardView'
 import { TaskRow } from './TaskRow'
 import { safeStorage } from '../../platform/storage'
@@ -30,7 +30,11 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { EMPTY_FILTER, filterTasks, isFilterActive } from '../../domain/task-filter'
 import { categoriesOf, categoryColors, categoryKey } from '../../domain/categories'
 
+// Its own file: most visits never open the calendar.
+const CalendarView = lazy(() => import('./CalendarView').then((m) => ({ default: m.CalendarView })))
+
 const SORT_KEY = 'task-tree-sort'
+const OPEN_BOARD_KEY = 'task-tree-open-board'
 
 type SortMode = 'manual' | 'due' | 'category' | 'board' | 'calendar'
 
@@ -57,10 +61,17 @@ export function TaskList() {
   const [showForm, setShowForm] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
   const now = useMinute()
+  const calendarOn = useGoogleSync((s) => s.calendar)
   const grown = useTreeGrowthStore((s) => s.tree?.grownPoints ?? 0)
   const carry = useTreeGrowthStore((s) => s.carryPoints)
   const season = Math.max(grown, useFruitStore((s) => growthPointsFor(s.fruits, carry)))
   const [sortMode, setSortMode] = useState<SortMode>(initialSort)
+  const boards = useTaskStore((s) => s.boards)
+  const [boardPref, setBoardPref] = useState(() => safeStorage.get(OPEN_BOARD_KEY) ?? '')
+  // A deleted board falls back to every task.
+  const boardId = boards.some((b) => b.id === boardPref) ? boardPref : ''
+  /** New tasks go to the board on screen. */
+  const addTo = sortMode === 'board' ? boardId : ''
   const [filter, setFilter] = useState(EMPTY_FILTER)
   const searchRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -210,7 +221,7 @@ export function TaskList() {
         </div>
       </div>
 
-      <QuickAdd onMore={() => setShowForm(!showForm)} moreOpen={showForm} />
+      <QuickAdd onMore={() => setShowForm(!showForm)} moreOpen={showForm} boardId={addTo} />
 
       {showForm && (
         <TaskForm
@@ -219,12 +230,13 @@ export function TaskList() {
             setShowForm(false)
           }}
           onCancel={() => setShowForm(false)}
+          boardId={addTo}
         />
       )}
       <FocusStrip />
 
       <div className="drawer-tools flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="Task view" className="glass flex items-center gap-0.5 rounded-full p-1 text-sm">
+        <div role="group" aria-label="Task view" className="glass flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1 text-sm [scrollbar-width:none]">
           {VIEWS.map((v) => (
             <button
               key={v.id}
@@ -232,7 +244,7 @@ export function TaskList() {
               aria-pressed={sortMode === v.id}
               onClick={() => withTransition(() => setSortMode(v.id))}
               title={v.title}
-              className={`relative rounded-full px-3 py-1 transition-colors ${sortMode === v.id ? 'text-stone-50' : 'text-stone-300 hover:text-stone-50'}`}
+              className={`relative shrink-0 whitespace-nowrap rounded-full px-2 py-1 sm:px-3 transition-colors ${sortMode === v.id ? 'text-stone-50' : 'text-stone-300 hover:text-stone-50'}`}
             >
               {sortMode === v.id && <span aria-hidden="true" className="absolute inset-0 rounded-full bg-stone-700 [view-transition-name:view-pill]" />}
               <span className="relative">{v.label}</span>
@@ -281,9 +293,21 @@ export function TaskList() {
         </ul>
       )}
 
-      {sortMode === 'board' && tasks.length > 0 && <BoardView tasks={visibleTasks} allTasks={tasks} glide={visibleTasks.length <= MAX_GLIDING} />}
+      {sortMode === 'board' && (tasks.length > 0 || boards.length > 0) && (
+        <BoardView
+          key={boardId}
+          tasks={visibleTasks}
+          allTasks={tasks}
+          glide={visibleTasks.length <= MAX_GLIDING}
+          boardId={boardId}
+          onOpenBoard={(id) => {
+            safeStorage.set(OPEN_BOARD_KEY, id)
+            setBoardPref(id)
+          }}
+        />
+      )}
 
-      {sortMode === 'calendar' && activeTasks.length > 0 && <div className={`${panel} p-3 lg:w-[min(68rem,86vw)]`}><CalendarView tasks={visibleTasks} allTasks={tasks} /></div>}
+      {sortMode === 'calendar' && (tasks.length > 0 || calendarOn) && <div className={`${panel} p-3 lg:w-[min(68rem,86vw)]`}><Suspense fallback={<p className="py-10 text-center text-sm text-stone-400">Opening the calendar…</p>}><CalendarView tasks={visibleTasks} allTasks={tasks} /></Suspense></div>}
 
       {sortMode === 'category' && categoryGroups && (
         <div className="space-y-5">
@@ -339,7 +363,7 @@ export function TaskList() {
 
       {tasks.length === 0 && fruitCount === 0 && <Welcome />}
 
-      {activeTasks.length === 0 && (tasks.length > 0 || fruitCount > 0) && (
+      {activeTasks.length === 0 && (sortMode === 'manual' || sortMode === 'due' || sortMode === 'category') && (tasks.length > 0 || fruitCount > 0) && (
         <p className={`${panel} px-6 py-8 text-center text-stone-300`}>
           {completedTasks.length > 0
             ? 'All done. Your tree is growing: add the next task above, or have a look on the Tree tab.'

@@ -226,7 +226,7 @@ export function TreeDisplay() {
         <WeatherLayer pref={outdoors ? weatherPref : 'off'} seed={tree?.seed ?? 1} bright={bright} />
         <FocusBirds bright={bright} />
       </div>
-      <div className="glass panel-in relative z-10 mx-auto -mt-36 mb-6 w-[min(56rem,calc(100%-2rem))] rounded-3xl px-5 py-4 text-center">
+      <div className="glass panel-in relative z-10 mx-auto -mt-20 mb-6 w-[min(56rem,calc(100%-2rem))] rounded-3xl px-5 py-4 text-center">
         <p className="text-2xl font-semibold tracking-tight text-stone-50">{stageName(canopyStage)}</p>
         <p className="text-xs text-stone-400">
           Canopy {canopyStage} · {points} pts{carry > 0 ? ` (${carry} carried from last season)` : ''} · {fruits.length} {fruits.length === 1 ? 'fruit' : 'fruits'}

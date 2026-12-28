@@ -35,6 +35,8 @@ describe('CalendarView', () => {
     const long = due.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Week' }))
+    expect(within(screen.getByRole('region', { name: long })).getByText('+11 more')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show all tasks' }))
     expect(within(screen.getByRole('region', { name: long })).getAllByRole('listitem')).toHaveLength(15)
 
     fireEvent.click(screen.getByRole('button', { name: `Open ${long}` }))

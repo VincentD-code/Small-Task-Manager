@@ -11,6 +11,7 @@
  *   (a `d.m.` over 60 days back means next year)
  * - repeat `every day/week/month`, `every 3 days`, `every friday` (weekly,
  *   due that day)
+ * - board `@uni` (only a board that exists; spaces left out)
  * - category `#GEE`; or, without a tag, a first word that is already a
  *   category (it stays in the name too)
  *
@@ -24,6 +25,7 @@ import type { Difficulty, NewTaskInput, RepeatType } from './types'
 import { addDays, dayDiff, isDayKey, localDayKey } from './dates'
 import { categoryKey } from './categories'
 import { parseDueDate } from './task-fields'
+import { boardByTag, type Board } from './board'
 
 export interface QuickParse {
   name: string
@@ -35,6 +37,8 @@ export interface QuickParse {
   repeatType: RepeatType
   repeatInterval: number
   category: string | null
+  /** The board named with `@`, or null. */
+  boardId: string | null
 }
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
@@ -102,16 +106,42 @@ function readPiece(tokens: readonly string[], i: number, now: Date): { piece: Pi
   return read(null)
 }
 
-export function parseQuickAdd(input: string, now: Date = new Date(), knownCategories: readonly string[] = []): QuickParse {
-  const out: QuickParse = { name: '', difficulty: null, estimatedTime: null, dueDay: null, repeatType: 'none', repeatInterval: 0, category: null }
+function readPieces(input: string, now: Date, boards: readonly Board[] = []): Piece[] {
   // Keep quoted parts whole and untouched.
   const tokens = input.match(/"[^"]*"|\S+/g) ?? []
   const pieces: Piece[] = []
   for (let i = 0; i < tokens.length; ) {
-    const { piece, used } = readPiece(tokens, i, now)
+    const board = tokens[i].startsWith('@') ? boardByTag(tokens[i].slice(1), boards) : undefined
+    const { piece, used } = board ? { piece: { text: tokens[i], details: { boardId: board.id } }, used: 1 } : readPiece(tokens, i, now)
     pieces.push(piece)
     i += used
   }
+  return pieces
+}
+
+/**
+ * The text with one detail replaced: what a quick button ("Tomorrow", "1 h")
+ * types for the user. `word` '' just removes it.
+ */
+export function withDetail(input: string, key: 'dueDay' | 'estimatedTime' | 'difficulty', word: string, now: Date = new Date()): string {
+  const tokens = input.match(/"[^"]*"|\S+/g) ?? []
+  const pieces = readPieces(input, now)
+  const lastWord = pieces.findLastIndex((p) => p.details === null)
+  let at = 0
+  const kept = pieces.flatMap((p, i) => {
+    const used = p.details ? p.text.split(' ').length : 1
+    const typed = tokens.slice(at, at + used)
+    at += used
+    const read = p.details !== null && (!p.endOnly || i > lastWord)
+    // "every friday" also sets the day; it stays.
+    return read && key in p.details! && !('repeatType' in p.details!) ? [] : typed
+  })
+  return [...kept, word].filter(Boolean).join(' ')
+}
+
+export function parseQuickAdd(input: string, now: Date = new Date(), knownCategories: readonly string[] = [], boards: readonly Board[] = []): QuickParse {
+  const out: QuickParse = { name: '', difficulty: null, estimatedTime: null, dueDay: null, repeatType: 'none', repeatInterval: 0, category: null, boardId: null }
+  const pieces = readPieces(input, now, boards)
   // The details at the end start after the last plain word.
   const lastWord = pieces.findLastIndex((p) => p.details === null)
   const kept: string[] = []
@@ -142,5 +172,6 @@ export function quickTaskInput(p: QuickParse, difficulty: Difficulty, estimatedT
     repeatType: p.repeatType,
     repeatInterval: p.repeatInterval,
     subtasks: [],
+    ...(p.boardId ? { boardId: p.boardId } : {}),
   }
 }

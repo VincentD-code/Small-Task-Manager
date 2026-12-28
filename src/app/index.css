@@ -42,6 +42,14 @@ html[data-theme="dark"] {
   background: linear-gradient(90deg, color-mix(in oklab, var(--color-stone-950) 45%, transparent), transparent 62%);
 }
 
+/* A board column is a bed of soil its cards grow from. */
+.board-bed {
+  background-image: repeating-linear-gradient(90deg, #6b4527 0 6px, #5b3b23 6px 14px, #7a5230 14px 18px), repeating-linear-gradient(90deg, #4a2f1b 0 10px, #3f2817 10px 16px);
+  background-size: 100% 4px, 100% 6px;
+  background-position: 0 calc(100% - 6px), 0 100%;
+  background-repeat: no-repeat;
+}
+
 /* The checkbox is a bud in the difficulty's colour; it ripens under the pointer. */
 .fruit-check { background: transparent; transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
 .fruit-check:hover, .fruit-check:focus-visible { background: color-mix(in oklab, currentColor 55%, transparent); transform: scale(1.12); box-shadow: 0 0 12px -2px currentColor; }

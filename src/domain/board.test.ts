@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { boardColumns, MAX_DONE_CARDS } from './board'
+import { boardColumns } from './board'
 import { sanitizeTask, useTaskStore } from '../state/taskStore'
 import { moveOnBoard } from '../state/actions'
 import { useFruitStore } from '../state/fruitStore'
@@ -39,10 +39,9 @@ describe('board', () => {
     expect(tasks().find((t) => t.name === 'Call')?.category).toBe('')
   })
 
-  it('shows only the newest finished cards', () => {
-    for (let i = 0; i < MAX_DONE_CARDS + 3; i++) add(`t${i}`)
-    for (const t of tasks()) moveOnBoard(t.id, 'progress', 'done')
-    expect(boardColumns(tasks(), tasks(), 'progress')[2].tasks).toHaveLength(MAX_DONE_CARDS)
+  it('shows the newest finished cards first', () => {
+    useTaskStore.setState({ tasks: tasks().map((t, i) => ({ ...t, isCompleted: true, completedAt: `2026-12-0${i + 1}T10:00:00Z` })) })
+    expect(names('progress')[2]).toEqual(['Harvest', ['Call', 'Dishes', 'Essay']])
   })
 
   it('older saves have nothing in Growing (v18)', () => {

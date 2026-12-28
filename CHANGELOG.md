@@ -4,6 +4,28 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.18.0 — 2026-12-28
+
+- **Several boards**: make a board for exams, home, a job… with **+** in the
+  Board view, empty or filled from a category. Drag a card onto a board's
+  name to move it, or choose the board in the task's details. New tasks go to
+  the open board; `@name` picks one while typing.
+- **Boards that grow**: Seeds, Growing and Harvest are garden beds. A started
+  card shows a plant that grows with its steps and tracked time, and Harvest
+  shows the fruits. Cards can be dropped before another card, steps fold
+  away, and long columns load in parts.
+- **Times filled in for you**: "Do the laundry" suggests about 2 h, "Read 30
+  pages" 2 h 30. Your own tracked times and estimates win over the typical
+  ones, and × turns a suggestion down. Some tasks offer ready-made steps.
+- **Easier adding**: buttons for Today, Tomorrow, In a week and common
+  times, and pasting a list adds one task per line.
+- **A calendar under the tree's sky**: Week and Day show night, dawn and dusk;
+  tasks are leaves, and finished tasks are the fruits of their day. A busy week
+  keeps its hours in view ("Show all tasks" opens the rest).
+- Fixed: a card dropped with a quick flick stayed where it was; the calendar
+  was hidden when no task was open; the Tree tab's panel covered the foot of
+  the tree; the view buttons were too wide on phones.
+
 ## 0.17.1 — 2026-12-28
 
 - **Where you are in the week**: the calendar marks today, shades the time

@@ -13,7 +13,7 @@ describe('time grid', () => {
   it('fades what is over and marks today', () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 30, 12) })
     const later = event({ id: 'b', summary: 'Lab', start: { dateTime: new Date(2026, 11, 30, 11).toISOString() }, end: { dateTime: new Date(2026, 11, 30, 13).toISOString() } })
-    render(<TimeGrid days={[{ day: '2026-12-30', label: 'Wed', tasks: [], events: [event(), later] }, { day: '2026-12-31', label: 'Thu', tasks: [], events: [] }]} onOpenDay={() => {}} onOpenEvent={() => {}} />)
+    render(<TimeGrid days={[{ day: '2026-12-30', label: 'Wed', tasks: [], events: [event(), later], fruits: [] }, { day: '2026-12-31', label: 'Thu', tasks: [], events: [], fruits: [] }]} onOpenDay={() => {}} onOpenEvent={() => {}} />)
     const [lecture, lab] = within(screen.getByRole('list', { name: 'Events on Wed' })).getAllByRole('listitem')
     expect(lecture).toHaveClass('is-past')
     expect(lab).not.toHaveClass('is-past')
@@ -24,7 +24,7 @@ describe('time grid', () => {
   it('shows a timed event at its hours with its place, and opens it', () => {
     const open = vi.fn()
     const lecture = event()
-    render(<TimeGrid days={[{ day: '2026-12-30', label: 'Wed', tasks: [], events: [lecture] }]} onOpenEvent={open} />)
+    render(<TimeGrid days={[{ day: '2026-12-30', label: 'Wed', tasks: [], events: [lecture], fruits: [] }]} onOpenEvent={open} />)
     const item = within(screen.getByRole('list', { name: 'Events on Wed' })).getByRole('listitem')
     expect(item).toHaveTextContent('Room 4')
     expect(item).toHaveStyle({ top: '468px', height: '104px' })

@@ -17,6 +17,8 @@ interface TaskFieldsProps {
    * chevron is already the disclosure.
    */
   slim?: boolean
+  /** Why the estimate is what it is, when it was filled in. */
+  estimateHint?: string
 }
 
 function NameField({ idPrefix, name, onChange }: { idPrefix: string; name: string; onChange: (name: string) => void }) {
@@ -116,6 +118,27 @@ function CategoryField({
   )
 }
 
+/** Only once there are boards to choose from. */
+function BoardField({ idPrefix, boardId, onChange }: { idPrefix: string; boardId: string; onChange: (boardId: string) => void }) {
+  const boards = useTaskStore((s) => s.boards)
+  if (boards.length === 0) return null
+  return (
+    <div>
+      <label htmlFor={`${idPrefix}-board`} className={fieldLabel}>
+        Board
+      </label>
+      <select id={`${idPrefix}-board`} value={boardId} onChange={(e) => onChange(e.target.value)} className={fieldInput}>
+        <option value="">None</option>
+        {boards.map((b) => (
+          <option key={b.id} value={b.id}>
+            {b.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
 function DescriptionField({
   idPrefix,
   description,
@@ -144,10 +167,12 @@ function DescriptionField({
 function EstimateField({
   idPrefix,
   estimatedTime,
+  hint,
   onChange,
 }: {
   idPrefix: string
   estimatedTime: number
+  hint?: string
   onChange: (estimatedTime: number) => void
 }) {
   return (
@@ -162,7 +187,13 @@ function EstimateField({
         value={estimatedTime}
         onChange={(e) => onChange(Number(e.target.value))}
         className={fieldInput}
+        aria-describedby={hint ? `${idPrefix}-estimate-hint` : undefined}
       />
+      {hint && (
+        <p id={`${idPrefix}-estimate-hint`} className="mt-1 text-xs text-emerald-300">
+          {hint}
+        </p>
+      )}
     </div>
   )
 }
@@ -373,7 +404,7 @@ function SubtaskEditor({
   )
 }
 
-export function TaskFields({ value, onChange, idPrefix, slim }: TaskFieldsProps) {
+export function TaskFields({ value, onChange, idPrefix, slim, estimateHint }: TaskFieldsProps) {
   const [showMore, setShowMore] = useState(false)
   const set = (patch: Partial<TaskFieldsValue>) => onChange({ ...value, ...patch })
 
@@ -383,6 +414,7 @@ export function TaskFields({ value, onChange, idPrefix, slim }: TaskFieldsProps)
         <NameField idPrefix={idPrefix} name={value.name} onChange={(name) => set({ name })} />
         <DifficultyField idPrefix={idPrefix} difficulty={value.difficulty} onChange={(difficulty) => set({ difficulty })} />
         <CategoryField idPrefix={idPrefix} category={value.category} onChange={(category) => set({ category })} />
+        <BoardField idPrefix={idPrefix} boardId={value.boardId} onChange={(boardId) => set({ boardId })} />
         <DescriptionField
           idPrefix={idPrefix}
           description={value.description}
@@ -412,7 +444,10 @@ export function TaskFields({ value, onChange, idPrefix, slim }: TaskFieldsProps)
     <div className="space-y-4">
       <NameField idPrefix={idPrefix} name={value.name} onChange={(name) => set({ name })} />
       <DifficultyField idPrefix={idPrefix} difficulty={value.difficulty} onChange={(difficulty) => set({ difficulty })} />
-      <DueDateField idPrefix={idPrefix} dueDate={value.dueDate} onChange={(dueDate) => set({ dueDate })} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <DueDateField idPrefix={idPrefix} dueDate={value.dueDate} onChange={(dueDate) => set({ dueDate })} />
+        <EstimateField idPrefix={idPrefix} estimatedTime={value.estimatedTime} hint={estimateHint} onChange={(estimatedTime) => set({ estimatedTime })} />
+      </div>
       <button
         type="button"
         aria-expanded={showMore}
@@ -428,19 +463,13 @@ export function TaskFields({ value, onChange, idPrefix, slim }: TaskFieldsProps)
       {showMore && (
         <div id={`${idPrefix}-more`} className="space-y-4">
           <CategoryField idPrefix={idPrefix} category={value.category} onChange={(category) => set({ category })} />
+          <BoardField idPrefix={idPrefix} boardId={value.boardId} onChange={(boardId) => set({ boardId })} />
           <DescriptionField
             idPrefix={idPrefix}
             description={value.description}
             onChange={(description) => set({ description })}
           />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <EstimateField
-              idPrefix={idPrefix}
-              estimatedTime={value.estimatedTime}
-              onChange={(estimatedTime) => set({ estimatedTime })}
-            />
-            <ReminderField idPrefix={idPrefix} reminder={value.reminder} onChange={(reminder) => set({ reminder })} />
-          </div>
+          <ReminderField idPrefix={idPrefix} reminder={value.reminder} onChange={(reminder) => set({ reminder })} />
           <RepeatFields
             idPrefix={idPrefix}
             repeatType={value.repeatType}

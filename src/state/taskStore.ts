@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { NewTaskInput, Task, TaskUpdate } from '../domain/types'
 import type { ImportPlan } from '../domain/task-import'
 import { dayDiff, dayKeyOf, isDayKey, localDayKey } from '../domain/dates'
+import { cleanBoardName, MAX_BOARDS, sanitizeBoards, type Board } from '../domain/board'
 import { categoryKey } from '../domain/categories'
 import { sanitizeCategoryLinks, sanitizeStudyLinks, type CategoryLinks, type StudyLink } from '../domain/study-links'
 import { nextRecurrence, repeatStepDays } from '../domain/recurrence'
@@ -68,6 +69,8 @@ export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
     links: sanitizeStudyLinks(r.links),
     // v18: the board's Growing column (none before).
     doing: r.doing === true && r.isCompleted !== true,
+    // v19: its board (none before).
+    boardId: typeof r.boardId === 'string' ? r.boardId : '',
   }
 }
 
@@ -98,14 +101,30 @@ export function previewNextStreak(
   return 1
 }
 
+/** A task on a board that is gone is on none. */
+function onKnownBoards(tasks: Task[], boards: readonly Board[]): Task[] {
+  const known = new Set(boards.map((b) => b.id))
+  return tasks.map((t) => (t.boardId === '' || known.has(t.boardId) ? t : { ...t, boardId: '' }))
+}
+
 /** The saved tasks, repaired; entries that are not objects are dropped. */
-function readSaved(persisted: unknown): Pick<TaskStore, 'tasks' | 'categoryLinks'> {
+function readSaved(persisted: unknown): Pick<TaskStore, 'tasks' | 'categoryLinks' | 'boards'> {
   const r = asRecord(persisted)
-  return { tasks: asRecords(r.tasks).map(sanitizeTask), categoryLinks: sanitizeCategoryLinks(r.categoryLinks) }
+  const boards = sanitizeBoards(r.boards)
+  return { tasks: onKnownBoards(asRecords(r.tasks).map(sanitizeTask), boards), boards, categoryLinks: sanitizeCategoryLinks(r.categoryLinks) }
 }
 
 interface TaskStore {
   tasks: Task[]
+  /** v19: the user's boards, in their order. */
+  boards: Board[]
+  /** Returns the new board's id, or null (no name, or too many). */
+  addBoard: (name: string) => string | null
+  renameBoard: (id: string, name: string) => void
+  /** The board goes; its tasks stay, on no board. */
+  removeBoard: (id: string) => void
+  /** Undo of removeBoard. */
+  restoreBoard: (board: Board, index: number, taskIds: readonly string[]) => void
   /** v17: "Study with" links shared by all tasks of a category. */
   categoryLinks: CategoryLinks
   setTaskLinks: (id: string, links: readonly StudyLink[]) => void
@@ -197,6 +216,7 @@ function buildNewTask(task: NewTaskInput, order: number): Task {
     monthDay: null,
     links: [],
     doing: false,
+    boardId: typeof task.boardId === 'string' ? task.boardId : '',
   }
 }
 
@@ -241,6 +261,35 @@ export const useTaskStore = create<TaskStore>()(
     (set, get) => ({
       tasks: [],
       categoryLinks: {},
+      boards: [],
+
+      addBoard: (raw) => {
+        const name = cleanBoardName(raw)
+        if (!name || get().boards.length >= MAX_BOARDS) return null
+        const id = makeTaskId()
+        set((state) => ({ boards: [...state.boards, { id, name }] }))
+        return id
+      },
+
+      renameBoard: (id, raw) => {
+        const name = cleanBoardName(raw)
+        if (name) set((state) => ({ boards: state.boards.map((b) => (b.id === id ? { ...b, name } : b)) }))
+      },
+
+      removeBoard: (id) => {
+        set((state) => {
+          const boards = state.boards.filter((b) => b.id !== id)
+          return { boards, tasks: onKnownBoards(state.tasks, boards) }
+        })
+      },
+
+      restoreBoard: (board, index, taskIds) => {
+        const ids = new Set(taskIds)
+        set((state) => ({
+          boards: state.boards.some((b) => b.id === board.id) ? state.boards : state.boards.toSpliced(index, 0, board),
+          tasks: state.tasks.map((t) => (ids.has(t.id) && t.boardId === '' ? { ...t, boardId: board.id } : t)),
+        }))
+      },
 
       setTaskLinks: (id, links) => {
         const clean = sanitizeStudyLinks(links)
@@ -257,7 +306,7 @@ export const useTaskStore = create<TaskStore>()(
 
       addTask: (task) => {
         // Append at the end of manual order (max + 1 survives deletes).
-        set((state) => ({ tasks: [...state.tasks, buildNewTask(task, maxOrderOf(state.tasks) + 1)] }))
+        set((state) => ({ tasks: [...state.tasks, ...onKnownBoards([buildNewTask(task, maxOrderOf(state.tasks) + 1)], state.boards)] }))
       },
 
       toggleTask: (id) => {
@@ -300,7 +349,7 @@ export const useTaskStore = create<TaskStore>()(
         set((state) => {
           const kept = state.tasks.map((t) => byId.get(t.id) ?? t)
           const present = new Set(state.tasks.map((t) => t.id))
-          return { tasks: [...kept, ...clean.filter((t) => !present.has(t.id))] }
+          return { tasks: onKnownBoards([...kept, ...clean.filter((t) => !present.has(t.id))], state.boards) }
         })
       },
 
@@ -311,7 +360,7 @@ export const useTaskStore = create<TaskStore>()(
       updateTask: (id, updates) => {
         const safeUpdates = cleanUpdate(updates)
         set((state) => ({
-          tasks: state.tasks.map((t) => (t.id === id ? withChanges(t, safeUpdates) : t)),
+          tasks: onKnownBoards(state.tasks.map((t) => (t.id === id ? withChanges(t, safeUpdates) : t)), state.boards),
         }))
       },
 
@@ -415,10 +464,10 @@ export const useTaskStore = create<TaskStore>()(
       name: 'task-store',
       storage: localStorageJSON(),
       version: STORE_SCHEMA_VERSION,
-      partialize: (s) => ({ tasks: s.tasks, categoryLinks: s.categoryLinks }),
+      partialize: (s) => ({ tasks: s.tasks, categoryLinks: s.categoryLinks, boards: s.boards }),
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
-        if (isNewerPersistedVersion(version)) return { tasks: [], categoryLinks: {} } as unknown as TaskStore
+        if (isNewerPersistedVersion(version)) return { tasks: [], categoryLinks: {}, boards: [] } as unknown as TaskStore
         return readSaved(persisted) as unknown as TaskStore
       },
       // Every load is repaired, not only old saves: a damaged one (or an

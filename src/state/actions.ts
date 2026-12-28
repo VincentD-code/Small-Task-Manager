@@ -5,6 +5,8 @@
  */
 import type { NewTaskInput, Task } from '../domain/types'
 import type { BoardMode } from '../domain/board'
+import { categoryKey } from '../domain/categories'
+import { sortByManual } from '../domain/task-dates'
 import { rescheduleOverdue } from '../domain/plan'
 import { growthPointsFor, stageForPoints } from '../engine/fruits'
 import { GROVE_SPECIES } from '../engine/pixel/recipes'
@@ -156,6 +158,43 @@ export function moveOnBoard(id: string, mode: BoardMode, column: string, title =
   }
   uncompleteTask(id)
   useTaskStore.getState().setDoing(id, column === 'doing')
+}
+
+/** Put an active task right before another one in the manual order. */
+export function placeBefore(id: string, beforeId: string): void {
+  if (id === beforeId) return
+  const others = sortByManual(useTaskStore.getState().tasks.filter((t) => !t.isCompleted && t.id !== id))
+  const at = others.findIndex((t) => t.id === beforeId)
+  if (at !== -1) useTaskStore.getState().moveTask(id, at)
+}
+
+/** A new board, optionally filled with a category's tasks. Returns its id, or null. */
+export function createBoard(name: string, fromCategory = ''): string | null {
+  const id = useTaskStore.getState().addBoard(name)
+  if (!id || !fromCategory) return id
+  const key = categoryKey(fromCategory)
+  for (const t of useTaskStore.getState().tasks) if (t.boardId === '' && categoryKey(t.category) === key) useTaskStore.getState().updateTask(t.id, { boardId: id })
+  return id
+}
+
+/** Delete a board; its tasks stay. The toast offers Undo. */
+export function deleteBoard(id: string): void {
+  const { boards, tasks, removeBoard, restoreBoard } = useTaskStore.getState()
+  const index = boards.findIndex((b) => b.id === id)
+  if (index === -1) return
+  const board = boards[index]
+  const on = tasks.filter((t) => t.boardId === id).map((t) => t.id)
+  removeBoard(id)
+  emit('tasks-undoable', { text: `Deleted the board "${board.name}". Its tasks are still here.`, undo: () => restoreBoard(board, index, on) })
+}
+
+/** Several tasks at once (a pasted list); the toast offers Undo. */
+export function addTasks(inputs: readonly NewTaskInput[]): void {
+  const before = new Set(useTaskStore.getState().tasks.map((t) => t.id))
+  for (const input of inputs) useTaskStore.getState().addTask(input)
+  const added = useTaskStore.getState().tasks.filter((t) => !before.has(t.id)).map((t) => t.id)
+  if (added.length === 0) return
+  emit('tasks-undoable', { text: `Added ${added.length} tasks`, undo: () => added.forEach((id) => useTaskStore.getState().removeTask(id)) })
 }
 
 /** Add a task and complete it at once (Dev tab simulation). Returns its id. */

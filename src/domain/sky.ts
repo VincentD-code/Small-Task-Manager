@@ -8,10 +8,10 @@ export type SkyPref = 'auto' | 'day' | 'night'
 export type SkyPhase = 'dawn' | 'day' | 'dusk' | 'night'
 
 /** Local hours (fractional) where each phase starts in Auto. */
-const DAWN = 5.5
-const DAY = 7.5
-const DUSK = 18.5
-const NIGHT = 20.5
+export const DAWN = 5.5
+export const DAY = 7.5
+export const DUSK = 18.5
+export const NIGHT = 20.5
 
 export function skyPhase(pref: SkyPref, hour: number): SkyPhase {
   if (pref === 'day') return 'day'

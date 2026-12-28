@@ -60,6 +60,8 @@ export interface Task {
   timerStartedAt: string | null
   /** In the board's Growing column (schema v18). Written only by setDoing and completion. */
   doing: boolean
+  /** The board it is on (schema v19), or '' for none. */
+  boardId: string
   /** "Study with" links of this task alone (schema v17). Written only by setTaskLinks. */
   links: StudyLink[]
 }
@@ -68,8 +70,8 @@ export interface Task {
  * externalId is optional (only the importer sets it). */
 export type NewTaskInput = Omit<
   Task,
-  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay' | 'links' | 'doing'
-> & { externalId?: string | null }
+  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt' | 'monthDay' | 'links' | 'doing' | 'boardId'
+> & { externalId?: string | null; boardId?: string }
 
 /** Safe update payload — id/createdAt/order/externalId/completion state are immutable here
  * (completion flows through toggleTask, ordering through moveTask, enforced

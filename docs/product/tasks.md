@@ -231,12 +231,25 @@ the toast offers Undo. Code: `src/domain/plan.ts`.
 
 ## Board
 
-**View: Board** is a kanban board (`src/domain/board.ts`). **By progress:**
-Seeds (to do), Growing (doing; `Task.doing`, schema v18) and Harvest (the 12
-newest finished tasks). Dropping a card on Harvest completes it and roots its
+**View: Board** is a kanban board (`src/domain/board.ts`). The user can make up
+to 30 boards (`boards` in the task store, `Task.boardId`, schema v19); **All**
+shows every task. A task is on one board or none, deleting a board keeps its
+tasks, and all boards grow the same tree. Imported tasks start on no board. **By progress:**
+Seeds (to do), Growing (doing; `Task.doing`, schema v18) and Harvest (finished,
+newest first). Dropping a card on Harvest completes it and roots its
 fruit; dragging it out un-completes it. **By category:** one column per
 category, and moving a card changes its category. The ⋯ menu has the same
 moves for the keyboard. Filters apply to unfinished cards.
+
+## Suggested times
+
+`src/domain/estimates.ts` suggests minutes for a new task's name, in Quick add
+(shown, and dropped with ×) and in the full form (until the field is changed
+by hand). In order: the median tracked time of finished tasks with the same
+name (numbers ignored, so "GEE ch. 3" learns from "GEE ch. 2"), the newest
+estimate of such a task, pages (5 min each), then a table of typical times.
+Washing and drying follow manufacturers' programme tables; the rest are rules
+of thumb. No match, no time.
 
 ## Calendar
 

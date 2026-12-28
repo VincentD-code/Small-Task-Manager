@@ -33,7 +33,7 @@ describe('QuickAdd', () => {
     render(<QuickAdd />)
     const input = screen.getByLabelText('Task name')
     fireEvent.change(input, { target: { value: 'GEE ch. 3 tomorrow 2h d7' } })
-    expect(screen.getByText('2 h')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '2 h' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('D7 · Ocean')).toBeInTheDocument()
     fireEvent.submit(input.closest('form')!)
     const added = useTaskStore.getState().tasks.find((t) => t.name === 'GEE ch. 3')!
@@ -60,11 +60,36 @@ describe('QuickAdd', () => {
     const tasks = useTaskStore.getState().tasks
     expect(tasks).toHaveLength(1)
     expect(tasks[0].name).toBe('Water plants')
-    // No estimate nobody chose (review E19): the row shows no time chip.
-    expect(tasks[0].estimatedTime).toBe(0)
+    // The typical time that was on show.
+    expect(tasks[0].estimatedTime).toBe(10)
     // Chaining: cleared + refocused.
     expect(input).toHaveValue('')
     expect(document.activeElement).toBe(input)
+  })
+
+  it('suggests a time that can be turned down, and offers steps', () => {
+    render(<QuickAdd />)
+    const input = screen.getByLabelText('Task name')
+    fireEvent.change(input, { target: { value: 'Do the laundry' } })
+    expect(screen.getByText(/About 2 h, typical/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '+ 3 steps' }))
+    fireEvent.click(screen.getByRole('button', { name: "Don't use this time" }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tomorrow' }))
+    expect(input).toHaveValue('Do the laundry tomorrow')
+    fireEvent.submit(input.closest('form')!)
+    const [task] = useTaskStore.getState().tasks
+    expect(task).toMatchObject({ name: 'Do the laundry', estimatedTime: 0 })
+    expect(task.subtasks).toHaveLength(3)
+    // An unknown task gets no made-up time (review E19).
+    fireEvent.change(input, { target: { value: 'Find a present' } })
+    fireEvent.submit(input.closest('form')!)
+    expect(useTaskStore.getState().tasks[1]).toMatchObject({ estimatedTime: 0, subtasks: [] })
+  })
+
+  it('adds a task per pasted line, without the list marks', () => {
+    render(<QuickAdd />)
+    fireEvent.paste(screen.getByLabelText('Task name'), { clipboardData: { getData: () => '- [ ] Laundry\n2. Essay d8\n\n• Call mum' } })
+    expect(useTaskStore.getState().tasks.map((t) => [t.name, t.difficulty])).toEqual([['Laundry', 5], ['Essay', 8], ['Call mum', 5]])
   })
 
   it('ignores empty names and picks difficulty dots', () => {

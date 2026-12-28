@@ -21,7 +21,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-28: 511/511 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-28: 526/526 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -32,7 +32,7 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 |---|---|
 | `src/app/` | Shell, boot, `TaskScheduler` (repeats + reminders, any tab), `UnlockWatcher`, `FocusSessionBar`, `effects.ts` (events → sound/particles/toasts) |
 | `src/domain/` | Pure rules: types, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize`, task dates/fields/import, achievements, stats, species and background unlocks |
-| `src/state/` | Four `zustand/persist` stores, **schema v18**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
+| `src/state/` | Four `zustand/persist` stores, **schema v19**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
 | `src/engine/` | Seeded tree: `pixel/` (recipes, skeleton, pose, wind, motion, fruits, raster, still, `scenery/` backgrounds), `fruits.ts` (growth curve), `timelapse.ts`, `rng.ts` |
 | `src/features/` | `tasks/`, `focus/`, `tree/`, `stats/`, `settings/`, `dev/` screens |
 | `src/platform/` | `storage.ts` (every key + `safeStorage`), `flags.ts`, `events.ts`, `sound.ts`, `pwa/` |
@@ -167,6 +167,12 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 - 2026-12-28 — **Google Calendar (v0.15.0):** writes only to a calendar the
   app made (`calendar.app.created`); the user's own calendars are read-only.
   Events are never turned into tasks and never saved.
+- 2026-12-28 — **Several boards (v0.18.0, schema v19):** a board is a named
+  set of tasks (`Task.boardId`), not a second tree; one tree stays the reward.
+- 2026-12-28 — **Suggested times (v0.18.0):** always visible and easy to turn
+  down, the user's own times first; no match means no time (review E19).
+- 2026-12-28 — **Theme:** pictures must carry meaning (plant = progress, fruit =
+  finished, sky = time of day), never only decorate.
 
 ## Working notes
 
@@ -193,5 +199,6 @@ Everything planned so far is done; the finished steps 0–12 are in
       `docs/briefs/study-with-brief.md`.
 - [ ] No automated test covers the live canvas or real IndexedDB; ask the
       user before adding a browser test tool.
+- [ ] Ask the user what comes next from `docs/product/next-ideas.md`.
 - [ ] Ask the user which wild idea (`docs/product/wild-ideas.md`) is next.
       Online features (roadmap Phase 5) stay out of scope unless asked for.

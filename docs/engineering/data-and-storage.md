@@ -6,7 +6,7 @@ Tasks and Calendar sync talks to the network, straight from the browser to Googl
 
 ## Stores
 
-Four `zustand/persist` stores, all on the shared **schema version 18**
+Four `zustand/persist` stores, all on the shared **schema version 19**
 (`STORE_SCHEMA_VERSION` in `src/state/persist.ts`). They live in
 **IndexedDB** (database `TaskTree`, object store `kv`, same keys), which
 has no 5–10 MB cap; preferences and dev knobs stay in `localStorage`.
@@ -82,6 +82,7 @@ still load.
 | 16 | `pastSeasons` entries keep `seed`, `finalPoints`, `carry` and `scene`, so their tree can still be drawn (absent on seasons that left the Grove earlier) |
 | 17 | `Task.links` and `categoryLinks` in the task store ("Study with"; none before) |
 | 18 | `Task.doing` (the board's Growing column; older saves: false) |
+| 19 | `boards` in the task store and `Task.boardId` (none before; an unknown board becomes none) |
 
 ## Backup, Restore, Reset (Settings → Data)
 
@@ -123,6 +124,7 @@ migrated; see `src/platform/flags.ts`):
 | `task-tree-google-links` | what the last Google sync saw, and ticks still to send; dropped by Restore and rebuilt from `externalId` |
 | `task-tree-google-calendar` | Google Calendar on (`on`), or the id of Hourwood's own calendar |
 | `task-tree-calendar` | calendar range: `month`, `week` or `day` |
+| `task-tree-open-board` | id of the board that is open |
 | `task-tree-board` | board columns: `progress` or `category` |
 | `task-tree-backdrop` | living backdrop behind the screens (default on) |
 | `task-tree-dev` | show the Dev tab in production builds |

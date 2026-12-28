@@ -9,6 +9,7 @@ One source of truth per topic; other docs link to it.
   streaks, ordering, grouping, import format.
 - [product/art-style.md](product/art-style.md) — visual direction and how
   trees are drawn.
+- [product/next-ideas.md](product/next-ideas.md) — what to add next, ranked.
 - [product/roadmap.md](product/roadmap.md) — what's done and what's next.
 - [product/wild-ideas.md](product/wild-ideas.md) — ideas to think about,
   not scheduled.

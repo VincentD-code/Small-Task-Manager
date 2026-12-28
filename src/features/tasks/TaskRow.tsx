@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Task } from '../../domain/types'
 import { deleteTask } from '../../state/actions'
 import { categoryColors } from '../../domain/categories'
@@ -57,6 +57,8 @@ function TaskTimer({ task, compact }: { task: Task; compact: boolean }) {
   )
 }
 import { useTaskStore } from '../../state/taskStore'
+import { growthStage, taskProgress } from '../../domain/board'
+import { PixelIcon } from '../../ui/PixelIcon'
 import { dueLabel, estimateLabel, isOverdue } from '../../domain/task-dates'
 import { repeatLabel } from '../../domain/recurrence'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
@@ -80,6 +82,17 @@ const TIER_RING: Record<string, string> = {
   Committed: 'ring-2 ring-offset-1 ring-offset-stone-900 ring-orange-500',
   Rooted: 'ring-2 ring-offset-1 ring-offset-stone-900 ring-emerald-500',
   Legendary: 'ring-2 ring-offset-1 ring-offset-stone-900 ring-fuchsia-500',
+}
+
+/** The steps; on a board card they fold away, so a full column stays short. */
+function Steps({ closed, label, children }: { closed: boolean; label: string; children: ReactNode }) {
+  if (!closed) return <div className="mt-2 space-y-1">{children}</div>
+  return (
+    <details className="mt-1.5 text-xs text-stone-400">
+      <summary className="cursor-pointer rounded hover:text-stone-200">{label}</summary>
+      <div className="mt-1.5 space-y-1">{children}</div>
+    </details>
+  )
 }
 
 interface TaskRowProps {
@@ -126,6 +139,7 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
   const inFocus = todayFocus.includes(task.id)
 
   const spec = spectrumFor(task.difficulty)
+  const progress = card ? taskProgress(task) : 0
 
   // Close the ⋯ menu on outside click (keys: useMenuKeys).
   useEffect(() => {
@@ -176,11 +190,11 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
       draggable={card && !expanded && !editingTitle ? true : undefined}
       onDragStart={card ? onDragStartTask : undefined}
       onDragEnd={card ? onDragEndTask : undefined}
-      onDragOver={reorderable ? onDragOverTask : undefined}
+      onDragOver={reorderable || card ? onDragOverTask : undefined}
       onDrop={reorderable ? onDropTask : undefined}
       className={`task-row quiet-host flex items-start gap-2.5 px-3 py-3 transition-colors hover:bg-stone-700/20 ${
         isDropTarget ? 'rounded-xl ring-2 ring-emerald-500' : ''
-      } ${card ? 'cursor-grab rounded-xl bg-stone-800/50' : ''}`}
+      } ${card ? 'relative cursor-grab rounded-xl bg-stone-800/50' : ''}`}
       style={glide ? { viewTransitionName: `task-${task.id}`, viewTransitionClass: 'task-row' } : undefined}
     >
       {reorderable && (
@@ -284,10 +298,20 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
           )}
         </div>
 
-        {task.description && !expanded && <p className="text-sm text-stone-400 mt-1">{task.description}</p>}
+        {card && progress > 0 && !expanded && (
+          <div className="mt-2 flex items-center gap-2 text-xs text-stone-400" title="Grows with its steps and tracked time">
+            <PixelIcon name={growthStage(progress, task.doing)} color={spec.css} className="h-5 w-5" />
+            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-700">
+              <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${progress * 100}%`, background: spec.css }} />
+            </span>
+            <span className="tabular-nums">{Math.round(progress * 100)}%</span>
+          </div>
+        )}
+
+        {task.description && !expanded && <p className="text-sm text-stone-400 mt-1 break-words line-clamp-3">{task.description}</p>}
 
         {task.subtasks.length > 0 && !expanded && (
-          <div className="mt-2 space-y-1">
+          <Steps closed={card} label={`${task.subtasks.filter((s) => s.isCompleted).length} of ${task.subtasks.length} steps`}>
             {task.subtasks.map((s) => (
               <label key={s.id} className="flex items-center gap-2 text-sm text-stone-400 cursor-pointer">
                 <input
@@ -299,7 +323,7 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
                 {s.name}
               </label>
             ))}
-          </div>
+          </Steps>
         )}
 
         {repeatLabel(task) && !expanded && (

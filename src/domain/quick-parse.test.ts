@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseQuickAdd } from './quick-parse'
+import { withDetail, parseQuickAdd } from './quick-parse'
 
 // Wednesday 23 Dec 2026, afternoon.
 const now = new Date(2026, 11, 23, 15)
@@ -9,14 +9,14 @@ describe('quick add parsing', () => {
   it('reads the example: course, tomorrow, 2 h, difficulty 7', () => {
     expect(p('GEE ch. 3 tomorrow 2h d7', ['GEE', 'NV'])).toEqual({
       name: 'GEE ch. 3', difficulty: 7, estimatedTime: 120, dueDay: '2026-12-24',
-      repeatType: 'none', repeatInterval: 0, category: 'GEE',
+      repeatType: 'none', repeatInterval: 0, category: 'GEE', boardId: null,
     })
   })
 
   it('reads the examples shown in the app (add box placeholder, welcome card)', () => {
     expect(p('Do the laundry tomorrow 1h d3')).toEqual({
       name: 'Do the laundry', difficulty: 3, estimatedTime: 60, dueDay: '2026-12-24',
-      repeatType: 'none', repeatInterval: 0, category: null,
+      repeatType: 'none', repeatInterval: 0, category: null, boardId: null,
     })
     expect(p('Call the dentist friday d4')).toMatchObject({ name: 'Call the dentist', difficulty: 4, dueDay: '2026-12-25' })
   })
@@ -64,5 +64,18 @@ describe('quick add parsing', () => {
     expect(p('gym every week')).toMatchObject({ name: 'gym', repeatType: 'weekly', dueDay: null })
     expect(p('every day stretch')).toMatchObject({ name: 'stretch', repeatType: 'daily' })
     expect(p('thank every teacher')).toMatchObject({ name: 'thank every teacher', repeatType: 'none' })
+  })
+
+  it('puts a task on the board named with @, and leaves other @words alone', () => {
+    const boards = [{ id: 'b1', name: 'Summer job' }]
+    expect(parseQuickAdd('Send invoice @summerjob', new Date(), [], boards)).toMatchObject({ name: 'Send invoice', boardId: 'b1' })
+    expect(parseQuickAdd('Mail @anna', new Date(), [], boards)).toMatchObject({ name: 'Mail @anna', boardId: null })
+  })
+
+  it('the quick buttons replace one detail and keep the rest as typed', () => {
+    expect(withDetail('Buy "big  bag" tomorrow 1h', 'dueDay', 'today')).toBe('Buy "big  bag" 1h today')
+    expect(withDetail('Essay in 3 days d7', 'dueDay', '')).toBe('Essay d7')
+    expect(withDetail('Buy 2m cable', 'estimatedTime', '30min')).toBe('Buy 2m cable 30min')
+    expect(withDetail('Club every friday', 'dueDay', 'tomorrow')).toBe('Club every friday tomorrow')
   })
 })

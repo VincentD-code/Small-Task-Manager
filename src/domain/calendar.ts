@@ -1,8 +1,8 @@
 /**
  * Calendar view and .ics export (review I-T11). Pure.
  */
-import type { Task } from './types'
-import { addDays, addMonths, dayKeyToDate, localDayKey } from './dates'
+import type { Task, TaskFruit } from './types'
+import { addDays, addMonths, dayKeyOf, dayKeyToDate, localDayKey } from './dates'
 import { repeatStepDays } from './recurrence'
 
 /** Day keys of a month grid: whole Monday-first weeks covering the month. */
@@ -55,6 +55,19 @@ export function tasksByDueDay(tasks: readonly Task[]): Map<string, Task[]> {
     const list = out.get(key) ?? []
     list.push(t)
     out.set(key, list)
+  }
+  return out
+}
+
+/** Finished tasks by the local day their fruit grew. */
+export function fruitsByDay(fruits: readonly TaskFruit[]): Map<string, TaskFruit[]> {
+  const out = new Map<string, TaskFruit[]>()
+  for (const f of fruits) {
+    const day = dayKeyOf(f.completedAt)
+    if (!day) continue
+    const list = out.get(day)
+    if (list) list.push(f)
+    else out.set(day, [f])
   }
   return out
 }
