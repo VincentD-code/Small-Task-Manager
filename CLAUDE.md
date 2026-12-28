@@ -21,7 +21,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-28: 635/635 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-28: 641/641 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -220,6 +220,9 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   placed task. The format stays v1.
 - 2026-12-28 — **Season names (v0.30.0):** a season's name is its `goal.name`
   (no new field). Every season can be renamed, past ones through `renameSeason`.
+- 2026-12-28 — **Import with an AI (v0.31.0):** the app only gives text to copy
+  and reads the answer; it never talks to an AI itself. Keep
+  `domain/ai-import.ts` in step with the import format.
 
 ## Working notes
 

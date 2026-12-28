@@ -366,7 +366,7 @@ Code: `src/domain/quick-parse.ts`.
 
 The **?** in the header (every tab; a dot until first used) opens Help: what
 can be typed after a name, where to find things, and the shortcuts. **Show me
-around** there, or on the welcome card, starts a tour of ten stops
+around** there, or on the welcome card, starts a tour of eleven stops
 (`features/guide/tour-stops.ts`): it opens each tab, lights up the real thing
 (`data-tour="…"`) and changes nothing. Arrow keys step, Escape ends it. When a
 feature moves or is renamed, update its stop and `HelpDialog.tsx`.
@@ -398,6 +398,13 @@ merge-only and keyed by `externalId`. **Restore** is unrelated: it replaces
 every store, the tree included. Code: `src/domain/task-import.ts` (pure parse +
 plan), `importTasks` in `taskStore`, and the `ImportTasks` component.
 Example file and test fixture: `docs/examples/study-plan-tasks.json`.
+
+**Import with an AI** (Settings → Data, Help) is for lists written by an AI chat:
+it gives instructions to copy (format, rules, today's date, the user's
+category and board names), then takes the answer as pasted text or a file and
+goes through the same confirm step (`ImportConfirm`). Words and code fences around the JSON are
+ignored. The instructions are in `src/domain/ai-import.ts`; when the format changes,
+change them too (a test imports their example). Nothing is sent anywhere by the app.
 
 ### Format: `task-tree-tasks` v1
 

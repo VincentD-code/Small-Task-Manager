@@ -4,6 +4,15 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.31.0 — 2026-12-28
+
+- **Import with an AI:** copy ready-made instructions into an AI chat, add your
+  syllabus or plan, and paste its answer back to get the tasks. In Help and in
+  Settings, Data.
+- The tour shows importing a plan and naming seasons.
+- The import step says when it corrects something in a list. A missing time stays
+  empty instead of becoming 30 minutes.
+
 ## 0.30.0 — 2026-12-28
 
 - **Name your seasons:** "Name this season" on the Tree tab, both names when you

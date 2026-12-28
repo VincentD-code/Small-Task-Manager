@@ -62,7 +62,13 @@ export const TOUR: readonly TourStop[] = [
     open: true,
     target: 'tree',
     title: 'Watch it grow',
-    text: 'Harder and longer tasks grow the tree more, from a seed to a World Tree at 100 points. Then you plant the next one, and this one moves to your Grove.',
+    text: 'Harder and longer tasks grow the tree more, from a seed to a World Tree at 100 points. Then you start a new season with a new seed, and this tree moves to your Grove. Give each season a name, like "Winter exams".',
+  },
+  {
+    tab: 'settings',
+    target: 'data',
+    title: 'Bring in a whole plan',
+    text: 'An AI chat can turn a syllabus or an exam plan into tasks. Under Data, "Import with an AI" gives you the instructions to copy and a place to paste its answer. Tasks go to the board their category belongs to.',
   },
   {
     tab: 'settings',

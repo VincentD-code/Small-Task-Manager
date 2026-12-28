@@ -125,7 +125,7 @@ function parseItem(raw: unknown, sourceId: string): { item: ImportItem } | { rea
 
   const difficulty = clampDifficulty(r.difficulty)
   if (r.difficulty !== difficulty) repairs.push('difficulty clamped')
-  const estimatedTime = clampInt(r.estimatedTime, 0, 10080, 30)
+  const estimatedTime = clampInt(r.estimatedTime, 0, 10080, 0)
   if (r.estimatedTime !== estimatedTime) repairs.push('estimatedTime clamped')
 
   let repeatType: RepeatType = 'none'
@@ -181,13 +181,22 @@ function parseItem(raw: unknown, sourceId: string): { item: ImportItem } | { rea
   }
 }
 
+/** The JSON in a chat answer: without the words and the code fence around it. */
+function jsonIn(text: string): string {
+  const plain = text.trim()
+  if (plain.startsWith('{') && plain.endsWith('}')) return plain
+  const start = plain.indexOf('{')
+  const end = plain.lastIndexOf('}')
+  return start === -1 || end < start ? plain : plain.slice(start, end + 1)
+}
+
 /** Validate a `task-tree-tasks` v1 file. Bad items are repaired or skipped
  * with a reason; only file-level problems are errors. Never throws. */
 export function parseTaskImport(text: string): ParsedImport | ImportError {
   if (text.length > MAX_JSON_FILE_BYTES) return { ok: false, error: 'File too large (>20MB).' }
   let data: unknown
   try {
-    data = JSON.parse(text)
+    data = JSON.parse(jsonIn(text))
   } catch {
     return { ok: false, error: 'Not a valid JSON file.' }
   }

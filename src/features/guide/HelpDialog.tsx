@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { closeGuide, startTour } from '../../state/guide'
+import { closeGuide, openAiImport, startTour } from '../../state/guide'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
+import { buttonSmall } from '../../ui/styles'
 import { TASK_SHORTCUTS } from '../tasks/use-task-shortcuts'
 
 /** What can be typed after a name (domain/quick-parse). */
@@ -58,6 +59,15 @@ export default function HelpDialog() {
             </div>
           ))}
         </Part>
+        <details className="rounded-xl border border-stone-700 px-3 py-2">
+          <summary className="cursor-pointer font-medium text-stone-100">Let an AI make the tasks</summary>
+          <div className="mt-2 space-y-2 text-stone-400">
+            <p>An AI chat can turn a syllabus or an exam plan into tasks with days, times, difficulty and steps. Hourwood gives you the instructions for it and takes its answer back.</p>
+            <button type="button" onClick={openAiImport} className={buttonSmall}>
+              Import with an AI
+            </button>
+          </div>
+        </details>
         <Part title="Keyboard shortcuts on the Tasks tab">
           {TASK_SHORTCUTS.map((s) => (
             <div key={s.keys} className="flex gap-3">

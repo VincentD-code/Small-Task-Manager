@@ -83,6 +83,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Help and a guided tour (v0.28.0)
 - [x] Events from .ics files, such as Apple Calendar's (v0.29.0)
 - [x] Imported tasks land on their category's board; seasons can be named and renamed (v0.30.0)
+- [x] Import with an AI: instructions to copy, answer to paste (v0.31.0)
 - [ ] "Study with": PDFs on the computer ([brief](../briefs/study-with-brief.md))
 - [ ] Floating focus timer (Chrome and Edge)
 

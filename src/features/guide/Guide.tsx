@@ -3,6 +3,7 @@ import { openHelp, useGuide } from '../../state/guide'
 
 // Opened now and then, so not part of the first load.
 const HelpDialog = lazy(() => import('./HelpDialog'))
+const AiImportDialog = lazy(() => import('./AiImportDialog'))
 const Tour = lazy(() => import('./Tour'))
 
 /** The Help button in the header, with what it opens. A dot until it was used once. */
@@ -17,6 +18,7 @@ export function Guide() {
       </button>
       <Suspense fallback={null}>
         {open === 'help' && <HelpDialog />}
+        {open === 'import' && <AiImportDialog />}
         {open === 'tour' && <Tour />}
       </Suspense>
     </>

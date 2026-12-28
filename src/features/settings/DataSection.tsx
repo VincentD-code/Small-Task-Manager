@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { toast } from '../../ui/toast-store'
 import { describeBackup } from '../../ui/backup-text'
 import { buttonSmall } from '../../ui/styles'
+import { openAiImport } from '../../state/guide'
 import { MAX_JSON_FILE_BYTES } from '../../state/persist'
 import { RESET_KEYS, reloadWhenSaved, safeStorage } from '../../platform/storage'
 import { LAST_BACKUP_KEY, applyBackup, collectStores, downloadBackup, parseBackup, readTime, summarizeStores, type ParsedBackup } from '../../platform/backup'
@@ -114,6 +115,9 @@ export function DataSection() {
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <ImportTasks onError={fail} onStatus={status} />
+        <button type="button" onClick={openAiImport} className={buttonSmall} title="Let an AI write a task list you can import">
+          Import with an AI
+        </button>
         <ExportTasks onStatus={status} />
       </div>
       <p className="text-xs text-stone-400">Task list files add or update tasks only; your tree and fruits are not touched.</p>
