@@ -411,6 +411,7 @@ Example file and test fixture: `docs/examples/study-plan-tasks.json`.
   tasks: Array<{
     externalId: string,  // "<sourceId>:<key>", unique in the file
     name, description, category: string,
+    board?: string,      // a board's name; the user's choice wins
     difficulty: number,  // 1–10
     estimatedTime: number, // minutes
     dueDate: string | null,  // LOCAL date "YYYY-MM-DD"
@@ -461,6 +462,10 @@ Code: `src/domain/task-export.ts`.
   Subtasks merge by name: a name that still exists keeps its id and your
   tick, and names the file dropped are removed. **Order and completion
   never change.**
+- **Boards are filled, never changed.** A new task, or an active one on no
+  board, goes to the board the file names (`board`), else the board its category belongs
+  to, else none. A task already on a board stays there. The confirm step says
+  how many are placed and which board names it doesn't know.
 - **Matches a completed task:** left untouched, and counted.
 - **An active task of this source that the file no longer lists:** kept and
   counted. Delete it by hand if you want it gone.

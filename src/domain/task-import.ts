@@ -3,6 +3,8 @@
  * have no side effects and mint no ids — the store applies the plan.
  * Format and merge rules: docs/product/tasks.md → "Import".
  */
+import { boardByTag, cleanBoardName, type Board } from './board'
+import { boardOfCategory, type CategoryEntry } from './categories'
 import { cleanRepeatDays } from './recurrence'
 import type { NewTaskInput, RepeatType, Task, TaskUpdate } from './types'
 import { MAX_JSON_FILE_BYTES, asRecord, clampDifficulty, clampInt } from './sanitize'
@@ -26,6 +28,8 @@ export interface PlannedSubtask extends StepDetails {
 export interface ImportItem {
   externalId: string
   input: Omit<NewTaskInput, 'subtasks'> & { externalId: string; subtasks: PlannedSubtask[] }
+  /** The board's name, if the file gives one. */
+  board: string | null
   /** The source said this task is done. Not applied in v1 (counted only). */
   markedDoneInSource: boolean
   /** Fields that were repaired, e.g. "difficulty clamped". Empty = clean. */
@@ -60,12 +64,22 @@ export interface ImportUpdate {
   changes: Omit<TaskUpdate, 'subtasks'> & { subtasks?: PlannedSubtask[] }
 }
 
+/** Where tasks can go: the user's boards, and which board each category is on. */
+export interface ImportPlaces {
+  boards: readonly Board[]
+  categories: readonly CategoryEntry[]
+}
+
 export interface ImportPlan {
   source: string
   sourceId: string
   /** New tasks, in file order. */
   toAdd: ImportItem['input'][]
   toUpdate: ImportUpdate[]
+  /** Tasks that get a board: new ones, and old ones that had none. */
+  placedOnBoards: number
+  /** Board names in the file that no board here has, in file order. */
+  unknownBoards: string[]
   /** Active matches whose plan-owned fields already equal the file. */
   unchanged: number
   /** Completed matches: left untouched whatever the file says. */
@@ -131,6 +145,8 @@ function parseItem(raw: unknown, sourceId: string): { item: ImportItem } | { rea
   const reminder = convertReminder(r.reminder)
   if (!reminder.ok) repairs.push('invalid reminder')
 
+  if (r.board !== undefined && r.board !== null && typeof r.board !== 'string') repairs.push('invalid board')
+
   const subtasksRaw = Array.isArray(r.subtasks) ? r.subtasks : []
   const subtasks: PlannedSubtask[] = []
   for (const s of subtasksRaw) {
@@ -143,6 +159,7 @@ function parseItem(raw: unknown, sourceId: string): { item: ImportItem } | { rea
   return {
     item: {
       externalId,
+      board: cleanBoardName(r.board) || null,
       markedDoneInSource: r.isCompleted === true,
       repairs: [...new Set(repairs)],
       input: {
@@ -228,8 +245,18 @@ function sameDueDay(a: string | null, b: string | null): boolean {
   return toDateInputValue(a) === toDateInputValue(b)
 }
 
-function diffItem(t: Task, input: ImportItem['input']): ImportUpdate['changes'] {
+/** The board an imported item belongs on: the one the file names, else its category's, else none. */
+export function resolveImportBoard(item: ImportItem, places: ImportPlaces): { boardId: string; unknownBoard: string | null } {
+  const named = item.board ? boardByTag(item.board, places.boards) : undefined
+  if (named) return { boardId: named.id, unknownBoard: null }
+  const byCategory = boardOfCategory(places.categories, item.input.category)
+  return { boardId: places.boards.some((b) => b.id === byCategory) ? byCategory : '', unknownBoard: item.board }
+}
+
+function diffItem(t: Task, input: ImportItem['input'], boardId: string): ImportUpdate['changes'] {
   const changes: ImportUpdate['changes'] = {}
+  // Fill only: a board the user chose is never changed.
+  if (t.boardId === '' && boardId !== '') changes.boardId = boardId
   if (t.name !== input.name) changes.name = input.name
   if (t.description !== input.description) changes.description = input.description
   if (t.category !== input.category) changes.category = input.category
@@ -248,7 +275,7 @@ function diffItem(t: Task, input: ImportItem['input']): ImportUpdate['changes'] 
 
 /** Decide what an import would do. No side effects; order and completion
  * are never part of an update. */
-export function planTaskImport(existing: Task[], parsed: ParsedImport): ImportPlan {
+export function planTaskImport(existing: Task[], parsed: ParsedImport, places: ImportPlaces = { boards: [], categories: [] }): ImportPlan {
   const byExternalId = new Map<string, Task>()
   for (const t of existing) {
     if (t.externalId && !byExternalId.has(t.externalId)) byExternalId.set(t.externalId, t)
@@ -258,6 +285,8 @@ export function planTaskImport(existing: Task[], parsed: ParsedImport): ImportPl
     sourceId: parsed.sourceId,
     toAdd: [],
     toUpdate: [],
+    placedOnBoards: 0,
+    unknownBoards: [],
     unchanged: 0,
     unchangedCompleted: 0,
     skipped: parsed.skipped,
@@ -268,13 +297,19 @@ export function planTaskImport(existing: Task[], parsed: ParsedImport): ImportPl
   for (const item of parsed.items) {
     inFile.add(item.externalId)
     const match = byExternalId.get(item.externalId)
-    if (!match) {
-      plan.toAdd.push(item.input)
-      if (item.markedDoneInSource) plan.markedDoneInSource++
-    } else if (match.isCompleted) {
+    if (match?.isCompleted) {
       plan.unchangedCompleted++
+      continue
+    }
+    const { boardId, unknownBoard } = resolveImportBoard(item, places)
+    if (unknownBoard && !plan.unknownBoards.includes(unknownBoard)) plan.unknownBoards.push(unknownBoard)
+    if (!match) {
+      plan.toAdd.push({ ...item.input, boardId })
+      if (boardId !== '') plan.placedOnBoards++
+      if (item.markedDoneInSource) plan.markedDoneInSource++
     } else {
-      const changes = diffItem(match, item.input)
+      const changes = diffItem(match, item.input, boardId)
+      if (changes.boardId) plan.placedOnBoards++
       if (Object.keys(changes).length === 0) plan.unchanged++
       else plan.toUpdate.push({ id: match.id, externalId: item.externalId, changes })
     }

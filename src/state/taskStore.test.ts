@@ -419,6 +419,24 @@ describe('importTasks', () => {
     expect(useTaskStore.getState().tasks[0].name).toBe('S S1')
   })
 
+  it('places a task on a planned board and changes nothing else; a deleted board means none', () => {
+    const uni = useTaskStore.getState().addBoard('Uni')!
+    useTaskStore.getState().importTasks({ toAdd: [imported('S1'), imported('S2')], toUpdate: [] })
+    const [first, second] = useTaskStore.getState().tasks
+    useTaskStore.getState().toggleSubtask(first.id, first.subtasks[0].id)
+    const before = useTaskStore.getState().tasks[0]
+    useTaskStore.getState().importTasks({
+      toAdd: [{ ...imported('S3'), boardId: 'gone' }],
+      toUpdate: [
+        { id: first.id, externalId: 'plan:S1', changes: { boardId: uni } },
+        { id: second.id, externalId: 'plan:S2', changes: { boardId: 'gone' } },
+      ],
+    })
+    const after = useTaskStore.getState().tasks
+    expect(after[0]).toEqual({ ...before, boardId: uni })
+    expect(after.map((t) => t.boardId)).toEqual([uni, '', ''])
+  })
+
   it('writes to storage once per import', () => {
     let writes = 0
     const unsub = useTaskStore.subscribe(() => writes++)

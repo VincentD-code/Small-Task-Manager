@@ -53,6 +53,25 @@ describe('ImportTasks', () => {
     expect(onError).not.toHaveBeenCalledWith(expect.stringContaining('failed'))
   })
 
+  it('puts tasks imported earlier onto the board their categories got since', async () => {
+    useTaskStore.setState({ boards: [], categories: [] })
+    render(<ImportTasks onError={vi.fn()} onStatus={vi.fn()} />)
+    chooseFile(fixtureText)
+    fireEvent.click(await screen.findByRole('button', { name: 'Import' }))
+    expect(useTaskStore.getState().tasks.every((t) => t.boardId === '')).toBe(true)
+
+    useTaskStore.setState({ boards: [{ id: 'uni', name: 'Uni' }], categories: ['NV', 'GEE', 'TM3', 'QMM', 'GSM'].map((name) => ({ name, boardId: 'uni', under: false })) })
+    chooseFile(fixtureText)
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Add 0 · Update 107')
+    expect(dialog).toHaveTextContent('107 go onto their boards')
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }))
+    expect(useTaskStore.getState().tasks.every((t) => t.boardId === 'uni')).toBe(true)
+
+    chooseFile(fixtureText)
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Add 0 · Update 0')
+  })
+
   it('reports a bad file through onError and opens no dialog', async () => {
     const onError = vi.fn()
     render(<ImportTasks onError={onError} onStatus={vi.fn()} />)

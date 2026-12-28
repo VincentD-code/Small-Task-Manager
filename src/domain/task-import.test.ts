@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import fixtureText from '../../docs/examples/study-plan-tasks.json?raw'
 import type { Task } from './types'
-import { mergeSubtasks, parseTaskImport, planTaskImport, summarizeImportPlan, type ImportItem, type ParsedImport } from './task-import'
+import { mergeSubtasks, parseTaskImport, planTaskImport, resolveImportBoard, summarizeImportPlan, type ImportItem, type ParsedImport } from './task-import'
 
 function parseOk(text: string): ParsedImport {
   const res = parseTaskImport(text)
@@ -237,5 +237,50 @@ describe('mergeSubtasks', () => {
       { id: '1', name: 'x', isCompleted: true },
       { name: 'new', isCompleted: false },
     ])
+  })
+})
+
+describe('boards', () => {
+  const fixture = parseOk(fixtureText)
+  const boards = [{ id: 'uni', name: 'Uni' }, { id: 'h', name: 'Summer job' }]
+  const study = { boards, categories: ['nv', 'GEE', 'TM3', 'QMM', 'GSM'].map((name) => ({ name, boardId: 'uni', under: false })) }
+  const one = (over: Record<string, unknown> = {}) => parseOk(file([item('S1', over)])).items[0]
+
+  it('reads a board name, and repairs anything else', () => {
+    expect(one({ board: '  Summer   job ' })).toMatchObject({ board: 'Summer job', repairs: [] })
+    for (const board of ['', ' ', null, undefined]) expect(one({ board })).toMatchObject({ board: null, repairs: [] })
+    expect(one({ board: 5 })).toMatchObject({ board: null, repairs: ['invalid board'] })
+  })
+
+  it("takes the file's board, then the category's, then none", () => {
+    expect(resolveImportBoard(one({ board: 'summerJOB' }), study)).toEqual({ boardId: 'h', unknownBoard: null })
+    expect(resolveImportBoard(one(), study)).toEqual({ boardId: 'uni', unknownBoard: null })
+    expect(resolveImportBoard(one({ board: 'Gone' }), study)).toEqual({ boardId: 'uni', unknownBoard: 'Gone' })
+    expect(resolveImportBoard(one({ category: 'Other' }), study)).toEqual({ boardId: '', unknownBoard: null })
+    expect(resolveImportBoard(one(), { ...study, boards: [] })).toEqual({ boardId: '', unknownBoard: null })
+  })
+
+  it('places tasks that were imported before their categories had a board', () => {
+    const existing = fixture.items.map((i, n) => asTask(i.input, n))
+    const plan = planTaskImport(existing, fixture, study)
+    expect(plan.toUpdate).toHaveLength(107)
+    for (const u of plan.toUpdate) expect(u.changes).toEqual({ boardId: 'uni' })
+    expect(plan).toMatchObject({ placedOnBoards: 107, unchanged: 0, unknownBoards: [] })
+    // Placed now: the next import has nothing to do.
+    expect(planTaskImport(existing.map((t) => ({ ...t, boardId: 'uni' })), fixture, study)).toMatchObject({ toUpdate: [], placedOnBoards: 0, unchanged: 107 })
+  })
+
+  it('never moves a placed task, and leaves completed ones alone', () => {
+    const parsed = parseOk(file([item('S1', { name: 'New name', board: 'Uni' }), item('S2')]))
+    const existing = [asTask(one().input, 0, { boardId: 'h' }), asTask(parsed.items[1].input, 1, { isCompleted: true })]
+    const plan = planTaskImport(existing, parsed, study)
+    expect(plan.toUpdate.map((u) => u.changes)).toEqual([{ name: 'New name' }])
+    expect(plan).toMatchObject({ unchangedCompleted: 1, placedOnBoards: 0 })
+  })
+
+  it('new tasks carry their board, and unknown names are listed once', () => {
+    const plan = planTaskImport([], parseOk(file([item('S1', { board: 'B' }), item('S2', { board: 'A' }), item('S3', { board: 'B', category: '' })])), study)
+    expect(plan.toAdd.map((t) => t.boardId)).toEqual(['uni', 'uni', ''])
+    expect(plan).toMatchObject({ placedOnBoards: 2, unknownBoards: ['B', 'A'] })
   })
 })

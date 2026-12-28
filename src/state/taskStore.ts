@@ -611,7 +611,8 @@ export const useTaskStore = create<TaskStore>()(
             tasks.push(onCategoryBoard(buildNewTask(input as NewTaskInput, ++order), state.categories))
             added++
           }
-          return added + updated > 0 ? { tasks } : state
+          // A board deleted since planning: no board, never one that isn't there.
+          return added + updated > 0 ? { tasks: onKnownBoards(tasks, state.boards) } : state
         })
         return { added, updated }
       },

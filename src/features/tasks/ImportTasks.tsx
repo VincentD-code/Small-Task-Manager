@@ -14,6 +14,13 @@ interface Props {
 }
 
 const MAX_SKIP_LINES = 5
+const MAX_BOARD_LINES = 5
+
+/** What importing would do to the list as it is now. */
+function planNow(parsed: ParsedImport): ImportPlan {
+  const { tasks, boards, categories } = useTaskStore.getState()
+  return planTaskImport(tasks, parsed, { boards, categories })
+}
 
 /**
  * Header "Import tasks" button + confirm dialog. Merge-only: adds and updates
@@ -39,7 +46,7 @@ export function ImportTasks({ onError, onStatus }: Props) {
           onError(`Import failed: ${parsed.error}`)
           return
         }
-        setPending({ parsed, plan: planTaskImport(useTaskStore.getState().tasks, parsed) })
+        setPending({ parsed, plan: planNow(parsed) })
       })
       .catch(() => onError('Import failed: the file could not be read.'))
   }
@@ -59,7 +66,7 @@ export function ImportTasks({ onError, onStatus }: Props) {
   const handleConfirm = () => {
     if (!pending) return
     // Re-plan against the live list so nothing changed since opening goes stale.
-    const plan = planTaskImport(useTaskStore.getState().tasks, pending.parsed)
+    const plan = planNow(pending.parsed)
     const { added, updated } = useTaskStore.getState().importTasks(plan)
     setPending(null)
     if (added > 0 && updated === 0) onStatus(`Imported ${added} task${added === 1 ? '' : 's'}.`)
@@ -71,6 +78,8 @@ export function ImportTasks({ onError, onStatus }: Props) {
   const nothingToDo = plan ? plan.toAdd.length + plan.toUpdate.length === 0 : false
   const notes: string[] = []
   if (plan) {
+    if (plan.placedOnBoards > 0) notes.push(`${plan.placedOnBoards} go onto their boards`)
+    for (const name of plan.unknownBoards.slice(0, MAX_BOARD_LINES)) notes.push(`Board "${name}" not found — placed by category instead`)
     if (plan.unchanged > 0) notes.push(`${plan.unchanged} already up to date`)
     if (plan.unchangedCompleted > 0) notes.push(`${plan.unchangedCompleted} completed — left as they are`)
     if (plan.markedDoneInSource > 0) notes.push(`${plan.markedDoneInSource} marked done in source — imported as active`)

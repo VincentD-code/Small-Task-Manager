@@ -31,7 +31,7 @@ export function sanitizeBoards(raw: unknown): Board[] {
   return out
 }
 
-/** "@uni" or "@summerjob" → the board it names (spaces and case don't matter). */
+/** "@uni", "@summerjob" or a name in a file → the board it names (spaces and case don't matter). */
 export function boardByTag(tag: string, boards: readonly Board[]): Board | undefined {
   const key = (s: string) => s.toLowerCase().replace(/\s+/g, '')
   return boards.find((b) => key(b.name) === key(tag))
