@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { growthPointsFor, stageForPoints } from '../engine/fruits'
 import { GROVE_SPECIES } from '../engine/pixel/recipes'
 import { categoriesOf, type CategoryInfo } from '../domain/categories'
+import { bankItems, type BankItem } from '../domain/task-bank'
 import { growthOfSteps } from '../domain/growth'
 import { useFruitStore } from './fruitStore'
 import { useTaskStore } from './taskStore'
@@ -44,4 +45,11 @@ export function useHistory() {
   const { archive, pastSeasons, ...rest } = tree
   const seasons = useMemo(() => [...archive, ...pastSeasons], [archive, pastSeasons])
   return { fruits, seasons, ...rest }
+}
+
+/** Every task finished before, once per name, last done first. */
+export function useTaskBank(): BankItem[] {
+  const bank = useTaskStore((s) => s.bank)
+  const { fruits, seasons } = useHistory()
+  return useMemo(() => bankItems(bank, [...fruits, ...seasons.flatMap((s) => s.fruits)]), [bank, fruits, seasons])
 }

@@ -4,6 +4,15 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.26.0 — 2026-12-28
+
+- **Task bank** (the box icon on the Tasks tab): everything you have finished, to
+  search and add again with its category, time and fresh steps. It remembers
+  tasks after they are cleared.
+- **Finished tasks are offered while you type** a new one; picking one fills in
+  its details.
+- **Focus tab**: search your tasks and show one board at a time.
+
 ## 0.25.0 — 2026-12-28
 
 - **Board tabs above every list**: Manual, Due date and Category can show one

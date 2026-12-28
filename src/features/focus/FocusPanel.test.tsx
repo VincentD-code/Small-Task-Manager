@@ -8,7 +8,8 @@ import { FocusPanel } from './FocusPanel'
 const minutes = () => screen.getByRole('spinbutton', { name: 'Minutes' })
 const start = () => screen.getByRole('button', { name: 'Start focus' })
 const wait = (seconds: number) => act(() => void vi.advanceTimersByTime(seconds * 1000))
-const pick = (id: string) => fireEvent.change(screen.getByRole('combobox', { name: 'Task' }), { target: { value: id } })
+const NAMES: Record<string, string> = { essay: 'Essay', mail: 'Mail', new: 'New task…' }
+const pick = (id: string) => fireEvent.click(screen.getByRole('radio', { name: NAMES[id] }))
 
 beforeEach(() => {
   localStorage.clear()
@@ -16,6 +17,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 11, 27, 9))
   useFruitStore.setState({ fruits: [] })
   useTaskStore.setState({
+    boards: [],
     tasks: [
       sanitizeTask({ id: 'essay', name: 'Essay', estimatedTime: 120, trackedSeconds: 1500, createdAt: '2026-12-01T00:00:00.000Z' }),
       sanitizeTask({ id: 'mail', name: 'Mail', estimatedTime: 0, createdAt: '2026-12-02T00:00:00.000Z' }),
@@ -78,5 +80,22 @@ describe('FocusPanel', () => {
     // The typed estimate is the task's; the session is only a part of it.
     expect(added).toMatchObject({ name: 'Read chapter 3', difficulty: 4, estimatedTime: 50 })
     expect(readFocusSession()).toMatchObject({ taskId: added.id, minutes: 15 })
+  })
+
+  it('finds tasks by search and by board, and starts the one that is marked', () => {
+    const { tasks } = useTaskStore.getState()
+    useTaskStore.setState({ boards: [{ id: 'u', name: 'Uni' }, { id: 'h', name: 'Hobbies' }], tasks: [{ ...tasks[0], boardId: 'u' }, { ...tasks[1], boardId: 'h' }] })
+    render(<FocusPanel />)
+    const names = () => screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))
+    fireEvent.click(screen.getByRole('button', { name: 'Uni' }))
+    expect(names()).toEqual(['New task…', 'Essay'])
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search tasks' }), { target: { value: 'zzz' } })
+    expect(names()).toEqual(['New task…'])
+    expect(start()).toBeDisabled()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search tasks' }), { target: { value: 'mai' } })
+    expect(screen.getByRole('radio', { name: 'Mail' })).toBeChecked()
+    fireEvent.click(start())
+    expect(readFocusSession()).toMatchObject({ taskId: 'mail' })
   })
 })

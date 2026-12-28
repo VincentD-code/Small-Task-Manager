@@ -86,3 +86,8 @@ export const writeSkyHours = (hours: SkyHours): void => void safeStorage.set(SKY
 
 /** The sky right now, by the user's settings. */
 export const currentSkyPhase = (): SkyPhase => skyPhase(readSkyPref(), localHour(Date.now()), readSkyHours())
+
+/** The board that is open on the Tasks tab ('' = all); the Focus tab begins with it. */
+const OPEN_BOARD_KEY = 'task-tree-open-board'
+export const readOpenBoard = (): string => safeStorage.get(OPEN_BOARD_KEY) ?? ''
+export const writeOpenBoard = (id: string): void => void safeStorage.set(OPEN_BOARD_KEY, id)

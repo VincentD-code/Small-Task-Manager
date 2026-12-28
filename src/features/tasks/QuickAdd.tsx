@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { subscribeLaunch, takeNewTaskIntent } from '../../platform/pwa/launch'
 import type { Difficulty, NewTaskInput } from '../../domain/types'
 import { useTaskStore } from '../../state/taskStore'
@@ -6,8 +6,9 @@ import { addTasks } from '../../state/actions'
 import { fullSpectrum, spectrumFor } from '../../domain/difficulty-spectrum'
 import { parseQuickAdd, quickTaskInput, withDetail, type QuickParse } from '../../domain/quick-parse'
 import { SOURCE_LABEL, suggestEstimate } from '../../domain/estimates'
-import { useCategories } from '../../state/hooks'
-import { estimateLabel } from '../../domain/task-dates'
+import { bankKey, suggestFromBank, type BankItem } from '../../domain/task-bank'
+import { useCategories, useTaskBank } from '../../state/hooks'
+import { estimateLabel, isActive } from '../../domain/task-dates'
 import { addDays, dayKeyToDate, localDayKey } from '../../domain/dates'
 import { repeatLabel } from '../../domain/recurrence'
 import { newFieldSubtaskId } from '../../domain/task-fields'
@@ -39,7 +40,8 @@ function understood(p: QuickParse, boardName: string | undefined): string[] {
  * Persistent quick-add row: type a name, hit Enter. The text may carry
  * details ("Do the laundry tomorrow 1h d3", see domain/quick-parse); the
  * buttons underneath type them for you, and a time is suggested when none is
- * given. Pasting several lines adds a task per line. Stays focused so Enter
+ * given. Tasks done before (the bank) are offered while typing; picking one
+ * brings its details along. Pasting several lines adds a task per line. Stays focused so Enter
  * chains into the next task. `boardId` is where new tasks go.
  */
 export function QuickAdd({ onMore, moreOpen = false, boardId = '' }: { onMore?: () => void; moreOpen?: boolean; boardId?: string }) {
@@ -49,16 +51,28 @@ export function QuickAdd({ onMore, moreOpen = false, boardId = '' }: { onMore?: 
   /** The name whose suggested time was turned down. */
   const [declined, setDeclined] = useState<string | null>(null)
   const [withSteps, setWithSteps] = useState(false)
+  /** A task from the bank whose details the new one gets, and the difficulty from before it was picked. */
+  const [picked, setPicked] = useState<{ item: BankItem; difficulty: Difficulty } | null>(null)
+  /** The highlighted offer (-1 = none), and the text its offers were closed for. */
+  const [at, setAt] = useState(-1)
+  const [closedFor, setClosedFor] = useState<string | null>(null)
+  const listId = useId()
+  const bank = useTaskBank()
   const inputRef = useRef<HTMLInputElement>(null)
   const tasks = useTaskStore((s) => s.tasks)
   const boards = useTaskStore((s) => s.boards)
   const categories = useCategories()
   const known = useMemo(() => categories.map((c) => c.name), [categories])
   const parsed = useMemo(() => parseQuickAdd(name, new Date(), known, boards), [name, known, boards])
-  const guess = useMemo(() => (parsed.name && parsed.estimatedTime === null ? suggestEstimate(parsed.name, tasks) : null), [parsed, tasks])
+  // It holds as long as the name does.
+  const from = picked && bankKey(parsed.name) === bankKey(picked.item.name) ? picked.item : null
+  const onList = useMemo(() => new Set(tasks.filter(isActive).map((t) => bankKey(t.name))), [tasks])
+  const offers = useMemo(() => (from || closedFor === name ? [] : suggestFromBank(bank, parsed.name, onList)), [from, closedFor, name, bank, parsed.name, onList])
+  const guess = useMemo(() => (parsed.name && parsed.estimatedTime === null && !from?.minutes ? suggestEstimate(parsed.name, tasks) : null), [parsed, tasks, from])
   const suggestion = guess && declined !== parsed.name ? guess : null
-  const steps = guess?.steps ?? []
-  const board = boards.find((b) => b.id === (parsed.boardId ?? boardId))
+  const steps = from?.steps.length ? [] : (guess?.steps ?? [])
+  const goesTo = parsed.boardId ?? (boardId || from?.boardId || '')
+  const board = boards.find((b) => b.id === goesTo)
   const chips = understood(parsed, name !== '' ? board?.name : undefined)
   const today = localDayKey(new Date())
 
@@ -73,12 +87,36 @@ export function QuickAdd({ onMore, moreOpen = false, boardId = '' }: { onMore?: 
 
   const toInput = (p: QuickParse, minutes: number): NewTaskInput => ({ ...quickTaskInput(p, difficulty, minutes), boardId: p.boardId ?? boardId })
 
+  const pick = (item: BankItem) => {
+    // Quoted when a word of the name would be read as a detail ("Friday review").
+    const plain = parseQuickAdd(item.name, new Date(), known, boards).name === item.name
+    setName(`${plain ? item.name : `"${item.name.replaceAll('"', '')}"`} `)
+    setPicked({ item, difficulty: picked?.difficulty ?? difficulty })
+    setDifficulty(item.difficulty)
+    setAt(-1)
+    inputRef.current?.focus()
+  }
+  const unpick = () => {
+    if (picked) setDifficulty(picked.difficulty)
+    setPicked(null)
+    setClosedFor(name)
+  }
+
   const submit = () => {
     if (!parsed.name) return
-    const input = toInput(parsed, suggestion?.minutes ?? 0)
-    if (withSteps) input.subtasks = steps.map((s) => ({ id: newFieldSubtaskId(), name: s, isCompleted: false }))
+    const input = { ...toInput(parsed, from?.minutes || (suggestion?.minutes ?? 0)), boardId: goesTo }
+    if (from) {
+      input.description = from.description
+      input.category = parsed.category ?? from.category
+      input.subtasks = from.steps.map((s) => ({ id: newFieldSubtaskId(), name: s, isCompleted: false }))
+    }
+    if (withSteps && steps.length > 0) input.subtasks = steps.map((s) => ({ id: newFieldSubtaskId(), name: s, isCompleted: false }))
     addTask(input)
     setName('')
+    if (picked) setDifficulty(picked.difficulty)
+    setPicked(null)
+    setAt(-1)
+    setClosedFor(null)
     setDeclined(null)
     setWithSteps(false)
     // Keep the chain going: refocus for the next quick entry.
@@ -123,7 +161,30 @@ export function QuickAdd({ onMore, moreOpen = false, boardId = '' }: { onMore?: 
           ref={inputRef}
           type="text"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value)
+            setAt(-1)
+          }}
+          onKeyDown={(e) => {
+            if (offers.length === 0 || e.nativeEvent.isComposing) return
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault()
+              const count = offers.length + 1
+              setAt(((at + 1 + (e.key === 'ArrowDown' ? 1 : -1) + count) % count) - 1)
+            } else if (e.key === 'Enter' && offers[at]) {
+              e.preventDefault()
+              pick(offers[at])
+            } else if (e.key === 'Escape') {
+              setClosedFor(name)
+              setAt(-1)
+            }
+          }}
+          role="combobox"
+          aria-expanded={offers.length > 0}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={offers[at] ? `${listId}-${at}` : undefined}
+          autoComplete="off"
           onPaste={paste}
           placeholder="Add a task… e.g. Do the laundry tomorrow 1h d3"
           aria-label="Task name"
@@ -142,6 +203,28 @@ export function QuickAdd({ onMore, moreOpen = false, boardId = '' }: { onMore?: 
           </button>
         )}
       </div>
+      {offers.length > 0 && (
+        <div id={listId} role="listbox" aria-label="Done before" className="mx-2 mb-1 overflow-hidden rounded-2xl border border-stone-700 bg-stone-900/70 py-1 text-sm">
+          {offers.map((o, i) => (
+            // The field keeps the focus: arrows and Enter are its keyboard path.
+            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
+            <div
+              key={bankKey(o.name)}
+              id={`${listId}-${i}`}
+              role="option"
+              tabIndex={-1}
+              aria-selected={i === at}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(o)}
+              className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-stone-100 hover:bg-stone-700/60 ${i === at ? 'bg-stone-700/60' : ''}`}
+            >
+              <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: spectrumFor(o.difficulty).css }} />
+              <span className="min-w-0 flex-1 truncate">{o.name}</span>
+              <span className="shrink-0 text-xs text-stone-400">{[o.category, estimateLabel(o.minutes), o.steps.length > 0 && `${o.steps.length} step${o.steps.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ') || 'done before'}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="drawer" data-open={name !== ''}>
         <div className="space-y-2 px-4 pb-2 pt-1">
           <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Difficulty">
@@ -193,7 +276,7 @@ export function QuickAdd({ onMore, moreOpen = false, boardId = '' }: { onMore?: 
           )}
         </div>
       </div>
-      {(chips.length > 0 || suggestion || steps.length > 0) && (
+      {(chips.length > 0 || from || suggestion || steps.length > 0) && (
         <div className="flex flex-wrap items-center gap-1 px-4 pb-2 text-xs text-stone-400" aria-live="polite">
           <span className="sr-only">Understood:</span>
           {chips.map((c) => (
@@ -201,6 +284,14 @@ export function QuickAdd({ onMore, moreOpen = false, boardId = '' }: { onMore?: 
               {c}
             </span>
           ))}
+          {from && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600 bg-emerald-900/50 py-0.5 pl-2 pr-1 text-emerald-100">
+              {['Like last time', !parsed.category && from.category, parsed.estimatedTime === null && estimateLabel(from.minutes), from.steps.length > 0 && `${from.steps.length} step${from.steps.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
+              <button type="button" aria-label="Don't use its details" title="Don't use its details" onClick={unpick} className="h-4 w-4 rounded-full leading-none hover:bg-emerald-800">
+                ×
+              </button>
+            </span>
+          )}
           {suggestion && (
             <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-emerald-600 bg-emerald-900/30 py-0.5 pl-2 pr-1 text-emerald-100">
               About {estimateLabel(suggestion.minutes)}, {SOURCE_LABEL[suggestion.source]}

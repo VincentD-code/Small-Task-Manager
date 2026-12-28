@@ -6,7 +6,9 @@ import { clockLabel, estimateWith, FOCUS_LENGTHS, focusMinutesFor, MAX_FOCUS_MIN
 import { parseQuickAdd, quickTaskInput } from '../../domain/quick-parse'
 import { dateGroup, estimateLabel, isActive, sortByDue } from '../../domain/task-dates'
 import { elapsedSeconds, trackedLabel } from '../../domain/time-tracking'
+import { EMPTY_FILTER, filterTasks } from '../../domain/task-filter'
 import type { Task } from '../../domain/types'
+import { readOpenBoard } from '../../platform/flags'
 import { addAndFocusTask } from '../../state/actions'
 import { useFocus } from '../../state/focus'
 import { readFocusMinutes, startFocusSession, useFocusClock } from '../../state/focus-session'
@@ -80,9 +82,21 @@ function useTaskChoices(): { title: string; tasks: Task[] }[] {
   }, [tasks, focus])
 }
 
+function Choice({ group, checked, onChoose, label, hint, color }: { group: string; checked: boolean; onChoose: () => void; label: string; hint?: string; color?: string }) {
+  return (
+    <label className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-stone-100 hover:bg-stone-700/50 ${checked ? 'bg-emerald-900/50' : ''}`}>
+      <input type="radio" name={group} checked={checked} onChange={onChoose} aria-label={label} className="accent-emerald-600" />
+      {color && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />}
+      <span className="min-w-0 flex-1 break-words">{label}</span>
+      {hint && <span className="shrink-0 text-xs text-stone-400">{hint}</span>}
+    </label>
+  )
+}
+
 function SessionSetup() {
   const id = useId()
   const groups = useTaskChoices()
+  const boards = useTaskStore((s) => s.boards)
   const updateTask = useTaskStore((s) => s.updateTask)
   const categories = useCategories()
   const known = useMemo(() => categories.map((c) => c.name), [categories])
@@ -91,8 +105,21 @@ function SessionSetup() {
   /** The time as typed or picked; null follows the task. */
   const [typed, setTyped] = useState<string | null>(null)
 
-  const choices = groups.flatMap((g) => g.tasks)
-  const task = choice === NEW_TASK ? undefined : (choices.find((t) => t.id === choice) ?? choices[0])
+  const [search, setSearch] = useState('')
+  const [boardChoice, setBoardChoice] = useState(readOpenBoard)
+  const boardId = boards.some((b) => b.id === boardChoice) ? boardChoice : ''
+  const shown = useMemo(() => {
+    const filter = { ...EMPTY_FILTER, text: search }
+    return groups.map((g) => ({ ...g, tasks: filterTasks(g.tasks, filter).filter((t) => boardId === '' || t.boardId === boardId) })).filter((g) => g.tasks.length > 0)
+  }, [groups, search, boardId])
+  // What starts is always what is marked in the list on screen.
+  const choices = shown.flatMap((g) => g.tasks)
+  const isNew = choice === NEW_TASK || groups.length === 0
+  const task = isNew ? undefined : (choices.find((t) => t.id === choice) ?? choices[0])
+  const choose = (next: string) => {
+    setChoice(next)
+    setTyped(null)
+  }
   const parsed = parseQuickAdd(name, new Date(), known)
 
   const now = Date.now()
@@ -111,7 +138,7 @@ function SessionSetup() {
   const start = () => {
     if (!valid) return
     if (task) startFocusSession(task.id, Date.now(), minutes)
-    else if (parsed.name) addAndFocusTask(quickTaskInput(parsed, 5, minutes), minutes)
+    else if (isNew && parsed.name) addAndFocusTask({ ...quickTaskInput(parsed, 5, minutes), boardId }, minutes)
   }
 
   return (
@@ -124,33 +151,61 @@ function SessionSetup() {
       }}
     >
       <div>
-        <label htmlFor={`${id}-task`} className={fieldLabel}>
+        <p id={`${id}-task`} className={fieldLabel}>
           Task
-        </label>
-        <select
-          id={`${id}-task`}
-          value={task?.id ?? NEW_TASK}
-          onChange={(e) => {
-            setChoice(e.target.value)
-            setTyped(null)
-          }}
-          className={fieldInput}
-        >
-          <option value={NEW_TASK}>New task…</option>
-          {groups.map((g) => (
-            <optgroup key={g.title} label={g.title}>
+        </p>
+        {groups.length > 0 && (
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setTyped(null)
+              // Searching means an existing task.
+              if (choice === NEW_TASK) setChoice(null)
+            }}
+            // Enter would start the session.
+            onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+            aria-label="Search tasks"
+            placeholder="Search by name, category or step"
+            className={fieldInput}
+          />
+        )}
+        {boards.length > 0 && (
+          <div role="group" aria-label="Board" className="mt-2 flex flex-wrap gap-1.5">
+            {[{ id: '', name: 'All' }, ...boards].map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                aria-pressed={boardId === b.id}
+                className={toggleSmall(boardId === b.id)}
+                onClick={() => {
+                  setBoardChoice(b.id)
+                  setTyped(null)
+                }}
+              >
+                {b.name}
+              </button>
+            ))}
+          </div>
+        )}
+        <div role="radiogroup" aria-labelledby={`${id}-task`} className="mt-2 max-h-72 overflow-y-auto rounded-xl border border-stone-700 bg-stone-900/50 p-1 text-sm">
+          <Choice group={id} checked={isNew} onChoose={() => choose(NEW_TASK)} label="New task…" />
+          {shown.map((g) => (
+            <div key={g.title} role="group" aria-label={g.title}>
+              <p aria-hidden="true" className="px-2 pb-1 pt-2 text-xs text-stone-400">
+                {g.title}
+              </p>
               {g.tasks.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                  {t.estimatedTime > 0 && ` (${estimateLabel(t.estimatedTime)})`}
-                </option>
+                <Choice key={t.id} group={id} checked={task?.id === t.id} onChoose={() => choose(t.id)} label={t.name} hint={[t.category, estimateLabel(t.estimatedTime)].filter(Boolean).join(' · ')} color={spectrumFor(t.difficulty).css} />
               ))}
-            </optgroup>
+            </div>
           ))}
-        </select>
+          {groups.length > 0 && shown.length === 0 && <p className="px-2 py-3 text-stone-400">No tasks match. Try another board, or start a new task.</p>}
+        </div>
         {task ? (
           <p className="mt-2 text-sm text-stone-400">{timeSummary(task, needs, now)}</p>
-        ) : (
+        ) : isNew && (
           <div className="mt-3">
             <label htmlFor={`${id}-name`} className={fieldLabel}>
               What will you work on?
@@ -207,7 +262,7 @@ function SessionSetup() {
       </fieldset>
 
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <button type="submit" disabled={!valid || (!task && !parsed.name)} className={`${buttonPrimary} disabled:cursor-not-allowed disabled:opacity-40`}>
+        <button type="submit" disabled={!valid || (!task && !(isNew && parsed.name))} className={`${buttonPrimary} disabled:cursor-not-allowed disabled:opacity-40`}>
           Start focus
         </button>
         {task && canSaveEstimate && (

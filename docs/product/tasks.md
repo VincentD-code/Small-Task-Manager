@@ -176,6 +176,19 @@ of them brings birds to the tree for the rest of the day: a visual bonus,
 never points. The focus lasts one local day (`task-tree-focus`, a pref,
 not in backups); rules in `domain/focus.ts`.
 
+## Task bank
+
+`src/domain/task-bank.ts`. Finishing a task saves its name, notes, category,
+difficulty, time and step names (`bank` in the task store, schema v25), once per
+name, the latest details winning. Work finished before v25 comes from its
+fruits, with name, difficulty and time only.
+
+- **The box icon** opens the bank: search, *Add* (to the open board, else the board
+  it was on; no dates or repeat), *Remove* (hidden until it is done again).
+- **Quick add** offers matching finished tasks not already on the list (arrows and
+  Enter, or a click). Details typed in the text win over the bank's.
+- Taking back the only completion of a task takes it out of the bank.
+
 ## Focus mode
 
 The **Focus tab**, **Focus for …** in a row's ⋯ menu, or **F** on the focused
@@ -188,7 +201,8 @@ above.)
   A repeating task gets its full estimate each time, because its tracked
   time adds up over all rounds. A session is 4 hours at most.
 - **Focus tab** (`features/focus/FocusPanel.tsx`): pick a task (today's focus
-  first, then due ones) or type a new one with quick-add details, and choose
+  first, then due ones; search and board buttons narrow the list, beginning with
+  the open board) or type a new one with quick-add details, and choose
   1 to 240 minutes. **Set task estimate to …** writes tracked time plus this
   session back to the task. While a session runs the tab shows a large clock
   in place of the bar.

@@ -8,6 +8,7 @@ import type { BoardMode } from '../domain/board'
 import { categoryKey } from '../domain/categories'
 import { isActive, sortByManual } from '../domain/task-dates'
 import { isWaiting, returnLabel } from '../domain/recurrence'
+import { bankEntryOf, bankKey, bankTaskInput, type BankEntry, type BankItem } from '../domain/task-bank'
 import { rescheduleOverdue } from '../domain/plan'
 import { growthPointsFor, stageForPoints } from '../engine/fruits'
 import { fruitGrowth, growthOfSteps, stepGrowth, workMinutes } from '../domain/growth'
@@ -83,6 +84,7 @@ export function completeTask(id: string): boolean {
   } catch {
     // never break completion on fruit issues
   }
+  if (done) useTaskStore.getState().bankTask(bankEntryOf(done))
   if (bud) clearFocusSession()
   growForFruits()
   if (rooted) {
@@ -102,6 +104,28 @@ export function completeTask(id: string): boolean {
   return rooted
 }
 
+/** A completion was taken back: without any fruit left, the bank has nothing to remember. */
+function unbankIfNeverDone(name: string): void {
+  const { archive, pastSeasons } = useTreeGrowthStore.getState()
+  const key = bankKey(name)
+  const done = [useFruitStore.getState().fruits, ...[...archive, ...pastSeasons].map((s) => s.fruits)].some((list) => list.some((f) => bankKey(f.taskName) === key))
+  if (!done) useTaskStore.getState().unbankTask(name)
+}
+
+/** Add a task from the bank, to `boardId` or else the board it was on. The toast offers Undo. */
+export function addFromBank(entry: BankEntry, boardId = ''): void {
+  useTaskStore.getState().addTask(bankTaskInput(entry, boardId))
+  const added = useTaskStore.getState().tasks.at(-1)
+  if (added) emit('tasks-undoable', { text: `Added "${added.name}"`, undo: () => useTaskStore.getState().removeTask(added.id) })
+}
+
+/** Take a task out of the bank; doing it again brings it back. Fruits stay. */
+export function removeFromBank({ times: _times, ...entry }: BankItem): void {
+  const before = useTaskStore.getState().bank.find((e) => bankKey(e.name) === bankKey(entry.name))
+  useTaskStore.getState().bankTask({ ...entry, hidden: true })
+  emit('tasks-undoable', { text: `Removed "${entry.name}" from the task bank`, undo: () => (before ? useTaskStore.getState().bankTask(before) : useTaskStore.getState().unbankTask(entry.name)) })
+}
+
 /**
  * Honest un-complete: the task becomes active again and its latest fruit is
  * removed. The tree keeps its branches (growth never shrinks).
@@ -115,6 +139,7 @@ export function uncompleteTask(id: string): void {
   } catch {
     // never break un-completion on fruit issues
   }
+  unbankIfNeverDone(task.name)
 }
 
 /**
@@ -125,6 +150,7 @@ export function uncompleteTask(id: string): void {
 export function undoCompletion(before: Task, fruitId: string | null): void {
   useTaskStore.getState().restoreTasks([before])
   if (fruitId) useFruitStore.getState().removeFruit(fruitId)
+  unbankIfNeverDone(before.name)
 }
 
 /** Delete a task; the toast offers Undo. Its fruits stay on the tree. */
@@ -147,6 +173,7 @@ export function deleteWithGrowth(id: string): void {
   const before = seasonPoints()
   useTaskStore.getState().removeTask(id)
   for (const f of fruits) useFruitStore.getState().removeFruit(f.id)
+  unbankIfNeverDone(task.name)
   const after = seasonPoints()
   // Points past World Tree were never part of the tree's size.
   useTreeGrowthStore.getState().shrinkBy(Math.min(100, before) - Math.min(100, after))
@@ -155,6 +182,7 @@ export function deleteWithGrowth(id: string): void {
     text: `Deleted "${task.name}"${what}`,
     undo: () => {
       useTaskStore.getState().restoreTasks([task])
+      useTaskStore.getState().bankTask(bankEntryOf(task))
       // The fruits belong to that season's tree; a new one has begun.
       if (useTreeGrowthStore.getState().generation !== generation) return
       for (const f of fruits) useFruitStore.getState().addFruit(f)
@@ -292,9 +320,9 @@ export function moveCategoryToBoard(name: string, from: string, to: string): voi
 
 /** Remembers the categories as they are; call the result to put them back. */
 function categoryUndo(name: string): () => void {
-  const { categories, categoryLinks, tasks, restoreCategories } = useTaskStore.getState()
+  const { categories, categoryLinks, bank, tasks, restoreCategories } = useTaskStore.getState()
   const mine = new Map(tasks.filter((t) => categoryKey(t.category) === categoryKey(name)).map((t) => [t.id, { category: t.category, boardId: t.boardId }] as const))
-  return () => restoreCategories({ categories, categoryLinks }, mine)
+  return () => restoreCategories({ categories, categoryLinks, bank }, mine)
 }
 
 /** A task typed into a board column. */

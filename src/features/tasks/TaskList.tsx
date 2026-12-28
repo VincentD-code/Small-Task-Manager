@@ -19,7 +19,9 @@ import { useFruitStore } from '../../state/fruitStore'
 import { useGoogleSync } from '../../state/google-sync'
 import { BoardTabs } from './BoardTabs'
 import { BoardView } from './BoardView'
+import { TaskBank } from './TaskBank'
 import { TaskRow } from './TaskRow'
+import { readOpenBoard, writeOpenBoard } from '../../platform/flags'
 import { safeStorage } from '../../platform/storage'
 import { buttonSmall, iconButton, panel } from '../../ui/styles'
 import { Icon } from '../../ui/icons'
@@ -38,7 +40,6 @@ import { categoryColors, categoryKey } from '../../domain/categories'
 const CalendarView = lazy(() => import('./CalendarView').then((m) => ({ default: m.CalendarView })))
 
 const SORT_KEY = 'task-tree-sort'
-const OPEN_BOARD_KEY = 'task-tree-open-board'
 
 type SortMode = 'manual' | 'due' | 'category' | 'board' | 'calendar'
 
@@ -70,13 +71,13 @@ export function TaskList() {
   const season = Math.max(grown, useSeasonPoints().points)
   const [sortMode, setSortMode] = useState<SortMode>(initialSort)
   const boards = useTaskStore((s) => s.boards)
-  const [boardPref, setBoardPref] = useState(() => safeStorage.get(OPEN_BOARD_KEY) ?? '')
+  const [boardPref, setBoardPref] = useState(readOpenBoard)
   // A deleted board falls back to every task.
   const boardId = boards.some((b) => b.id === boardPref) ? boardPref : ''
   /** The board on screen ('' = every task): lists show only its tasks, and new ones go to it. The calendar shows all. */
   const addTo = sortMode === 'calendar' ? '' : boardId
   const openBoard = (id: string) => {
-    safeStorage.set(OPEN_BOARD_KEY, id)
+    writeOpenBoard(id)
     setBoardPref(id)
   }
   const updateTask = useTaskStore((s) => s.updateTask)
@@ -91,6 +92,7 @@ export function TaskList() {
   const searchRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const [showKeys, setShowKeys] = useState(false)
+  const [showBank, setShowBank] = useState(false)
   useTaskShortcuts(rootRef, useCallback(() => setShowKeys(true), []))
   const filtering = isFilterActive(filter)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -214,6 +216,7 @@ export function TaskList() {
 
   return (
     <div ref={rootRef} className="space-y-4">
+      {showBank && <TaskBank boardId={addTo} onClose={() => setShowBank(false)} />}
       {showKeys && (
         <ConfirmDialog
           title="Keyboard shortcuts"
@@ -291,6 +294,9 @@ export function TaskList() {
               <Icon name="search" />
             </button>
           )}
+          <button type="button" onClick={() => setShowBank(true)} className={iconButton} aria-label="Task bank" title="Task bank: add something you have done before">
+            <Icon name="bank" />
+          </button>
           <button type="button" onClick={() => setShowKeys(true)} className={iconButton} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
             <span aria-hidden="true" className="text-sm font-semibold">?</span>
           </button>

@@ -6,6 +6,7 @@ import { dayDiff, dayKeyOf, isDayKey, localDayKey } from '../domain/dates'
 import { cleanBoardName, MAX_BOARDS, sanitizeBoards, type Board } from '../domain/board'
 import { categoryKey, categoryStacks, cleanCategoryName, entriesOf, MAX_CATEGORIES, placeCategory, sanitizeCategories, type CategoryEntry, type CategorySide } from '../domain/categories'
 import { linksOfCategory, sanitizeCategoryLinks, sanitizeStudyLinks, type CategoryLinks, type StudyLink } from '../domain/study-links'
+import { bankEntryOf, bankKey, putInBank, sanitizeBank, type BankEntry } from '../domain/task-bank'
 import { stepGrowth } from '../domain/growth'
 import { earlierGrowth } from '../domain/sanitize'
 import { cleanRepeatDays, isWaiting, newRound, nextRecurrence, onRepeatDays, repeatStepDays, resumed } from '../domain/recurrence'
@@ -124,10 +125,13 @@ function categoriesOnKnownBoards(categories: CategoryEntry[], boards: readonly B
 }
 
 /** The saved tasks, repaired; entries that are not objects are dropped. */
-function readSaved(persisted: unknown): Pick<TaskStore, 'tasks' | 'categoryLinks' | 'boards' | 'categories'> {
+function readSaved(persisted: unknown): Pick<TaskStore, 'tasks' | 'categoryLinks' | 'boards' | 'categories' | 'bank'> {
   const r = asRecord(persisted)
   const boards = sanitizeBoards(r.boards)
-  return { tasks: onKnownBoards(asRecords(r.tasks).map(sanitizeTask), boards), boards, categories: categoriesOnKnownBoards(sanitizeCategories(r.categories), boards), categoryLinks: sanitizeCategoryLinks(r.categoryLinks) }
+  const tasks = onKnownBoards(asRecords(r.tasks).map(sanitizeTask), boards)
+  // v25: before it, the finished tasks still in the list begin the bank.
+  const bank = Array.isArray(r.bank) ? sanitizeBank(r.bank) : tasks.filter((t) => t.isCompleted).reduce<BankEntry[]>((all, t) => putInBank(all, bankEntryOf(t)), [])
+  return { tasks, bank, boards, categories: categoriesOnKnownBoards(sanitizeCategories(r.categories), boards), categoryLinks: sanitizeCategoryLinks(r.categoryLinks) }
 }
 
 interface TaskStore {
@@ -156,7 +160,13 @@ interface TaskStore {
   /** Move a category and its tasks to a board ('' = none): the tasks of board `from`, or all of them for ''. */
   sendCategory: (name: string, from: string, to: string) => void
   /** Undo of a rename, removal or move: the lists as they were, and these tasks' places. */
-  restoreCategories: (before: Pick<TaskStore, 'categories' | 'categoryLinks'>, places: ReadonlyMap<string, Pick<Task, 'category' | 'boardId'>>) => void
+  restoreCategories: (before: Pick<TaskStore, 'categories' | 'categoryLinks' | 'bank'>, places: ReadonlyMap<string, Pick<Task, 'category' | 'boardId'>>) => void
+  /** v25: details of finished tasks, once per name (see domain/task-bank). */
+  bank: BankEntry[]
+  /** Add or replace an entry. */
+  bankTask: (entry: BankEntry) => void
+  /** Drop an entry (its task turned out not to be done). */
+  unbankTask: (name: string) => void
   /** v17: "Study with" links shared by all tasks of a category. */
   categoryLinks: CategoryLinks
   setTaskLinks: (id: string, links: readonly StudyLink[]) => void
@@ -308,6 +318,10 @@ export const useTaskStore = create<TaskStore>()(
       categoryLinks: {},
       boards: [],
       categories: [],
+      bank: [],
+
+      bankTask: (entry) => set((state) => ({ bank: putInBank(state.bank, entry) })),
+      unbankTask: (name) => set((state) => ({ bank: state.bank.filter((e) => bankKey(e.name) !== bankKey(name)) })),
 
       moveBoard: (id, by) => {
         const boards = [...get().boards]
@@ -331,7 +345,7 @@ export const useTaskStore = create<TaskStore>()(
       },
 
       renameCategory: (from, raw) => {
-        const { tasks, categories, categoryLinks } = get()
+        const { tasks, categories, categoryLinks, bank } = get()
         const typed = cleanCategoryName(raw)
         const key = categoryKey(from)
         if (!typed || !key) return null
@@ -344,6 +358,7 @@ export const useTaskStore = create<TaskStore>()(
           categories: entriesOf(stacks.map((stack) => stack.flatMap((c) => (categoryKey(c.name) !== key ? [c] : joined ? [] : [{ ...c, name }])))),
           categoryLinks: sanitizeCategoryLinks({ ...links, [categoryKey(name)]: [...linksOfCategory(links, name), ...moved] }),
           tasks: tasks.map((t) => (categoryKey(t.category) === key ? { ...t, category: name } : t)),
+          bank: bank.map((e) => (categoryKey(e.category) === key ? { ...e, category: name } : e)),
         })
         return name
       },
@@ -358,6 +373,7 @@ export const useTaskStore = create<TaskStore>()(
             categories: entriesOf(categoryStacks(state.tasks, state.categories).map((stack) => stack.filter((c) => categoryKey(c.name) !== key))),
             categoryLinks,
             tasks: state.tasks.map((t) => (categoryKey(t.category) === key ? { ...t, category: '' } : t)),
+            bank: state.bank.map((e) => (categoryKey(e.category) === key ? { ...e, category: '' } : e)),
           }
         })
       },
@@ -376,8 +392,8 @@ export const useTaskStore = create<TaskStore>()(
         })
       },
 
-      restoreCategories: ({ categories, categoryLinks }, places) => {
-        set((state) => ({ categories, categoryLinks, tasks: state.tasks.map((t) => (places.has(t.id) ? { ...t, ...places.get(t.id) } : t)) }))
+      restoreCategories: ({ categories, categoryLinks, bank }, places) => {
+        set((state) => ({ categories, categoryLinks, bank, tasks: state.tasks.map((t) => (places.has(t.id) ? { ...t, ...places.get(t.id) } : t)) }))
       },
 
       addBoard: (raw) => {
@@ -593,10 +609,10 @@ export const useTaskStore = create<TaskStore>()(
       name: 'task-store',
       storage: localStorageJSON(),
       version: STORE_SCHEMA_VERSION,
-      partialize: (s) => ({ tasks: s.tasks, categoryLinks: s.categoryLinks, boards: s.boards, categories: s.categories }),
+      partialize: (s) => ({ tasks: s.tasks, categoryLinks: s.categoryLinks, boards: s.boards, categories: s.categories, bank: s.bank }),
       migrate: (persisted, version) => {
         // Newer backup into older app: refuse instead of parsing unknowns.
-        if (isNewerPersistedVersion(version)) return { tasks: [], categoryLinks: {}, boards: [], categories: [] } as unknown as TaskStore
+        if (isNewerPersistedVersion(version)) return { tasks: [], categoryLinks: {}, boards: [], categories: [], bank: [] } as unknown as TaskStore
         return readSaved(persisted) as unknown as TaskStore
       },
       // Every load is repaired, not only old saves: a damaged one (or an
