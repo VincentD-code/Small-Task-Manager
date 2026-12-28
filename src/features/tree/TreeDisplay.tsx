@@ -15,8 +15,8 @@ import { localDayKey } from '../../domain/dates'
 import { useFocusBud } from './use-focus-bud'
 import { FocusBirds } from './FocusBirds'
 import { WeatherLayer } from './WeatherLayer'
-import { readSkyPref, readWeatherPref } from '../../platform/flags'
-import { isBrightSky, localHour, SKY_BACKGROUND, skyPhase, type SkyPhase } from '../../domain/sky'
+import { currentSkyPhase, readWeatherPref } from '../../platform/flags'
+import { isBrightSky, SKY_BACKGROUND, type SkyPhase } from '../../domain/sky'
 import { useTaskStore } from '../../state/taskStore'
 import { isOverdue } from '../../domain/task-dates'
 import { wiltLevel } from '../../domain/wilt'
@@ -74,9 +74,9 @@ export function TreeDisplay() {
   const [openSeason, setOpenSeason] = useState<ArchivedTree | null>(null)
   const [timelapse, setTimelapse] = useState(false)
   // Sky phase: re-checked every minute (Auto follows the clock).
-  const [phase, setPhase] = useState(() => skyPhase(readSkyPref(), localHour(Date.now())))
+  const [phase, setPhase] = useState<SkyPhase>(currentSkyPhase)
   useEffect(() => {
-    const id = setInterval(() => setPhase(skyPhase(readSkyPref(), localHour(Date.now()))), 60_000)
+    const id = setInterval(() => setPhase(currentSkyPhase()), 60_000)
     return () => clearInterval(id)
   }, [])
   const scene = useTreeGrowthStore((s) => s.scene)

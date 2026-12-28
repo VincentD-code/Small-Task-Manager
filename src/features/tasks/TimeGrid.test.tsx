@@ -38,4 +38,25 @@ describe('time grid', () => {
     rerender(<EventDetails event={event({ location: 'https://zoom.us/j/1' })} onClose={() => {}} />)
     expect(screen.getByRole('link', { name: 'https://zoom.us/j/1' })).toHaveAttribute('href', 'https://zoom.us/j/1')
   })
+
+  it('the sun and the moon are changed by pressing them, and stay', () => {
+    localStorage.clear()
+    const grid = () => <TimeGrid days={[{ day: '2026-12-30', label: 'Wed', tasks: [], events: [], fruits: [] }]} onOpenEvent={() => {}} />
+    const { unmount } = render(grid())
+    fireEvent.click(screen.getByRole('button', { name: /^Go to sleep/ }))
+    const moon = screen.getByLabelText('Go to sleep (moon)')
+    expect(moon).toHaveFocus()
+    // Unusable times are not saved.
+    fireEvent.change(moon, { target: { value: '07:30' } })
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(localStorage.getItem('task-tree-day-hours')).toBeNull()
+    fireEvent.change(moon, { target: { value: '23:15' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    unmount()
+    render(grid())
+    expect(screen.getByRole('button', { name: /^Go to sleep/ })).toHaveStyle({ top: '1209px' })
+    expect(localStorage.getItem('task-tree-day-hours')).toBe('450-1395')
+  })
 })

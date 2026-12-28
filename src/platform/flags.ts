@@ -1,6 +1,6 @@
 /** Preference flags in localStorage (one-release legacy-key migration). */
 import { safeStorage } from './storage'
-import { parseSkyPref, type SkyPref } from '../domain/sky'
+import { formatSkyHours, localHour, parseSkyHours, parseSkyPref, skyPhase, type SkyHours, type SkyPhase, type SkyPref } from '../domain/sky'
 
 export type LightDir = 'left' | 'right'
 
@@ -77,3 +77,12 @@ export const SKY_KEY = 'task-tree-sky'
 export function readSkyPref(storage?: FlagStorage): SkyPref {
   return parseSkyPref(storage ? storage.getItem(SKY_KEY) : safeStorage.get(SKY_KEY))
 }
+
+/** When the user gets up (sun) and goes to sleep (moon). */
+export const SKY_HOURS_KEY = 'task-tree-day-hours'
+
+export const readSkyHours = (): SkyHours => parseSkyHours(safeStorage.get(SKY_HOURS_KEY))
+export const writeSkyHours = (hours: SkyHours): void => void safeStorage.set(SKY_HOURS_KEY, formatSkyHours(hours))
+
+/** The sky right now, by the user's settings. */
+export const currentSkyPhase = (): SkyPhase => skyPhase(readSkyPref(), localHour(Date.now()), readSkyHours())

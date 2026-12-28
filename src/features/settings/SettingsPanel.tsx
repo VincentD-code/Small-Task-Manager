@@ -6,12 +6,13 @@ import { GoogleSettings } from './GoogleSettings'
 import { useGoogleSync } from '../../state/google-sync'
 import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../../platform/sound'
 import { safeStorage } from '../../platform/storage'
-import { LIGHT_KEY, PARTICLE_FLAG_KEY, SKY_KEY, WEATHER_KEY, WIND_FLAG, readLightDir, readParticlesFlag, readSkyPref, readWeatherPref, readWindFlag, type WeatherPrefValue } from '../../platform/flags'
+import { LIGHT_KEY, PARTICLE_FLAG_KEY, SKY_KEY, WEATHER_KEY, WIND_FLAG, readLightDir, readParticlesFlag, readSkyHours, readSkyPref, readWeatherPref, readWindFlag, writeSkyHours, type WeatherPrefValue } from '../../platform/flags'
 import { canInstall, promptInstall, subscribeInstall } from '../../platform/pwa/install'
 import { hasLaunchFiles, subscribeLaunch } from '../../platform/pwa/launch'
 import { refreshBackdrop, setBackdrop, useBackdrop } from '../../state/backdrop'
 import { withTransition } from '../../ui/transition'
 import { toast } from '../../ui/toast-store'
+import { DayHoursFields } from '../../ui/DayHoursFields'
 import { buttonSmall, sectionHeading, toggleSmall } from '../../ui/styles'
 import { readThemePref, setThemePref, type ThemePref } from '../../platform/theme'
 import type { SkyPref } from '../../domain/sky'
@@ -262,7 +263,7 @@ export function SettingsPanel() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p id="sky-label" className="text-sm text-stone-200">Sky</p>
-            <p className="text-xs text-stone-400">Auto follows your clock: dawn, day, dusk and night. Or keep it always day or always night. A few backgrounds have their own light.</p>
+            <p className="text-xs text-stone-400">Auto follows your day below: dawn, day, dusk and night. Or keep it always day or always night. A few backgrounds have their own light.</p>
           </div>
           <div role="radiogroup" aria-labelledby="sky-label" className="flex flex-wrap gap-1">
             {SKY_CHOICES.map((c) => (
@@ -282,6 +283,20 @@ export function SettingsPanel() {
                 {c.label}
               </button>
             ))}
+          </div>
+        </div>
+        <div>
+          <p className="text-sm text-stone-200">Your day</p>
+          <p className="mb-2 text-xs text-stone-400">Where the sun and the moon stand in the calendar, and when the sky behind your tree gets light and dark.</p>
+          <div className="max-w-sm">
+            <DayHoursFields
+              initial={readSkyHours()}
+              onChange={(hours) => {
+                if (!hours) return
+                writeSkyHours(hours)
+                refreshBackdrop()
+              }}
+            />
           </div>
         </div>
       </Section>

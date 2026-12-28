@@ -21,7 +21,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-28: 549/549 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-28: 553/553 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -184,6 +184,9 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   split into subtasks that each give part of the points. Derived from the
   ticks (`stepGrowth`), never stored as a sum; the total stays the task's
   worth, and a step counts in one season only.
+- 2026-12-28 — **Sun and moon (v0.21.0):** they stand for the user's get-up and
+  sleep times, not the astronomical ones (no location needed); one pair of
+  times drives the calendar and the tree's Auto sky.
 
 ## Working notes
 

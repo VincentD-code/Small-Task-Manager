@@ -4,6 +4,13 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.21.0 — 2026-12-28
+
+- **Your own sun and moon**: in the calendar's Week and Day, the sun marks when
+  you get up and the moon when you go to sleep. Press either one to change the
+  times, or use Settings → Tree → Your day. Times past midnight work.
+- The sky behind your tree follows the same times.
+
 ## 0.20.0 — 2026-12-28
 
 - **Steps grow the tree**: ticking a subtask gives its share of what the task

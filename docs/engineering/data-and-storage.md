@@ -126,6 +126,7 @@ migrated; see `src/platform/flags.ts`):
 | `task-tree-google-links` | what the last Google sync saw, and ticks still to send; dropped by Restore and rebuilt from `externalId` |
 | `task-tree-google-calendar` | Google Calendar on (`on`), or the id of Hourwood's own calendar |
 | `task-tree-calendar` | calendar range: `month`, `week` or `day` |
+| `task-tree-day-hours` | get-up and sleep times, as minutes after midnight (`450-1230`) |
 | `task-tree-open-board` | id of the board that is open |
 | `task-tree-board` | board columns: `progress` or `category` |
 | `task-tree-backdrop` | living backdrop behind the screens (default on) |

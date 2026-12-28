@@ -7,20 +7,66 @@
 export type SkyPref = 'auto' | 'day' | 'night'
 export type SkyPhase = 'dawn' | 'day' | 'dusk' | 'night'
 
-/** Local hours (fractional) where each phase starts in Auto. */
-export const DAWN = 5.5
-export const DAY = 7.5
-export const DUSK = 18.5
-export const NIGHT = 20.5
+/** The user's day, in minutes after midnight: up with the sun, asleep with the moon. May run past midnight. */
+export interface SkyHours {
+  sun: number
+  moon: number
+}
 
-export function skyPhase(pref: SkyPref, hour: number): SkyPhase {
+export const DEFAULT_SKY_HOURS: SkyHours = { sun: 450, moon: 1230 }
+const DAY_MINUTES = 1440
+/** Day and night each last at least this long. */
+const MIN_PART = 60
+/** Dawn and dusk, shorter when the day or the night is. */
+const TWILIGHT = 120
+
+const wrap = (minutes: number) => ((minutes % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES
+const dayLength = (h: SkyHours) => wrap(h.moon - h.sun)
+const twilight = (h: SkyHours) => Math.min(TWILIGHT, dayLength(h) / 3, (DAY_MINUTES - dayLength(h)) / 3)
+
+export function isSkyHours(h: SkyHours): boolean {
+  const ok = (m: number) => Number.isInteger(m) && m >= 0 && m < DAY_MINUTES
+  return ok(h.sun) && ok(h.moon) && dayLength(h) >= MIN_PART && DAY_MINUTES - dayLength(h) >= MIN_PART
+}
+
+/** Saved as "450-1230"; anything else is the default. */
+export function parseSkyHours(raw: string | null): SkyHours {
+  const m = /^(\d{1,4})-(\d{1,4})$/.exec(raw ?? '')
+  const hours = m ? { sun: Number(m[1]), moon: Number(m[2]) } : DEFAULT_SKY_HOURS
+  return isSkyHours(hours) ? hours : DEFAULT_SKY_HOURS
+}
+
+export const formatSkyHours = (h: SkyHours) => `${h.sun}-${h.moon}`
+
+/** Dawn comes before the sun, dusk before the moon. */
+export function skyPhase(pref: SkyPref, hour: number, hours: SkyHours = DEFAULT_SKY_HOURS): SkyPhase {
   if (pref === 'day') return 'day'
   if (pref === 'night') return 'night'
-  const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12
-  if (h >= DAWN && h < DAY) return 'dawn'
-  if (h >= DAY && h < DUSK) return 'day'
-  if (h >= DUSK && h < NIGHT) return 'dusk'
-  return 'night'
+  const since = wrap((Number.isFinite(hour) ? hour * 60 : hours.sun) - hours.sun)
+  if (since < dayLength(hours) - twilight(hours)) return 'day'
+  if (since < dayLength(hours)) return 'dusk'
+  return since < DAY_MINUTES - twilight(hours) ? 'night' : 'dawn'
+}
+
+export type SkyTint = 'night' | 'warm' | 'clear'
+
+/** Colour stops over one day for the calendar, in minutes and in order. The first and last lie outside it, so the day wraps. */
+export function skyStops(h: SkyHours): { at: number; tint: SkyTint }[] {
+  const t = twilight(h)
+  const stops = (
+    [
+      [h.sun - t * 1.25, 'night'],
+      [h.sun - t / 2, 'warm'],
+      [h.sun + t / 4, 'clear'],
+      [h.moon - t * 1.25, 'clear'],
+      [h.moon - t / 2, 'warm'],
+      [h.moon + t / 4, 'night'],
+    ] as const
+  )
+    .map(([at, tint]) => ({ at: wrap(at), tint: tint as SkyTint }))
+    .sort((a, b) => a.at - b.at)
+  const [first, last] = [stops[0], stops[stops.length - 1]]
+  return [{ ...last, at: last.at - DAY_MINUTES }, ...stops, { ...first, at: first.at + DAY_MINUTES }]
 }
 
 /** Local hour of a timestamp, with minutes as a fraction. */

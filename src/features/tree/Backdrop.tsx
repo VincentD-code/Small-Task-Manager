@@ -2,17 +2,15 @@ import { useEffect, useState } from 'react'
 import { useSeasonPoints } from '../../state/hooks'
 import { sceneFor, scenePhase } from '../../engine/pixel/scenery'
 import { isOverdue } from '../../domain/task-dates'
-import { isBrightSky, localHour, SKY_BACKGROUND, skyPhase } from '../../domain/sky'
+import { isBrightSky, SKY_BACKGROUND } from '../../domain/sky'
 import { wiltLevel } from '../../domain/wilt'
-import { lightSignFor, readLightDir, readSkyPref, readTaskwoodFlag, readWeatherPref } from '../../platform/flags'
+import { currentSkyPhase, lightSignFor, readLightDir, readTaskwoodFlag, readWeatherPref } from '../../platform/flags'
 import { useFruitStore } from '../../state/fruitStore'
 import { useTaskStore } from '../../state/taskStore'
 import { useTreeGrowthStore } from '../../state/treeGrowthStore'
 import { PixelTreeCanvas } from './PixelTreeCanvas'
 import { WeatherLayer } from './WeatherLayer'
 import { useFocusBud } from './use-focus-bud'
-
-const readPhase = () => skyPhase(readSkyPref(), localHour(Date.now()))
 
 /**
  * The season's tree in its world, behind every screen but the Tree tab. It
@@ -28,10 +26,10 @@ export default function Backdrop() {
   const overdue = useTaskStore((s) => s.tasks.filter((t) => isOverdue(t)).length)
   const bud = useFocusBud()
   const { points } = useSeasonPoints()
-  const [phase, setPhase] = useState(readPhase)
+  const [phase, setPhase] = useState(currentSkyPhase)
 
   useEffect(() => {
-    const id = setInterval(() => setPhase(readPhase()), 60_000)
+    const id = setInterval(() => setPhase(currentSkyPhase()), 60_000)
     return () => clearInterval(id)
   }, [])
   // Plants the first seed, like the Tree tab does.

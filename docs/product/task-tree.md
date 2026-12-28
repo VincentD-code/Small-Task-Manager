@@ -256,8 +256,11 @@ How they are painted: [art-style.md](art-style.md#ground-and-backgrounds).
 ## Day and night sky
 
 Backgrounds follow the hour (`domain/sky.ts`): **Settings → Tree →
-Sky** is Auto (follows the local clock: dawn from 5:30, day from 7:30,
-dusk from 18:30, night from 20:30), Day or Night (`task-tree-sky`).
+Sky** is Auto, Day or Night (`task-tree-sky`). Auto follows the user's day
+(`task-tree-day-hours`): day begins when they get up (the sun, 7:30 unless
+changed), night when they go to sleep (the moon, 20:30), each after up to two
+hours of dawn or dusk. The calendar's sun, moon and tint use the same times,
+and pressing the sun or moon there changes them.
 Windows, lanterns and lava glow after dark, and the Snowfield has northern
 lights at night. Mushroom Hollow, Crystal Cave and The Moon have their own
 light and no weather. On a day sky, snow gets a thin dark outline, the

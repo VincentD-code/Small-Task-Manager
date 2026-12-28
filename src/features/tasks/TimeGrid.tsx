@@ -4,15 +4,16 @@ import type { GoogleEvent } from '../../domain/google-calendar'
 import { dayKeyToDate, localDayKey } from '../../domain/dates'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { DAY_MINUTES, isAllDay, isPast, layoutDay } from '../../domain/time-grid'
-import { DAWN, DAY, DUSK, NIGHT } from '../../domain/sky'
+import { skyStops, type SkyHours, type SkyTint } from '../../domain/sky'
+import { readSkyHours, writeSkyHours } from '../../platform/flags'
+import { refreshBackdrop } from '../../state/backdrop'
 import { PixelIcon } from '../../ui/PixelIcon'
 import { useMinute } from '../../ui/use-minute'
+import { DayHoursDialog } from './DayHoursDialog'
 
 const HOUR_PX = 52
 const PX = HOUR_PX / 60
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
-/** Where the grid opens when today isn't shown. */
-const MORNING = 7
 /** All-day events and tasks per day in Week before "Show all": the hours must stay in view. */
 const MAX_STRIP = 4
 /** Fruits drawn per day before "+n". */
@@ -37,10 +38,9 @@ interface Props {
 }
 
 /** Night blue, a warm dawn and dusk, clear day: the hours of the tree's own sky. */
-const at = (hour: number) => `${(hour / 24) * 100}%`
-const NIGHT_TINT = 'rgb(60 74 150 / 0.22)'
-const WARM_TINT = 'rgb(224 138 84 / 0.2)'
-const SKY = `linear-gradient(to bottom, ${NIGHT_TINT} ${at(DAWN - 0.5)}, ${WARM_TINT} ${at((DAWN + DAY) / 2)}, transparent ${at(DAY + 0.5)}, transparent ${at(DUSK - 0.5)}, ${WARM_TINT} ${at((DUSK + NIGHT) / 2)}, ${NIGHT_TINT} ${at(NIGHT + 0.5)})`
+const TINTS: Record<SkyTint, string> = { night: 'rgb(60 74 150 / 0.22)', warm: 'rgb(224 138 84 / 0.2)', clear: 'transparent' }
+const skyGradient = (hours: SkyHours) => `linear-gradient(to bottom, ${skyStops(hours).map((s) => `${TINTS[s.tint]} ${(s.at / DAY_MINUTES) * 100}%`).join(', ')})`
+const timeLabel = (minutes: number) => new Date(2026, 0, 1, 0, minutes).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 /** Leaf-shaped corners. */
 const LEAF = 'rounded-[3px_12px_3px_12px]'
 
@@ -57,13 +57,15 @@ export function TimeGrid({ days, onOpenDay, onOpenEvent }: Props) {
   const nowMinute = now.getHours() * 60 + now.getMinutes()
   const scroller = useRef<HTMLDivElement>(null)
   const wide = days.length === 1
+  const [hours, setHours] = useState(readSkyHours)
+  const [editing, setEditing] = useState<'sun' | 'moon' | null>(null)
   const [showAll, setShowAll] = useState(false)
   const most = Math.max(...days.map((d) => d.tasks.length + d.events.filter(isAllDay).length))
   const cut = !wide && !showAll && most > MAX_STRIP
-  const columns = { gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0, 1fr))` }
+  const columns = { gridTemplateColumns: `4rem repeat(${days.length}, minmax(0, 1fr))` }
 
   useLayoutEffect(() => {
-    const hour = showsToday ? Math.max(0, new Date().getHours() - 1) : MORNING
+    const hour = showsToday ? Math.max(0, new Date().getHours() - 1) : Math.floor(hours.sun / 60)
     if (scroller.current) scroller.current.scrollTop = hour * HOUR_PX
     // Only on opening: paging keeps the hours in view.
     // oxlint-disable-next-line react/exhaustive-deps
@@ -138,30 +140,40 @@ export function TimeGrid({ days, onOpenDay, onOpenEvent }: Props) {
         {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable by keyboard */}
         <div ref={scroller} tabIndex={0} role="region" aria-label="Hours" className="h-[60vh] min-h-80 overflow-y-auto [scrollbar-gutter:stable]">
           <div className="relative grid text-xs" style={{ ...columns, height: DAY_MINUTES * PX }}>
-            <div aria-hidden="true" className="relative">
+            <div className="relative">
+              {(['sun', 'moon'] as const).map((which) => (
+                <button
+                  key={which}
+                  type="button"
+                  onClick={() => setEditing(which)}
+                  aria-label={which === 'sun' ? `Get up at ${timeLabel(hours.sun)}, change` : `Go to sleep at ${timeLabel(hours.moon)}, change`}
+                  title={which === 'sun' ? `Get up: ${timeLabel(hours.sun)} (press to change)` : `Go to sleep: ${timeLabel(hours.moon)} (press to change)`}
+                  className="absolute left-0 z-30 flex h-6 w-5 -translate-y-1/2 items-center justify-center rounded-full transition hover:scale-125"
+                  // The whole button stays inside the day.
+                  style={{ top: Math.min(DAY_MINUTES * PX - 12, Math.max(12, hours[which] * PX)) }}
+                >
+                  <PixelIcon name={which} />
+                </button>
+              ))}
+              <div aria-hidden="true">
               {/* The time label takes the place of an hour it would cover. */}
               {HOURS.filter((h) => !showsToday || Math.abs(h * 60 - nowMinute) > 20).map((h) => (
                 <span key={h} className={`absolute right-2 whitespace-nowrap tabular-nums text-stone-400 ${h === 0 ? '' : '-translate-y-1/2'}`} style={{ top: h * HOUR_PX }}>
                   {hourLabel(h)}
                 </span>
               ))}
-              <span className="absolute left-0" style={{ top: DAY * HOUR_PX - 8 }}>
-                <PixelIcon name="sun" />
-              </span>
-              <span className="absolute left-0" style={{ top: NIGHT * HOUR_PX - 8 }}>
-                <PixelIcon name="moon" />
-              </span>
               {showsToday && (
                 <span className="absolute right-1 z-20 -translate-y-1/2 whitespace-nowrap rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-white" style={{ top: nowMinute * PX }}>
                   {now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '')}
                 </span>
               )}
+              </div>
             </div>
             {days.map(({ day, label, events }) => (
               <div
                 key={day}
                 className={`relative border-l border-stone-700/60 ${day === today ? 'bg-emerald-900/15' : ''}`}
-                style={{ backgroundImage: `repeating-linear-gradient(to bottom, color-mix(in oklab, var(--color-stone-600) 45%, transparent) 0 1px, transparent 1px ${HOUR_PX}px), ${SKY}` }}
+                style={{ backgroundImage: `repeating-linear-gradient(to bottom, color-mix(in oklab, var(--color-stone-600) 45%, transparent) 0 1px, transparent 1px ${HOUR_PX}px), ${skyGradient(hours)}` }}
               >
                 {/* The part of the week that is behind us. */}
                 {day <= today && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 bg-stone-950/45" style={{ height: (day < today ? DAY_MINUTES : nowMinute) * PX }} />}
@@ -204,6 +216,18 @@ export function TimeGrid({ days, onOpenDay, onOpenEvent }: Props) {
           </div>
         </div>
       </div>
+      {editing && (
+        <DayHoursDialog
+          hours={hours}
+          field={editing}
+          onClose={() => setEditing(null)}
+          onSave={(next) => {
+            writeSkyHours(next)
+            setHours(next)
+            refreshBackdrop()
+          }}
+        />
+      )}
     </div>
   )
 }

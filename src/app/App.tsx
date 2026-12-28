@@ -1,10 +1,8 @@
 import { Suspense, lazy, useEffect, useState, useSyncExternalStore } from 'react'
 import { TaskList } from '../features/tasks/TaskList'
 import { isDevMode } from '../platform/devmode'
-import { DevPanel } from '../features/dev/DevPanel'
 import { FocusPanel } from '../features/focus/FocusPanel'
 import { StatsPanel } from '../features/stats/StatsPanel'
-import { SettingsPanel } from '../features/settings/SettingsPanel'
 import { UnlockWatcher } from './UnlockWatcher'
 import { TaskScheduler } from './TaskScheduler'
 import { FocusSessionBar } from './FocusSessionBar'
@@ -28,6 +26,9 @@ const TreeDisplay = lazy(() =>
   import('../features/tree/TreeDisplay').then((m) => ({ default: m.TreeDisplay })),
 )
 
+// Opened now and then, so not part of the first load.
+const SettingsPanel = lazy(() => import('../features/settings/SettingsPanel').then((m) => ({ default: m.SettingsPanel })))
+const DevPanel = lazy(() => import('../features/dev/DevPanel').then((m) => ({ default: m.DevPanel })))
 const Backdrop = lazy(() => import('../features/tree/Backdrop'))
 
 type Tab = 'tasks' | 'focus' | 'tree' | 'stats' | 'settings' | 'dev'
@@ -189,10 +190,10 @@ function App() {
             <div id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" tabIndex={0}><StatsPanel /></div>
           )}
           {tab === 'settings' && (
-            <div id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" tabIndex={0}><SettingsPanel /></div>
+            <div id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" tabIndex={0}><Suspense fallback={null}><SettingsPanel /></Suspense></div>
           )}
           {tab === 'dev' && showDev && (
-            <div id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" tabIndex={0}><DevPanel /></div>
+            <div id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" tabIndex={0}><Suspense fallback={null}><DevPanel /></Suspense></div>
           )}
           </div>
         </main>
