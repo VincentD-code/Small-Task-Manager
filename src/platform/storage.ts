@@ -11,6 +11,9 @@ import { durableGet, durableRemove, durableSet, flushDurable, isDurable } from '
 /** What the last Google Tasks sync saw. */
 export const GOOGLE_LINKS_KEY = 'task-tree-google-links'
 
+/** Calendars imported from .ics files. */
+export const ICS_KEY = 'task-tree-ics-calendars'
+
 export type KeyKind = 'store' | 'pref' | 'dev' | 'legacy'
 
 export interface StorageKey {
@@ -59,6 +62,7 @@ export const STORAGE_KEYS: readonly StorageKey[] = [
   k('task-tree-google-calendar', 'pref', "Google Calendar on, or the id of Hourwood's calendar"),
   k(GOOGLE_LINKS_KEY, 'pref', 'what the last Google Tasks sync saw, and ticks still to send'),
   k('task-tree-backdrop', 'pref', 'the living tree behind every screen: on/off'),
+  k(ICS_KEY, 'pref', 'calendars imported from .ics files (kept in IndexedDB, not in backups)'),
   // Developer knobs.
   k('task-tree-dev', 'dev', 'show the Dev tab in production builds'),
   // Old keys, read once as fallbacks or simply cleared.
@@ -73,6 +77,8 @@ export const STORAGE_KEYS: readonly StorageKey[] = [
 
 /** Keys that go into a Backup file (the four stores). */
 export const BACKUP_KEYS: readonly string[] = STORAGE_KEYS.filter((s) => s.backup).map((s) => s.key)
+/** Keys kept in IndexedDB: the stores, and what can outgrow localStorage. */
+export const DURABLE_KEYS: readonly string[] = [...BACKUP_KEYS, ICS_KEY]
 /** Keys Reset removes. */
 export const RESET_KEYS: readonly string[] = STORAGE_KEYS.filter((s) => s.reset).map((s) => s.key)
 
@@ -84,7 +90,7 @@ function warn(action: string, key: string, err: unknown): void {
 
 /**
  * Storage that never throws: reads return null, writes report false. The
- * four store keys go to durable storage (IndexedDB mirror, `durable.ts`)
+ * `DURABLE_KEYS` go to durable storage (IndexedDB mirror, `durable.ts`)
  * once it is loaded; everything else stays in localStorage.
  */
 export const safeStorage = {

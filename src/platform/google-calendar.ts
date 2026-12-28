@@ -1,5 +1,5 @@
 /** The Google Calendar API, with the token from `google.ts`. */
-import { parseGoogleEvent, type EventPlan, type GoogleEvent, type OutEvent } from '../domain/google-calendar'
+import { parseGoogleEvent, type EventPlan, type CalendarEvent, type OutEvent } from '../domain/google-calendar'
 import { dayKeyToDate } from '../domain/dates'
 import { asRecord } from '../domain/sanitize'
 import { allPages, googleRequest } from './google'
@@ -64,11 +64,11 @@ export async function applyEventPlan(calendar: string, plan: EventPlan): Promise
 }
 
 /** The user's own events from one day to another (both included), read-only. */
-export async function fetchEvents(from: string, to: string): Promise<GoogleEvent[]> {
+export async function fetchEvents(from: string, to: string): Promise<CalendarEvent[]> {
   const end = dayKeyToDate(to)
   end.setDate(end.getDate() + 1)
   const params = { singleEvents: 'true', orderBy: 'startTime', maxResults: '250', timeMin: dayKeyToDate(from).toISOString(), timeMax: end.toISOString() }
   const calendars = (await listCalendars()).filter((c) => c.selected && !c.own)
   const found = await Promise.all(calendars.map(async (c) => (await allPages(eventsUrl(c.id), params)).map((raw) => parseGoogleEvent(raw, c))))
-  return found.flat().filter((e): e is GoogleEvent => e !== null)
+  return found.flat().filter((e): e is CalendarEvent => e !== null)
 }

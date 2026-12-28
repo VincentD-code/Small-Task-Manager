@@ -8,8 +8,10 @@
  * as one message, so no window ever acts on half of a change.
  */
 import { applyExternalWrite, onDurableWrite } from '../platform/durable'
+import { ICS_KEY } from '../platform/storage'
 import { useAchievementStore } from './achievementStore'
 import { useFruitStore } from './fruitStore'
+import { reloadIcsCalendars } from './ics-calendars'
 import { useTaskStore } from './taskStore'
 import { useTreeGrowthStore } from './treeGrowthStore'
 
@@ -38,6 +40,7 @@ let fromOther = false
 export const isFromOtherWindow = () => fromOther
 
 function takeOver(keys: readonly string[]): void {
+  if (keys.includes(ICS_KEY)) reloadIcsCalendars()
   const changed = STORES.filter((s) => keys.includes(s.persist.getOptions().name ?? ''))
   if (changed.length === 0) return
   fromOther = true

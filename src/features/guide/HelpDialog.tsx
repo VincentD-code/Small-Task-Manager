@@ -24,6 +24,7 @@ const WHERE: readonly [string, string][] = [
   ['Undo or delete a finished task', 'Open Completed below your list. Delete also takes its fruit off the tree.'],
   ['Rename, move or delete a category', 'The sliders icon beside its name, in Category or on the Board by category.'],
   ['Change when the sun rises and sets', 'Press the sun or moon in the calendar, in Week or Day.'],
+  ['See Apple Calendar events here', 'Calendar, then Import .ics. Import the file again after changes.'],
   ['Connect Google Tasks and Calendar', 'Settings, then Google.'],
 ]
 

@@ -3,7 +3,7 @@
  * user's events for the month view. Events are kept in memory only.
  */
 import { useEffect, useState } from 'react'
-import { eventsForTasks, planEvents, type GoogleEvent } from '../domain/google-calendar'
+import { eventsForTasks, planEvents, type CalendarEvent } from '../domain/google-calendar'
 import { isSignedIn, signIn } from '../platform/google'
 import { applyEventPlan, fetchEvents, findOrCreateCalendar, listOwnEvents } from '../platform/google-calendar'
 import { safeStorage } from '../platform/storage'
@@ -69,7 +69,7 @@ export function installCalendarSync(): () => void {
 }
 
 export interface EventsView {
-  events: readonly GoogleEvent[]
+  events: readonly CalendarEvent[]
   /** Calendar is on, but Google needs a click to sign in. */
   needsSignIn: boolean
   error: string | null
@@ -80,7 +80,7 @@ export interface EventsView {
 export function useGoogleEvents(from: string, to: string): EventsView {
   const { calendar, clientId } = useGoogleSync()
   const on = calendar && clientId !== ''
-  const [events, setEvents] = useState<readonly GoogleEvent[]>([])
+  const [events, setEvents] = useState<readonly CalendarEvent[]>([])
   const [error, setError] = useState<string | null>(null)
   const [signedIn, setSignedIn] = useState(() => isSignedIn(true))
 

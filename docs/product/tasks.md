@@ -327,6 +327,15 @@ Outlook or Apple Calendar: repeats become RRULEs and a reminder becomes an
 alarm. It is a snapshot, so download again after changes. Code:
 `src/domain/calendar.ts`.
 
+**Import .ics** shows events from a calendar file (Apple Calendar on a Mac:
+File, Export; also Outlook and others). Read-only, in all three ranges, with
+name and colour from the file. A file with the same calendar name replaces the old one; import, replace and
+remove offer Undo. Repeats, changed or cancelled rounds and time zones are
+followed; Hourwood's own exports are left out, and events never become tasks.
+Limits: 20 MB, 20,000 events a file, 20 calendars. Not in Backup files: import
+the file again instead. Code: `domain/ics.ts` (uses ical.js, loaded only when
+needed), `state/ics-calendars.ts`, `features/tasks/IcsDialog.tsx`.
+
 ## Timer
 
 Each row has a ▶ timer button. One timer runs at a time (starting

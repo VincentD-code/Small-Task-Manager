@@ -1,5 +1,5 @@
 /** Places events on a 24-hour day: position by wall clock, overlaps side by side. Pure. */
-import type { GoogleEvent } from './google-calendar'
+import type { CalendarEvent } from './google-calendar'
 import { dayDiff, localDayKey } from './dates'
 
 export const DAY_MINUTES = 24 * 60
@@ -7,7 +7,7 @@ export const DAY_MINUTES = 24 * 60
 export const MIN_BLOCK_MINUTES = 25
 
 export interface Block {
-  event: GoogleEvent
+  event: CalendarEvent
   /** Minutes from midnight. */
   top: number
   height: number
@@ -17,10 +17,10 @@ export interface Block {
 }
 
 /** All-day events, and timed ones of a day or longer, go above the hours. */
-export const isAllDay = (e: GoogleEvent): boolean => e.time === null || e.endMs - e.startMs >= DAY_MINUTES * 60_000
+export const isAllDay = (e: CalendarEvent): boolean => e.time === null || e.endMs - e.startMs >= DAY_MINUTES * 60_000
 
 /** Over: a timed event once it has ended, an all-day one after its last day. */
-export const isPast = (e: GoogleEvent, nowMs: number): boolean =>
+export const isPast = (e: CalendarEvent, nowMs: number): boolean =>
   e.time === null ? e.days[e.days.length - 1] < localDayKey(nowMs) : e.endMs <= nowMs
 
 function minuteOn(day: string, ms: number): number {
@@ -31,7 +31,7 @@ function minuteOn(day: string, ms: number): number {
 }
 
 /** The day's timed events as blocks; `events` in any order. */
-export function layoutDay(day: string, events: readonly GoogleEvent[]): Block[] {
+export function layoutDay(day: string, events: readonly CalendarEvent[]): Block[] {
   const blocks = events
     .filter((e) => !isAllDay(e))
     .map((event): Block => {

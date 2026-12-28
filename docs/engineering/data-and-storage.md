@@ -134,6 +134,7 @@ migrated; see `src/platform/flags.ts`):
 | `task-tree-clock` | times in 24 hours (`24`, the default) or `12` |
 | `task-tree-day-hours` | get-up and sleep times, as minutes after midnight (`450-1230`) |
 | `task-tree-open-board` | id of the board that is open |
+| `task-tree-ics-calendars` | calendars imported from .ics files; kept in IndexedDB beside the stores (`DURABLE_KEYS`), not in backups or snapshots |
 | `task-tree-guide` | Help or the tour was opened once (no more dot on the button) |
 | `task-tree-board` | board columns: `progress` or `category` |
 | `task-tree-backdrop` | living backdrop behind the screens (default on) |

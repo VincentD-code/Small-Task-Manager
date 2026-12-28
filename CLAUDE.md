@@ -21,7 +21,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-28: 611/611 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-28: 622/622 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -211,6 +211,10 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   Steps have optional details and are called "steps" in the UI.
 - 2026-12-28 — **Help and tour (v0.28.0):** the tour points at real elements by
   `data-tour`. A moved or renamed feature needs its stop and Help text updated.
+- 2026-12-28 — **Calendar files (v0.29.0):** Apple has no browser sign-in for
+  calendars, so the user chose .ics import over a server. Read-only, replaced by
+  name, never in backups. ical.js (MPL-2.0) is the one runtime library besides
+  React and Zustand; import `domain/ics.ts` only dynamically.
 
 ## Working notes
 

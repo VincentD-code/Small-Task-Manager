@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventsByDay, eventsForTasks, parseGoogleEvent, planEvents, type GoogleEvent } from './google-calendar'
+import { eventsByDay, eventsForTasks, parseGoogleEvent, planEvents, type CalendarEvent } from './google-calendar'
 import { sanitizeTask } from '../state/taskStore'
 import { dayKeyToDate } from './dates'
 
@@ -40,7 +40,7 @@ describe('events from Google', () => {
     start.setHours(20)
     const party = parseGoogleEvent({ id: 'p', start: { dateTime: start.toISOString() }, end: { dateTime: dayKeyToDate('2026-12-31').toISOString() } }, mine)
     expect(party).toMatchObject({ title: '(No title)', days: ['2026-12-30'] })
-    const byDay = eventsByDay([party, trip] as GoogleEvent[])
+    const byDay = eventsByDay([party, trip] as CalendarEvent[])
     expect(byDay.get('2026-12-30')?.map((e) => e.id)).toEqual(['t', 'p'])
   })
 

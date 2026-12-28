@@ -81,6 +81,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Task bank with suggestions while typing; search and boards in Focus (v0.26.0)
 - [x] Steps with their own day, time and difficulty; one way to type a task everywhere (v0.27.0)
 - [x] Help and a guided tour (v0.28.0)
+- [x] Events from .ics files, such as Apple Calendar's (v0.29.0)
 - [ ] "Study with": PDFs on the computer ([brief](../briefs/study-with-brief.md))
 - [ ] Floating focus timer (Chrome and Edge)
 

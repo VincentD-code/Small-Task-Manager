@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { GoogleEvent } from '../../domain/google-calendar'
+import type { CalendarEvent } from '../../domain/google-calendar'
 import { timeOfDay } from '../../domain/clock'
 import { useClock } from '../../state/clock'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
@@ -15,7 +15,7 @@ function Out({ href, children, className = 'break-words text-emerald-300 underli
   )
 }
 
-function when(e: GoogleEvent, h24: boolean): string {
+function when(e: CalendarEvent, h24: boolean): string {
   const day = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
   const first = new Date(`${e.days[0]}T00:00:00`)
   const last = new Date(`${e.days[e.days.length - 1]}T00:00:00`)
@@ -25,8 +25,8 @@ function when(e: GoogleEvent, h24: boolean): string {
   return `${day.format(first)}, ${at(e.startMs)}${e.endMs > e.startMs ? ` – ${at(e.endMs)}` : ''}`
 }
 
-/** One Google event in full. Read-only: changes are made in Google. */
-export function EventDetails({ event, onClose }: { event: GoogleEvent; onClose: () => void }) {
+/** One event in full. Read-only: changes are made where it comes from. */
+export function EventDetails({ event, onClose }: { event: CalendarEvent; onClose: () => void }) {
   const h24 = useClock((s) => s.h24)
   return (
     <ConfirmDialog title={event.title} summary={when(event, h24)} confirmLabel="" hideConfirm cancelLabel="Close" onConfirm={onClose} onCancel={onClose}>
@@ -62,7 +62,7 @@ export function EventDetails({ event, onClose }: { event: GoogleEvent; onClose: 
           )}
           {event.link && (
             <Out href={event.link} className={buttonSmall}>
-              Open in Google Calendar
+              {/^https:\/\/(www|calendar)\.google\.com\/calendar/i.test(event.link) ? 'Open in Google Calendar' : 'Open its link'}
             </Out>
           )}
         </div>

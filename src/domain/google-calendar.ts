@@ -33,7 +33,8 @@ export interface EventPlan {
   remove: string[]
 }
 
-export interface GoogleEvent {
+/** An event to show, from Google or an .ics file (`ics.ts`). */
+export interface CalendarEvent {
   id: string
   title: string
   /** "14:30" style label, or null for all-day. */
@@ -125,7 +126,7 @@ function meetingOf(r: Record<string, unknown>): string {
 }
 
 /** One of the user's events, or null when it can't be shown. */
-export function parseGoogleEvent(raw: unknown, calendar: { name: string; color: string }): GoogleEvent | null {
+export function parseGoogleEvent(raw: unknown, calendar: { name: string; color: string }): CalendarEvent | null {
   const r = asRecord(raw)
   if (typeof r.id !== 'string' || r.status === 'cancelled') return null
   const start = asRecord(r.start)
@@ -171,8 +172,8 @@ export function parseGoogleEvent(raw: unknown, calendar: { name: string; color: 
   }
 }
 
-export function eventsByDay(events: readonly GoogleEvent[]): Map<string, GoogleEvent[]> {
-  const out = new Map<string, GoogleEvent[]>()
+export function eventsByDay(events: readonly CalendarEvent[]): Map<string, CalendarEvent[]> {
+  const out = new Map<string, CalendarEvent[]>()
   for (const e of [...events].sort((a, b) => Number(a.time !== null) - Number(b.time !== null) || a.startMs - b.startMs)) {
     for (const day of e.days) out.set(day, [...(out.get(day) ?? []), e])
   }

@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { parseGoogleEvent, type GoogleEvent } from '../../domain/google-calendar'
+import { parseGoogleEvent, type CalendarEvent } from '../../domain/google-calendar'
 import { EventDetails } from './EventDetails'
 import { TimeGrid } from './TimeGrid'
 
 const event = (over: object = {}) =>
-  parseGoogleEvent({ id: 'a', summary: 'Lecture', location: 'Room 4', start: { dateTime: new Date(2026, 11, 30, 9).toISOString() }, end: { dateTime: new Date(2026, 11, 30, 11).toISOString() }, ...over }, { name: 'Uni', color: '#123456' }) as GoogleEvent
+  parseGoogleEvent({ id: 'a', summary: 'Lecture', location: 'Room 4', start: { dateTime: new Date(2026, 11, 30, 9).toISOString() }, end: { dateTime: new Date(2026, 11, 30, 11).toISOString() }, ...over }, { name: 'Uni', color: '#123456' }) as CalendarEvent
 
 afterEach(() => vi.useRealTimers())
 

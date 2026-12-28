@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
 import type { Task, TaskFruit } from '../../domain/types'
 import { buildIcs, fruitsByDay, isCalendarSpan, monthGrid, spanDays, stepSpan, tasksByDueDay, type CalendarSpan, type DueItem } from '../../domain/calendar'
-import { eventsByDay, type GoogleEvent } from '../../domain/google-calendar'
+import { eventsByDay, type CalendarEvent } from '../../domain/google-calendar'
 import { useGoogleEvents } from '../../state/google-calendar'
+import { useIcsEvents } from '../../state/ics-calendars'
 import { dayKeyToDate, localDayKey } from '../../domain/dates'
 import { isPast } from '../../domain/time-grid'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
@@ -16,6 +17,7 @@ import { buttonSmall, toggleSmall } from '../../ui/styles'
 import { useMinute } from '../../ui/use-minute'
 import { withTransition } from '../../ui/transition'
 import { EventDetails } from './EventDetails'
+import { IcsDialog } from './IcsDialog'
 import { TimeGrid } from './TimeGrid'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -40,7 +42,7 @@ interface CellProps {
   day: string
   today: string
   tasks: readonly DueItem[]
-  events: readonly GoogleEvent[]
+  events: readonly CalendarEvent[]
 }
 
 /** Fruits drawn in a month cell before "+n". */
@@ -101,7 +103,7 @@ function MonthCell({ day, today, tasks, events, fruits, inMonth, nowMs, onOpen }
   )
 }
 
-/** Due dates and Google events by month, week or day, with an .ics download. */
+/** Due dates and events (Google, or from .ics files) by month, week or day. */
 export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allTasks: readonly Task[] }) {
   const now = useMinute()
   const today = localDayKey(now)
@@ -110,7 +112,8 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
     return isCalendarSpan(saved) ? saved : 'month'
   })
   const [cursor, setCursor] = useState(today)
-  const [opened, setOpened] = useState<GoogleEvent | null>(null)
+  const [opened, setOpened] = useState<CalendarEvent | null>(null)
+  const [importing, setImporting] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const month = cursor.slice(0, 7)
   // Whole weeks around the month, so it also covers the cursor's week and
@@ -118,7 +121,8 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
   const weeks = useMemo(() => monthGrid(Number(month.slice(0, 4)), Number(month.slice(5)) - 1), [month])
   const byDay = useMemo(() => tasksByDueDay(tasks), [tasks])
   const google = useGoogleEvents(weeks[0][0], weeks[weeks.length - 1][6])
-  const eventsOn = useMemo(() => eventsByDay(google.events), [google.events])
+  const imported = useIcsEvents(weeks[0][0], weeks[weeks.length - 1][6])
+  const eventsOn = useMemo(() => eventsByDay([...google.events, ...imported]), [google.events, imported])
   const { fruits, seasons } = useHistory()
   const fruitsOn = useMemo(() => fruitsByDay([fruits, ...seasons.map((s) => s.fruits)].flat()), [fruits, seasons])
   const days = spanDays(span, cursor)
@@ -166,6 +170,9 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
         >
           Download .ics
         </button>
+        <button type="button" onClick={() => setImporting(true)} className={buttonSmall} title="Show events from Apple Calendar or another app">
+          Import .ics
+        </button>
       </div>
       {google.needsSignIn && (
         <button type="button" className={buttonSmall} onClick={google.connect}>
@@ -199,6 +206,7 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
       {span !== 'month' && (
         <TimeGrid key={span} days={days.map((day) => ({ day, label: longDay(day), tasks: byDay.get(day) ?? [], events: eventsOn.get(day) ?? [], fruits: fruitsOn.get(day) ?? [] }))} onOpenDay={span === 'week' ? openDay : undefined} onOpenEvent={setOpened} />
       )}
+      {importing && <IcsDialog onClose={() => setImporting(false)} />}
       {opened && <EventDetails event={opened} onClose={() => setOpened(null)} />}
     </section>
   )

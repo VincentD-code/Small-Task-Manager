@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { parseGoogleEvent, type GoogleEvent } from './google-calendar'
+import { parseGoogleEvent, type CalendarEvent } from './google-calendar'
 import { DAY_MINUTES, isAllDay, isPast, layoutDay, MIN_BLOCK_MINUTES } from './time-grid'
 
 const DAY = '2026-12-30'
 const at = (h: number, m = 0, day = 30) => ({ dateTime: new Date(2026, 11, day, h, m).toISOString() })
-const event = (id: string, start: object, end: object) => parseGoogleEvent({ id, start, end }, { name: 'Me', color: '#ffffff' }) as GoogleEvent
-const lanes = (events: GoogleEvent[]) => Object.fromEntries(layoutDay(DAY, events).map((b) => [b.event.id, [b.lane, b.lanes]]))
+const event = (id: string, start: object, end: object) => parseGoogleEvent({ id, start, end }, { name: 'Me', color: '#ffffff' }) as CalendarEvent
+const lanes = (events: CalendarEvent[]) => Object.fromEntries(layoutDay(DAY, events).map((b) => [b.event.id, [b.lane, b.lanes]]))
 
 describe('time grid', () => {
   it('places events by the clock', () => {

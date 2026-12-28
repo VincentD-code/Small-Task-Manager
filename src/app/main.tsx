@@ -1,7 +1,7 @@
 import './index.css'
 import { loadDurable } from '../platform/durable'
 import { idbBackend } from '../platform/idb'
-import { BACKUP_KEYS } from '../platform/storage'
+import { DURABLE_KEYS } from '../platform/storage'
 import { initTheme } from '../platform/theme'
 
 // The theme is a localStorage pref: apply it before anything renders.
@@ -20,7 +20,7 @@ async function prepareStorage(): Promise<void> {
   } catch {
     legacy = null
   }
-  await loadDurable(idbBackend(), BACKUP_KEYS, legacy)
+  await loadDurable(idbBackend(), DURABLE_KEYS, legacy)
 }
 
 void prepareStorage().finally(() => import('./boot'))

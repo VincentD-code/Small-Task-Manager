@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { DueItem } from '../../domain/calendar'
 import type { TaskFruit } from '../../domain/types'
-import type { GoogleEvent } from '../../domain/google-calendar'
+import type { CalendarEvent } from '../../domain/google-calendar'
 import { dayKeyToDate, localDayKey } from '../../domain/dates'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { DAY_MINUTES, isAllDay, isPast, layoutDay } from '../../domain/time-grid'
@@ -28,7 +28,7 @@ export interface GridDay {
   day: string
   label: string
   tasks: readonly DueItem[]
-  events: readonly GoogleEvent[]
+  events: readonly CalendarEvent[]
   /** Grown on this day. */
   fruits: readonly TaskFruit[]
 }
@@ -37,7 +37,7 @@ interface Props {
   days: readonly GridDay[]
   /** Week only: pressing a day's name opens it. */
   onOpenDay?: (day: string) => void
-  onOpenEvent: (event: GoogleEvent) => void
+  onOpenEvent: (event: CalendarEvent) => void
 }
 
 /** Night blue, a warm dawn and dusk, clear day: the hours of the tree's own sky. */

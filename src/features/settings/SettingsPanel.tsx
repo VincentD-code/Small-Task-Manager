@@ -385,6 +385,13 @@ export function SettingsPanel() {
           {storage.usedMb !== null && ` · ${storage.usedMb < 1 ? '< 1' : storage.usedMb.toFixed(1)} MB used`}
           {storage.persisted === true && ' · storage kept permanently'}
         </p>
+        <p className="text-xs text-stone-400">
+          Calendar files are read with{' '}
+          <a href="https://github.com/kewisch/ical.js" target="_blank" rel="noopener noreferrer" className="underline">
+            ical.js
+          </a>{' '}
+          (MPL 2.0).
+        </p>
         {installable ? (
           <button
             type="button"
