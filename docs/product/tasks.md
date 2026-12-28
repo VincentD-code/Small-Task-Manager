@@ -243,7 +243,8 @@ renamed (an existing name joins the two), moved and deleted there
 (`CategoryDialog`); `categories` in the task store (schema v20) keeps their
 order and the empty ones. A board shows the categories of its own tasks, the
 ones no task uses, and those just added on it. Every column but Harvest can
-take a new task directly. The ⋯ menu has the same
+take a new task directly. The board takes the
+window's whole width (up to 140rem), over the tree. The ⋯ menu has the same
 moves for the keyboard. Filters apply to unfinished cards.
 
 ## Suggested times

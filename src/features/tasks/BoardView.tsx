@@ -26,6 +26,13 @@ const CARDS_AT_ONCE = 25
 /** Finished ones matter less. */
 const DONE_AT_FIRST = 10
 
+/**
+ * The board takes the window's width, 1.5rem from its edges, and steps out of
+ * the page's narrow column to do so: centred there up to `lg`, then with the
+ * left margin set in App. 4rem = both margins and the scrollbar.
+ */
+const FULL_WIDTH = 'md:ml-[calc(50%-50vw+2rem)] md:w-[calc(100vw-4rem)] max-w-[140rem] lg:ml-[calc(0.5rem-max(1.5rem,7vw))]'
+
 interface Props {
   /** Unfinished tasks after filtering. */
   tasks: readonly Task[]
@@ -70,7 +77,7 @@ export function BoardView({ tasks, allTasks, glide, boardId, onOpenBoard }: Prop
   }
 
   return (
-    <section aria-label="Board" className="space-y-3 lg:w-[min(68rem,86vw)]">
+    <section aria-label="Board" className={`space-y-3 ${FULL_WIDTH}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <BoardTabs current={boardId} onOpen={(id) => withTransition(() => onOpenBoard(id))} dragging={dragging} onDropped={endDrag} />
         <div role="group" aria-label="Board columns" className="flex flex-wrap gap-1.5">
@@ -128,7 +135,7 @@ export function BoardView({ tasks, allTasks, glide, boardId, onOpenBoard }: Prop
                   if (target) placeBefore(id, target)
                 })
               }}
-              className={`glass board-bed min-h-48 min-w-64 max-w-md flex-1 snap-start rounded-2xl p-2 pb-5 transition-shadow ${over === c.id ? 'ring-2 ring-emerald-500' : ''}`}
+              className={`glass board-bed min-h-48 min-w-64 ${mode === 'category' ? 'max-w-xl' : ''} flex-1 snap-start rounded-2xl p-2 pb-5 transition-shadow ${over === c.id ? 'ring-2 ring-emerald-500' : ''}`}
             >
               <h3 className="flex items-center gap-2 px-2 pb-2 pt-1 text-sm font-semibold text-stone-100">
                 {mode === 'progress' ? (

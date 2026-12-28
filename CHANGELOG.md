@@ -4,6 +4,11 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.21.1 — 2026-12-28
+
+- The board uses the whole width of the window, so its columns are wider and
+  more categories fit side by side.
+
 ## 0.21.0 — 2026-12-28
 
 - **Your own sun and moon**: in the calendar's Week and Day, the sun marks when
