@@ -2,6 +2,8 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { FOCUS_LENGTHS } from '../../domain/focus-session'
 import { readFocusMinutes, writeFocusMinutes } from '../../state/focus-session'
 import { DataSection } from './DataSection'
+import { GoogleSettings } from './GoogleSettings'
+import { useGoogleSync } from '../../state/google-sync'
 import { completionNotes, play, readSoundFlag, writeSoundFlag } from '../../platform/sound'
 import { safeStorage } from '../../platform/storage'
 import { LIGHT_KEY, PARTICLE_FLAG_KEY, SKY_KEY, WEATHER_KEY, WIND_FLAG, readLightDir, readParticlesFlag, readSkyPref, readWeatherPref, readWindFlag, type WeatherPrefValue } from '../../platform/flags'
@@ -132,6 +134,7 @@ export function SettingsPanel() {
   const [sky, setSky] = useState(readSkyPref)
   const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false)
   const storage = useStorageInfo()
+  const google = useGoogleSync((s) => s.clientId !== '')
 
   const setPref = (key: string, value: string) => safeStorage.set(key, value)
 
@@ -295,9 +298,13 @@ export function SettingsPanel() {
         <DataSection />
       </Section>
 
+      <Section title="Google Tasks">
+        <GoogleSettings />
+      </Section>
+
       <Section title="App">
         <p className="text-sm text-stone-300">
-          Task Tree v{__APP_VERSION__} · everything stays on this device
+          Task Tree v{__APP_VERSION__} · {google ? 'saved on this device; syncs with your Google Tasks' : 'everything stays on this device'}
           {storage.usedMb !== null && ` · ${storage.usedMb < 1 ? '< 1' : storage.usedMb.toFixed(1)} MB used`}
           {storage.persisted === true && ' · storage kept permanently'}
         </p>

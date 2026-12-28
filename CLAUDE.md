@@ -20,7 +20,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-27: 463/463 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-28: 480/480 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -144,6 +144,12 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   Every session still belongs to a task (the tab can create one), and the
   estimate changes only when the user presses the button.
 
+- 2026-12-28 — **Google Tasks (v0.13.0):** the user asked for a sync and
+  chose the browser-only version (own OAuth client ID, no server). Tasks come
+  in, only ticks go out, nothing is deleted on either side, and tasks done in
+  Google need a confirm before they grow fruits. The CSP allows Google's
+  sign-in script and Tasks API for this; the token stays in memory.
+
 ## Working notes
 
 - One item per commit, imperative subject, straight on `main`, pushed once
@@ -160,6 +166,7 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 Everything planned so far is done; the finished steps 0–12 are in
 `docs/sessions/completed-steps.md`. Open:
 
+- [ ] Try the Google Tasks sync with a real account (tests use a fake Google).
 - [ ] Re-check offline on the live Pages URL.
 - [ ] Look at the streak ring once a real multi-day streak exists.
 - [ ] **"Study with", steps 2 and 3:** PDFs on the computer, then a floating

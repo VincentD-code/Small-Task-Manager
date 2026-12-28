@@ -10,6 +10,7 @@ import { QuickAdd } from './QuickAdd'
 import { PlanStrip } from './PlanStrip'
 import { FocusStrip } from './FocusStrip'
 import { Welcome } from './Welcome'
+import { GoogleSyncButton } from './GoogleSync'
 import { useFruitStore } from '../../state/fruitStore'
 import { CalendarView } from './CalendarView'
 import { TaskRow } from './TaskRow'
@@ -190,12 +191,15 @@ export function TaskList() {
             ⌨
           </button>
         </h2>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className={buttonPrimary}
-        >
-          {showForm ? 'Cancel' : '+ New Task'}
-        </button>
+        <div className="flex items-center gap-2">
+          <GoogleSyncButton />
+          <button
+            onClick={() => setShowForm(!showForm)}
+            className={buttonPrimary}
+          >
+            {showForm ? 'Cancel' : '+ New Task'}
+          </button>
+        </div>
       </div>
 
       {showForm && (

@@ -8,6 +8,9 @@
 
 import { durableGet, durableRemove, durableSet, flushDurable, isDurable } from './durable'
 
+/** What the last Google Tasks sync saw. */
+export const GOOGLE_LINKS_KEY = 'task-tree-google-links'
+
 export type KeyKind = 'store' | 'pref' | 'dev' | 'legacy'
 
 export interface StorageKey {
@@ -46,6 +49,8 @@ export const STORAGE_KEYS: readonly StorageKey[] = [
   k('task-tree-backup-nudge', 'pref', 'when the backup reminder last showed (ms)'),
   k('task-tree-wind', 'pref', 'wind on the tree'),
   k('task-tree-particles', 'pref', 'loose leaves and sparks'),
+  k('task-tree-google-client', 'pref', 'Google OAuth client ID (public, no secret)'),
+  k(GOOGLE_LINKS_KEY, 'pref', 'what the last Google Tasks sync saw, and ticks still to send'),
   // Developer knobs.
   k('task-tree-dev', 'dev', 'show the Dev tab in production builds'),
   // Old keys, read once as fallbacks or simply cleared.

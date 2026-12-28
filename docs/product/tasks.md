@@ -360,6 +360,29 @@ Code: `src/domain/task-export.ts`.
   fruits or achievements.
 - Re-importing the same file adds nothing and changes nothing.
 
+## Google Tasks
+
+**Sync Google** (Tasks tab and Settings, once a client ID is set; steps in
+[../google-tasks-setup.md](../google-tasks-setup.md)) runs only when pressed.
+
+- **Coming in:** open tasks of every list, with the list as category, the
+  notes as description, difficulty 5 and 30 min. Subtasks become subtasks.
+  Later only what changed in Google (name, notes, due day, new subtasks) is
+  taken, so edits made here stay. The first import asks first; at most 1000
+  new tasks per sync.
+- **Going out:** only ticking off (with its subtasks) and un-ticking. It is
+  sent at once while signed in (about an hour), otherwise by the next sync;
+  the button shows how many wait. A repeating task that comes back is not
+  sent as un-ticked.
+- **Ticked off in Google:** the sync asks, then completes them here with a
+  fruit. Opened again in Google: active again here, the fruit stays.
+- **Deleted** on one side: stays on the other, and doesn't come back.
+- Not synced: tasks made here, edits made here, subtask ticks, and due times
+  and repeats (Google's API doesn't give them).
+
+Tasks keep `externalId` `google:<list>/<task>`. Code: `domain/google-tasks.ts`
+(rules), `platform/google.ts` (sign-in, API), `state/google-sync.ts`.
+
 ---
 
 ## Task Difficulty (Rainbow Spectrum)

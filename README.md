@@ -58,7 +58,8 @@ Everything stays on your device: four stores (schema v17) in IndexedDB,
 plus a few preferences in `localStorage`. **Settings → Data** has
 **Backup** (download everything as a JSON file), **Restore** (from a file
 or an automatic daily snapshot), **Import / Export tasks** (task lists) and
-**Reset**. See
+**Reset**. Optionally, **Settings → Google Tasks** syncs with your Google
+Tasks ([setup](docs/google-tasks-setup.md)). See
 [`docs/engineering/data-and-storage.md`](docs/engineering/data-and-storage.md).
 
 ## Hosting

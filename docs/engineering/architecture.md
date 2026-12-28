@@ -15,7 +15,8 @@ focus-existing, shortcuts, `.json` file handler); `platform/pwa/install.ts`
 keeps the install prompt and asks for persistent storage, and
 `platform/pwa/launch.ts` turns shortcut URLs and opened files into
 take-once intents for the shell, quick add and Import tasks. The page has a
-strict CSP (no `unsafe-eval`).
+strict CSP (no `unsafe-eval`); the only outside addresses it allows are
+Google's, for the optional Google Tasks sync (`platform/google.ts`).
 
 ## Source layout (`src/`)
 

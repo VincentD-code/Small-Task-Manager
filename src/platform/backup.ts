@@ -8,7 +8,7 @@
  */
 import { STORE_SCHEMA_VERSION } from '../state/persist'
 import { asRecord, MAX_JSON_FILE_BYTES } from '../domain/sanitize'
-import { BACKUP_KEYS, safeStorage } from './storage'
+import { BACKUP_KEYS, GOOGLE_LINKS_KEY, safeStorage } from './storage'
 import { downloadJson } from './download'
 
 export const LAST_BACKUP_KEY = 'task-tree-last-backup'
@@ -155,4 +155,6 @@ export function applyBackup(stores: StoreStrings): void {
     }
     throw new Error(`Restore failed for: ${failures.join(', ')} (storage full?) — rolled back, nothing was changed.`)
   }
+  // It described the replaced tasks; the next sync matches by externalId.
+  safeStorage.remove(GOOGLE_LINKS_KEY)
 }

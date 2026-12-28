@@ -1,7 +1,8 @@
 # Data and Storage
 
 Single source for what the app saves, where, and how old saves keep
-loading. Everything is local: there is no server.
+loading. Everything is local: there is no server. Only the optional Google
+Tasks sync talks to the network, straight from the browser to Google.
 
 ## Stores
 
@@ -117,6 +118,8 @@ migrated; see `src/platform/flags.ts`):
 | `task-tree-particles` | loose leaves and sparks (default on) |
 | `task-tree-focus-session` | the running focus session, if any |
 | `task-tree-focus-minutes` | usual focus session length in minutes (1–240, default 25) |
+| `task-tree-google-client` | Google OAuth client ID (public; no secret, and the access token is never saved) |
+| `task-tree-google-links` | what the last Google sync saw, and ticks still to send; dropped by Restore and rebuilt from `externalId` |
 | `task-tree-dev` | show the Dev tab in production builds |
 
 The service worker caches under `task-tree-*` cache names (Cache Storage,

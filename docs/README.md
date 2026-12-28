@@ -13,6 +13,9 @@ One source of truth per topic; other docs link to it.
 - [product/wild-ideas.md](product/wild-ideas.md) — ideas to think about,
   not scheduled.
 
+- [google-tasks-setup.md](google-tasks-setup.md) — connect Google Tasks, step
+  by step.
+
 ## Engineering — how it's built
 - [engineering/architecture.md](engineering/architecture.md) — stack,
   source layout, platform (web/PWA), scheduler, testing.

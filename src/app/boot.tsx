@@ -10,6 +10,7 @@ import { installPromptCapture, requestPersistentStorage } from '../platform/pwa/
 import { installLaunchHandling } from '../platform/pwa/launch'
 import { installEffects } from './effects'
 import { installWindowSync } from '../state/window-sync'
+import { installGoogleSync } from '../state/google-sync'
 
 if (import.meta.env.PROD) {
   registerServiceWorker()
@@ -20,6 +21,7 @@ installPromptCapture()
 installLaunchHandling()
 installEffects()
 installWindowSync()
+installGoogleSync()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

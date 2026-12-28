@@ -4,6 +4,14 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.13.0 — 2026-12-28
+
+- **Google Tasks**: connect your account in Settings → Google Tasks (one
+  setup, see `docs/google-tasks-setup.md`) and press **Sync Google**. New and
+  changed Google tasks come in; finishing one here ticks it off in Google.
+  Tasks you ticked off in Google are completed here only after you confirm.
+  Nothing is deleted on either side.
+
 ## 0.12.0 — 2026-12-27
 
 - **Focus tab**: a place of its own for focus sessions. Pick a task (or type

@@ -62,6 +62,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Every past season keeps its tree in the Grove (v0.10.1)
 - [x] "Study with": open links, VS Code and Claude from the focus bar (v0.11.0)
 - [x] Focus tab; session length follows the task's estimate (v0.12.0)
+- [x] Google Tasks sync: tasks in, ticks out (v0.13.0)
 - [ ] "Study with": PDFs on the computer ([brief](../briefs/study-with-brief.md))
 - [ ] Floating focus timer (Chrome and Edge)
 
