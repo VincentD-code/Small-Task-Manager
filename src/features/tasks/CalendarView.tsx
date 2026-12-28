@@ -9,6 +9,8 @@ import { downloadText } from '../../platform/download'
 import { safeStorage } from '../../platform/storage'
 import { buttonSmall, toggleSmall } from '../../ui/styles'
 import { withTransition } from '../../ui/transition'
+import { EventDetails } from './EventDetails'
+import { TimeGrid } from './TimeGrid'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 /** Lines in a month cell; Week and Day show everything. */
@@ -28,7 +30,7 @@ function titleOf(span: CalendarSpan, days: readonly string[], cursor: string): s
   return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(dayKeyToDate(days[0]), dayKeyToDate(days[6]))
 }
 
-interface DayProps {
+interface CellProps {
   day: string
   today: string
   tasks: readonly Task[]
@@ -39,7 +41,7 @@ function Dot({ task }: { task: Task }) {
   return <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: spectrumFor(task.difficulty).css }} />
 }
 
-function MonthCell({ day, today, tasks, events, inMonth, onOpen }: DayProps & { inMonth: boolean; onOpen: (day: string) => void }) {
+function MonthCell({ day, today, tasks, events, inMonth, onOpen }: CellProps & { inMonth: boolean; onOpen: (day: string) => void }) {
   const eventRows = events.slice(0, Math.max(1, MAX_PER_CELL - tasks.length))
   const taskRows = tasks.slice(0, MAX_PER_CELL - eventRows.length)
   const more = events.length + tasks.length - eventRows.length - taskRows.length
@@ -78,69 +80,6 @@ function MonthCell({ day, today, tasks, events, inMonth, onOpen }: DayProps & { 
   )
 }
 
-function WeekDay({ day, today, tasks, events, onOpen }: DayProps & { onOpen: (day: string) => void }) {
-  return (
-    <section aria-label={longDay(day)} className={`min-w-0 rounded-xl p-1.5 text-xs ${day === today ? 'bg-emerald-900/30 ring-1 ring-emerald-600' : 'bg-stone-900/40'}`}>
-      <button type="button" onClick={() => onOpen(day)} aria-label={`Open ${longDay(day)}`} className="mb-1.5 flex w-full items-baseline gap-1.5 rounded-lg px-1 py-0.5 hover:bg-stone-700/50">
-        <span className="text-stone-400">{WEEKDAYS[(dayKeyToDate(day).getDay() + 6) % 7]}</span>
-        <span className={`text-sm font-semibold ${day === today ? 'text-emerald-300' : 'text-stone-100'}`}>{Number(day.slice(8))}</span>
-        {events.length + tasks.length > 0 && <span className="ml-auto tabular-nums text-stone-400">{events.length + tasks.length}</span>}
-      </button>
-      <ul className="space-y-1">
-        {events.map((e, i) => (
-          <li key={`${e.id}-${i}`} className="break-words rounded-md border-l-2 bg-stone-800/50 px-1.5 py-1 text-stone-300" style={{ borderColor: e.color }}>
-            {e.time && <span className="block tabular-nums text-stone-400">{e.time}</span>}
-            {e.title}
-          </li>
-        ))}
-        {tasks.map((t) => (
-          <li key={t.id} className="flex items-baseline gap-1.5 rounded-md bg-stone-800/50 px-1.5 py-1 text-stone-100">
-            <Dot task={t} />
-            <span className="min-w-0 break-words">{t.name}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-function DayAgenda({ day, today, tasks, events }: DayProps) {
-  if (tasks.length + events.length === 0) return <p className="py-10 text-center text-sm text-stone-400">Nothing on this day.</p>
-  return (
-    <div className="space-y-4 text-sm">
-      {tasks.length > 0 && (
-        <section aria-label="Tasks due">
-          <h4 className={`mb-1.5 text-xs font-semibold ${day < today ? 'text-red-300' : 'text-stone-400'}`}>
-            {day < today ? 'Overdue tasks' : 'Tasks due'} ({tasks.length})
-          </h4>
-          <ul className="space-y-1">
-            {tasks.map((t) => (
-              <li key={t.id} className="flex items-center gap-2.5 rounded-lg bg-stone-800/50 px-3 py-2 text-stone-100">
-                <Dot task={t} />
-                <span className="min-w-0 break-words">{t.name}</span>
-                {t.category && <span className="ml-auto shrink-0 text-xs text-stone-400">{t.category}</span>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {events.length > 0 && (
-        <section aria-label="Google events">
-          <h4 className="mb-1.5 text-xs font-semibold text-stone-400">Events ({events.length})</h4>
-          <ul className="space-y-1">
-            {events.map((e, i) => (
-              <li key={`${e.id}-${i}`} className="flex gap-3 rounded-lg border-l-4 bg-stone-800/50 px-3 py-2 text-stone-200" style={{ borderColor: e.color }}>
-                <span className="w-36 shrink-0 tabular-nums text-stone-400">{e.time ? `${e.time}${e.until ? ` – ${e.until}` : ''}` : 'All day'}</span>
-                <span className="min-w-0 break-words">{e.title}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
-  )
-}
-
 /** Due dates and Google events by month, week or day, with an .ics download. */
 export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allTasks: readonly Task[] }) {
   const today = localDayKey(new Date())
@@ -149,6 +88,7 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
     return isCalendarSpan(saved) ? saved : 'month'
   })
   const [cursor, setCursor] = useState(today)
+  const [opened, setOpened] = useState<GoogleEvent | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const month = cursor.slice(0, 7)
   // Whole weeks around the month, so it also covers the cursor's week and
@@ -171,7 +111,6 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
       setSpan('day')
     })
   }
-  const dayProps = (day: string): DayProps => ({ day, today, tasks: byDay.get(day) ?? [], events: eventsOn.get(day) ?? [] })
 
   return (
     <section aria-label="Calendar" className="space-y-3">
@@ -226,21 +165,17 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
             {weeks.map((week) => (
               <tr key={week[0]}>
                 {week.map((day) => (
-                  <MonthCell key={day} {...dayProps(day)} inMonth={day.startsWith(month)} onOpen={openDay} />
+                  <MonthCell key={day} day={day} today={today} tasks={byDay.get(day) ?? []} events={eventsOn.get(day) ?? []} inMonth={day.startsWith(month)} onOpen={openDay} />
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
       )}
-      {span === 'week' && (
-        <div className="grid gap-1.5 md:grid-cols-7">
-          {days.map((day) => (
-            <WeekDay key={day} {...dayProps(day)} onOpen={openDay} />
-          ))}
-        </div>
+      {span !== 'month' && (
+        <TimeGrid key={span} days={days.map((day) => ({ day, label: longDay(day), tasks: byDay.get(day) ?? [], events: eventsOn.get(day) ?? [] }))} onOpenDay={span === 'week' ? openDay : undefined} onOpenEvent={setOpened} />
       )}
-      {span === 'day' && <DayAgenda {...dayProps(cursor)} />}
+      {opened && <EventDetails event={opened} onClose={() => setOpened(null)} />}
     </section>
   )
 }

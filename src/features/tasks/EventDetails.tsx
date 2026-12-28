@@ -1,0 +1,68 @@
+import type { ReactNode } from 'react'
+import type { GoogleEvent } from '../../domain/google-calendar'
+import { ConfirmDialog } from '../../ui/ConfirmDialog'
+import { buttonSmall } from '../../ui/styles'
+
+const isUrl = (s: string) => /^https?:\/\/\S+$/i.test(s)
+
+function Out({ href, children, className = 'break-words text-emerald-300 underline' }: { href: string; children: ReactNode; className?: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+      {children}
+    </a>
+  )
+}
+
+function when(e: GoogleEvent): string {
+  const day = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+  const first = new Date(`${e.days[0]}T00:00:00`)
+  const last = new Date(`${e.days[e.days.length - 1]}T00:00:00`)
+  if (e.time === null) return e.days.length > 1 ? day.formatRange(first, last) : `${day.format(first)}, all day`
+  const full = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
+  return full.formatRange(e.startMs, e.endMs)
+}
+
+/** One Google event in full. Read-only: changes are made in Google. */
+export function EventDetails({ event, onClose }: { event: GoogleEvent; onClose: () => void }) {
+  return (
+    <ConfirmDialog title={event.title} summary={when(event)} confirmLabel="" hideConfirm cancelLabel="Close" onConfirm={onClose} onCancel={onClose}>
+      <dl className="max-h-[50vh] space-y-3 overflow-y-auto text-sm text-stone-200">
+        <div>
+          <dt className="text-xs text-stone-400">Calendar</dt>
+          <dd className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: event.color }} />
+            {event.calendar}
+          </dd>
+        </div>
+        {event.location && (
+          <div>
+            <dt className="text-xs text-stone-400">Location</dt>
+            <dd>
+              <Out href={isUrl(event.location) ? event.location : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`}>{event.location}</Out>
+            </dd>
+          </div>
+        )}
+        {event.notes && (
+          <div>
+            <dt className="text-xs text-stone-400">Notes</dt>
+            <dd className="whitespace-pre-wrap break-words">{event.notes}</dd>
+          </div>
+        )}
+      </dl>
+      {(event.meeting || event.link) && (
+        <div className="flex flex-wrap gap-2">
+          {event.meeting && (
+            <Out href={event.meeting} className={buttonSmall}>
+              Join the call
+            </Out>
+          )}
+          {event.link && (
+            <Out href={event.link} className={buttonSmall}>
+              Open in Google Calendar
+            </Out>
+          )}
+        </div>
+      )}
+    </ConfirmDialog>
+  )
+}

@@ -242,8 +242,10 @@ moves for the keyboard. Filters apply to unfinished cards.
 
 **View: Calendar** has three ranges. **Month** is a grid (Monday first) with
 each active task on its due day (up to five lines, then "+N more"; past days
-with tasks tinted red); clicking a day opens it. **Week** and **Day** list
-everything, without a limit. The arrows step by the chosen range. Filters apply. **Download .ics**
+with tasks tinted red); clicking a day opens it. **Week** and **Day**
+draw 24 hours (`TimeGrid`, layout in `domain/time-grid.ts`): timed Google
+events in the hours, overlaps side by side; tasks and all-day events above,
+without a limit. Clicking an event shows its details (`EventDetails`). The arrows step by the chosen range. Filters apply. **Download .ics**
 saves every active dated task as all-day events for Google Calendar,
 Outlook or Apple Calendar: repeats become RRULEs and a reminder becomes an
 alarm. It is a snapshot, so download again after changes. Code:
@@ -400,7 +402,8 @@ Off until turned on in Settings → Google.
   by the next sync. A finished, deleted or undated task loses its event.
   Edits made to those events in Google are not read back.
 - **Coming in:** events of the calendars ticked in Google Calendar show in
-  View: Calendar, read-only. They are kept in memory, never saved.
+  View: Calendar, read-only, with their colour, location, notes and links
+  (notes as plain text, links only when they are https). They are kept in memory, never saved.
 - Turning it off or disconnecting leaves the Hourwood calendar in Google;
   delete it there if you don't want it.
 

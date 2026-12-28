@@ -4,6 +4,16 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.17.0 — 2026-12-28
+
+- **24-hour calendar**: Week and Day now draw your Google events on a full
+  day, as long as they last, with overlapping ones side by side and a red
+  line at the current time. Tasks and all-day events sit above the hours.
+- **Event colours and details**: events have the colour you gave them in
+  Google, or their calendar's, and show their location. Click one for its
+  calendar, location (opens a map), notes, video call and a link to Google
+  Calendar.
+
 ## 0.16.0 — 2026-12-28
 
 - **Calendar by month, week or day**: Week and Day show every task and

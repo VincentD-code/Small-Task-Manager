@@ -68,6 +68,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Kanban board, by progress or category (v0.15.0)
 - [x] Google Calendar: dated tasks out, events shown read-only (v0.15.0)
 - [x] Calendar by month, week or day (v0.16.0)
+- [x] 24-hour week and day, event colours and details (v0.17.0)
 - [ ] "Study with": PDFs on the computer ([brief](../briefs/study-with-brief.md))
 - [ ] Floating focus timer (Chrome and Edge)
 

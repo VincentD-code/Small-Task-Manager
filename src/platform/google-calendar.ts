@@ -14,6 +14,7 @@ const eventsUrl = (calendar: string) => `${API}/calendars/${encodeURIComponent(c
 
 interface CalendarInfo {
   id: string
+  name: string
   color: string
   own: boolean
   selected: boolean
@@ -23,7 +24,8 @@ async function listCalendars(): Promise<CalendarInfo[]> {
   return (await allPages(`${API}/users/me/calendarList`, { maxResults: '250' })).flatMap((raw) => {
     const r = asRecord(raw)
     if (typeof r.id !== 'string') return []
-    return [{ id: r.id, color: typeof r.backgroundColor === 'string' ? r.backgroundColor : '#7dd3fc', own: r.description === MARK && r.accessRole === 'owner', selected: r.selected === true }]
+    const name = [r.summaryOverride, r.summary].find((n) => typeof n === 'string' && n !== '')
+    return [{ id: r.id, name: typeof name === 'string' ? name : 'Google Calendar', color: typeof r.backgroundColor === 'string' ? r.backgroundColor : '', own: r.description === MARK && r.accessRole === 'owner', selected: r.selected === true }]
   })
 }
 
@@ -67,6 +69,6 @@ export async function fetchEvents(from: string, to: string): Promise<GoogleEvent
   end.setDate(end.getDate() + 1)
   const params = { singleEvents: 'true', orderBy: 'startTime', maxResults: '250', timeMin: dayKeyToDate(from).toISOString(), timeMax: end.toISOString() }
   const calendars = (await listCalendars()).filter((c) => c.selected && !c.own)
-  const found = await Promise.all(calendars.map(async (c) => (await allPages(eventsUrl(c.id), params)).map((raw) => parseGoogleEvent(raw, c.color))))
+  const found = await Promise.all(calendars.map(async (c) => (await allPages(eventsUrl(c.id), params)).map((raw) => parseGoogleEvent(raw, c))))
   return found.flat().filter((e): e is GoogleEvent => e !== null)
 }

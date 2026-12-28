@@ -39,9 +39,9 @@ describe('CalendarView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: `Open ${long}` }))
     expect(screen.getByRole('heading', { name: long })).toHaveFocus()
-    expect(within(screen.getByRole('region', { name: 'Tasks due' })).getAllByRole('listitem')).toHaveLength(15)
+    expect(within(screen.getByRole('region', { name: long })).getAllByRole('listitem')).toHaveLength(15)
     fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
-    expect(screen.getByText('Nothing on this day.')).toBeInTheDocument()
+    expect(screen.queryByText('Due 0')).toBeNull()
 
     unmount()
     render(<CalendarView tasks={tasks} allTasks={tasks} />)

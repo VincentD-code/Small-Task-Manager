@@ -45,7 +45,7 @@ beforeEach(async () => {
   localStorage.clear()
   signOut()
   writes = []
-  calendars = new Map([['me', { info: { id: 'me', selected: true, accessRole: 'owner', backgroundColor: '#f00' }, events: new Map([['own', { id: 'own', summary: 'Lecture', start: { date: '2026-12-30' }, end: { date: '2026-12-31' } }]]) }]])
+  calendars = new Map([['me', { info: { id: 'me', selected: true, accessRole: 'owner', backgroundColor: '#ff0000' }, events: new Map([['own', { id: 'own', summary: 'Lecture', start: { date: '2026-12-30' }, end: { date: '2026-12-31' } }]]) }]])
   vi.stubGlobal('fetch', server)
   vi.stubGlobal('google', {
     accounts: {
@@ -119,7 +119,7 @@ describe('google calendar sync', () => {
 
   it("reads the user's events but not its own", async () => {
     await syncCalendar()
-    expect((await fetchEvents('2026-12-28', '2027-01-03')).map((e) => [e.title, e.color])).toEqual([['Lecture', '#f00']])
+    expect((await fetchEvents('2026-12-28', '2027-01-03')).map((e) => [e.title, e.color])).toEqual([['Lecture', '#ff0000']])
   })
 
   it('disconnecting turns the calendar off', () => {
