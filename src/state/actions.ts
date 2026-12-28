@@ -208,13 +208,14 @@ export function createBoard(name: string, fromCategory = ''): string | null {
 
 /** Delete a board; its tasks stay. The toast offers Undo. */
 export function deleteBoard(id: string): void {
-  const { boards, tasks, removeBoard, restoreBoard } = useTaskStore.getState()
+  const { boards, tasks, categories, removeBoard, restoreBoard } = useTaskStore.getState()
   const index = boards.findIndex((b) => b.id === id)
   if (index === -1) return
   const board = boards[index]
   const on = tasks.filter((t) => t.boardId === id).map((t) => t.id)
+  const its = categories.filter((c) => c.boardId === id).map((c) => c.name)
   removeBoard(id)
-  emit('tasks-undoable', { text: `Deleted the board "${board.name}". Its tasks are still here.`, undo: () => restoreBoard(board, index, on) })
+  emit('tasks-undoable', { text: `Deleted the board "${board.name}". Its tasks are still here.`, undo: () => restoreBoard(board, index, on, its) })
 }
 
 /** Rename a category everywhere (an existing name joins the two). The toast offers Undo. Returns the new name. */
@@ -232,10 +233,19 @@ export function deleteCategory(name: string): void {
   emit('tasks-undoable', { text: `Deleted the category "${name}". Its tasks are still here.`, undo })
 }
 
+/** Move a category with its tasks (those of board `from`, or all for '') to a board ('' = none). The toast offers Undo. */
+export function moveCategoryToBoard(name: string, from: string, to: string): void {
+  if (from === to) return
+  const undo = categoryUndo(name)
+  useTaskStore.getState().sendCategory(name, from, to)
+  const board = useTaskStore.getState().boards.find((b) => b.id === to)
+  emit('tasks-undoable', { text: board ? `Moved "${name}" to the board "${board.name}"` : `Took "${name}" off its board`, undo })
+}
+
 /** Remembers the categories as they are; call the result to put them back. */
 function categoryUndo(name: string): () => void {
   const { categories, categoryLinks, tasks, restoreCategories } = useTaskStore.getState()
-  const mine = new Map(tasks.filter((t) => categoryKey(t.category) === categoryKey(name)).map((t) => [t.id, t.category] as const))
+  const mine = new Map(tasks.filter((t) => categoryKey(t.category) === categoryKey(name)).map((t) => [t.id, { category: t.category, boardId: t.boardId }] as const))
   return () => restoreCategories({ categories, categoryLinks }, mine)
 }
 

@@ -1,6 +1,6 @@
 /** Kanban board: which columns there are and which task sits where. Pure. */
 import type { Task } from './types'
-import { categoryKey, categoryOrder } from './categories'
+import { categoryKey, categoryStacks, type CategoryEntry } from './categories'
 import { sortByManual } from './task-dates'
 import { elapsedSeconds } from './time-tracking'
 import { asRecord, asRecords } from './sanitize'
@@ -66,17 +66,22 @@ export interface BoardColumn {
 const newestFirst = (a: Task, b: Task) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '')
 
 /**
- * The categories that get a column on one board: those of its tasks (`here`),
- * those no task uses yet, and `pinned` ones (just added on this board).
+ * The categories that get a column on one board ('' = all tasks), in their
+ * places: those of its tasks, those that belong to it, and those without a
+ * task or a board anywhere.
  */
-export function columnCategories(here: readonly Task[], all: readonly Task[], kept: readonly string[], pinned: readonly string[] = []): string[] {
+export function boardStacks(all: readonly Task[], kept: readonly CategoryEntry[], boardId: string): string[][] {
   const keys = (tasks: readonly Task[]) => new Set(tasks.map((t) => categoryKey(t.category)))
-  const [onBoard, anywhere, pins] = [keys(here), keys(all), new Set(pinned.map(categoryKey))]
-  return categoryOrder(all, kept).filter((n) => onBoard.has(categoryKey(n)) || !anywhere.has(categoryKey(n)) || pins.has(categoryKey(n)))
+  const here = keys(all.filter((t) => t.boardId === boardId))
+  const anywhere = keys(all)
+  const shows = (c: CategoryEntry) => boardId === '' || c.boardId === boardId || here.has(categoryKey(c.name)) || (c.boardId === '' && !anywhere.has(categoryKey(c.name)))
+  return categoryStacks(all, kept)
+    .map((stack) => stack.filter(shows).map((c) => c.name))
+    .filter((stack) => stack.length > 0)
 }
 
 /** `shown` are the active tasks after filtering; `all` gives the done ones; `categories` are the columns by category. */
-export function boardColumns(shown: readonly Task[], all: readonly Task[], mode: BoardMode, categories: readonly string[] = categoryOrder(all, [])): BoardColumn[] {
+export function boardColumns(shown: readonly Task[], all: readonly Task[], mode: BoardMode, categories: readonly string[] = boardStacks(all, [], '').flat()): BoardColumn[] {
   const active = sortByManual(shown.filter((t) => !t.isCompleted))
   if (mode === 'progress') {
     return [

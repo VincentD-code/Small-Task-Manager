@@ -243,7 +243,15 @@ renamed (an existing name joins the two), moved and deleted there
 (`CategoryDialog`); `categories` in the task store (schema v20) keeps their
 order and the empty ones. A board shows the categories of its own tasks, the
 ones no task uses, and those just added on it. Every column but Harvest can
-take a new task directly. The board takes the
+take a new task directly.
+
+A category's column is dragged by its heading: beside another one, or above or
+below it, so columns can be stacks (`under` on the entry, schema v22). Dropped
+on a board's tab it moves there with its tasks, finished ones too
+(`moveCategoryToBoard`, undoable): from one board only that board's tasks, from
+All every task it has. An entry's `boardId` is the board it was made on or moved
+to, where it shows even while empty. The places are shared by all boards. The
+category's settings offer the same moves as buttons. The board takes the
 window's whole width (up to 140rem), over the tree. The ⋯ menu has the same
 moves for the keyboard. Filters apply to unfinished cards.
 

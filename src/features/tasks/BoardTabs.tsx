@@ -12,18 +12,17 @@ interface Props {
   /** '' = every task. */
   current: string
   onOpen: (id: string) => void
-  /** Id of the card being dragged, if any: tabs take it. */
-  dragging: string | null
-  onDropped: () => void
+  /** A card or a category is being dragged: tabs take it. */
+  dragging: boolean
+  onDropOn: (boardId: string) => void
 }
 
 /** The row of boards: All, the user's own, and New board. */
-export function BoardTabs({ current, onOpen, dragging, onDropped }: Props) {
+export function BoardTabs({ current, onOpen, dragging, onDropOn }: Props) {
   const boards = useTaskStore((s) => s.boards)
   const tasks = useTaskStore((s) => s.tasks)
   const moveBoard = useTaskStore((s) => s.moveBoard)
   const categories = useCategories()
-  const updateTask = useTaskStore((s) => s.updateTask)
   const renameBoard = useTaskStore((s) => s.renameBoard)
   const [editing, setEditing] = useState<'new' | 'rename' | null>(null)
   const [name, setName] = useState('')
@@ -69,9 +68,8 @@ export function BoardTabs({ current, onOpen, dragging, onDropped }: Props) {
               onDragLeave={() => setOver(null)}
               onDrop={(e) => {
                 e.preventDefault()
-                if (dragging) updateTask(dragging, { boardId: b.id })
                 setOver(null)
-                onDropped()
+                if (dragging) onDropOn(b.id)
               }}
               className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 transition-colors ${current === b.id ? 'bg-stone-700 text-stone-50' : 'text-stone-300 hover:text-stone-50'} ${over === b.id ? 'ring-2 ring-emerald-500' : ''}`}
             >
@@ -132,7 +130,12 @@ export function BoardTabs({ current, onOpen, dragging, onDropped }: Props) {
             )}
             {editing === 'rename' && (
               <div className="flex flex-wrap items-center justify-between gap-3">
-              <MoveButtons onMove={(by) => moveBoard(current, by)} canMoveLeft={at > 0} canMoveRight={at < boards.length - 1} />
+              <MoveButtons
+                moves={[
+                  { label: '← Move left', run: at > 0 ? () => moveBoard(current, -1) : null },
+                  { label: 'Move right →', run: at < boards.length - 1 ? () => moveBoard(current, 1) : null },
+                ]}
+              />
               <button
                 type="button"
                 className="text-sm text-red-300 underline hover:text-red-200"

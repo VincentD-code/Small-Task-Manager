@@ -20,7 +20,7 @@ export function useSeasonPoints(): { points: number; fromSteps: number } {
 export function useCategories(): CategoryInfo[] {
   const tasks = useTaskStore((s) => s.tasks)
   const kept = useTaskStore((s) => s.categories)
-  return useMemo(() => categoriesOf(tasks, kept), [tasks, kept])
+  return useMemo(() => categoriesOf(tasks, kept.map((c) => c.name)), [tasks, kept])
 }
 
 /**

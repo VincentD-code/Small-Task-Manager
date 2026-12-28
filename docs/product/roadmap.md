@@ -73,6 +73,7 @@ progress in `docs/sessions/overhaul-session.md`. Ideas not yet chosen:
 - [x] Categories on the board, growth by time (v0.19.0)
 - [x] Subtasks grow the tree by their share (v0.20.0)
 - [x] Adjustable sun and moon: get-up and sleep times (v0.21.0)
+- [x] Movable categories: stacked, and to another board with their tasks (v0.22.0)
 - [ ] "Study with": PDFs on the computer ([brief](../briefs/study-with-brief.md))
 - [ ] Floating focus timer (Chrome and Edge)
 

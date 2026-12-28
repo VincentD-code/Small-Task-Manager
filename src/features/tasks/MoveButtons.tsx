@@ -1,15 +1,20 @@
 import { buttonSmall } from '../../ui/styles'
 
-/** Move a board or a column one place to the left or right. */
-export function MoveButtons({ onMove, canMoveLeft, canMoveRight }: { onMove: (by: -1 | 1) => void; canMoveLeft: boolean; canMoveRight: boolean }) {
+export interface MoveChoice {
+  label: string
+  /** null = not possible here. */
+  run: (() => void) | null
+}
+
+/** Move a board or a category step by step: the keyboard and touch path beside dragging. */
+export function MoveButtons({ moves }: { moves: readonly MoveChoice[] }) {
   return (
-    <div role="group" aria-label="Position" className="flex gap-1.5">
-      <button type="button" className={buttonSmall} disabled={!canMoveLeft} onClick={() => onMove(-1)}>
-        ← Move left
-      </button>
-      <button type="button" className={buttonSmall} disabled={!canMoveRight} onClick={() => onMove(1)}>
-        Move right →
-      </button>
+    <div role="group" aria-label="Position" className="flex flex-wrap gap-1.5">
+      {moves.map((m) => (
+        <button key={m.label} type="button" className={buttonSmall} disabled={!m.run} onClick={() => m.run?.()}>
+          {m.label}
+        </button>
+      ))}
     </div>
   )
 }

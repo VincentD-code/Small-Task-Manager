@@ -21,7 +21,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-28: 553/553 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-28: 559/559 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -32,7 +32,7 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 |---|---|
 | `src/app/` | Shell, boot, `TaskScheduler` (repeats + reminders, any tab), `UnlockWatcher`, `FocusSessionBar`, `effects.ts` (events → sound/particles/toasts) |
 | `src/domain/` | Pure rules: types, `dates` (local day keys), `recurrence`, `difficulty-spectrum` (+ stage names), `sanitize`, task dates/fields/import, achievements, stats, species and background unlocks |
-| `src/state/` | Four `zustand/persist` stores, **schema v21**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
+| `src/state/` | Four `zustand/persist` stores, **schema v22**, `actions.ts` (completeTask, startSeason …), `focus-session.ts`, `window-sync.ts`, `hooks.ts` |
 | `src/engine/` | Seeded tree: `pixel/` (recipes, skeleton, pose, wind, motion, fruits, raster, still, `scenery/` backgrounds), `fruits.ts` (growth curve), `timelapse.ts`, `rng.ts` |
 | `src/features/` | `tasks/`, `focus/`, `tree/`, `stats/`, `settings/`, `dev/` screens |
 | `src/platform/` | `storage.ts` (every key + `safeStorage`), `flags.ts`, `events.ts`, `sound.ts`, `pwa/` |
@@ -187,6 +187,9 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
 - 2026-12-28 — **Sun and moon (v0.21.0):** they stand for the user's get-up and
   sleep times, not the astronomical ones (no location needed); one pair of
   times drives the calendar and the tree's Auto sky.
+- 2026-12-28 — **Movable categories (v0.22.0, schema v22):** a category moves to
+  a board with its tasks, and columns can be stacked. One order and stacking for
+  all boards; the category itself stays text on the task.
 
 ## Working notes
 

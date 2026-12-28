@@ -1,34 +1,40 @@
 import { useState } from 'react'
 import { categoryKey, MAX_CATEGORY_NAME } from '../../domain/categories'
-import { deleteCategory, renameCategory } from '../../state/actions'
+import { deleteCategory, moveCategoryToBoard, renameCategory } from '../../state/actions'
 import { useCategories } from '../../state/hooks'
 import { useTaskStore } from '../../state/taskStore'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { fieldInput, fieldLabel } from '../../ui/styles'
-import { MoveButtons } from './MoveButtons'
+import { MoveButtons, type MoveChoice } from './MoveButtons'
 
 interface Props {
   /** The category to edit; null = make a new one. */
   name: string | null
   onClose: () => void
-  /** Called with the name after it was made or renamed. */
-  onSaved?: (name: string) => void
-  onMove?: (by: -1 | 1) => void
-  canMoveLeft?: boolean
-  canMoveRight?: boolean
+  moves?: readonly MoveChoice[]
+  /** The open board ('' = all tasks): a new category belongs to it, and only its tasks move to another. */
+  boardId?: string
 }
 
+const STAY = 'stay'
+
 /** Make, rename, move or delete a category, from the board or the Category view. */
-export function CategoryDialog({ name, onClose, onSaved, onMove, canMoveLeft = false, canMoveRight = false }: Props) {
+export function CategoryDialog({ name, onClose, moves, boardId = '' }: Props) {
   const addCategory = useTaskStore((s) => s.addCategory)
+  const boards = useTaskStore((s) => s.boards)
   const [text, setText] = useState(name ?? '')
+  /** Board to move to; STAY = none chosen. */
+  const [to, setTo] = useState(STAY)
   const categories = useCategories()
   const same = categories.find((c) => categoryKey(c.name) === categoryKey(text) && (name === null || categoryKey(c.name) !== categoryKey(name)))
 
   const save = () => {
     if (!text.trim()) return
-    const saved = name === null ? addCategory(text) : renameCategory(name, text)
-    if (saved) onSaved?.(saved)
+    if (name === null) addCategory(text, boardId)
+    else {
+      const saved = renameCategory(name, text)
+      if (saved && to !== STAY) moveCategoryToBoard(saved, boardId, to)
+    }
     onClose()
   }
 
@@ -59,9 +65,25 @@ export function CategoryDialog({ name, onClose, onSaved, onMove, canMoveLeft = f
             </p>
           )}
         </div>
+        {name !== null && boards.length > 0 && (
+          <div>
+            <label htmlFor="category-board" className={fieldLabel}>
+              Move it to a board, with {boardId ? 'its tasks from this one' : 'all its tasks'}
+            </label>
+            <select id="category-board" value={to} onChange={(e) => setTo(e.target.value)} className={fieldInput}>
+              <option value={STAY}>Don't move it</option>
+              {boards.filter((b) => b.id !== boardId).map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+              {boardId && <option value="">No board</option>}
+            </select>
+          </div>
+        )}
         {name !== null && (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            {onMove ? <MoveButtons onMove={onMove} canMoveLeft={canMoveLeft} canMoveRight={canMoveRight} /> : <span />}
+            {moves ? <MoveButtons moves={moves} /> : <span />}
             <button
               type="button"
               className="text-sm text-red-300 underline hover:text-red-200"

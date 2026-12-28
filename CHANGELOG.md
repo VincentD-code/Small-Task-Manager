@@ -4,6 +4,16 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.22.0 — 2026-12-28
+
+- **Move whole categories**: drag a category by its heading, on the board's
+  By category view. Drop it beside another one, or above or below it to stack
+  them in one column.
+- **To another board, with its tasks**: drop the heading on a board's tab, or
+  choose the board in the category's settings. Undo brings everything back.
+- The category's settings have the same moves as buttons, for keyboard and
+  touch. An empty category now belongs to the board it was made on.
+
 ## 0.21.1 — 2026-12-28
 
 - The board uses the whole width of the window, so its columns are wider and

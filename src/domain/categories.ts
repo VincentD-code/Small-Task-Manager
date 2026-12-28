@@ -6,6 +6,7 @@
  * "GEE" is the same colour everywhere without storing anything.
  */
 import type { Task } from './types'
+import { asRecord } from './sanitize'
 
 export const MAX_CATEGORIES = 200
 export const MAX_CATEGORY_NAME = 40
@@ -27,21 +28,57 @@ export function cleanCategoryName(raw: unknown): string {
   return name === 'general' ? 'General' : name
 }
 
+/** A category the user made, ordered or moved (v22; only names in v20 and v21). */
+export interface CategoryEntry {
+  name: string
+  /** Its column stands under the previous entry's instead of beside it. */
+  under: boolean
+  /** The board it was made on or moved to, where it shows even without tasks; '' = none. */
+  boardId: string
+}
+
+/** Columns from left to right, each a stack of categories from top to bottom. */
+export type CategoryStacks = CategoryEntry[][]
+
 /** The user's own list, repaired: names once each, capped. */
-export function sanitizeCategories(raw: unknown): string[] {
-  const byKey = new Map<string, string>()
+export function sanitizeCategories(raw: unknown): CategoryEntry[] {
+  const byKey = new Map<string, CategoryEntry>()
   for (const entry of Array.isArray(raw) ? raw : []) {
-    const name = cleanCategoryName(entry)
-    if (name && !byKey.has(categoryKey(name)) && byKey.size < MAX_CATEGORIES) byKey.set(categoryKey(name), name)
+    const r = asRecord(entry)
+    const name = cleanCategoryName(typeof entry === 'string' ? entry : r.name)
+    if (!name || byKey.has(categoryKey(name)) || byKey.size >= MAX_CATEGORIES) continue
+    byKey.set(categoryKey(name), { name, under: r.under === true && byKey.size > 0, boardId: typeof r.boardId === 'string' ? r.boardId : '' })
   }
   return [...byKey.values()]
 }
 
-/** Every category in the board's order: the user's list first, then the others by name, so columns stay put. */
-export function categoryOrder(tasks: readonly Pick<Task, 'category' | 'isCompleted'>[], kept: readonly string[]): string[] {
-  const own = new Set(kept.map(categoryKey))
+/** Every category in the board's places: the user's list first, then the others by name, so columns stay put. */
+export function categoryStacks(tasks: readonly Pick<Task, 'category' | 'isCompleted'>[], kept: readonly CategoryEntry[]): CategoryStacks {
+  const stacks: CategoryStacks = []
+  for (const entry of kept) {
+    if (entry.under && stacks.length > 0) stacks[stacks.length - 1].push(entry)
+    else stacks.push([entry])
+  }
+  const own = new Set(kept.map((c) => categoryKey(c.name)))
   const others = categoriesOf(tasks).map((c) => c.name).filter((n) => !own.has(categoryKey(n)))
-  return [...kept, ...others.sort((a, b) => a.localeCompare(b))]
+  return [...stacks, ...others.sort((a, b) => a.localeCompare(b)).map((name) => [{ name, under: false, boardId: '' }])]
+}
+
+/** The list to save for these places. */
+export const entriesOf = (stacks: CategoryStacks): CategoryEntry[] => sanitizeCategories(stacks.flatMap((stack) => stack.map((c, i) => ({ ...c, under: i > 0 }))))
+
+export type CategorySide = 'before' | 'after' | 'above' | 'below'
+
+/** Take a category out and put it beside another one's column, or above or below it. */
+export function placeCategory(stacks: CategoryStacks, name: string, side: CategorySide, other: string): CategoryStacks {
+  const is = (n: string) => (c: CategoryEntry) => categoryKey(c.name) === categoryKey(n)
+  const moved = stacks.flat().find(is(name))
+  if (!moved || is(other)(moved) || !stacks.flat().some(is(other))) return stacks
+  const rest = stacks.map((stack) => stack.filter((c) => c !== moved)).filter((stack) => stack.length > 0)
+  const at = rest.findIndex((stack) => stack.some(is(other)))
+  if (side === 'before' || side === 'after') return rest.toSpliced(side === 'before' ? at : at + 1, 0, [moved])
+  const row = rest[at].findIndex(is(other))
+  return rest.with(at, rest[at].toSpliced(side === 'above' ? row : row + 1, 0, moved))
 }
 
 /** Categories in use and `kept` ones, most active first, then by name. "" (none) excluded. */

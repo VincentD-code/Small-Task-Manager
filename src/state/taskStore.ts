@@ -4,7 +4,7 @@ import type { NewTaskInput, Task, TaskUpdate } from '../domain/types'
 import type { ImportPlan } from '../domain/task-import'
 import { dayDiff, dayKeyOf, isDayKey, localDayKey } from '../domain/dates'
 import { cleanBoardName, MAX_BOARDS, sanitizeBoards, type Board } from '../domain/board'
-import { categoriesOf, categoryKey, categoryOrder, cleanCategoryName, MAX_CATEGORIES, sanitizeCategories } from '../domain/categories'
+import { categoryKey, categoryStacks, cleanCategoryName, entriesOf, MAX_CATEGORIES, placeCategory, sanitizeCategories, type CategoryEntry, type CategorySide } from '../domain/categories'
 import { linksOfCategory, sanitizeCategoryLinks, sanitizeStudyLinks, type CategoryLinks, type StudyLink } from '../domain/study-links'
 import { stepGrowth } from '../domain/growth'
 import { earlierGrowth } from '../domain/sanitize'
@@ -113,11 +113,16 @@ function onKnownBoards(tasks: Task[], boards: readonly Board[]): Task[] {
   return tasks.map((t) => (t.boardId === '' || known.has(t.boardId) ? t : { ...t, boardId: '' }))
 }
 
+function categoriesOnKnownBoards(categories: CategoryEntry[], boards: readonly Board[]): CategoryEntry[] {
+  const known = new Set(boards.map((b) => b.id))
+  return categories.map((c) => (c.boardId === '' || known.has(c.boardId) ? c : { ...c, boardId: '' }))
+}
+
 /** The saved tasks, repaired; entries that are not objects are dropped. */
 function readSaved(persisted: unknown): Pick<TaskStore, 'tasks' | 'categoryLinks' | 'boards' | 'categories'> {
   const r = asRecord(persisted)
   const boards = sanitizeBoards(r.boards)
-  return { tasks: onKnownBoards(asRecords(r.tasks).map(sanitizeTask), boards), boards, categories: sanitizeCategories(r.categories), categoryLinks: sanitizeCategoryLinks(r.categoryLinks) }
+  return { tasks: onKnownBoards(asRecords(r.tasks).map(sanitizeTask), boards), boards, categories: categoriesOnKnownBoards(sanitizeCategories(r.categories), boards), categoryLinks: sanitizeCategoryLinks(r.categoryLinks) }
 }
 
 interface TaskStore {
@@ -130,21 +135,23 @@ interface TaskStore {
   /** The board goes; its tasks stay, on no board. */
   removeBoard: (id: string) => void
   /** Undo of removeBoard. */
-  restoreBoard: (board: Board, index: number, taskIds: readonly string[]) => void
+  restoreBoard: (board: Board, index: number, taskIds: readonly string[], categoryNames?: readonly string[]) => void
   /** Swap a board with its neighbour (`by` -1 or 1). */
   moveBoard: (id: string, by: -1 | 1) => void
   /** v20: categories the user made or ordered; they stay without tasks. Others come from the tasks. */
-  categories: string[]
+  categories: CategoryEntry[]
   /** Returns the category's name (an existing one keeps its spelling), or null (no name, or too many). */
-  addCategory: (name: string) => string | null
+  addCategory: (name: string, boardId?: string) => string | null
   /** Rename everywhere: tasks, shared links and the list. An existing name joins the two. Returns the new name. */
   renameCategory: (from: string, to: string) => string | null
   /** The category goes, with its shared links; its tasks stay, without one. */
   removeCategory: (name: string) => void
-  /** Put a category right before or after another one. */
-  moveCategory: (name: string, side: 'before' | 'after', other: string) => void
-  /** Undo of a rename or removal: the lists as they were, and these tasks' categories. */
-  restoreCategories: (before: Pick<TaskStore, 'categories' | 'categoryLinks'>, taskCategories: ReadonlyMap<string, string>) => void
+  /** Put a category's column beside another one's, or above or below it. */
+  moveCategory: (name: string, side: CategorySide, other: string) => void
+  /** Move a category and its tasks to a board ('' = none): the tasks of board `from`, or all of them for ''. */
+  sendCategory: (name: string, from: string, to: string) => void
+  /** Undo of a rename, removal or move: the lists as they were, and these tasks' places. */
+  restoreCategories: (before: Pick<TaskStore, 'categories' | 'categoryLinks'>, places: ReadonlyMap<string, Pick<Task, 'category' | 'boardId'>>) => void
   /** v17: "Study with" links shared by all tasks of a category. */
   categoryLinks: CategoryLinks
   setTaskLinks: (id: string, links: readonly StudyLink[]) => void
@@ -298,17 +305,16 @@ export const useTaskStore = create<TaskStore>()(
         set({ boards })
       },
 
-      addCategory: (raw) => {
-        const { tasks, categories } = get()
+      addCategory: (raw, boardId = '') => {
         const typed = cleanCategoryName(raw)
-        const name = categoriesOf(tasks, categories).find((c) => categoryKey(c.name) === categoryKey(typed))?.name ?? typed
-        if (!name) return null
-        if (categories.some((c) => categoryKey(c) === categoryKey(name))) return name
-        if (categories.length >= MAX_CATEGORIES) return null
-        // After the ones on screen, which keep their places.
-        const order = categoryOrder(tasks, categories).filter((c) => categoryKey(c) !== categoryKey(name))
-        set({ categories: sanitizeCategories([...order.slice(0, MAX_CATEGORIES - 1), name]) })
-        return name
+        if (!typed) return null
+        const stacks = categoryStacks(get().tasks, get().categories)
+        const known = stacks.flat().find((c) => categoryKey(c.name) === categoryKey(typed))
+        if (!known && stacks.flat().length >= MAX_CATEGORIES) return null
+        // A known one keeps its place and spelling.
+        const next = known ? stacks.map((stack) => stack.map((c) => (c === known && boardId ? { ...c, boardId } : c))) : [...stacks, [{ name: typed, under: false, boardId }]]
+        set({ categories: entriesOf(next) })
+        return known?.name ?? typed
       },
 
       renameCategory: (from, raw) => {
@@ -316,12 +322,13 @@ export const useTaskStore = create<TaskStore>()(
         const typed = cleanCategoryName(raw)
         const key = categoryKey(from)
         if (!typed || !key) return null
-        const others = categoriesOf(tasks, categories).filter((c) => categoryKey(c.name) !== key)
-        const name = others.find((c) => categoryKey(c.name) === categoryKey(typed))?.name ?? typed
+        const stacks = categoryStacks(tasks, categories)
+        const joined = stacks.flat().find((c) => categoryKey(c.name) !== key && categoryKey(c.name) === categoryKey(typed))
+        const name = joined?.name ?? typed
         const { [key]: moved = [], ...links } = categoryLinks
         set({
           // In its old place; joining another one, that one's place wins.
-          categories: sanitizeCategories(categoryOrder(tasks, categories).flatMap((c) => (categoryKey(c) !== key ? [c] : name === typed ? [name] : []))),
+          categories: entriesOf(stacks.map((stack) => stack.flatMap((c) => (categoryKey(c.name) !== key ? [c] : joined ? [] : [{ ...c, name }])))),
           categoryLinks: sanitizeCategoryLinks({ ...links, [categoryKey(name)]: [...linksOfCategory(links, name), ...moved] }),
           tasks: tasks.map((t) => (categoryKey(t.category) === key ? { ...t, category: name } : t)),
         })
@@ -334,7 +341,8 @@ export const useTaskStore = create<TaskStore>()(
         set((state) => {
           const { [key]: _links, ...categoryLinks } = state.categoryLinks
           return {
-            categories: state.categories.filter((c) => categoryKey(c) !== key),
+            // By column, so the ones under it don't slide to the column before.
+            categories: entriesOf(categoryStacks(state.tasks, state.categories).map((stack) => stack.filter((c) => categoryKey(c.name) !== key))),
             categoryLinks,
             tasks: state.tasks.map((t) => (categoryKey(t.category) === key ? { ...t, category: '' } : t)),
           }
@@ -342,15 +350,21 @@ export const useTaskStore = create<TaskStore>()(
       },
 
       moveCategory: (name, side, other) => {
-        const order = categoryOrder(get().tasks, get().categories)
-        const moved = order.find((c) => categoryKey(c) === categoryKey(name))
-        const rest = order.filter((c) => c !== moved)
-        const at = rest.findIndex((c) => categoryKey(c) === categoryKey(other))
-        if (moved && at !== -1) set({ categories: sanitizeCategories(rest.toSpliced(side === 'before' ? at : at + 1, 0, moved)) })
+        set((state) => ({ categories: entriesOf(placeCategory(categoryStacks(state.tasks, state.categories), name, side, other)) }))
       },
 
-      restoreCategories: ({ categories, categoryLinks }, taskCategories) => {
-        set((state) => ({ categories, categoryLinks, tasks: state.tasks.map((t) => (taskCategories.has(t.id) ? { ...t, category: taskCategories.get(t.id)! } : t)) }))
+      sendCategory: (name, from, to) => {
+        const { tasks, categories, boards } = get()
+        const key = categoryKey(name)
+        if (!key || (to !== '' && !boards.some((b) => b.id === to))) return
+        set({
+          categories: entriesOf(categoryStacks(tasks, categories).map((stack) => stack.map((c) => (categoryKey(c.name) === key ? { ...c, boardId: to } : c)))),
+          tasks: tasks.map((t) => (categoryKey(t.category) === key && (from === '' || t.boardId === from) ? { ...t, boardId: to } : t)),
+        })
+      },
+
+      restoreCategories: ({ categories, categoryLinks }, places) => {
+        set((state) => ({ categories, categoryLinks, tasks: state.tasks.map((t) => (places.has(t.id) ? { ...t, ...places.get(t.id) } : t)) }))
       },
 
       addBoard: (raw) => {
@@ -369,13 +383,15 @@ export const useTaskStore = create<TaskStore>()(
       removeBoard: (id) => {
         set((state) => {
           const boards = state.boards.filter((b) => b.id !== id)
-          return { boards, tasks: onKnownBoards(state.tasks, boards) }
+          return { boards, tasks: onKnownBoards(state.tasks, boards), categories: categoriesOnKnownBoards(state.categories, boards) }
         })
       },
 
-      restoreBoard: (board, index, taskIds) => {
+      restoreBoard: (board, index, taskIds, categoryNames = []) => {
         const ids = new Set(taskIds)
+        const names = new Set(categoryNames)
         set((state) => ({
+          categories: state.categories.map((c) => (names.has(c.name) && c.boardId === '' ? { ...c, boardId: board.id } : c)),
           boards: state.boards.some((b) => b.id === board.id) ? state.boards : state.boards.toSpliced(index, 0, board),
           tasks: state.tasks.map((t) => (ids.has(t.id) && t.boardId === '' ? { ...t, boardId: board.id } : t)),
         }))

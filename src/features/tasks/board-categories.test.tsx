@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import { sanitizeTask, useTaskStore } from '../../state/taskStore'
 import { TaskList } from './TaskList'
 
@@ -66,5 +66,41 @@ describe('categories on the board', () => {
     type('Exams')
     click('Create')
     expect(columns()).toEqual(['Exams'])
+  })
+
+  it('columns are dragged beside, above and below each other, and onto a board', () => {
+    act(() => void useTaskStore.getState().addBoard('Exams'))
+    const drag = (name: string, onto: HTMLElement, at?: { clientX: number; clientY: number }) => {
+      fireEvent.dragStart(within(column(name)).getByRole('heading'))
+      onto.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 }) as DOMRect
+      for (const event of [createEvent.dragOver(onto), createEvent.drop(onto)]) {
+        // jsdom's drag events have no pointer position.
+        for (const [key, value] of Object.entries(at ?? {})) Object.defineProperty(event, key, { value })
+        fireEvent(onto, event)
+      }
+      fireEvent.dragEnd(document.body)
+    }
+    const stacks = () => [...document.querySelectorAll('[aria-label$=" column"]')].map((c) => [...c.parentElement!.children].indexOf(c))
+    drag('Uni', column('Home'), { clientX: 50, clientY: 10 })
+    expect(columns()).toEqual(['Uni', 'Home'])
+    expect(stacks()).toEqual([0, 1])
+    drag('Uni', column('Home'), { clientX: 90, clientY: 10 })
+    expect(columns()).toEqual(['Home', 'Uni'])
+    expect(stacks()).toEqual([0, 0])
+    drag('Uni', screen.getByRole('button', { name: /^Exams/ }))
+    expect(useTaskStore.getState().tasks.map((t) => t.boardId)).toEqual([useTaskStore.getState().boards[0].id, ''])
+  })
+
+  it('the settings button stacks and moves them without dragging', () => {
+    act(() => void useTaskStore.getState().addBoard('Exams'))
+    click('Edit category Uni')
+    click('Put under Home')
+    expect(columns()).toEqual(['Home', 'Uni'])
+    click('↑ Move up')
+    expect(columns()).toEqual(['Uni', 'Home'])
+    const { id } = useTaskStore.getState().boards[0]
+    fireEvent.change(screen.getByLabelText(/^Move it to a board/), { target: { value: id } })
+    click('Save')
+    expect(useTaskStore.getState().tasks[0].boardId).toBe(id)
   })
 })
