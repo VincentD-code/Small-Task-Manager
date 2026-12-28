@@ -1,11 +1,10 @@
 /** Pure task-form field model + conversions shared by TaskForm and TaskRow. */
-import type { Difficulty, NewTaskInput, RepeatType, Task, TaskUpdate } from './types'
+import type { Difficulty, NewTaskInput, RepeatType, Subtask, Task, TaskUpdate } from './types'
 import { dayKeyOf } from './dates'
 
-export interface TaskFieldSubtask {
-  name: string
-  isCompleted: boolean
-  id: string
+export interface TaskFieldSubtask extends Subtask {
+  /** Its name before the edit going on (details typed in it are read afterwards). */
+  was?: string
 }
 
 export interface TaskFieldsValue {
@@ -23,6 +22,8 @@ export interface TaskFieldsValue {
   /** Weekly: chosen weekdays (0 = Sunday); [] = none. */
   repeatDays: number[]
   subtasks: TaskFieldSubtask[]
+  /** Text in the new-step field, not added yet. */
+  stepDraft: string
   /** '' = on no board. */
   boardId: string
 }
@@ -33,13 +34,15 @@ export function emptyTaskFields(): TaskFieldsValue {
     description: '',
     category: '',
     difficulty: 5,
-    estimatedTime: 30,
+    // 0 = unknown: a time nobody chose would count as real.
+    estimatedTime: 0,
     dueDate: '',
     reminder: '',
     repeatType: 'none',
     repeatInterval: 1,
     repeatDays: [],
     subtasks: [],
+    stepDraft: '',
     boardId: '',
   }
 }
@@ -64,7 +67,8 @@ function toReminderInputValue(iso: string | null): string {
   return `${toDateInputValue(iso)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
-export function taskToFields(t: Task): TaskFieldsValue {
+/** A task, or one about to be made, as form fields. */
+export function taskToFields(t: Task | NewTaskInput): TaskFieldsValue {
   return {
     name: t.name,
     description: t.description,
@@ -77,7 +81,8 @@ export function taskToFields(t: Task): TaskFieldsValue {
     repeatInterval: t.repeatInterval || 1,
     repeatDays: t.repeatDays ?? [],
     subtasks: (t.subtasks ?? []).map((s) => ({ ...s })),
-    boardId: t.boardId,
+    stepDraft: '',
+    boardId: t.boardId ?? '',
   }
 }
 

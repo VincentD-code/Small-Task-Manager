@@ -5,7 +5,7 @@ const entry = (name: string, more: Partial<BankEntry> = {}): BankEntry => ({ nam
 const fruit = (taskName: string, completedAt = '2026-12-02T00:00:00.000Z') => ({ id: taskName + completedAt, taskId: taskName, taskName, difficulty: 5 as const, completedAt })
 
 it('repairs saved entries, once per name, and stays within its cap', () => {
-  expect(sanitizeBank([{ name: ' Run ', difficulty: 99, minutes: -5, steps: ['a', 3, ''], lastDone: 'x' }, { name: 'run' }, { name: '' }, 7])).toEqual([entry('Run', { difficulty: 10, steps: ['a'], lastDone: '1970-01-01T00:00:00.000Z' })])
+  expect(sanitizeBank([{ name: ' Run ', difficulty: 99, minutes: -5, steps: ['a', 3, ''], lastDone: 'x' }, { name: 'run' }, { name: '' }, 7])).toEqual([entry('Run', { difficulty: 10, steps: [{ name: 'a' }], lastDone: '1970-01-01T00:00:00.000Z' })])
   expect(sanitizeBank('no')).toEqual([])
   const full = sanitizeBank(Array.from({ length: MAX_BANK + 5 }, (_, i) => ({ name: `t${i}` })))
   expect(putInBank(full, entry('new'))).toHaveLength(MAX_BANK)

@@ -92,6 +92,12 @@ export interface Subtask {
   id: string
   name: string
   isCompleted: boolean
+  /** v26: its own difficulty; absent = its task's. */
+  difficulty?: Difficulty
+  /** v26: minutes; absent = unknown. */
+  estimatedTime?: number
+  /** v26: local day it is due; absent = its task's. */
+  dueDay?: string
 }
 
 export type TreeStage = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10

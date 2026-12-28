@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import type { Task, TaskFruit } from '../../domain/types'
-import { buildIcs, fruitsByDay, isCalendarSpan, monthGrid, spanDays, stepSpan, tasksByDueDay, type CalendarSpan } from '../../domain/calendar'
+import { buildIcs, fruitsByDay, isCalendarSpan, monthGrid, spanDays, stepSpan, tasksByDueDay, type CalendarSpan, type DueItem } from '../../domain/calendar'
 import { eventsByDay, type GoogleEvent } from '../../domain/google-calendar'
 import { useGoogleEvents } from '../../state/google-calendar'
 import { dayKeyToDate, localDayKey } from '../../domain/dates'
@@ -39,7 +39,7 @@ function titleOf(span: CalendarSpan, days: readonly string[], cursor: string): s
 interface CellProps {
   day: string
   today: string
-  tasks: readonly Task[]
+  tasks: readonly DueItem[]
   events: readonly GoogleEvent[]
 }
 
@@ -162,7 +162,7 @@ export function CalendarView({ tasks, allTasks }: { tasks: readonly Task[]; allT
           type="button"
           onClick={() => downloadText(`hourwood-${today}.ics`, buildIcs(allTasks), 'text/calendar')}
           className={buttonSmall}
-          title="All active tasks with a due date, for Google Calendar, Outlook or Apple Calendar (a snapshot: download again after changes)"
+          title="Everything with a due date (tasks and steps), for Google Calendar, Outlook or Apple Calendar (a snapshot: download again after changes)"
         >
           Download .ics
         </button>

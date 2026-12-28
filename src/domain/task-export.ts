@@ -10,6 +10,7 @@
  */
 import type { Task } from './types'
 import { localDayKey } from './dates'
+import { cleanStepDetails } from './steps'
 import { TASK_IMPORT_FORMAT, TASK_IMPORT_VERSION } from './task-import'
 
 export const LOCAL_SOURCE_ID = 'local'
@@ -78,7 +79,7 @@ export function buildTaskExport(tasks: readonly Task[], sourceId: string, now: D
       repeatType: t.repeatType,
       repeatInterval: t.repeatInterval,
       ...(t.repeatDays ? { repeatDays: t.repeatDays } : {}),
-      subtasks: t.subtasks.map((s) => ({ name: s.name, isCompleted: s.isCompleted })),
+      subtasks: t.subtasks.map((s) => ({ name: s.name, isCompleted: s.isCompleted, ...cleanStepDetails(s) })),
       isCompleted: t.isCompleted,
       completedAt: t.completedAt,
     })),

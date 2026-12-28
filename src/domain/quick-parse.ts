@@ -19,14 +19,18 @@
  * ordinary words ("Read Sun Tzu", "Read the daily news", "Buy 2m cable"):
  * short weekdays (`fri`), `45m`, `daily`, `weekly`, `monthly`.
  *
+ * Steps read only their difficulty, time and day (`parseStep`); the rest stays
+ * in their name.
+ *
  * An escape: anything inside "double quotes" is kept as typed.
  */
-import type { Difficulty, NewTaskInput, RepeatType } from './types'
+import type { Difficulty, NewTaskInput, RepeatType, TaskUpdate } from './types'
 import { addDays, dayDiff, isDayKey, localDayKey } from './dates'
 import { categoryKey } from './categories'
 import { firstRepeatDay } from './recurrence'
 import { parseDueDate } from './task-fields'
 import { boardByTag, type Board } from './board'
+import { cleanStepDetails, type StepDetails } from './steps'
 
 export interface QuickParse {
   name: string
@@ -145,9 +149,9 @@ function readPieces(input: string, now: Date, boards: readonly Board[] = []): Pi
  * The text with one detail replaced: what a quick button ("Tomorrow", "1 h")
  * types for the user. `word` '' just removes it.
  */
-export function withDetail(input: string, key: 'dueDay' | 'estimatedTime' | 'difficulty', word: string, now: Date = new Date()): string {
+export function withDetail(input: string, key: 'dueDay' | 'estimatedTime' | 'difficulty', word: string, now: Date = new Date(), boards: readonly Board[] = []): string {
   const tokens = input.match(/"[^"]*"|\S+/g) ?? []
-  const pieces = readPieces(input, now)
+  const pieces = readPieces(input, now, boards)
   const lastWord = pieces.findLastIndex((p) => p.details === null)
   let at = 0
   const kept = pieces.flatMap((p, i) => {
@@ -161,17 +165,32 @@ export function withDetail(input: string, key: 'dueDay' | 'estimatedTime' | 'dif
   return [...kept, word].filter(Boolean).join(' ')
 }
 
-export function parseQuickAdd(input: string, now: Date = new Date(), knownCategories: readonly string[] = [], boards: readonly Board[] = []): QuickParse {
-  const out: QuickParse = { name: '', difficulty: null, estimatedTime: null, dueDay: null, repeatType: 'none', repeatInterval: 0, category: null, boardId: null }
-  const pieces = readPieces(input, now, boards)
+/** The details among the pieces, and the words that are left. */
+function sortOut(pieces: readonly Piece[]): { details: Details; kept: string[] } {
   // The details at the end start after the last plain word.
   const lastWord = pieces.findLastIndex((p) => p.details === null)
+  const details: Details = {}
   const kept: string[] = []
   pieces.forEach((p, i) => {
-    if (p.details && (!p.endOnly || i > lastWord)) Object.assign(out, p.details)
+    if (p.details && (!p.endOnly || i > lastWord)) Object.assign(details, p.details)
     else kept.push(p.text)
   })
+  return { details, kept }
+}
 
+const STEP_KEYS: readonly string[] = ['difficulty', 'estimatedTime', 'dueDay']
+
+/** A step's text: only what a step can have is read ("every friday" and "#tag" stay in its name). */
+export function parseStep(input: string, now: Date = new Date()): { name: string; details: StepDetails } {
+  const pieces = readPieces(input, now).map((p) => (p.details && !Object.keys(p.details).every((k) => STEP_KEYS.includes(k)) ? { ...p, details: null } : p))
+  const { details, kept } = sortOut(pieces)
+  return { name: kept.join(' ').trim(), details: cleanStepDetails(details) }
+}
+
+export function parseQuickAdd(input: string, now: Date = new Date(), knownCategories: readonly string[] = [], boards: readonly Board[] = []): QuickParse {
+  const out: QuickParse = { name: '', difficulty: null, estimatedTime: null, dueDay: null, repeatType: 'none', repeatInterval: 0, category: null, boardId: null }
+  const { details, kept } = sortOut(readPieces(input, now, boards))
+  Object.assign(out, details)
   out.name = kept.join(' ').trim()
   if (out.category === null && kept.length > 0) {
     const first = categoryKey(kept[0].replace(/[:,]$/, ''))
@@ -179,6 +198,18 @@ export function parseQuickAdd(input: string, now: Date = new Date(), knownCatego
     if (match) out.category = match
   }
   return out
+}
+
+/** Only what was typed, as changes to a task. */
+export function quickTaskDetails(p: QuickParse): TaskUpdate {
+  return {
+    ...(p.difficulty ? { difficulty: p.difficulty } : {}),
+    ...(p.estimatedTime !== null ? { estimatedTime: p.estimatedTime } : {}),
+    ...(p.dueDay ? { dueDate: parseDueDate(p.dueDay) } : {}),
+    ...(p.repeatType !== 'none' ? { repeatType: p.repeatType, repeatInterval: p.repeatInterval, repeatDays: p.repeatDays ?? [] } : {}),
+    ...(p.category ? { category: p.category } : {}),
+    ...(p.boardId ? { boardId: p.boardId } : {}),
+  }
 }
 
 /** The new task a parsed text makes; what was typed wins over the fallbacks. */

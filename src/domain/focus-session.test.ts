@@ -39,7 +39,7 @@ describe('focus session', () => {
   })
 
   it('lasts as long as the task still needs, else the usual length', () => {
-    const task = (estimatedTime: number, trackedMin: number, repeatType: 'none' | 'daily' = 'none') => ({ estimatedTime, repeatType, ...timer(trackedMin * 60, null) })
+    const task = (estimatedTime: number, trackedMin: number, earlierMin = 0) => ({ estimatedTime, earlierSeconds: earlierMin * 60, ...timer(trackedMin * 60, null) })
     expect(focusMinutesFor(task(120, 0), 25, T0)).toBe(120)
     expect(focusMinutesFor(task(120, 25.5), 25, T0)).toBe(95)
     // A running timer counts too.
@@ -47,10 +47,11 @@ describe('focus session', () => {
     expect(focusMinutesFor(task(0, 10), 25, T0)).toBe(25)
     expect(focusMinutesFor(task(30, 45), 25, T0)).toBe(25)
     expect(focusMinutesFor(task(600, 0), 25, T0)).toBe(240)
-    // Tracked time of a repeating task is from all its rounds.
-    expect(minutesToFinish(task(30, 300, 'daily'), T0)).toBe(30)
+    // Of a repeating task only this round counts.
+    expect(minutesToFinish(task(30, 300, 300), T0)).toBe(30)
+    expect(minutesToFinish(task(30, 310, 300), T0)).toBe(20)
     expect(estimateWith(task(60, 20), 25, T0)).toBe(45)
-    expect(estimateWith(task(30, 300, 'daily'), 25, T0)).toBe(25)
+    expect(estimateWith(task(30, 300, 300), 25, T0)).toBe(25)
   })
 
   it('another round is as long as the last, but no longer than the task needs', () => {

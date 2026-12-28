@@ -3,18 +3,18 @@ import { localDayKey } from '../../domain/dates'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { focusIds } from '../../domain/focus'
 import { clockLabel, estimateWith, FOCUS_LENGTHS, focusMinutesFor, MAX_FOCUS_MINUTES, minutesToFinish, type FocusProgress, type FocusSession } from '../../domain/focus-session'
-import { parseQuickAdd, quickTaskInput } from '../../domain/quick-parse'
 import { dateGroup, estimateLabel, isActive, sortByDue } from '../../domain/task-dates'
-import { elapsedSeconds, trackedLabel } from '../../domain/time-tracking'
+import { roundSeconds, trackedLabel } from '../../domain/time-tracking'
 import { EMPTY_FILTER, filterTasks } from '../../domain/task-filter'
 import type { Task } from '../../domain/types'
 import { readOpenBoard } from '../../platform/flags'
 import { addAndFocusTask } from '../../state/actions'
 import { useFocus } from '../../state/focus'
 import { readFocusMinutes, startFocusSession, useFocusClock } from '../../state/focus-session'
-import { useCategories } from '../../state/hooks'
 import { useTaskStore } from '../../state/taskStore'
 import { buttonPrimary, buttonSmall, fieldInput, fieldLabel, toggleSmall } from '../../ui/styles'
+import { EntryHints, EntryOffers } from '../tasks/TaskEntry'
+import { useTaskEntry } from '../tasks/use-task-entry'
 import { FocusActions, StudyLinkButtons } from './FocusActions'
 
 const NEW_TASK = 'new'
@@ -53,7 +53,7 @@ function RunningSession({ session, task, progress }: { session: FocusSession; ta
       </div>
       <p className="text-center text-sm text-stone-400">
         {session.finished && 'Its bud is ready to be a fruit. '}
-        Time on this task: {trackedLabel(elapsedSeconds(task), task.estimatedTime)}
+        Time on this task: {trackedLabel(roundSeconds(task), task.estimatedTime)}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         <FocusActions session={session} task={task} progress={progress} />
@@ -98,10 +98,7 @@ function SessionSetup() {
   const groups = useTaskChoices()
   const boards = useTaskStore((s) => s.boards)
   const updateTask = useTaskStore((s) => s.updateTask)
-  const categories = useCategories()
-  const known = useMemo(() => categories.map((c) => c.name), [categories])
   const [choice, setChoice] = useState<string | null>(null)
-  const [name, setName] = useState('')
   /** The time as typed or picked; null follows the task. */
   const [typed, setTyped] = useState<string | null>(null)
 
@@ -120,13 +117,12 @@ function SessionSetup() {
     setChoice(next)
     setTyped(null)
   }
-  const parsed = parseQuickAdd(name, new Date(), known)
+  const entry = useTaskEntry({ boardId })
 
   const now = Date.now()
   const usual = readFocusMinutes()
-  const newEstimate = parsed.estimatedTime ?? 0
-  const needs = task ? minutesToFinish(task, now) : newEstimate || null
-  const own = task ? focusMinutesFor(task, usual, now) : Math.min(MAX_FOCUS_MINUTES, newEstimate || usual)
+  const needs = task ? minutesToFinish(task, now) : entry.minutes || null
+  const own = task ? focusMinutesFor(task, usual, now) : Math.min(MAX_FOCUS_MINUTES, entry.minutes || usual)
   const text = typed ?? String(own)
   const minutes = Number(text)
   const valid = Number.isInteger(minutes) && minutes >= 1 && minutes <= MAX_FOCUS_MINUTES
@@ -138,7 +134,10 @@ function SessionSetup() {
   const start = () => {
     if (!valid) return
     if (task) startFocusSession(task.id, Date.now(), minutes)
-    else if (isNew && parsed.name) addAndFocusTask({ ...quickTaskInput(parsed, 5, minutes), boardId }, minutes)
+    else if (isNew) {
+      const input = entry.take(minutes)
+      if (input) addAndFocusTask(input, minutes)
+    }
   }
 
   return (
@@ -210,7 +209,11 @@ function SessionSetup() {
             <label htmlFor={`${id}-name`} className={fieldLabel}>
               What will you work on?
             </label>
-            <input id={`${id}-name`} type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Read chapter 3 45min d4" className={fieldInput} />
+            <input {...entry.field} id={`${id}-name`} placeholder="e.g. Read chapter 3 45min d4" className={fieldInput} />
+            <div className="mt-2 space-y-1.5">
+              <EntryOffers entry={entry} />
+              <EntryHints entry={entry} />
+            </div>
             <p className="mt-2 text-sm text-stone-400">It joins your task list. The time below becomes its estimate unless you type one.</p>
           </div>
         )}
@@ -262,7 +265,7 @@ function SessionSetup() {
       </fieldset>
 
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <button type="submit" disabled={!valid || (!task && !(isNew && parsed.name))} className={`${buttonPrimary} disabled:cursor-not-allowed disabled:opacity-40`}>
+        <button type="submit" disabled={!valid || (!task && !(isNew && entry.parsed.name))} className={`${buttonPrimary} disabled:cursor-not-allowed disabled:opacity-40`}>
           Start focus
         </button>
         {task && canSaveEstimate && (
@@ -279,7 +282,6 @@ function SessionSetup() {
 function timeSummary(task: Task, needs: number | null, nowMs: number): string {
   const estimate = estimateLabel(task.estimatedTime)
   if (!estimate) return 'No time estimate yet, so this is your usual session length.'
-  if (task.repeatType !== 'none') return `Estimated at ${estimate} each time.`
-  if (needs === null) return `The estimate of ${estimate} is used up (${trackedLabel(elapsedSeconds(task, nowMs), 0)} so far).`
-  return needs === task.estimatedTime ? `Estimated at ${estimate}.` : `${estimateLabel(needs)} left of ${estimate}.`
+  if (needs === null) return `The estimate of ${estimate} is used up (${trackedLabel(roundSeconds(task, nowMs), 0)} so far).`
+  return needs === task.estimatedTime ? `Estimated at ${estimate}${task.repeatType === 'none' ? '' : ' each time'}.` : `${estimateLabel(needs)} left of ${estimate}.`
 }

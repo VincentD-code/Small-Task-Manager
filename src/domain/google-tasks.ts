@@ -129,6 +129,8 @@ function fingerprint(text: string): string {
 const seenOf = (g: GoogleTask) => ({ name: fingerprint(g.title), notes: fingerprint(g.notes), due: g.due })
 const nameOf = (g: GoogleTask) => g.title || 'Untitled'
 
+const newStep = (k: GoogleTask): PlannedSubtask => ({ name: nameOf(k), isCompleted: false, ...(k.due ? { dueDay: k.due } : {}) })
+
 function newTask(g: GoogleTask, list: GoogleList, kids: GoogleTask[]): ImportItem['input'] {
   const base: NewTaskInput = fieldsToCreateInput({
     ...emptyTaskFields(),
@@ -140,7 +142,7 @@ function newTask(g: GoogleTask, list: GoogleList, kids: GoogleTask[]): ImportIte
   return {
     ...base,
     externalId: `${PREFIX}${list.id}/${g.id}`,
-    subtasks: kids.map((k) => ({ name: nameOf(k), isCompleted: false })),
+    subtasks: kids.map(newStep),
   }
 }
 
@@ -155,7 +157,7 @@ function changesFrom(t: Task, g: GoogleTask, kids: GoogleTask[], link: GoogleLin
   const fresh = kids.filter((k) => !link.kids.includes(k.id))
   if (fresh.length > 0) {
     const keep: PlannedSubtask[] = t.subtasks.map((s) => ({ ...s }))
-    changes.subtasks = [...keep, ...fresh.map((k) => ({ name: nameOf(k), isCompleted: false }))]
+    changes.subtasks = [...keep, ...fresh.map(newStep)]
   }
   return changes
 }

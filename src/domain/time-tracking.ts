@@ -8,6 +8,11 @@ export function elapsedSeconds(t: Pick<Task, 'trackedSeconds' | 'timerStartedAt'
   return t.trackedSeconds + running
 }
 
+/** Time spent on this round, seconds. A repeating task's tracked time adds up over all its rounds; its estimate is for one. */
+export function roundSeconds(t: Pick<Task, 'trackedSeconds' | 'timerStartedAt'> & Partial<Pick<Task, 'earlierSeconds'>>, nowMs = Date.now()): number {
+  return Math.max(0, elapsedSeconds(t, nowMs) - (t.earlierSeconds ?? 0))
+}
+
 /** "45 min", "1 h 05 min", "< 1 min". */
 export function durationLabel(seconds: number): string {
   const m = Math.floor(seconds / 60)

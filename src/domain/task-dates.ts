@@ -1,5 +1,6 @@
 import type { Task } from './types'
-import { localDayKey as toLocalDayKey } from './dates'
+import { dayKeyToDate, localDayKey as toLocalDayKey } from './dates'
+import { nextDueDay } from './steps'
 
 /** To do now: neither finished nor set aside. */
 export const isActive = (t: { isCompleted?: boolean; paused?: boolean }): boolean => !t.isCompleted && !t.paused
@@ -37,11 +38,19 @@ export function dueLabel(task: Pick<Task, 'dueDate' | 'isCompleted'>, nowMs = Da
   return `Due ${new Date(due).toLocaleDateString(undefined, sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' })}`
 }
 
-/** Sort active tasks: dated first (soonest first), undated by creation. */
-export function sortByDue<T extends Pick<Task, 'dueDate' | 'createdAt'>>(tasks: T[]): T[] {
+type Due = Pick<Task, 'dueDate'> & Partial<Pick<Task, 'subtasks'>>
+
+/** Start of the day a task is next due, open steps included. */
+function nextDueMs(t: Due): number | null {
+  const day = nextDueDay(t)
+  return day ? dayKeyToDate(day).getTime() : null
+}
+
+/** Sort active tasks: dated first (soonest first, by the task or its next step), undated by creation. */
+export function sortByDue<T extends Due & Pick<Task, 'createdAt'>>(tasks: T[]): T[] {
   return [...tasks].sort((a, b) => {
-    const da = toMs(a.dueDate)
-    const db = toMs(b.dueDate)
+    const da = nextDueMs(a)
+    const db = nextDueMs(b)
     if (da !== null && db !== null) return da - db
     if (da !== null) return -1
     if (db !== null) return 1
@@ -63,14 +72,13 @@ export function sortByManual<T extends Pick<Task, 'order' | 'createdAt'>>(tasks:
 export type DateGroup = 'overdue' | 'today' | 'upcoming' | 'nodate'
 
 /**
- * Calendar-day group for a task's due date: past days → overdue, same day →
+ * Calendar-day group for a task's due date, or its next step's if that is sooner: past days → overdue, same day →
  * today, later → upcoming, none/invalid → nodate. Pure; the caller partitions
  * an already-sorted list so group order never re-sorts rows.
  */
-export function dateGroup(task: Pick<Task, 'dueDate'>, nowMs = Date.now()): DateGroup {
-  const due = toMs(task.dueDate)
-  if (due === null) return 'nodate'
-  const dueKey = toLocalDayKey(new Date(due))
+export function dateGroup(task: Due, nowMs = Date.now()): DateGroup {
+  const dueKey = nextDueDay(task)
+  if (dueKey === null) return 'nodate'
   const todayKey = toLocalDayKey(new Date(nowMs))
   if (dueKey < todayKey) return 'overdue'
   if (dueKey === todayKey) return 'today'

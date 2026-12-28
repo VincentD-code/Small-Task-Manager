@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Task } from '../../domain/types'
 import { deleteTask, setTaskPaused, toggleStep } from '../../state/actions'
-import { growthPerStep } from '../../domain/growth'
+import { growthOfStep, growthPerStep } from '../../domain/growth'
 import { categoryColors } from '../../domain/categories'
-import { elapsedSeconds, isOverEstimate, trackedLabel } from '../../domain/time-tracking'
+import { durationLabel, elapsedSeconds, isOverEstimate, roundSeconds, trackedLabel } from '../../domain/time-tracking'
 
 /**
  * Estimate chip plus a start/stop timer (one runs at a time). While running
@@ -20,7 +20,7 @@ function TaskTimer({ task, compact }: { task: Task; compact: boolean }) {
     const t = setInterval(() => setNow(Date.now()), 15_000)
     return () => clearInterval(t)
   }, [running])
-  const seconds = elapsedSeconds(task, now)
+  const seconds = roundSeconds(task, now)
   const est = estimateLabel(task.estimatedTime)
   const tracked = running || seconds > 0
   return (
@@ -28,7 +28,7 @@ function TaskTimer({ task, compact }: { task: Task; compact: boolean }) {
       {tracked ? (
         <span
           className={isOverEstimate(seconds, task.estimatedTime) ? 'text-amber-300' : running ? 'text-emerald-300' : 'text-stone-400'}
-          title="Time tracked with the timer, against the estimate"
+          title={`Time tracked with the timer, against the estimate${task.earlierSeconds > 0 ? `. All rounds together: ${durationLabel(elapsedSeconds(task, now))}` : ''}`}
         >
           <span aria-hidden="true">⏱{"\uFE0E"} </span>
           <span className="sr-only">Tracked: </span>
@@ -65,7 +65,12 @@ import { repeatLabel } from '../../domain/recurrence'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { StudyLinksDialog } from './StudyLinksDialog'
 import { TaskFields } from './TaskFields'
-import { fieldsToUpdateInput, taskToFields, type TaskFieldsValue } from '../../domain/task-fields'
+import { AddStep } from './AddStep'
+import { StepDetails } from './StepDetails'
+import { finishFields, readNameField, renameChanges } from '../../domain/typed-details'
+import { firstStepDay, nextDueDay } from '../../domain/steps'
+import { useNameContext } from '../../state/hooks'
+import { fieldsToUpdateInput, parseDueDate, taskToFields, type TaskFieldsValue } from '../../domain/task-fields'
 import { menuItem } from '../../ui/styles'
 import { withTransition } from '../../ui/transition'
 import { useMenuKeys } from '../../ui/menu-keys'
@@ -74,7 +79,7 @@ import { toggleTodayFocus, useFocus } from '../../state/focus'
 import { readFocusMinutes, startFocusSession } from '../../state/focus-session'
 import { focusMinutesFor } from '../../domain/focus-session'
 import { focusIds, MAX_FOCUS } from '../../domain/focus'
-import { localDayKey } from '../../domain/dates'
+import { dayKeyOf, localDayKey } from '../../domain/dates'
 import { toast } from '../../ui/toast-store'
 
 /** Ring around the checkbox per streak tier (Fresh has none). Fixed 500 shades read in both themes. */
@@ -134,6 +139,8 @@ interface TaskRowProps {
 export function TaskRow({ task, onToggle, glide = false, card = false, moves, reorderable, isDropTarget, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onDragStartTask, onDragEndTask, onDragOverTask, onDropTask }: TaskRowProps) {
   const updateTask = useTaskStore((s) => s.updateTask)
 
+  const context = useNameContext()
+  const [addingStep, setAddingStep] = useState(false)
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState(task.name)
   const [expanded, setExpanded] = useState(false)
@@ -147,6 +154,9 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
 
   const spec = spectrumFor(task.difficulty)
   const perStep = growthPerStep(task)
+  const stepDay = firstStepDay(task)
+  /** The next step, when it is what puts the task on this day. */
+  const stepDue = stepDay !== null && stepDay === nextDueDay(task) && stepDay !== dayKeyOf(task.dueDate) ? { dueDate: parseDueDate(stepDay), isCompleted: false } : null
   const progress = card ? taskProgress(task) : 0
 
   // Close the ⋯ menu on outside click (keys: useMenuKeys).
@@ -165,9 +175,9 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
   }
 
   const commitTitle = () => {
-    const trimmed = titleDraft.trim()
     setEditingTitle(false)
-    if (trimmed && trimmed !== task.name) updateTask(task.id, { name: trimmed })
+    const changes = renameChanges(task.name, titleDraft, context())
+    if (Object.keys(changes).length > 0) updateTask(task.id, changes)
   }
 
   const openDetails = () => {
@@ -182,7 +192,7 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
       return
     }
     // Never save an empty name: fall back to the existing title.
-    const patch = fieldsToUpdateInput(fields)
+    const patch = fieldsToUpdateInput(finishFields(fields, task.name, context()))
     if (typeof patch.name === 'string' && !patch.name.trim()) delete patch.name
     if (patch.name === task.name) delete patch.name
     updateTask(task.id, patch)
@@ -304,6 +314,11 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
               {dueLabel(task)}
             </span>
           )}
+          {stepDue && (
+            <span className={`text-xs px-2 py-0.5 rounded-full ${isOverdue(stepDue) ? 'bg-red-900/60 text-red-300 font-medium' : 'bg-stone-800 text-stone-300'}`} title="Its next step is due before the task">
+              Step: {dueLabel(stepDue)}
+            </span>
+          )}
         </div>
 
         {card && progress > 0 && !expanded && (
@@ -319,7 +334,7 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
         {task.description && !expanded && <p className="text-sm text-stone-400 mt-1 break-words line-clamp-3">{task.description}</p>}
 
         {task.subtasks.length > 0 && !expanded && (
-          <Steps closed={card} label={`${task.subtasks.filter((s) => s.isCompleted).length} of ${task.subtasks.length} steps${perStep > 0 ? ` · +${perStep} growth each` : ''}`}>
+          <Steps closed={card} label={`${task.subtasks.filter((s) => s.isCompleted).length} of ${task.subtasks.length} steps${perStep ? ` · +${perStep} growth each` : ''}`}>
             {task.subtasks.map((s) => (
               <label key={s.id} className="flex items-center gap-2 text-sm text-stone-400 cursor-pointer">
                 <input
@@ -328,11 +343,17 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
                   onChange={() => toggleStep(task.id, s.id)}
                   className="accent-emerald-600"
                 />
-                {s.name}
+                <span className="flex flex-wrap items-center gap-x-1.5">
+                  <span className={s.isCompleted ? 'line-through' : ''}>{s.name}</span>
+                  <StepDetails step={s} />
+                  {perStep === null && growthOfStep(task, s) > 0 && <span className="text-xs">+{growthOfStep(task, s)}</span>}
+                </span>
               </label>
             ))}
           </Steps>
         )}
+
+        {addingStep && !expanded && <AddStep taskId={task.id} taskName={task.name} onClose={() => setAddingStep(false)} />}
 
         {repeatLabel(task) && !expanded && (
           <span className="text-xs text-stone-400 mt-1 block">{repeatLabel(task)}</span>
@@ -340,7 +361,7 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
 
         {expanded && fields && (
           <div className="panel-in mt-3 rounded-xl bg-stone-900/60 p-3">
-            <TaskFields value={fields} onChange={setFields} idPrefix={`edit-${task.id}`} />
+            <TaskFields value={fields} onChange={setFields} idPrefix={`edit-${task.id}`} onNameDone={() => setFields(readNameField(fields, task.name, context()))} />
             <div className="flex gap-2 justify-end mt-3">
               <button
                 type="button"
@@ -423,6 +444,18 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
                 className={menuItem}
               >
                 Study with…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                onClick={() => {
+                  setMenuOpen(false)
+                  setAddingStep(true)
+                }}
+                className={menuItem}
+              >
+                Add a step
               </button>
               {moves?.map((m) => (
                 <button

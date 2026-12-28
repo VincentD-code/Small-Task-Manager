@@ -169,10 +169,10 @@ describe('TaskRow', () => {
     render(<TaskRow task={task} onToggle={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Sub task host' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Edit details' }))
-    fireEvent.change(screen.getByLabelText('Subtask 1 name'), { target: { value: 'first, renamed' } })
+    fireEvent.change(screen.getByLabelText('Step 1 name'), { target: { value: 'first, renamed' } })
     fireEvent.click(screen.getByLabelText('Done: second'))
-    fireEvent.click(screen.getByRole('button', { name: 'Move subtask up: second' }))
-    fireEvent.change(screen.getByLabelText('Subtask 3 name'), { target: { value: '  ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Move step up: second' }))
+    fireEvent.change(screen.getByLabelText('Step 3 name'), { target: { value: '  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     const saved = useTaskStore.getState().tasks[0].subtasks
     expect(saved.map((s) => [s.name, s.isCompleted])).toEqual([

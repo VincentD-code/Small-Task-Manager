@@ -82,21 +82,25 @@ fruits of this season and their growth (`deleteWithGrowth`), so the tree gets
 smaller. Clear completed and deleting an open or repeating task keep the
 fruits. Unlocked species, backgrounds and achievements stay.
 
-### Subtasks
+### Steps
 
-Example:
+A task's steps (`subtasks` in the data) may each have a day, a time and a
+difficulty of their own (schema v26, `src/domain/steps.ts`); without them they
+follow the task.
 
-```
-Study Physics
-  □ Review Notes
-  □ Solve Problems
-  □ Flashcards
-  □ Summary
-```
+- **Adding:** *Add a step* in the ⋯ menu types them right on the row; the editor
+  has the same field. "First draft friday 2h d6" is read like quick add; a
+  pasted list becomes a step per line. Tags, boards and repeats stay in the
+  name: a step can't have them.
+- **Growth:** harder and longer steps give a larger share of the task's points.
+- **Time:** the task's estimate is at least the sum of its steps.
+- **Day:** an open step that is due before its task brings the task forward in
+  Due date, Focus and filters, counts in the plan on its own day, moves with
+  *Move all to today*, and is in the calendar, the .ics file and Google Calendar.
+- Repeating: dated steps move as many days as the task. *Do it again* drops dates.
 
-Tick subtasks on the row. In the editor (⋯ → Edit details) each subtask
-can be renamed, ticked, moved up or down, or removed; clearing a name
-removes it on Save.
+In the editor a step can be renamed, ticked, moved or removed; clearing a name
+removes it on Save, and one typed but not added yet is saved too.
 
 ---
 
@@ -106,7 +110,8 @@ removes it on Save.
   hit Enter. The row clears and keeps focus so Enter chains into the next
   task. Defaults: no estimate, no due date/reminder, no repeat.
 - **Inline rename**: click a task title to edit it in place. Enter/blur
-  saves, Escape cancels; empty names are ignored.
+  saves, Escape cancels; empty names are ignored. Typed details are read
+  ("Essay friday 2h"), unless such words were already part of the name.
 - **Row expander (▾)**: opens the full detail editor (name, description,
   category, difficulty, estimate, due date, reminder, repeat, subtasks)
   built from the same shared `TaskFields` block as the New Task form, so
@@ -117,6 +122,7 @@ removes it on Save.
   offer Undo. Undo of a completion restores the task exactly (streak, due
   date, reminder) and removes that one fruit; the branches stay.
 - **+ New Task form** stays as the power path for fully-detailed creation.
+  It opens with whatever was typed in quick add.
   Since Phase 4 it opens slim: Name + difficulty + due date up front,
   everything else behind "More options" (values survive collapsing).
 
@@ -198,8 +204,7 @@ above.)
 - **How long:** the time the task still needs, its estimate minus the
   tracked time. Without an estimate, or once it is used up, the usual length
   (15, 25, 45 or 60 minutes: Settings → Focus, `task-tree-focus-minutes`).
-  A repeating task gets its full estimate each time, because its tracked
-  time adds up over all rounds. A session is 4 hours at most.
+  Of a repeating task only this round's time counts (`roundSeconds`). A session is 4 hours at most.
 - **Focus tab** (`features/focus/FocusPanel.tsx`): pick a task (today's focus
   first, then due ones; search and board buttons narrow the list, beginning with
   the open board) or type a new one with quick-add details, and choose
@@ -303,7 +308,7 @@ moves for the keyboard. Filters apply to unfinished cards.
 (shown, and dropped with ×) and in the full form (until the field is changed
 by hand). In order: the median tracked time of finished tasks with the same
 name (numbers ignored, so "GEE ch. 3" learns from "GEE ch. 2"), the newest
-estimate of such a task, pages (5 min each), then a table of typical times.
+estimate of such a task (cleared ones from the task bank), pages (5 min each), then a table of typical times.
 Washing and drying follow manufacturers' programme tables; the rest are rules
 of thumb. No match, no time.
 
@@ -331,6 +336,12 @@ over. A run counts at most 24 h. Tracked time survives reloads
 (`trackedSeconds`, `timerStartedAt`, schema v9) and only the timer writes it.
 
 ## Quick add details
+
+One entry (`features/tasks/use-task-entry.ts`) serves Quick add, the board's
+*+ Add a task* and *New task* in Focus: details, task bank, suggested time and
+steps, pasted lists (not in Focus). Renames, the full form and steps read the same details
+(`src/domain/typed-details.ts`). A new task on no board joins the board its
+category belongs to.
 
 Quick add understands details in the text, shown as chips before you
 press Enter: `d1`–`d10` (wins over the dots), estimates (`45min`, `2h`,
@@ -390,7 +401,7 @@ Example file and test fixture: `docs/examples/study-plan-tasks.json`.
     repeatType: 'none' | 'daily' | 'weekly' | 'monthly' | 'every_x_days',
     repeatInterval: number,
     repeatDays?: number[], // weekly only, 0 = Sunday … 6
-    subtasks: { name: string, isCompleted: boolean }[],
+    subtasks: { name: string, isCompleted: boolean, difficulty?: number, estimatedTime?: number, dueDay?: "YYYY-MM-DD" }[],
     isCompleted: boolean, // informational in v1
   }>
 }
@@ -450,7 +461,7 @@ Code: `src/domain/task-export.ts`.
 [../google-tasks-setup.md](../google-tasks-setup.md)) runs only when pressed.
 
 - **Coming in:** open tasks of every list, with the list as category, the
-  notes as description, difficulty 5 and 30 min. Subtasks become subtasks.
+  notes as description, difficulty 5 and no time. Subtasks become steps, with their day.
   Later only what changed in Google (name, notes, due day, new subtasks) is
   taken, so edits made here stay. The first import asks first; at most 1000
   new tasks per sync.

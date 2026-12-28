@@ -4,9 +4,13 @@
  * outlive the task; older finished work is read from its fruits, which know
  * only the name, difficulty and time. Pure.
  */
-import type { Difficulty, NewTaskInput, Task, TaskFruit } from './types'
-import { asRecords, clampDifficulty, clampInt } from './sanitize'
+import { cleanStepDetails } from './steps'
+import type { Difficulty, NewTaskInput, Subtask, Task, TaskFruit } from './types'
+import { asRecord, asRecords, clampDifficulty, clampInt } from './sanitize'
 import { workMinutes } from './growth'
+
+/** A step without its day: that was for back then. */
+export type BankStep = Pick<Subtask, 'name' | 'difficulty' | 'estimatedTime'>
 
 export interface BankEntry {
   name: string
@@ -15,8 +19,7 @@ export interface BankEntry {
   difficulty: Difficulty
   /** How long it takes; 0 = unknown. */
   minutes: number
-  /** Names of its subtasks. */
-  steps: string[]
+  steps: BankStep[]
   boardId: string
   /** ISO time it was last done. */
   lastDone: string
@@ -36,6 +39,21 @@ export const bankKey = (name: string): string => name.trim().replace(/\s+/g, ' '
 
 const newestFirst = (a: BankEntry, b: BankEntry) => b.lastDone.localeCompare(a.lastDone) || a.name.localeCompare(b.name)
 
+function bankStep(name: string, details: unknown): BankStep {
+  const { dueDay: _dueDay, ...rest } = cleanStepDetails(details)
+  return { name, ...rest }
+}
+
+/** Steps as saved; before v26 they were only names. */
+function sanitizeSteps(raw: unknown): BankStep[] {
+  return (Array.isArray(raw) ? raw : [])
+    .flatMap((s: unknown) => {
+      const name = typeof s === 'string' ? s : asRecord(s).name
+      return typeof name === 'string' && name.trim() !== '' ? [bankStep(name, s)] : []
+    })
+    .slice(0, MAX_STEPS)
+}
+
 /** What the bank keeps of a finished task. */
 export function bankEntryOf(t: Task): BankEntry {
   return {
@@ -43,8 +61,9 @@ export function bankEntryOf(t: Task): BankEntry {
     description: t.description,
     category: t.category,
     difficulty: t.difficulty,
-    minutes: t.estimatedTime > 0 ? t.estimatedTime : (workMinutes(t) ?? 0),
-    steps: t.subtasks.map((s) => s.name),
+    // What it took, like the time suggestions; else its estimate.
+    minutes: workMinutes(t) ?? 0,
+    steps: t.subtasks.map((s) => bankStep(s.name, s)),
     boardId: t.boardId,
     lastDone: t.completedAt ?? new Date().toISOString(),
   }
@@ -67,7 +86,7 @@ export function sanitizeBank(raw: unknown): BankEntry[] {
       category: typeof r.category === 'string' ? r.category.trim() : '',
       difficulty: clampDifficulty(r.difficulty),
       minutes: clampInt(r.minutes, 0, 10080, 0),
-      steps: (Array.isArray(r.steps) ? r.steps : []).filter((s): s is string => typeof s === 'string' && s.trim() !== '').slice(0, MAX_STEPS),
+      steps: sanitizeSteps(r.steps),
       boardId: typeof r.boardId === 'string' ? r.boardId : '',
       lastDone: typeof r.lastDone === 'string' && Number.isFinite(Date.parse(r.lastDone)) ? r.lastDone : new Date(0).toISOString(),
       ...(r.hidden === true ? { hidden: true } : {}),
@@ -99,7 +118,7 @@ const wordsOf = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean
 export function searchBank(items: readonly BankItem[], text: string): BankItem[] {
   const words = wordsOf(text)
   return items.filter((i) => {
-    const hay = [i.name, i.category, ...i.steps].join(' ').toLowerCase()
+    const hay = [i.name, i.category, ...i.steps.map((s) => s.name)].join(' ').toLowerCase()
     return words.every((w) => hay.includes(w))
   })
 }
@@ -133,7 +152,7 @@ export function bankTaskInput(e: BankEntry, boardId = ''): NewTaskInput {
     repeatType: 'none',
     repeatInterval: 0,
     // The store gives them ids.
-    subtasks: e.steps.map((name) => ({ id: '', name, isCompleted: false })),
+    subtasks: e.steps.map((s) => ({ ...s, id: '', isCompleted: false })),
     boardId: boardId || e.boardId,
   }
 }

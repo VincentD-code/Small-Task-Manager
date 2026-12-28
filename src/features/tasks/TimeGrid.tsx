@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { Task, TaskFruit } from '../../domain/types'
+import type { DueItem } from '../../domain/calendar'
+import type { TaskFruit } from '../../domain/types'
 import type { GoogleEvent } from '../../domain/google-calendar'
 import { dayKeyToDate, localDayKey } from '../../domain/dates'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
@@ -26,7 +27,7 @@ const ONE_LINE = 45
 export interface GridDay {
   day: string
   label: string
-  tasks: readonly Task[]
+  tasks: readonly DueItem[]
   events: readonly GoogleEvent[]
   /** Grown on this day. */
   fruits: readonly TaskFruit[]
@@ -112,7 +113,7 @@ export function TimeGrid({ days, onOpenDay, onOpenEvent }: Props) {
                     </li>
                   ))}
                   {due.map((t) => (
-                    <li key={t.id} className={`flex items-baseline gap-1.5 rounded-md px-1.5 py-1 text-stone-100 ${day < today ? 'bg-red-950/50' : 'bg-stone-800/60'}`} title={day < today ? 'Overdue task' : 'Task due'}>
+                    <li key={t.id} className={`flex items-baseline gap-1.5 rounded-md px-1.5 py-1 text-stone-100 ${day < today ? 'bg-red-950/50' : 'bg-stone-800/60'}`} title={`${t.isStep ? 'Step' : 'Task'} ${day < today ? 'overdue' : 'due'}`}>
                       <PixelIcon name="leaf" className="h-3 w-3 self-center" />
                       <span className={cut ? 'min-w-0 truncate' : 'min-w-0 break-words'} title={t.name}>
                         {t.name}

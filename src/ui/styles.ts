@@ -35,3 +35,7 @@ export const panel = 'glass rounded-2xl'
 /** Round icon-only button. */
 export const iconButton =
   'inline-flex h-9 w-9 items-center justify-center rounded-full text-stone-300 hover:text-stone-50 hover:bg-stone-700/60 transition active:scale-95'
+/** Small quick-choice chips. */
+const chip = 'rounded-full border px-2 py-0.5 text-xs transition-colors'
+export const chipOff = `${chip} border-stone-700 bg-stone-900/60 text-stone-300 hover:border-stone-500 hover:text-stone-50`
+export const chipOn = `${chip} border-emerald-600 bg-emerald-900/50 text-emerald-100`

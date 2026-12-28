@@ -4,7 +4,7 @@ import { TaskForm } from './TaskForm'
 import { TaskRow } from './TaskRow'
 import { useTaskStore } from '../../state/taskStore'
 
-const HIDDEN_LABELS = ['Category', 'Description', 'Reminder', 'Repeat', 'Subtasks']
+const HIDDEN_LABELS = ['Category', 'Description', 'Reminder', 'Repeat', 'Steps']
 
 function renderForm() {
   const onSubmit = vi.fn()

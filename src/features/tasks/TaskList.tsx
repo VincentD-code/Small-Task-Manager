@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTaskStore } from '../../state/taskStore'
-import type { Task } from '../../domain/types'
+import type { NewTaskInput, Task } from '../../domain/types'
 import { isWaiting } from '../../domain/recurrence'
 import { DATE_GROUPS, dateGroup, isActive, sortByDue, sortByManual } from '../../domain/task-dates'
 import type { DateGroup } from '../../domain/task-dates'
@@ -64,6 +64,8 @@ export function TaskList() {
   const addTask = useTaskStore((s) => s.addTask)
   const moveTask = useTaskStore((s) => s.moveTask)
   const [showForm, setShowForm] = useState(false)
+  /** What quick add held when the full form was opened. */
+  const [typed, setTyped] = useState<NewTaskInput | null>(null)
   const [showFilters, setShowFilters] = useState(false)
   const now = useMinute()
   const calendarOn = useGoogleSync((s) => s.calendar)
@@ -247,7 +249,12 @@ export function TaskList() {
         </div>
       </div>
 
-      <QuickAdd onMore={() => setShowForm(!showForm)} moreOpen={showForm} boardId={addTo} />
+      <QuickAdd
+        onMore={(input) => {
+          setTyped(input)
+          setShowForm(!showForm)
+        }}
+        moreOpen={showForm} boardId={addTo} />
 
       {showForm && (
         <TaskForm
@@ -257,6 +264,7 @@ export function TaskList() {
           }}
           onCancel={() => setShowForm(false)}
           boardId={addTo}
+          initial={typed}
         />
       )}
       <FocusStrip />

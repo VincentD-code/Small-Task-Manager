@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { fullSpectrum } from '../../domain/difficulty-spectrum'
 import type { Difficulty, RepeatType } from '../../domain/types'
-import { newFieldSubtaskId, type TaskFieldSubtask, type TaskFieldsValue } from '../../domain/task-fields'
+import type { TaskFieldSubtask, TaskFieldsValue } from '../../domain/task-fields'
+import { withSteps } from '../../domain/typed-details'
+import { StepEditor } from './StepEditor'
 import { WEEK } from '../../domain/recurrence'
 import { fieldInput, fieldLabel, toggleSmall } from '../../ui/styles'
 import { useTaskStore } from '../../state/taskStore'
@@ -22,9 +24,11 @@ interface TaskFieldsProps {
   slim?: boolean
   /** Why the estimate is what it is, when it was filled in. */
   estimateHint?: string
+  /** The name field was left: details typed in it can move to their fields. */
+  onNameDone?: () => void
 }
 
-function NameField({ idPrefix, name, onChange }: { idPrefix: string; name: string; onChange: (name: string) => void }) {
+function NameField({ idPrefix, name, onChange, onDone }: { idPrefix: string; name: string; onChange: (name: string) => void; onDone?: () => void }) {
   return (
     <div>
       <label htmlFor={`${idPrefix}-name`} className={fieldLabel}>
@@ -35,8 +39,9 @@ function NameField({ idPrefix, name, onChange }: { idPrefix: string; name: strin
         type="text"
         value={name}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={onDone}
         className={fieldInput}
-        placeholder="What do you need to do?"
+        placeholder="What do you need to do? e.g. Essay friday 2h d6"
       />
     </div>
   )
@@ -180,7 +185,7 @@ function EstimateField({
   return (
     <div>
       <label htmlFor={`${idPrefix}-estimate`} className={fieldLabel}>
-        Est. minutes
+        Minutes (0 = not sure)
       </label>
       <input
         id={`${idPrefix}-estimate`}
@@ -322,120 +327,6 @@ function RepeatFields({
   )
 }
 
-function SubtaskEditor({
-  idPrefix,
-  subtasks,
-  onChange,
-}: {
-  idPrefix: string
-  subtasks: TaskFieldSubtask[]
-  onChange: (subtasks: TaskFieldSubtask[]) => void
-}) {
-  const [subtaskInput, setSubtaskInput] = useState('')
-
-  const addSubtask = () => {
-    if (!subtaskInput.trim()) return
-    onChange([...subtasks, { name: subtaskInput.trim(), isCompleted: false, id: newFieldSubtaskId() }])
-    setSubtaskInput('')
-  }
-
-  const update = (id: string, patch: Partial<TaskFieldSubtask>) => {
-    onChange(subtasks.map((s) => (s.id === id ? { ...s, ...patch } : s)))
-  }
-
-  const move = (index: number, by: -1 | 1) => {
-    const to = index + by
-    if (to < 0 || to >= subtasks.length) return
-    const next = [...subtasks]
-    ;[next[index], next[to]] = [next[to], next[index]]
-    onChange(next)
-  }
-
-  const removeSubtask = (id: string) => {
-    onChange(subtasks.filter((s) => s.id !== id))
-  }
-
-  return (
-    <div>
-      <label htmlFor={`${idPrefix}-subtask`} className={fieldLabel}>
-        Subtasks
-      </label>
-      <div className="flex gap-2 mt-1">
-        <input
-          id={`${idPrefix}-subtask`}
-          type="text"
-          value={subtaskInput}
-          onChange={(e) => setSubtaskInput(e.target.value)}
-          className="flex-1 min-w-0 px-3 py-2 bg-stone-900 border border-stone-600 rounded text-stone-100"
-          placeholder="Add a subtask"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              addSubtask()
-            }
-          }}
-        />
-        <button
-          type="button"
-          onClick={addSubtask}
-          aria-label="Add subtask"
-          className="shrink-0 px-3 py-2 bg-emerald-700 rounded hover:bg-emerald-600 text-white"
-        >
-          +
-        </button>
-      </div>
-      {subtasks.length > 0 && (
-        <ul className="mt-2 space-y-1" aria-label="Subtasks">
-          {subtasks.map((s, i) => (
-            <li key={s.id} className="flex items-center gap-2 text-sm text-stone-300">
-              <input
-                type="checkbox"
-                checked={s.isCompleted}
-                onChange={() => update(s.id, { isCompleted: !s.isCompleted })}
-                aria-label={`Done: ${s.name || 'subtask'}`}
-                className="accent-emerald-600"
-              />
-              <input
-                type="text"
-                value={s.name}
-                onChange={(e) => update(s.id, { name: e.target.value })}
-                aria-label={`Subtask ${i + 1} name`}
-                className={`flex-1 min-w-0 px-2 py-1 rounded bg-stone-900 border border-stone-700 text-stone-100 ${s.isCompleted ? 'line-through text-stone-400' : ''}`}
-              />
-              <button
-                type="button"
-                onClick={() => move(i, -1)}
-                disabled={i === 0}
-                aria-label={`Move subtask up: ${s.name}`}
-                className="min-w-6 min-h-6 text-stone-400 hover:text-stone-100 disabled:opacity-30"
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                onClick={() => move(i, 1)}
-                disabled={i === subtasks.length - 1}
-                aria-label={`Move subtask down: ${s.name}`}
-                className="min-w-6 min-h-6 text-stone-400 hover:text-stone-100 disabled:opacity-30"
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                onClick={() => removeSubtask(s.id)}
-                aria-label={`Remove subtask: ${s.name}`}
-                className="min-w-6 min-h-6 text-stone-400 hover:text-red-400"
-              >
-                ✕
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
 /** What finishing the task will add to the tree (domain/growth). */
 function GrowthNote({ difficulty, estimatedTime, subtasks }: Pick<TaskFieldsValue, 'difficulty' | 'estimatedTime' | 'subtasks'>) {
   const minutes = estimatedTime > 0 ? estimatedTime : undefined
@@ -443,19 +334,20 @@ function GrowthNote({ difficulty, estimatedTime, subtasks }: Pick<TaskFieldsValu
     <p className="text-xs text-stone-400">
       Grows the tree by about <strong className="text-emerald-300">{fruitGrowth({ difficulty, minutes })}</strong>: difficulty {difficulty}
       {minutes ? ` for ${estimateLabel(minutes)}` : ', no time given'}. Longer tasks grow more; tracked time counts first.
-      {subtasks.length > 0 && ` Each of its ${subtasks.length} subtasks gives its share when you tick it.`}
+      {subtasks.length > 0 && ` Each of its ${subtasks.length} steps gives its share when you tick it: harder and longer ones more.`}
     </p>
   )
 }
 
-export function TaskFields({ value, onChange, idPrefix, slim, estimateHint }: TaskFieldsProps) {
+export function TaskFields({ value, onChange, idPrefix, slim, estimateHint, onNameDone }: TaskFieldsProps) {
   const [showMore, setShowMore] = useState(false)
   const set = (patch: Partial<TaskFieldsValue>) => onChange({ ...value, ...patch })
+  const setSteps = (subtasks: TaskFieldSubtask[], stepDraft: string) => onChange({ ...withSteps(value, subtasks), stepDraft })
 
   if (!slim) {
     return (
       <div className="space-y-4">
-        <NameField idPrefix={idPrefix} name={value.name} onChange={(name) => set({ name })} />
+        <NameField idPrefix={idPrefix} name={value.name} onChange={(name) => set({ name })} onDone={onNameDone} />
         <DifficultyField idPrefix={idPrefix} difficulty={value.difficulty} onChange={(difficulty) => set({ difficulty })} />
         <CategoryField idPrefix={idPrefix} category={value.category} onChange={(category) => set({ category })} />
         <BoardField idPrefix={idPrefix} boardId={value.boardId} onChange={(boardId) => set({ boardId })} />
@@ -482,14 +374,14 @@ export function TaskFields({ value, onChange, idPrefix, slim, estimateHint }: Ta
           dueDate={value.dueDate}
           onChange={set}
         />
-        <SubtaskEditor idPrefix={idPrefix} subtasks={value.subtasks} onChange={(subtasks) => set({ subtasks })} />
+        <StepEditor idPrefix={idPrefix} steps={value.subtasks} draft={value.stepDraft} onChange={setSteps} />
       </div>
     )
   }
 
   return (
     <div className="space-y-4">
-      <NameField idPrefix={idPrefix} name={value.name} onChange={(name) => set({ name })} />
+      <NameField idPrefix={idPrefix} name={value.name} onChange={(name) => set({ name })} onDone={onNameDone} />
       <DifficultyField idPrefix={idPrefix} difficulty={value.difficulty} onChange={(difficulty) => set({ difficulty })} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <DueDateField idPrefix={idPrefix} dueDate={value.dueDate} onChange={(dueDate) => set({ dueDate })} />
@@ -526,7 +418,7 @@ export function TaskFields({ value, onChange, idPrefix, slim, estimateHint }: Ta
             dueDate={value.dueDate}
             onChange={set}
           />
-          <SubtaskEditor idPrefix={idPrefix} subtasks={value.subtasks} onChange={(subtasks) => set({ subtasks })} />
+          <StepEditor idPrefix={idPrefix} steps={value.subtasks} draft={value.stepDraft} onChange={setSteps} />
         </div>
       )}
     </div>

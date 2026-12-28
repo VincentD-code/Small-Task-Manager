@@ -4,6 +4,20 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.27.0 — 2026-12-28
+
+- **Steps can have a day, a time and a difficulty**, typed like a task:
+  "First draft friday 2h d6". Harder and longer steps give more of the growth,
+  and dated ones show in the plan, Due date and the calendar.
+- **Add a step** right on the task's row (⋯ menu), or paste a list of them.
+- **The same typing everywhere:** the board, Focus, the full form and renaming
+  now read details, and the first two also offer the task bank.
+- Fixed: repeating tasks counted the time of every round against one round's
+  estimate; a step typed but not added was lost on Save; text in quick add was
+  lost when opening the full form; the full form and Google Tasks made up 30
+  minutes; new tasks missed the board of their category; time suggestions
+  forgot cleared tasks.
+
 ## 0.26.0 — 2026-12-28
 
 - **Task bank** (the box icon on the Tasks tab): everything you have finished, to

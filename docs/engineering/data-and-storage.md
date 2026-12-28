@@ -6,7 +6,7 @@ Tasks and Calendar sync talks to the network, straight from the browser to Googl
 
 ## Stores
 
-Four `zustand/persist` stores, all on the shared **schema version 25**
+Four `zustand/persist` stores, all on the shared **schema version 26**
 (`STORE_SCHEMA_VERSION` in `src/state/persist.ts`). They live in
 **IndexedDB** (database `TaskTree`, object store `kv`, same keys), which
 has no 5–10 MB cap; preferences and dev knobs stay in `localStorage`.
@@ -89,6 +89,7 @@ still load.
 | 23 | `Task.paused`: set aside by the user (none before) |
 | 24 | `Task.repeatDays`: weekdays of a weekly task (none before) |
 | 25 | `bank` in the task store: details of finished tasks (before: begun from the finished tasks in the list) |
+| 26 | `difficulty`, `estimatedTime` and `dueDay` of a step (none before); steps in the bank keep the first two (before: names only) |
 
 ## Backup, Restore, Reset (Settings → Data)
 

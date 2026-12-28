@@ -6,6 +6,7 @@ import type { Task } from './types'
 import { categoryKey } from './categories'
 import { dateGroup } from './task-dates'
 import { addDays, localDayKey } from './dates'
+import { nextDueDay } from './steps'
 
 export type DueFilter = 'any' | 'overdue' | 'today' | 'week' | 'nodate'
 export type DifficultyFilter = 'any' | 'easy' | 'medium' | 'hard'
@@ -39,9 +40,8 @@ function haystack(t: Task): string {
 
 /** Due today or within the next 6 days (overdue counts too: it is still this week's work). */
 function dueThisWeek(t: Task, nowMs: number): boolean {
-  const due = t.dueDate ? new Date(t.dueDate) : null
-  if (!due || Number.isNaN(due.getTime())) return false
-  return localDayKey(due) <= addDays(localDayKey(new Date(nowMs)), 6)
+  const due = nextDueDay(t)
+  return due !== null && due <= addDays(localDayKey(new Date(nowMs)), 6)
 }
 
 export function matchesFilter(t: Task, f: TaskFilter, nowMs = Date.now()): boolean {

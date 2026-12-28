@@ -1,13 +1,14 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { NewTaskInput, Task, TaskUpdate } from '../domain/types'
+import type { NewTaskInput, Subtask, Task, TaskUpdate } from '../domain/types'
 import type { ImportPlan } from '../domain/task-import'
 import { dayDiff, dayKeyOf, isDayKey, localDayKey } from '../domain/dates'
 import { cleanBoardName, MAX_BOARDS, sanitizeBoards, type Board } from '../domain/board'
-import { categoryKey, categoryStacks, cleanCategoryName, entriesOf, MAX_CATEGORIES, placeCategory, sanitizeCategories, type CategoryEntry, type CategorySide } from '../domain/categories'
+import { boardOfCategory, categoryKey, categoryStacks, cleanCategoryName, entriesOf, MAX_CATEGORIES, placeCategory, sanitizeCategories, type CategoryEntry, type CategorySide } from '../domain/categories'
 import { linksOfCategory, sanitizeCategoryLinks, sanitizeStudyLinks, type CategoryLinks, type StudyLink } from '../domain/study-links'
 import { bankEntryOf, bankKey, putInBank, sanitizeBank, type BankEntry } from '../domain/task-bank'
 import { stepGrowth } from '../domain/growth'
+import { cleanStepDetails, estimateForSteps } from '../domain/steps'
 import { earlierGrowth } from '../domain/sanitize'
 import { cleanRepeatDays, isWaiting, newRound, nextRecurrence, onRepeatDays, repeatStepDays, resumed } from '../domain/recurrence'
 import { isActive } from '../domain/task-dates'
@@ -56,6 +57,8 @@ export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
           id: typeof sr.id === 'string' && sr.id ? sr.id : makeTaskId(),
           name: typeof sr.name === 'string' ? sr.name : '',
           isCompleted: sr.isCompleted === true,
+          // v26 (none before).
+          ...cleanStepDetails(sr),
         }
       })
       .filter((s) => s.name.trim() !== '' || s.isCompleted),
@@ -123,6 +126,9 @@ function categoriesOnKnownBoards(categories: CategoryEntry[], boards: readonly B
   const known = new Set(boards.map((b) => b.id))
   return categories.map((c) => (c.boardId === '' || known.has(c.boardId) ? c : { ...c, boardId: '' }))
 }
+
+/** A task on no board, in a category that belongs to one, goes there. */
+const onCategoryBoard = (t: Task, categories: readonly CategoryEntry[]): Task => (t.boardId === '' && t.category !== '' ? { ...t, boardId: boardOfCategory(categories, t.category) } : t)
 
 /** The saved tasks, repaired; entries that are not objects are dropped. */
 function readSaved(persisted: unknown): Pick<TaskStore, 'tasks' | 'categoryLinks' | 'boards' | 'categories' | 'bank'> {
@@ -196,6 +202,8 @@ interface TaskStore {
   toggleSubtask: (taskId: string, subtaskId: string) => void
   /** A season ends: what the finished steps of open tasks gave stays with it. */
   settleSteps: () => void
+  /** Add steps to an open task; its estimate covers at least theirs. */
+  addSteps: (id: string, steps: readonly Subtask[]) => void
   /**
    * Move an active task to `toIndex` in manual order (0-based among active
    * tasks, clamped). Completed tasks are untouched. Active orders are
@@ -242,6 +250,7 @@ function buildNewTask(task: NewTaskInput, order: number): Task {
       id: typeof s.id === 'string' && s.id ? s.id : makeTaskId(),
       name: typeof s.name === 'string' ? s.name : '',
       isCompleted: false,
+      ...cleanStepDetails(s),
     }))
     .filter((s) => s.name.trim() !== '')
   const name = typeof task.name === 'string' && task.name.trim() ? task.name : 'Untitled'
@@ -454,7 +463,7 @@ export const useTaskStore = create<TaskStore>()(
 
       addTask: (task) => {
         // Append at the end of manual order (max + 1 survives deletes).
-        set((state) => ({ tasks: [...state.tasks, ...onKnownBoards([buildNewTask(task, maxOrderOf(state.tasks) + 1)], state.boards)] }))
+        set((state) => ({ tasks: [...state.tasks, ...onKnownBoards([onCategoryBoard(buildNewTask(task, maxOrderOf(state.tasks) + 1), state.categories)], state.boards)] }))
       },
 
       toggleTask: (id) => {
@@ -508,7 +517,11 @@ export const useTaskStore = create<TaskStore>()(
       updateTask: (id, updates) => {
         const safeUpdates = cleanUpdate(updates)
         set((state) => ({
-          tasks: onKnownBoards(state.tasks.map((t) => (t.id === id ? withChanges(t, safeUpdates) : t)), state.boards),
+          tasks: onKnownBoards(state.tasks.map((t) => {
+            if (t.id !== id) return t
+            const next = withChanges(t, safeUpdates)
+            return categoryKey(next.category) === categoryKey(t.category) ? next : onCategoryBoard(next, state.categories)
+          }), state.boards),
         }))
       },
 
@@ -522,6 +535,16 @@ export const useTaskStore = create<TaskStore>()(
                 s.id === subtaskId ? { ...s, isCompleted: !s.isCompleted } : s,
               ),
             }
+          }),
+        }))
+      },
+
+      addSteps: (id, steps) => {
+        set((state) => ({
+          tasks: state.tasks.map((t) => {
+            if (t.id !== id || t.isCompleted) return t
+            const subtasks = [...t.subtasks, ...steps]
+            return { ...t, subtasks, estimatedTime: estimateForSteps(t.estimatedTime, subtasks) }
           }),
         }))
       },
@@ -571,8 +594,8 @@ export const useTaskStore = create<TaskStore>()(
                   const keep = s.id ? current.get(s.id) : undefined
                   // Only a subtask that still exists keeps its id and tick.
                   return keep
-                    ? { id: keep.id, name: s.name.trim(), isCompleted: keep.isCompleted }
-                    : { id: makeTaskId(), name: s.name.trim(), isCompleted: false }
+                    ? { ...cleanStepDetails(s), id: keep.id, name: s.name.trim(), isCompleted: keep.isCompleted }
+                    : { ...cleanStepDetails(s), id: makeTaskId(), name: s.name.trim(), isCompleted: false }
                 })
             }
             updated++
@@ -585,7 +608,7 @@ export const useTaskStore = create<TaskStore>()(
             // Never create a second task for an id that is already present.
             if (key !== null && taken.has(key)) continue
             if (key !== null) taken.add(key)
-            tasks.push(buildNewTask(input as NewTaskInput, ++order))
+            tasks.push(onCategoryBoard(buildNewTask(input as NewTaskInput, ++order), state.categories))
             added++
           }
           return added + updated > 0 ? { tasks } : state

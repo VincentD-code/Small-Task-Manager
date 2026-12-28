@@ -1,23 +1,12 @@
-import { useMemo, useState } from 'react'
-import { SOURCE_LABEL, suggestEstimate } from '../../domain/estimates'
-import { parseQuickAdd, quickTaskInput } from '../../domain/quick-parse'
-import { estimateLabel } from '../../domain/task-dates'
+import { useState } from 'react'
 import type { NewTaskInput } from '../../domain/types'
-import { useCategories } from '../../state/hooks'
-import { useTaskStore } from '../../state/taskStore'
+import { EntryHints, EntryOffers } from './TaskEntry'
+import { useTaskEntry } from './use-task-entry'
 
-/** "+ Add a task" at the foot of a board column. Reads the same details as Quick add. */
-export function AddCard({ column, onAdd }: { column: string; onAdd: (input: NewTaskInput) => void }) {
+/** "+ Add a task" at the foot of a board column. Works like Quick add. */
+export function AddCard({ column, boardId, onAdd }: { column: string; boardId: string; onAdd: (inputs: NewTaskInput[]) => void }) {
   const [open, setOpen] = useState(false)
-  const [text, setText] = useState('')
-  /** The name whose suggested time was turned down. */
-  const [declined, setDeclined] = useState<string | null>(null)
-  const tasks = useTaskStore((s) => s.tasks)
-  const boards = useTaskStore((s) => s.boards)
-  const categories = useCategories()
-  const parsed = useMemo(() => parseQuickAdd(text, new Date(), categories.map((c) => c.name), boards), [text, categories, boards])
-  const guess = useMemo(() => (parsed.name && parsed.estimatedTime === null ? suggestEstimate(parsed.name, tasks) : null), [parsed, tasks])
-  const suggestion = guess && declined !== parsed.name ? guess : null
+  const entry = useTaskEntry({ boardId, onPasteMany: onAdd })
 
   if (!open) {
     return (
@@ -28,40 +17,31 @@ export function AddCard({ column, onAdd }: { column: string; onAdd: (input: NewT
   }
   return (
     <form
-      className="mt-1.5 space-y-1"
+      className="mt-1.5 space-y-1.5"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!parsed.name) return
-        onAdd(quickTaskInput(parsed, 5, suggestion?.minutes ?? 0))
         // Stays open: Enter chains into the next task.
-        setText('')
-        setDeclined(null)
+        const input = entry.take()
+        if (input) onAdd([input])
       }}
     >
       <input
+        {...entry.field}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- it replaces the button just pressed
         autoFocus
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => text.trim() === '' && setOpen(false)}
+        onBlur={() => entry.text.trim() === '' && setOpen(false)}
         onKeyDown={(e) => {
-          if (e.key !== 'Escape') return
-          setText('')
+          entry.field.onKeyDown(e)
+          if (e.key !== 'Escape' || e.defaultPrevented) return
+          entry.reset()
           setOpen(false)
         }}
         aria-label={`New task in ${column}`}
         placeholder="Name, then Enter (tomorrow 1h d3)"
-        autoComplete="off"
         className="w-full rounded-xl border border-stone-600 bg-stone-900/70 px-3 py-2 text-sm text-stone-100"
       />
-      {suggestion && (
-        <p className="flex items-center gap-1 px-1 text-xs text-emerald-300">
-          About {estimateLabel(suggestion.minutes)}, {SOURCE_LABEL[suggestion.source]}
-          <button type="button" aria-label="Don't use this time" title="Don't use this time" onClick={() => setDeclined(parsed.name)} className="h-5 w-5 rounded-full leading-none hover:bg-stone-700">
-            ×
-          </button>
-        </p>
-      )}
+      <EntryOffers entry={entry} />
+      <EntryHints entry={entry} />
     </form>
   )
 }

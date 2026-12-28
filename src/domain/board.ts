@@ -2,7 +2,8 @@
 import type { Task } from './types'
 import { categoryKey, categoryStacks, type CategoryEntry } from './categories'
 import { isActive, sortByManual } from './task-dates'
-import { elapsedSeconds } from './time-tracking'
+import { roundSeconds } from './time-tracking'
+import { stepShare } from './growth'
 import { asRecord, asRecords } from './sanitize'
 
 /** A named board: its own Seeds, Growing and Harvest (schema v19). */
@@ -39,11 +40,9 @@ export function boardByTag(tag: string, boards: readonly Board[]): Board | undef
 export type GrowthStage = 'seed' | 'sprout' | 'sapling' | 'bud'
 
 /** 0–1: how far a task is, by its steps or its tracked time, whichever is more. */
-export function taskProgress(t: Pick<Task, 'subtasks' | 'estimatedTime' | 'trackedSeconds' | 'timerStartedAt' | 'repeatType'>, nowMs = Date.now()): number {
-  const steps = t.subtasks.length > 0 ? t.subtasks.filter((s) => s.isCompleted).length / t.subtasks.length : 0
-  // A repeating task's tracked time adds up over all its rounds.
-  const time = t.estimatedTime > 0 && t.repeatType === 'none' ? elapsedSeconds(t, nowMs) / (t.estimatedTime * 60) : 0
-  return Math.min(1, Math.max(steps, time))
+export function taskProgress(t: Pick<Task, 'difficulty' | 'subtasks' | 'estimatedTime' | 'trackedSeconds' | 'timerStartedAt' | 'earlierSeconds'>, nowMs = Date.now()): number {
+  const time = t.estimatedTime > 0 ? roundSeconds(t, nowMs) / (t.estimatedTime * 60) : 0
+  return Math.min(1, Math.max(stepShare(t), time))
 }
 
 /** The plant a card shows. */

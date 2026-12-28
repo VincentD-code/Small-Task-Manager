@@ -116,3 +116,6 @@ export function categoryColors(name: string): { text: string; background: string
     border: `hsl(${hue} 40% 32%)`,
   }
 }
+
+/** The board a category belongs to ('' = none): new tasks in it go there. */
+export const boardOfCategory = (kept: readonly CategoryEntry[], name: string): string => kept.find((c) => categoryKey(c.name) === categoryKey(name))?.boardId ?? ''

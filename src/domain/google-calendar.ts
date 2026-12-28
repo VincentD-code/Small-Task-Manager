@@ -1,13 +1,12 @@
 /**
- * Google Calendar rules. Pure. Out: active tasks with a due date become
+ * Google Calendar rules. Pure. Out: active tasks and steps with a due date become
  * all-day events in a calendar of Hourwood's own. In: events of the user's
  * other calendars, to show in the month view. Never the other way round.
  */
 import type { Task } from './types'
-import { rrule } from './calendar'
+import { dueItems, dueNotes, rrule, type DueItem } from './calendar'
 import { addDays, dayDiff, dayKeyOf, isDayKey } from './dates'
 import { asRecord } from './sanitize'
-import { isActive } from './task-dates'
 
 /** Marks events as ours (event ids allow only a–v and 0–9). */
 const ID_PREFIX = 'hour'
@@ -60,11 +59,11 @@ function eventId(taskId: string): string {
   return ID_PREFIX + [...new TextEncoder().encode(taskId)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-function toEvent(t: Task, day: string): OutEvent {
-  const rule = rrule(t)
+function toEvent({ id, name, day, task: t, isStep }: DueItem): OutEvent {
+  const rule = isStep ? null : rrule(t)
   const body = {
-    summary: t.name,
-    description: [t.description, t.category && `Category: ${t.category}`, `Difficulty ${t.difficulty}`].filter(Boolean).join('\n'),
+    summary: name,
+    description: dueNotes(t),
     start: { date: day },
     end: { date: addDays(day, 1) }, // exclusive
     recurrence: rule ? [`RRULE:${rule}`] : [],
@@ -72,15 +71,10 @@ function toEvent(t: Task, day: string): OutEvent {
   // Extended properties hold 1 KB: keep a short fingerprint, not the text.
   let h = 0x811c9dc5
   for (const ch of JSON.stringify(body)) h = Math.imul(h ^ ch.codePointAt(0)!, 0x01000193)
-  return { id: eventId(t.id), ...body, transparency: 'transparent', status: 'confirmed', extendedProperties: { private: { hourwood: (h >>> 0).toString(36) } } }
+  return { id: eventId(id), ...body, transparency: 'transparent', status: 'confirmed', extendedProperties: { private: { hourwood: (h >>> 0).toString(36) } } }
 }
 
-export function eventsForTasks(tasks: readonly Task[]): OutEvent[] {
-  return tasks.flatMap((t) => {
-    const day = isActive(t) ? dayKeyOf(t.dueDate) : null
-    return day ? [toEvent(t, day)] : []
-  })
-}
+export const eventsForTasks = (tasks: readonly Task[]): OutEvent[] => dueItems(tasks).map(toEvent)
 
 /** What to change in Hourwood's calendar. Events the user added there stay. */
 export function planEvents(wanted: readonly OutEvent[], existing: readonly unknown[]): EventPlan {

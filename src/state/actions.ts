@@ -227,7 +227,10 @@ export function moveOverdueTo(day: string, label: string, nowMs = Date.now()): n
   if (changes.length === 0) return 0
   const ids = new Set(changes.map((c) => c.id))
   const before = tasks.filter((t) => ids.has(t.id))
-  for (const c of changes) useTaskStore.getState().updateTask(c.id, { dueDate: c.dueDate, reminder: c.reminder })
+  for (const c of changes) {
+    const { id, ...change } = c
+    useTaskStore.getState().updateTask(id, change)
+  }
   emit('tasks-undoable', {
     text: `Moved ${changes.length} overdue task${changes.length === 1 ? '' : 's'} to ${label}`,
     undo: () => useTaskStore.getState().restoreTasks(before),
@@ -278,6 +281,8 @@ export function createBoard(name: string, fromCategory = ''): string | null {
   const id = useTaskStore.getState().addBoard(name)
   if (!id || !fromCategory) return id
   const key = categoryKey(fromCategory)
+  // The category moves in too, so its next tasks land here.
+  useTaskStore.getState().addCategory(fromCategory, id)
   for (const t of useTaskStore.getState().tasks) if (t.boardId === '' && categoryKey(t.category) === key) useTaskStore.getState().updateTask(t.id, { boardId: id })
   return id
 }
@@ -325,20 +330,19 @@ function categoryUndo(name: string): () => void {
   return () => restoreCategories({ categories, categoryLinks, bank }, mine)
 }
 
-/** A task typed into a board column. */
-export function addToColumn(input: NewTaskInput, mode: BoardMode, column: string, title = ''): void {
-  useTaskStore.getState().addTask(mode === 'category' && !input.category && column !== '' ? { ...input, category: title } : input)
-  const id = useTaskStore.getState().tasks.at(-1)?.id
-  if (id && mode === 'progress' && column === 'doing') useTaskStore.getState().setDoing(id, true)
+/** Tasks typed or pasted into a board column. */
+export function addToColumn(inputs: readonly NewTaskInput[], mode: BoardMode, column: string, title = ''): void {
+  const ids = addTasks(inputs.map((input) => (mode === 'category' && !input.category && column !== '' ? { ...input, category: title } : input)))
+  if (mode === 'progress' && column === 'doing') for (const id of ids) useTaskStore.getState().setDoing(id, true)
 }
 
-/** Several tasks at once (a pasted list); the toast offers Undo. */
-export function addTasks(inputs: readonly NewTaskInput[]): void {
+/** Add tasks; for several at once (a pasted list) the toast offers Undo. Returns their ids. */
+export function addTasks(inputs: readonly NewTaskInput[]): string[] {
   const before = new Set(useTaskStore.getState().tasks.map((t) => t.id))
   for (const input of inputs) useTaskStore.getState().addTask(input)
   const added = useTaskStore.getState().tasks.filter((t) => !before.has(t.id)).map((t) => t.id)
-  if (added.length === 0) return
-  emit('tasks-undoable', { text: `Added ${added.length} tasks`, undo: () => added.forEach((id) => useTaskStore.getState().removeTask(id)) })
+  if (added.length > 1) emit('tasks-undoable', { text: `Added ${added.length} tasks`, undo: () => added.forEach((id) => useTaskStore.getState().removeTask(id)) })
+  return added
 }
 
 /** Add a task and complete it at once (Dev tab simulation). Returns its id. */

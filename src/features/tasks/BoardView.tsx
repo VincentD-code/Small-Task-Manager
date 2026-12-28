@@ -268,7 +268,7 @@ export function BoardView({ tasks, allTasks, glide, boardId, onOpenBoard }: Prop
           )}
         </ul>
         {!(mode === 'progress' && c.id === 'done') && (
-          <AddCard column={c.title} onAdd={(input) => withTransition(() => addToColumn({ ...input, boardId: input.boardId ?? boardId }, mode, c.id, c.title))} />
+          <AddCard column={c.title} boardId={boardId} onAdd={(inputs) => withTransition(() => addToColumn(inputs, mode, c.id, c.title))} />
         )}
         {c.tasks.length > limit && (
           <button type="button" className={`${buttonSmall} mt-2 w-full`} onClick={() => setShown({ ...shown, [c.id]: limit + CARDS_AT_ONCE })}>

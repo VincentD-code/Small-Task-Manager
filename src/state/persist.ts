@@ -61,7 +61,7 @@ export { MAX_JSON_FILE_BYTES, asRecord, asRecords, clampDifficulty, clampInt, to
  * Shared persist schema version for all stores. Bump atomically (all stores
  * at once) so backup/restore snapshots stay coherent across keys.
  */
-export const STORE_SCHEMA_VERSION = 25
+export const STORE_SCHEMA_VERSION = 26
 
 /**
  * True when a persisted payload claims a NEWER schema than this app build.

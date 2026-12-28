@@ -9,7 +9,7 @@
  * (Not to be confused with "today's focus", the three daily picks: focus.ts.)
  */
 import type { Task } from './types'
-import { elapsedSeconds } from './time-tracking'
+import { elapsedSeconds, roundSeconds } from './time-tracking'
 
 /** Quick choices; any whole number of minutes up to the maximum works. */
 export const FOCUS_LENGTHS = [15, 25, 45, 60] as const
@@ -38,13 +38,10 @@ export function parseFocusMinutes(raw: unknown): number {
   return Number.isFinite(m) && m >= 1 ? clampFocusMinutes(m) : DEFAULT_FOCUS_MINUTES
 }
 
-type TimedTask = Pick<Task, 'estimatedTime' | 'trackedSeconds' | 'timerStartedAt' | 'repeatType'>
+type TimedTask = Pick<Task, 'estimatedTime' | 'trackedSeconds' | 'timerStartedAt'> & Partial<Pick<Task, 'earlierSeconds'>>
 
-/**
- * Whole minutes already spent on this round of the task. A repeating task's
- * tracked time adds up over all its rounds, so it says nothing about this one.
- */
-const minutesSpent = (task: TimedTask, nowMs: number): number => (task.repeatType === 'none' ? Math.floor(elapsedSeconds(task, nowMs) / 60) : 0)
+/** Whole minutes already spent on this round of the task. */
+const minutesSpent = (task: TimedTask, nowMs: number): number => Math.floor(roundSeconds(task, nowMs) / 60)
 
 /** Minutes the task still needs by its estimate; null without one or once it is used up. */
 export function minutesToFinish(task: TimedTask, nowMs: number): number | null {

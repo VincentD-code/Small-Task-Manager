@@ -1,8 +1,10 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { growthPointsFor, stageForPoints } from '../engine/fruits'
 import { GROVE_SPECIES } from '../engine/pixel/recipes'
 import { categoriesOf, type CategoryInfo } from '../domain/categories'
+import { pastFromBank, suggestEstimate, type EstimateSuggestion } from '../domain/estimates'
+import type { NameContext } from '../domain/typed-details'
 import { bankItems, type BankItem } from '../domain/task-bank'
 import { growthOfSteps } from '../domain/growth'
 import { useFruitStore } from './fruitStore'
@@ -52,4 +54,19 @@ export function useTaskBank(): BankItem[] {
   const bank = useTaskStore((s) => s.bank)
   const { fruits, seasons } = useHistory()
   return useMemo(() => bankItems(bank, [...fruits, ...seasons.flatMap((s) => s.fruits)]), [bank, fruits, seasons])
+}
+
+/** How long a task of this name will take, from the user's own tasks (cleared ones too) or typical times. */
+export function useSuggestTime(): (name: string) => EstimateSuggestion | null {
+  const tasks = useTaskStore((s) => s.tasks)
+  const bank = useTaskStore((s) => s.bank)
+  const past = useMemo(() => [...tasks, ...pastFromBank(bank)], [tasks, bank])
+  return useCallback((name) => suggestEstimate(name, past), [past])
+}
+
+/** What details typed into a name are read against, asked for when needed. */
+export function useNameContext(): () => NameContext {
+  const categories = useCategories()
+  const boards = useTaskStore((s) => s.boards)
+  return useCallback(() => ({ now: new Date(), categories: categories.map((c) => c.name), boards }), [categories, boards])
 }

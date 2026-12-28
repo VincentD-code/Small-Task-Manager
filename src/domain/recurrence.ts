@@ -1,4 +1,5 @@
 import type { RepeatType, Task } from './types'
+import { freshSteps } from './steps'
 import { addDays, addMonths, dayDiff, dayKeyOf, dayKeyToDate, isMonthEnd, localDayKey } from './dates'
 
 /** Days between occurrences, for streaks: how late can the next one be. */
@@ -144,6 +145,14 @@ export function returnLabel(t: Parameters<typeof nextRecurrence>[0], nowMs = Dat
   return `back ${dayKeyToDate(next.day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}`
 }
 
+/** Days its dated steps move for the next round: as far as the task does; without a date of its own, by whole weeks if weekly. */
+function stepShift(t: Task, day: string): number {
+  const anchor = dayKeyOf(t.dueDate) ?? dayKeyOf(t.reminder)
+  if (anchor) return dayDiff(anchor, day)
+  const days = dayDiff(dayKeyOf(t.completedAt) ?? day, day)
+  return t.repeatType === 'weekly' ? Math.ceil(days / 7) * 7 : days
+}
+
 /** A finished task as a new round: active, its steps to do again and worth growth again. */
 export function newRound(t: Task, next: Recurrence | null): Task {
   return {
@@ -156,7 +165,7 @@ export function newRound(t: Task, next: Recurrence | null): Task {
     // A one-off task's time is all of this round; a repeating one's adds up.
     trackedSeconds: next ? t.trackedSeconds : 0,
     earlierSeconds: next ? t.trackedSeconds : 0,
-    subtasks: t.subtasks.map((s) => ({ ...s, isCompleted: false })),
+    subtasks: freshSteps(t.subtasks, next ? stepShift(t, next.day) : null),
     grownEarlier: undefined,
   }
 }
@@ -168,7 +177,7 @@ export function resumed(t: Task, nowMs = Date.now()): Task {
   const day = dayKeyOf(t.dueDate) ?? dayKeyOf(t.reminder)
   if (!day || day >= today) return back
   const next = nextRecurrence({ ...t, isCompleted: true, completedAt: dayKeyToDate(addDays(today, -1)).toISOString() })
-  return next ? { ...back, dueDate: next.dueDate, reminder: next.reminder, monthDay: next.monthDay } : back
+  return next ? { ...back, dueDate: next.dueDate, reminder: next.reminder, monthDay: next.monthDay, subtasks: t.subtasks.map((s) => (s.dueDay ? { ...s, dueDay: addDays(s.dueDay, dayDiff(day, next.day)) } : s)) } : back
 }
 
 const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']

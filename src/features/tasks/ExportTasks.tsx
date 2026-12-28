@@ -31,7 +31,7 @@ export function ExportTasks({ onStatus }: { onStatus: (message: string) => void 
       {open && (
         <ConfirmDialog
           title="Export tasks"
-          summary="Download one task list file per source, in the format Import tasks reads. Completed tasks and ticked subtasks are included."
+          summary="Download one task list file per source, in the format Import tasks reads. Completed tasks and ticked steps are included."
           confirmLabel="Close"
           cancelLabel="Close"
           hideConfirm

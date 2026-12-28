@@ -6,6 +6,7 @@
 import { cleanRepeatDays } from './recurrence'
 import type { NewTaskInput, RepeatType, Task, TaskUpdate } from './types'
 import { MAX_JSON_FILE_BYTES, asRecord, clampDifficulty, clampInt } from './sanitize'
+import { cleanStepDetails, sameStepDetails, type StepDetails } from './steps'
 import { parseDueDate, toDateInputValue } from './task-fields'
 
 export const TASK_IMPORT_FORMAT = 'task-tree-tasks'
@@ -15,7 +16,7 @@ const MAX_EXTERNAL_ID_LENGTH = 200
 
 /** A subtask as the plan describes it: `id` present = keep that existing
  * subtask (and its tick); absent = new, the store mints the id. */
-export interface PlannedSubtask {
+export interface PlannedSubtask extends StepDetails {
   id?: string
   name: string
   isCompleted: boolean
@@ -135,7 +136,7 @@ function parseItem(raw: unknown, sourceId: string): { item: ImportItem } | { rea
   for (const s of subtasksRaw) {
     const sr = asRecord(s)
     const sName = typeof sr.name === 'string' ? sr.name.trim() : ''
-    if (sName) subtasks.push({ name: sName, isCompleted: false })
+    if (sName) subtasks.push({ name: sName, isCompleted: false, ...cleanStepDetails(sr) })
   }
   if (subtasks.length !== subtasksRaw.length) repairs.push('empty subtasks dropped')
 
@@ -203,14 +204,15 @@ export function parseTaskImport(text: string): ParsedImport | ImportError {
 }
 
 /** Merge subtasks by name: a name that still exists keeps its id and the
- * user's tick; new names start unticked; names the file dropped go. */
+ * user's tick, and its details unless the file has others; new names start
+ * unticked; names the file dropped go. */
 export function mergeSubtasks(existing: Task['subtasks'], incoming: PlannedSubtask[]): PlannedSubtask[] {
   const pool = [...(existing ?? [])]
   return incoming.map((s) => {
     const i = pool.findIndex((e) => e.name.trim() === s.name)
-    if (i === -1) return { name: s.name, isCompleted: false }
+    if (i === -1) return { ...s, isCompleted: false }
     const [match] = pool.splice(i, 1)
-    return { id: match.id, name: s.name, isCompleted: match.isCompleted }
+    return { ...cleanStepDetails(match), ...s, id: match.id, isCompleted: match.isCompleted }
   })
 }
 
@@ -238,11 +240,9 @@ function diffItem(t: Task, input: ImportItem['input']): ImportUpdate['changes'] 
   if (t.repeatType !== input.repeatType) changes.repeatType = input.repeatType
   if (t.repeatInterval !== input.repeatInterval) changes.repeatInterval = input.repeatInterval
   if (input.repeatDays && String(t.repeatDays ?? '') !== String(input.repeatDays)) changes.repeatDays = input.repeatDays
-  const current = (t.subtasks ?? []).map((s) => s.name.trim())
-  const next = input.subtasks.map((s) => s.name)
-  if (current.length !== next.length || current.some((n, i) => n !== next[i])) {
-    changes.subtasks = mergeSubtasks(t.subtasks, input.subtasks)
-  }
+  const current = t.subtasks ?? []
+  const next = mergeSubtasks(current, input.subtasks)
+  if (current.length !== next.length || current.some((c, i) => c.id !== next[i].id || !sameStepDetails(c, next[i]))) changes.subtasks = next
   return changes
 }
 

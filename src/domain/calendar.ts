@@ -45,18 +45,29 @@ export function stepSpan(span: CalendarSpan, key: string, by: 1 | -1): string {
   return addDays(key, span === 'week' ? 7 * by : by)
 }
 
-/** Active tasks by local due day. */
-export function tasksByDueDay(tasks: readonly Task[]): Map<string, Task[]> {
-  const out = new Map<string, Task[]>()
-  for (const t of tasks) {
-    if (!isActive(t) || !t.dueDate) continue
-    const d = new Date(t.dueDate)
-    if (Number.isNaN(d.getTime())) continue
-    const key = localDayKey(d)
-    const list = out.get(key) ?? []
-    list.push(t)
-    out.set(key, list)
-  }
+/** Something due on a day: a task, or a step with a day of its own. */
+export interface DueItem {
+  /** The task's id, or `task/step`. */
+  id: string
+  name: string
+  day: string
+  task: Task
+  isStep: boolean
+}
+
+/** Everything open with a due day: tasks, and steps that have their own. */
+export function dueItems(tasks: readonly Task[]): DueItem[] {
+  return tasks.filter(isActive).flatMap((t) => {
+    const day = dayKeyOf(t.dueDate)
+    const steps = t.subtasks.flatMap((s) => (s.dueDay && !s.isCompleted ? [{ id: `${t.id}/${s.id}`, name: `${s.name} (${t.name})`, day: s.dueDay, task: t, isStep: true }] : []))
+    return [...(day ? [{ id: t.id, name: t.name, day, task: t, isStep: false }] : []), ...steps]
+  })
+}
+
+/** What is due, by local day. */
+export function tasksByDueDay(tasks: readonly Task[]): Map<string, DueItem[]> {
+  const out = new Map<string, DueItem[]>()
+  for (const item of dueItems(tasks)) out.set(item.day, [...(out.get(item.day) ?? []), item])
   return out
 }
 
@@ -115,26 +126,25 @@ export function rrule(t: Task): string | null {
   }
 }
 
+/** An event's text: the task's notes, category and difficulty. */
+export const dueNotes = (t: Task): string => [t.description, t.category && `Category: ${t.category}`, `Difficulty ${t.difficulty}`].filter(Boolean).join('\n')
+
 /**
- * An .ics calendar of the active tasks with a due date: all-day events on
- * the due day, repeats as RRULEs, a reminder as an alarm at its time.
+ * An .ics calendar of what is due (tasks, and steps with their own day):
+ * all-day events, repeats as RRULEs, a reminder as an alarm at its time.
  */
 export function buildIcs(tasks: readonly Task[], now: Date = new Date()): string {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Hourwood//Tasks//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Hourwood']
-  for (const t of tasks) {
-    if (!isActive(t) || !t.dueDate) continue
-    const due = new Date(t.dueDate)
-    if (Number.isNaN(due.getTime())) continue
-    const day = localDayKey(due)
-    lines.push('BEGIN:VEVENT', `UID:${t.id}@task-tree`, `DTSTAMP:${utcStamp(now)}`)
+  for (const { id, name, day, task: t, isStep } of dueItems(tasks)) {
+    lines.push('BEGIN:VEVENT', `UID:${id}@task-tree`, `DTSTAMP:${utcStamp(now)}`)
     lines.push(`DTSTART;VALUE=DATE:${dateValue(day)}`, `DTEND;VALUE=DATE:${dateValue(addDays(day, 1))}`)
-    lines.push(`SUMMARY:${escapeText(t.name)}`)
-    const desc = [t.description, t.category && `Category: ${t.category}`, `Difficulty ${t.difficulty}`].filter(Boolean).join('\n')
-    lines.push(`DESCRIPTION:${escapeText(desc)}`)
+    lines.push(`SUMMARY:${escapeText(name)}`)
+    lines.push(`DESCRIPTION:${escapeText(dueNotes(t))}`)
     if (t.category) lines.push(`CATEGORIES:${escapeText(t.category)}`)
-    const rule = rrule(t)
+    // A step comes back with its task, on a day not known yet.
+    const rule = isStep ? null : rrule(t)
     if (rule) lines.push(`RRULE:${rule}`)
-    const reminder = t.reminder ? new Date(t.reminder) : null
+    const reminder = t.reminder && !isStep ? new Date(t.reminder) : null
     if (reminder && !Number.isNaN(reminder.getTime())) {
       lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(t.name)}`, `TRIGGER;VALUE=DATE-TIME:${utcStamp(reminder)}`, 'END:VALARM')
     }

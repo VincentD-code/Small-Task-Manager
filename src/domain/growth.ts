@@ -3,9 +3,9 @@
  * long it took. An hour counts once; the square root keeps one long day from
  * outgrowing a week of small tasks. Pure.
  */
-import type { Task, TaskFruit } from './types'
+import type { Subtask, Task, TaskFruit } from './types'
 import { spectrumFor } from './difficulty-spectrum'
-import { elapsedSeconds } from './time-tracking'
+import { roundSeconds } from './time-tracking'
 
 const HOUR = 60
 export const MIN_TIME_FACTOR = 0.5
@@ -26,7 +26,7 @@ export function fruitGrowth(f: Pick<TaskFruit, 'minutes' | 'grownEarlier'> & { d
 
 /** Minutes this round of the task took: tracked if the timer was used, else the estimate, else unknown. */
 export function workMinutes(t: Pick<Task, 'trackedSeconds' | 'timerStartedAt' | 'earlierSeconds' | 'estimatedTime'>, nowMs = Date.now()): number | undefined {
-  const tracked = Math.round(Math.max(0, elapsedSeconds(t, nowMs) - t.earlierSeconds) / 60)
+  const tracked = Math.round(roundSeconds(t, nowMs) / 60)
   const minutes = tracked >= MIN_TRACKED_MINUTES || t.estimatedTime <= 0 ? tracked : t.estimatedTime
   return minutes > 0 ? minutes : undefined
 }
@@ -39,14 +39,32 @@ function expectedGrowth(t: StepTask): number {
   return fruitGrowth({ difficulty: t.difficulty, minutes: Math.max(tracked, t.estimatedTime) })
 }
 
+/** How much of the task a step is, by the same rule as tasks: its difficulty and time (without them: the task's difficulty, an hour). */
+const stepWeight = (t: Pick<Task, 'difficulty'>, s: Subtask): number => spectrumFor(s.difficulty ?? t.difficulty).growth * timeFactor(s.estimatedTime)
+
+const weightOf = (t: Pick<Task, 'difficulty'>, steps: readonly Subtask[]): number => steps.reduce((sum, s) => sum + stepWeight(t, s), 0)
+
+/** 0-1: how much of the task its finished steps are. */
+export function stepShare(t: Pick<Task, 'difficulty' | 'subtasks'>): number {
+  return t.subtasks.length === 0 ? 0 : weightOf(t, t.subtasks.filter((s) => s.isCompleted)) / weightOf(t, t.subtasks)
+}
+
+/** Whole points of a share; the tiny extra makes up for rounding of the weights. */
+const pointsOf = (t: StepTask, share: number): number => Math.floor(expectedGrowth(t) * share + 1e-9)
+
 /** What the finished steps of an open task have given this season: their share of its worth. Its fruit takes over once it is done. */
 export function stepGrowth(t: StepTask): number {
   if (t.isCompleted || t.subtasks.length === 0) return 0
-  const done = t.subtasks.filter((s) => s.isCompleted).length
-  return Math.max(0, Math.floor((expectedGrowth(t) * done) / t.subtasks.length) - (t.grownEarlier ?? 0))
+  return Math.max(0, pointsOf(t, stepShare(t)) - (t.grownEarlier ?? 0))
 }
 
 export const growthOfSteps = (tasks: readonly StepTask[]): number => tasks.reduce((sum, t) => sum + stepGrowth(t), 0)
 
-/** About what one step gives; 0 when it is less than a point. */
-export const growthPerStep = (t: StepTask): number => (t.subtasks.length === 0 ? 0 : Math.floor(expectedGrowth(t) / t.subtasks.length))
+/** About what this step gives; 0 when it is less than a point. */
+export const growthOfStep = (t: StepTask, s: Subtask): number => pointsOf(t, stepWeight(t, s) / weightOf(t, t.subtasks))
+
+/** About what each step gives when they all give the same; null when they differ. */
+export function growthPerStep(t: StepTask): number | null {
+  const each = new Set(t.subtasks.map((s) => growthOfStep(t, s)))
+  return each.size > 1 ? null : ([...each][0] ?? 0)
+}

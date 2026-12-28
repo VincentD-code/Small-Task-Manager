@@ -8,6 +8,8 @@
  * about 12 pages an hour for technical text. The rest are rules of thumb.
  */
 import type { Task } from './types'
+import { roundSeconds } from './time-tracking'
+import type { BankEntry } from './task-bank'
 
 export interface EstimateSuggestion {
   minutes: number
@@ -103,7 +105,11 @@ function median(values: readonly number[]): number {
 /** To the nearest 5 minutes: more would pretend to know. */
 const rounded = (minutes: number) => Math.max(5, Math.min(MAX_MINUTES, Math.round(minutes / 5) * 5))
 
-type PastTask = Pick<Task, 'name' | 'estimatedTime' | 'trackedSeconds' | 'isCompleted' | 'repeatType' | 'createdAt'>
+type PastTask = Pick<Task, 'name' | 'estimatedTime' | 'trackedSeconds' | 'isCompleted' | 'createdAt'> & Partial<Pick<Task, 'earlierSeconds'>>
+
+/** Finished work from the task bank as past tasks, so times are still known once a task was cleared. */
+export const pastFromBank = (bank: readonly BankEntry[]): PastTask[] =>
+  bank.filter((e) => e.minutes > 0).map((e) => ({ name: e.name, estimatedTime: e.minutes, trackedSeconds: 0, isCompleted: true, createdAt: e.lastDone }))
 
 export function suggestEstimate(name: string, tasks: readonly PastTask[]): EstimateSuggestion | null {
   const lower = name.toLowerCase()
@@ -113,9 +119,8 @@ export function suggestEstimate(name: string, tasks: readonly PastTask[]): Estim
   const key = similarKey(name)
   if (key.length >= 3) {
     const alike = tasks.filter((t) => similarKey(t.name) === key)
-    // A repeating task's tracked time adds up over all its rounds.
-    const timed = alike.filter((t) => t.isCompleted && t.repeatType === 'none' && t.trackedSeconds >= 180)
-    if (timed.length > 0) return { minutes: rounded(median(timed.map((t) => t.trackedSeconds / 60))), source: 'tracked', steps }
+    const timed = alike.filter((t) => t.isCompleted).map((t) => roundSeconds({ ...t, timerStartedAt: null })).filter((s) => s >= 180)
+    if (timed.length > 0) return { minutes: rounded(median(timed) / 60), source: 'tracked', steps }
     const last = alike.filter((t) => t.estimatedTime > 0 && (t.estimatedTime !== OLD_DEFAULT || (!typical && pages === 0))).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
     if (last) return { minutes: last.estimatedTime, source: 'yours', steps }
   }

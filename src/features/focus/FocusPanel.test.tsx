@@ -72,7 +72,7 @@ describe('FocusPanel', () => {
     render(<FocusPanel />)
     pick('new')
     expect(start()).toBeDisabled()
-    fireEvent.change(screen.getByRole('textbox', { name: 'What will you work on?' }), { target: { value: 'Read chapter 3 50min d4' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'What will you work on?' }), { target: { value: 'Read chapter 3 50min d4' } })
     expect(minutes()).toHaveValue(50)
     fireEvent.click(screen.getByRole('button', { name: '15 min' }))
     fireEvent.click(start())
