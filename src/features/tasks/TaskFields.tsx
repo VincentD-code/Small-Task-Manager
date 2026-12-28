@@ -270,6 +270,7 @@ function RepeatFields({
           <option value="monthly">Monthly</option>
           <option value="every_x_days">Every X Days</option>
         </select>
+        {repeatType !== 'none' && <p className="mt-1 text-xs text-stone-400">Once done, it waits under Inactive and comes back fresh, with its steps unticked.</p>}
       </div>
 
       {repeatType === 'every_x_days' && (

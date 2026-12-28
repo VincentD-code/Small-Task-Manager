@@ -4,6 +4,17 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.23.0 — 2026-12-28
+
+- **Inactive tasks**: ⋯ → Make inactive sets a task aside. It leaves your lists,
+  plan, calendar and reminders until you make it active again.
+- **Repeating tasks are easier to see and set**: ⋯ → Repeat every week. A
+  finished one waits under Inactive with the day it comes back, and Start now
+  brings it back early.
+- **Do it again** puts any finished task back on your list with fresh steps.
+- Fixed: Clear also deleted repeating tasks that were waiting for their next
+  round, so they never came back.
+
 ## 0.22.0 — 2026-12-28
 
 - **Move whole categories**: drag a category by its heading, on the board's

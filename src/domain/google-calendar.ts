@@ -7,6 +7,7 @@ import type { Task } from './types'
 import { rrule } from './calendar'
 import { addDays, dayDiff, dayKeyOf, isDayKey } from './dates'
 import { asRecord } from './sanitize'
+import { isActive } from './task-dates'
 
 /** Marks events as ours (event ids allow only a–v and 0–9). */
 const ID_PREFIX = 'hour'
@@ -76,7 +77,7 @@ function toEvent(t: Task, day: string): OutEvent {
 
 export function eventsForTasks(tasks: readonly Task[]): OutEvent[] {
   return tasks.flatMap((t) => {
-    const day = t.isCompleted ? null : dayKeyOf(t.dueDate)
+    const day = isActive(t) ? dayKeyOf(t.dueDate) : null
     return day ? [toEvent(t, day)] : []
   })
 }

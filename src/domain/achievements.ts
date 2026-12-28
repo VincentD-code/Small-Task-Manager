@@ -6,6 +6,7 @@
  */
 
 import { addDays, dayDiff, dayKeyOf } from './dates'
+import { isActive } from './task-dates'
 
 export interface AchievementContext {
   /** Every visible fruit: current season + Grove archive. */
@@ -66,11 +67,11 @@ export function longestDayRun(c: AchievementContext): number {
 }
 
 /** Distinct days among the next 7 (today included) with an open task due. */
-export function upcomingDueDays(tasks: readonly { isCompleted?: boolean; dueDate?: string | null }[], today: string): number {
+export function upcomingDueDays(tasks: readonly { isCompleted?: boolean; paused?: boolean; dueDate?: string | null }[], today: string): number {
   const last = addDays(today, 6)
   const days = new Set<string>()
   for (const t of tasks) {
-    if (t.isCompleted) continue
+    if (!isActive(t)) continue
     const k = dayKeyOf(t.dueDate ?? null)
     if (k && k >= today && k <= last) days.add(k)
   }
@@ -144,7 +145,7 @@ export function achievementContextFrom(input: {
   archive: readonly { finalGrowthStage: number; fruits?: readonly { difficulty: number; completedAt: string }[] }[]
   generation: number
   currentStage: number
-  tasks: readonly { streakCount: number; isCompleted?: boolean; dueDate?: string | null }[]
+  tasks: readonly { streakCount: number; isCompleted?: boolean; paused?: boolean; dueDate?: string | null }[]
   speciesUnlocked: number
   speciesTotal: number
   /** Local day key, for planning achievements (omit to skip them). */

@@ -1,7 +1,7 @@
 /** Kanban board: which columns there are and which task sits where. Pure. */
 import type { Task } from './types'
 import { categoryKey, categoryStacks, type CategoryEntry } from './categories'
-import { sortByManual } from './task-dates'
+import { isActive, sortByManual } from './task-dates'
 import { elapsedSeconds } from './time-tracking'
 import { asRecord, asRecords } from './sanitize'
 
@@ -82,7 +82,7 @@ export function boardStacks(all: readonly Task[], kept: readonly CategoryEntry[]
 
 /** `shown` are the active tasks after filtering; `all` gives the done ones; `categories` are the columns by category. */
 export function boardColumns(shown: readonly Task[], all: readonly Task[], mode: BoardMode, categories: readonly string[] = boardStacks(all, [], '').flat()): BoardColumn[] {
-  const active = sortByManual(shown.filter((t) => !t.isCompleted))
+  const active = sortByManual(shown.filter(isActive))
   if (mode === 'progress') {
     return [
       { id: 'todo', title: 'Seeds', hint: 'to do', tasks: active.filter((t) => !t.doing) },

@@ -1,6 +1,7 @@
 /** The one focus session: stored as a pref, live across components and windows. */
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { clampFocusMinutes, focusMinutesFor, focusProgress, newFocusSession, parseFocusMinutes, parseFocusSession, type FocusProgress, type FocusSession } from '../domain/focus-session'
+import { isActive } from '../domain/task-dates'
 import type { Task } from '../domain/types'
 import { emit } from '../platform/events'
 import { safeStorage } from '../platform/storage'
@@ -54,7 +55,7 @@ const newBudId = (task: Task, nowMs: number) => `${task.id}:focus:${new Date(now
  */
 export function startFocusSession(taskId: string, nowMs = Date.now(), minutes?: number): boolean {
   const task = useTaskStore.getState().tasks.find((t) => t.id === taskId)
-  if (!task || task.isCompleted) return false
+  if (!task || !isActive(task)) return false
   const length = minutes === undefined ? focusMinutesFor(task, readFocusMinutes(), nowMs) : clampFocusMinutes(minutes)
   write(newFocusSession(task, length, nowMs, newBudId(task, nowMs), readFocusSession()))
   useTaskStore.getState().startTimer(taskId, nowMs)

@@ -7,6 +7,7 @@
  */
 import type { Task } from './types'
 import { asRecord } from './sanitize'
+import { isActive } from './task-dates'
 
 export const MAX_CATEGORIES = 200
 export const MAX_CATEGORY_NAME = 40
@@ -53,7 +54,7 @@ export function sanitizeCategories(raw: unknown): CategoryEntry[] {
 }
 
 /** Every category in the board's places: the user's list first, then the others by name, so columns stay put. */
-export function categoryStacks(tasks: readonly Pick<Task, 'category' | 'isCompleted'>[], kept: readonly CategoryEntry[]): CategoryStacks {
+export function categoryStacks(tasks: readonly Pick<Task, 'category' | 'isCompleted' | 'paused'>[], kept: readonly CategoryEntry[]): CategoryStacks {
   const stacks: CategoryStacks = []
   for (const entry of kept) {
     if (entry.under && stacks.length > 0) stacks[stacks.length - 1].push(entry)
@@ -82,7 +83,7 @@ export function placeCategory(stacks: CategoryStacks, name: string, side: Catego
 }
 
 /** Categories in use and `kept` ones, most active first, then by name. "" (none) excluded. */
-export function categoriesOf(tasks: readonly Pick<Task, 'category' | 'isCompleted'>[], kept: readonly string[] = []): CategoryInfo[] {
+export function categoriesOf(tasks: readonly Pick<Task, 'category' | 'isCompleted' | 'paused'>[], kept: readonly string[] = []): CategoryInfo[] {
   const byKey = new Map<string, CategoryInfo>(kept.map((name) => [categoryKey(name), { name, active: 0, total: 0 }]))
   for (const t of tasks) {
     const name = t.category.trim()
@@ -90,7 +91,7 @@ export function categoriesOf(tasks: readonly Pick<Task, 'category' | 'isComplete
     const key = categoryKey(name)
     const info = byKey.get(key) ?? { name, active: 0, total: 0 }
     info.total++
-    if (!t.isCompleted) info.active++
+    if (isActive(t)) info.active++
     byKey.set(key, info)
   }
   return [...byKey.values()].sort((a, b) => b.active - a.active || a.name.localeCompare(b.name))

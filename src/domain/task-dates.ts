@@ -1,6 +1,9 @@
 import type { Task } from './types'
 import { localDayKey as toLocalDayKey } from './dates'
 
+/** To do now: neither finished nor set aside. */
+export const isActive = (t: { isCompleted?: boolean; paused?: boolean }): boolean => !t.isCompleted && !t.paused
+
 /** Web reminders fire only while the tab is open (foreground poller). */
 export const REMINDER_POLL_MS = 60_000
 /** Stale reminders older than this never fire on load (no schema change). */
@@ -91,13 +94,13 @@ export function reminderKey(t: Pick<Task, 'id' | 'reminder'>): string {
  * Tasks whose reminder time has passed and haven't fired this session.
  * Pure: the caller tracks fired `reminderKey`s (in-memory Set — no schema change).
  */
-export function pendingReminders<T extends Pick<Task, 'id' | 'reminder' | 'isCompleted'>>(
+export function pendingReminders<T extends Pick<Task, 'id' | 'reminder' | 'isCompleted' | 'paused'>>(
   tasks: T[],
   nowMs: number,
   fired: ReadonlySet<string>,
 ): T[] {
   return tasks.filter((t) => {
-    if (t.isCompleted || fired.has(reminderKey(t))) return false
+    if (!isActive(t) || fired.has(reminderKey(t))) return false
     const at = toMs(t.reminder)
     return at !== null && at <= nowMs && nowMs - at <= REMINDER_STALE_MS
   })

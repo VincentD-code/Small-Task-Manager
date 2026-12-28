@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Task } from '../../domain/types'
-import { deleteTask, toggleStep } from '../../state/actions'
+import { deleteTask, setTaskPaused, toggleStep } from '../../state/actions'
 import { growthPerStep } from '../../domain/growth'
 import { categoryColors } from '../../domain/categories'
 import { elapsedSeconds, isOverEstimate, trackedLabel } from '../../domain/time-tracking'
@@ -480,6 +480,30 @@ export function TaskRow({ task, onToggle, glide = false, card = false, moves, re
                 className={menuItem}
               >
                 {inFocus ? "Remove from today's focus" : "Add to today's focus"}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                onClick={() => {
+                  setMenuOpen(false)
+                  updateTask(task.id, { repeatType: task.repeatType === 'none' ? 'weekly' : 'none' })
+                }}
+                className={menuItem}
+              >
+                {task.repeatType === 'none' ? 'Repeat every week' : 'Stop repeating'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                onClick={() => {
+                  setMenuOpen(false)
+                  withTransition(() => setTaskPaused(task.id, true))
+                }}
+                className={menuItem}
+              >
+                Make inactive
               </button>
               <button
                 type="button"

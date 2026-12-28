@@ -1,5 +1,5 @@
 import type { RepeatType, Task } from './types'
-import { addDays, addMonths, dayDiff, dayKeyOf, dayKeyToDate, isMonthEnd } from './dates'
+import { addDays, addMonths, dayDiff, dayKeyOf, dayKeyToDate, isMonthEnd, localDayKey } from './dates'
 
 /** Days between occurrences, for streaks: how late can the next one be. */
 export function repeatStepDays(t: Pick<Task, 'repeatType' | 'repeatInterval'>): number {
@@ -89,6 +89,44 @@ function shiftReminder(iso: string | null, days: number): string | null {
   const d = new Date(t)
   d.setDate(d.getDate() + days)
   return d.toISOString()
+}
+
+/** A repeating task that is done and comes back by itself. */
+export const isWaiting = (t: Pick<Task, 'repeatType' | 'isCompleted'>): boolean => t.isCompleted && t.repeatType !== 'none'
+
+/** "back tomorrow", "back Mon, Jan 4"; '' for a task that doesn't come back. */
+export function returnLabel(t: Parameters<typeof nextRecurrence>[0], nowMs = Date.now()): string {
+  const next = nextRecurrence(t)
+  if (!next) return ''
+  if (dayDiff(localDayKey(nowMs), next.day) === 1) return 'back tomorrow'
+  return `back ${dayKeyToDate(next.day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}`
+}
+
+/** A finished task as a new round: active, its steps to do again and worth growth again. */
+export function newRound(t: Task, next: Recurrence | null): Task {
+  return {
+    ...t,
+    isCompleted: false,
+    completedAt: null,
+    dueDate: next ? (next.dueDate ?? t.dueDate) : null,
+    reminder: next ? next.reminder : null,
+    monthDay: next ? next.monthDay : null,
+    // A one-off task's time is all of this round; a repeating one's adds up.
+    trackedSeconds: next ? t.trackedSeconds : 0,
+    earlierSeconds: next ? t.trackedSeconds : 0,
+    subtasks: t.subtasks.map((s) => ({ ...s, isCompleted: false })),
+    grownEarlier: undefined,
+  }
+}
+
+/** A task that was set aside, active again: a repeating one doesn't come back overdue but on its next day. */
+export function resumed(t: Task, nowMs = Date.now()): Task {
+  const back = { ...t, paused: undefined }
+  const today = localDayKey(nowMs)
+  const day = dayKeyOf(t.dueDate) ?? dayKeyOf(t.reminder)
+  if (!day || day >= today) return back
+  const next = nextRecurrence({ ...t, isCompleted: true, completedAt: dayKeyToDate(addDays(today, -1)).toISOString() })
+  return next ? { ...back, dueDate: next.dueDate, reminder: next.reminder, monthDay: next.monthDay } : back
 }
 
 /** Human label: "Repeats daily", "Repeats every 3 days"; null for none. */

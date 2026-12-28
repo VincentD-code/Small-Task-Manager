@@ -6,7 +6,8 @@
 import type { NewTaskInput, Task } from '../domain/types'
 import type { BoardMode } from '../domain/board'
 import { categoryKey } from '../domain/categories'
-import { sortByManual } from '../domain/task-dates'
+import { isActive, sortByManual } from '../domain/task-dates'
+import { isWaiting, returnLabel } from '../domain/recurrence'
 import { rescheduleOverdue } from '../domain/plan'
 import { growthPointsFor, stageForPoints } from '../engine/fruits'
 import { fruitGrowth, growthOfSteps, stepGrowth, workMinutes } from '../domain/growth'
@@ -94,6 +95,7 @@ export function completeTask(id: string): boolean {
       fromSteps,
       worldTree: stageAfter >= 10,
       reachedWorldTree: stageBefore < 10 && stageAfter >= 10,
+      returns: done ? returnLabel(done) : '',
       undo: () => undoCompletion(task, fruitId),
     })
   }
@@ -133,9 +135,27 @@ export function deleteTask(id: string): void {
   emit('tasks-undoable', { text: `Deleted "${task.name}"`, undo: () => useTaskStore.getState().restoreTasks([task]) })
 }
 
-/** Clear completed tasks (of one board, if given); the toast offers Undo. Their fruits stay. */
+/** Set a task aside (inactive), or make it active again; the toast offers Undo. */
+export function setTaskPaused(id: string, paused: boolean): void {
+  const task = useTaskStore.getState().tasks.find((t) => t.id === id)
+  if (!task || task.isCompleted || paused === (task.paused === true)) return
+  if (readFocusSession()?.taskId === id) clearFocusSession()
+  useTaskStore.getState().setPaused(id, paused)
+  // Undo doesn't bring a stopped timer back.
+  emit('tasks-undoable', { text: paused ? `"${task.name}" is inactive` : `"${task.name}" is active again`, undo: () => useTaskStore.getState().restoreTasks([{ ...task, timerStartedAt: null }]) })
+}
+
+/** Do a finished task again, fresh, without waiting or remaking it. Its fruit stays. */
+export function startAgain(id: string): void {
+  const task = useTaskStore.getState().tasks.find((t) => t.id === id)
+  if (!task?.isCompleted) return
+  useTaskStore.getState().startRound(id)
+  emit('tasks-undoable', { text: `"${task.name}" is on your list again`, undo: () => useTaskStore.getState().restoreTasks([task]) })
+}
+
+/** Clear completed tasks (of one board, if given), but not repeating ones, which come back; the toast offers Undo. Their fruits stay. */
 export function clearCompletedTasks(boardId?: string): void {
-  const done = useTaskStore.getState().tasks.filter((t) => t.isCompleted && (boardId === undefined || t.boardId === boardId))
+  const done = useTaskStore.getState().tasks.filter((t) => t.isCompleted && !isWaiting(t) && (boardId === undefined || t.boardId === boardId))
   if (done.length === 0) return
   useTaskStore.getState().clearCompleted(boardId)
   emit('tasks-undoable', {
@@ -192,7 +212,7 @@ export function moveOnBoard(id: string, mode: BoardMode, column: string, title =
 /** Put an active task right before another one in the manual order. */
 export function placeBefore(id: string, beforeId: string): void {
   if (id === beforeId) return
-  const others = sortByManual(useTaskStore.getState().tasks.filter((t) => !t.isCompleted && t.id !== id))
+  const others = sortByManual(useTaskStore.getState().tasks.filter((t) => isActive(t) && t.id !== id))
   const at = others.findIndex((t) => t.id === beforeId)
   if (at !== -1) useTaskStore.getState().moveTask(id, at)
 }

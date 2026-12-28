@@ -4,6 +4,7 @@
 import type { Task, TaskFruit } from './types'
 import { addDays, addMonths, dayKeyOf, dayKeyToDate, localDayKey } from './dates'
 import { repeatStepDays } from './recurrence'
+import { isActive } from './task-dates'
 
 /** Day keys of a month grid: whole Monday-first weeks covering the month. */
 export function monthGrid(year: number, month0: number): string[][] {
@@ -48,7 +49,7 @@ export function stepSpan(span: CalendarSpan, key: string, by: 1 | -1): string {
 export function tasksByDueDay(tasks: readonly Task[]): Map<string, Task[]> {
   const out = new Map<string, Task[]>()
   for (const t of tasks) {
-    if (t.isCompleted || !t.dueDate) continue
+    if (!isActive(t) || !t.dueDate) continue
     const d = new Date(t.dueDate)
     if (Number.isNaN(d.getTime())) continue
     const key = localDayKey(d)
@@ -121,7 +122,7 @@ export function rrule(t: Task): string | null {
 export function buildIcs(tasks: readonly Task[], now: Date = new Date()): string {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Hourwood//Tasks//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Hourwood']
   for (const t of tasks) {
-    if (t.isCompleted || !t.dueDate) continue
+    if (!isActive(t) || !t.dueDate) continue
     const due = new Date(t.dueDate)
     if (Number.isNaN(due.getTime())) continue
     const day = localDayKey(due)

@@ -58,6 +58,18 @@ that day (the reminder keeps its time of day):
 All days are **local** calendar days. The app checks on load, at local
 midnight, when the window regains focus, and every minute.
 
+While it waits it is listed under **Inactive** with its return day; *Start now*
+begins the next round early. Clear completed never removes it.
+
+### Active and inactive
+
+- **Make inactive** (⋯) sets an open task aside (`Task.paused`, schema v23): no
+  list, plan, calendar, reminder or focus shows it. *Make active* brings it back
+  with its ticks; a repeating one moves to its next day instead of being overdue.
+- **Do it again** on a finished one-off task starts it over: steps unticked, old
+  dates and tracked time gone, its fruit stays (`newRound`).
+- `isActive` in `src/domain/task-dates.ts` is the one test for "to do now".
+
 ### Subtasks
 
 Example:

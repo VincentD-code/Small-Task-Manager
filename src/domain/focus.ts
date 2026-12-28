@@ -49,14 +49,14 @@ export interface FocusItem {
 
 /**
  * Where today's focus stands. Done = the task rooted a fruit today (works
- * for repeating tasks, which reset after completing). Deleted tasks drop out.
+ * for repeating tasks, which reset after completing). Deleted and inactive tasks drop out.
  */
 export function focusStatus(focus: Focus, tasks: readonly Task[], fruits: readonly TaskFruit[], today: string) {
   const doneToday = new Set(fruits.filter((f) => dayKeyOf(f.completedAt) === today).map((f) => f.taskId))
   const items: FocusItem[] = []
   for (const id of focusIds(focus, today)) {
     const task = tasks.find((t) => t.id === id)
-    if (task) items.push({ id, name: task.name, done: doneToday.has(id) })
+    if (task && !task.paused) items.push({ id, name: task.name, done: doneToday.has(id) })
   }
   return { items, complete: items.length > 0 && items.every((i) => i.done) }
 }

@@ -62,6 +62,8 @@ export interface Task {
   earlierSeconds: number
   /** v21: growth its finished steps already gave to earlier seasons' trees; absent = none. */
   grownEarlier?: number
+  /** v23: set aside by the user (inactive); absent = active. Open tasks only. Written only by setPaused and completion. */
+  paused?: boolean
   /** In the board's Growing column (schema v18). Written only by setDoing and completion. */
   doing: boolean
   /** The board it is on (schema v19), or '' for none. */
@@ -74,14 +76,14 @@ export interface Task {
  * externalId is optional (only the importer sets it). */
 export type NewTaskInput = Omit<
   Task,
-  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt' | 'earlierSeconds' | 'monthDay' | 'links' | 'doing' | 'boardId'
+  'id' | 'createdAt' | 'completedAt' | 'isCompleted' | 'streakCount' | 'lastStreakDay' | 'order' | 'externalId' | 'trackedSeconds' | 'timerStartedAt' | 'earlierSeconds' | 'monthDay' | 'links' | 'doing' | 'paused' | 'boardId'
 > & { externalId?: string | null; boardId?: string }
 
 /** Safe update payload — id/createdAt/order/externalId/completion state are immutable here
  * (completion flows through toggleTask, ordering through moveTask, enforced
  * again at runtime). */
 export type TaskUpdate = Partial<
-  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay' | 'trackedSeconds' | 'timerStartedAt' | 'earlierSeconds' | 'monthDay' | 'links' | 'doing'>
+  Omit<Task, 'id' | 'createdAt' | 'order' | 'externalId' | 'isCompleted' | 'completedAt' | 'streakCount' | 'lastStreakDay' | 'trackedSeconds' | 'timerStartedAt' | 'earlierSeconds' | 'monthDay' | 'links' | 'doing' | 'paused'>
 >
 
 export interface Subtask {

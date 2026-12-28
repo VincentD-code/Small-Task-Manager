@@ -34,10 +34,10 @@ export function installEffects(): () => void {
   // The "Focus complete" toast goes once its task is done another way.
   let focusToast: { taskId: string; id: number } | null = null
   const offs = [
-    on('fruit-rooted', ({ taskId, taskName, difficulty, growth, fromSteps, reachedWorldTree, undo }) => {
+    on('fruit-rooted', ({ taskId, taskName, difficulty, growth, fromSteps, reachedWorldTree, returns, undo }) => {
       if (focusToast?.taskId === taskId) useToastStore.getState().dismiss(focusToast.id)
       const spec = spectrumFor(difficulty)
-      toast({ text: `${taskName} rooted on the tree (+${growth - fromSteps} growth${fromSteps > 0 ? `, ${growth} with its steps` : ''})`, tone: 'success', swatch: spec.css, action: { label: 'Undo', run: undo } })
+      toast({ text: `${taskName} rooted on the tree (+${growth - fromSteps} growth${fromSteps > 0 ? `, ${growth} with its steps` : ''})${returns ? `, ${returns}` : ''}`, tone: 'success', swatch: spec.css, action: { label: 'Undo', run: undo } })
       play(completionNotes(difficulty))
       // Season prompt (review I-G2): a finished tree offers the next season.
       if (reachedWorldTree) {

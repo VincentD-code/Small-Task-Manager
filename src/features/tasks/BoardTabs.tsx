@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MAX_BOARD_NAME, MAX_BOARDS } from '../../domain/board'
+import { isActive } from '../../domain/task-dates'
 import { createBoard, deleteBoard } from '../../state/actions'
 import { useCategories } from '../../state/hooks'
 import { useTaskStore } from '../../state/taskStore'
@@ -28,7 +29,7 @@ export function BoardTabs({ current, onOpen, dragging, onDropOn }: Props) {
   const [name, setName] = useState('')
   const [from, setFrom] = useState('')
   const [over, setOver] = useState<string | null>(null)
-  const open = tasks.filter((t) => !t.isCompleted)
+  const open = tasks.filter(isActive)
   const at = boards.findIndex((b) => b.id === current)
   const board = boards[at] as (typeof boards)[number] | undefined
 

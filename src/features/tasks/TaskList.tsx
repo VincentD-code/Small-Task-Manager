@@ -1,14 +1,16 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTaskStore } from '../../state/taskStore'
 import type { Task } from '../../domain/types'
-import { DATE_GROUPS, dateGroup, sortByDue, sortByManual } from '../../domain/task-dates'
+import { isWaiting } from '../../domain/recurrence'
+import { DATE_GROUPS, dateGroup, isActive, sortByDue, sortByManual } from '../../domain/task-dates'
 import type { DateGroup } from '../../domain/task-dates'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
-import { clearCompletedTasks, toggleTaskCompletion } from '../../state/actions'
+import { clearCompletedTasks, startAgain, toggleTaskCompletion } from '../../state/actions'
 import { TaskForm } from './TaskForm'
 import { QuickAdd } from './QuickAdd'
 import { PlanStrip } from './PlanStrip'
 import { FocusStrip } from './FocusStrip'
+import { InactiveTasks } from './InactiveTasks'
 import { Welcome } from './Welcome'
 import { GoogleSyncButton } from './GoogleSync'
 import { useCategories, useSeasonPoints } from '../../state/hooks'
@@ -18,7 +20,7 @@ import { useGoogleSync } from '../../state/google-sync'
 import { BoardView } from './BoardView'
 import { TaskRow } from './TaskRow'
 import { safeStorage } from '../../platform/storage'
-import { iconButton, panel } from '../../ui/styles'
+import { buttonSmall, iconButton, panel } from '../../ui/styles'
 import { Icon } from '../../ui/icons'
 import { TimeRings } from '../../ui/TimeRings'
 import { useMinute } from '../../ui/use-minute'
@@ -95,7 +97,7 @@ export function TaskList() {
 
   const handleToggle = toggleTaskCompletion
 
-  const activeUnsorted = useMemo(() => tasks.filter((t) => !t.isCompleted), [tasks])
+  const activeUnsorted = useMemo(() => tasks.filter(isActive), [tasks])
   const activeTasks = useMemo(
     () => (sortMode === 'due' ? sortByDue(activeUnsorted) : sortByManual(activeUnsorted)),
     [activeUnsorted, sortMode],
@@ -103,7 +105,8 @@ export function TaskList() {
   const visibleTasks = useMemo(() => filterTasks(activeTasks, filter), [activeTasks, filter])
   // Reordering works on the whole list, so it pauses while filtering.
   const canReorder = sortMode === 'manual' && !filtering
-  const completedTasks = useMemo(() => tasks.filter((t) => t.isCompleted), [tasks])
+  const completedTasks = useMemo(() => tasks.filter((t) => t.isCompleted && !isWaiting(t)), [tasks])
+  const inactiveTasks = useMemo(() => tasks.filter((t) => (t.paused || isWaiting(t)) && (addTo === '' || t.boardId === addTo)), [tasks, addTo])
 
   /**
    * Due-date view groups the already-sorted flat list (stable partition, so
@@ -384,6 +387,8 @@ export function TaskList() {
         </p>
       )}
 
+      <InactiveTasks tasks={inactiveTasks} />
+
       {completedTasks.length > 0 && sortMode !== 'board' && (
         <details className="glass rounded-2xl px-4 py-2.5 text-stone-300">
           <summary className="cursor-pointer text-sm hover:text-stone-300">
@@ -417,6 +422,9 @@ export function TaskList() {
                     style={{ background: spectrumFor(task.difficulty).css }}
                   />
                   <span className="line-through">{task.name}</span>
+                  <button type="button" className={`${buttonSmall} ml-auto shrink-0`} aria-label={`Do ${task.name} again`} title="Back on your list, with fresh steps; its fruit stays" onClick={() => withTransition(() => startAgain(task.id))}>
+                    Do it again
+                  </button>
                 </li>
               ))}
             </ul>

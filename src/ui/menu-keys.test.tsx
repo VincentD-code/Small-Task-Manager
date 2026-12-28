@@ -19,7 +19,7 @@ describe('⋯ menu keyboard (ARIA menu button)', () => {
     const button = screen.getByRole('button', { name: 'More actions for Alpha' })
     fireEvent.click(button)
     const items = screen.getAllByRole('menuitem').filter((i) => !(i as HTMLButtonElement).disabled)
-    expect(items.map((i) => i.textContent)).toEqual(['Focus for 25 min', 'Study with…', "Add to today's focus", 'Edit details', 'Delete'])
+    expect(items.map((i) => i.textContent)).toEqual(['Focus for 25 min', 'Study with…', "Add to today's focus", 'Repeat every week', 'Make inactive', 'Edit details', 'Delete'])
     expect(document.activeElement).toBe(items[0])
     const menu = screen.getByRole('menu')
     fireEvent.keyDown(menu, { key: 'ArrowDown' })

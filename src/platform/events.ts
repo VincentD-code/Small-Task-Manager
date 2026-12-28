@@ -17,6 +17,8 @@ export interface AppEvents {
     worldTree: boolean
     /** This completion is the one that made the tree a World Tree. */
     reachedWorldTree: boolean
+    /** A repeating task: when it comes back ("back tomorrow"); '' otherwise. */
+    returns?: string
     undo: () => void
   }
   /** A finished step (not a whole task) made the tree a World Tree. */

@@ -4,7 +4,7 @@ import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { focusIds } from '../../domain/focus'
 import { clockLabel, estimateWith, FOCUS_LENGTHS, focusMinutesFor, MAX_FOCUS_MINUTES, minutesToFinish, type FocusProgress, type FocusSession } from '../../domain/focus-session'
 import { parseQuickAdd, quickTaskInput } from '../../domain/quick-parse'
-import { dateGroup, estimateLabel, sortByDue } from '../../domain/task-dates'
+import { dateGroup, estimateLabel, isActive, sortByDue } from '../../domain/task-dates'
 import { elapsedSeconds, trackedLabel } from '../../domain/time-tracking'
 import type { Task } from '../../domain/types'
 import { addAndFocusTask } from '../../state/actions'
@@ -69,7 +69,7 @@ function useTaskChoices(): { title: string; tasks: Task[] }[] {
   const focus = useFocus()
   return useMemo(() => {
     const picks = focusIds(focus, localDayKey(Date.now()))
-    const active = sortByDue(tasks.filter((t) => !t.isCompleted))
+    const active = sortByDue(tasks.filter(isActive))
     const rest = active.filter((t) => !picks.includes(t.id))
     const isDue = (t: Task) => ['overdue', 'today'].includes(dateGroup(t))
     return [

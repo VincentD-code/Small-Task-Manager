@@ -8,7 +8,8 @@ import { categoryKey, categoryStacks, cleanCategoryName, entriesOf, MAX_CATEGORI
 import { linksOfCategory, sanitizeCategoryLinks, sanitizeStudyLinks, type CategoryLinks, type StudyLink } from '../domain/study-links'
 import { stepGrowth } from '../domain/growth'
 import { earlierGrowth } from '../domain/sanitize'
-import { nextRecurrence, repeatStepDays } from '../domain/recurrence'
+import { isWaiting, newRound, nextRecurrence, repeatStepDays, resumed } from '../domain/recurrence'
+import { isActive } from '../domain/task-dates'
 import { STORE_SCHEMA_VERSION, asRecord, asRecords, clampDifficulty, clampInt, isNewerPersistedVersion, localStorageJSON, toFiniteNumber } from './persist'
 
 /** Non-empty string (trimmed, capped) or null. v5 and older saves have none. */
@@ -71,6 +72,8 @@ export function sanitizeTask(raw: unknown, fallbackIndex = 0): Task {
     earlierSeconds: clampInt(r.earlierSeconds, 0, 10_000_000, r.repeatType && r.repeatType !== 'none' ? clampInt(r.trackedSeconds, 0, 10_000_000, 0) : 0),
     // v21 (none before).
     ...earlierGrowth(r.grownEarlier),
+    // v23: set aside (none before).
+    ...(r.paused === true && r.isCompleted !== true ? { paused: true } : {}),
     // v17: "Study with" links (none before).
     links: sanitizeStudyLinks(r.links),
     // v18: the board's Growing column (none before).
@@ -158,6 +161,10 @@ interface TaskStore {
   setCategoryLinks: (category: string, links: readonly StudyLink[]) => void
   /** Board: started (Growing) or not. Active tasks only. */
   setDoing: (id: string, doing: boolean) => void
+  /** Set an open task aside (inactive), or make it active again. */
+  setPaused: (id: string, paused: boolean, nowMs?: number) => void
+  /** A finished task as a new, fresh round right now. */
+  startRound: (id: string) => void
   addTask: (task: NewTaskInput) => void
   toggleTask: (id: string) => void
   removeTask: (id: string) => void
@@ -168,7 +175,8 @@ interface TaskStore {
   /** Undo: put tasks back as they were (same ids; an existing id is replaced). */
   restoreTasks: (tasks: readonly Task[]) => void
   /**
-   * Remove all completed tasks (of one board, if given). Fruits stay (the garden remembers) —
+   * Remove all completed tasks (of one board, if given), except repeating ones:
+   * those wait for their next round. Fruits stay (the garden remembers) —
    * fruitStore is never touched here; growth is monotonic anyway.
    */
   clearCompleted: (boardId?: string) => void
@@ -267,6 +275,7 @@ function cleanUpdate(updates: TaskUpdate): Partial<Task> {
   delete (safeUpdates as Partial<Task>).monthDay
   delete (safeUpdates as Partial<Task>).links
   delete (safeUpdates as Partial<Task>).doing
+  delete (safeUpdates as Partial<Task>).paused
   if (safeUpdates.difficulty !== undefined) {
     safeUpdates.difficulty = clampDifficulty(safeUpdates.difficulty)
   }
@@ -410,6 +419,19 @@ export const useTaskStore = create<TaskStore>()(
         set((state) => ({ tasks: state.tasks.map((t) => (t.id === id && !t.isCompleted ? { ...t, doing } : t)) }))
       },
 
+      setPaused: (id, paused, nowMs = Date.now()) => {
+        set((state) => ({
+          tasks: state.tasks.map((t) => {
+            if (t.id !== id || t.isCompleted || paused === (t.paused === true)) return t
+            return paused ? { ...(t.timerStartedAt ? stopped(t, nowMs) : t), paused: true, doing: false } : resumed(t, nowMs)
+          }),
+        }))
+      },
+
+      startRound: (id) => {
+        set((state) => ({ tasks: state.tasks.map((t) => (t.id === id && t.isCompleted ? newRound(t, nextRecurrence(t)) : t)) }))
+      },
+
       addTask: (task) => {
         // Append at the end of manual order (max + 1 survives deletes).
         set((state) => ({ tasks: [...state.tasks, ...onKnownBoards([buildNewTask(task, maxOrderOf(state.tasks) + 1)], state.boards)] }))
@@ -427,7 +449,7 @@ export const useTaskStore = create<TaskStore>()(
             }
             const todayKey = localDayKey(new Date())
             const streakCount = previewNextStreak(t, todayKey)
-            return { ...t, isCompleted: true, doing: false, completedAt: now, streakCount, lastStreakDay: todayKey }
+            return { ...t, isCompleted: true, doing: false, paused: undefined, completedAt: now, streakCount, lastStreakDay: todayKey }
           }),
         }))
       },
@@ -460,7 +482,7 @@ export const useTaskStore = create<TaskStore>()(
       },
 
       clearCompleted: (boardId) => {
-        set((state) => ({ tasks: state.tasks.filter((t) => !t.isCompleted || (boardId !== undefined && t.boardId !== boardId)) }))
+        set((state) => ({ tasks: state.tasks.filter((t) => !t.isCompleted || isWaiting(t) || (boardId !== undefined && t.boardId !== boardId)) }))
       },
 
       updateTask: (id, updates) => {
@@ -490,7 +512,7 @@ export const useTaskStore = create<TaskStore>()(
 
       moveTask: (id, toIndex) => {
         const ordered = get()
-          .tasks.filter((t) => !t.isCompleted)
+          .tasks.filter(isActive)
           .sort((a, b) => {
             const oa = typeof a.order === 'number' && Number.isFinite(a.order) ? a.order : Number.MAX_SAFE_INTEGER
             const ob = typeof b.order === 'number' && Number.isFinite(b.order) ? b.order : Number.MAX_SAFE_INTEGER
@@ -558,18 +580,7 @@ export const useTaskStore = create<TaskStore>()(
           const next = nextRecurrence(t)
           if (!next || next.day > today) return t
           changed = true
-          return {
-            ...t,
-            isCompleted: false,
-            completedAt: null,
-            dueDate: next.dueDate ?? t.dueDate,
-            reminder: next.reminder,
-            monthDay: next.monthDay,
-            earlierSeconds: t.trackedSeconds,
-            // A new round: its steps are to do again, and count again.
-            subtasks: t.subtasks.map((s) => ({ ...s, isCompleted: false })),
-            grownEarlier: undefined,
-          }
+          return newRound(t, next)
         })
         if (changed) set({ tasks })
       },

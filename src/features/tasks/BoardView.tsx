@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { boardColumns, boardStacks, type BoardColumn, type BoardMode } from '../../domain/board'
 import { categoryColors, categoryKey, type CategorySide } from '../../domain/categories'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
+import { isWaiting, returnLabel } from '../../domain/recurrence'
 import type { Task } from '../../domain/types'
 import { safeStorage } from '../../platform/storage'
-import { addToColumn, clearCompletedTasks, moveCategoryToBoard, moveOnBoard, placeBefore, toggleTaskCompletion } from '../../state/actions'
+import { addToColumn, clearCompletedTasks, moveCategoryToBoard, moveOnBoard, placeBefore, startAgain, toggleTaskCompletion } from '../../state/actions'
 import { useTaskStore } from '../../state/taskStore'
 import { Icon } from '../../ui/icons'
 import { PixelIcon, type PixelName } from '../../ui/PixelIcon'
@@ -204,8 +205,8 @@ export function BoardView({ tasks, allTasks, glide, boardId, onOpenBoard }: Prop
           </span>
           {c.hint && <span className="font-normal text-stone-400">{c.hint}</span>}
           <span className="ml-auto text-xs font-normal tabular-nums text-stone-400">{c.tasks.length}</span>
-          {mode === 'progress' && c.id === 'done' && c.tasks.length > 0 && (
-            <button type="button" className={buttonSmall} title="Remove these finished tasks; their fruits stay on the tree" onClick={() => clearCompletedTasks(boardId || undefined)}>
+          {mode === 'progress' && c.id === 'done' && c.tasks.some((t) => !isWaiting(t)) && (
+            <button type="button" className={buttonSmall} title="Remove these finished tasks (repeating ones stay); their fruits stay on the tree" onClick={() => clearCompletedTasks(boardId || undefined)}>
               Clear
             </button>
           )}
@@ -225,7 +226,7 @@ export function BoardView({ tasks, allTasks, glide, boardId, onOpenBoard }: Prop
                 draggable
                 onDragStart={() => setDragging(t.id)}
                 onDragEnd={endDrag}
-                className="task-row flex cursor-grab items-center gap-2.5 rounded-xl bg-stone-800/40 px-3 py-2 text-sm text-stone-300"
+                className="task-row quiet-host flex cursor-grab items-center gap-2.5 rounded-xl bg-stone-800/40 px-3 py-2 text-sm text-stone-300"
                 style={glide ? { viewTransitionName: `task-${t.id}` } : undefined}
               >
                 <button
@@ -237,7 +238,13 @@ export function BoardView({ tasks, allTasks, glide, boardId, onOpenBoard }: Prop
                 >
                   <PixelIcon name="fruit" color={spectrumFor(t.difficulty).css} className="h-6 w-6" />
                 </button>
-                <span className="min-w-0 break-words">{t.name}</span>
+                <span className="min-w-0 flex-1 break-words">
+                  {t.name}
+                  {isWaiting(t) && <span className="block text-xs text-stone-400">{returnLabel(t)}</span>}
+                </span>
+                <button type="button" className={`${buttonSmall} quiet shrink-0`} aria-label={`Do ${t.name} again`} title="Back on your list now, with fresh steps; its fruit stays" onClick={() => withTransition(() => startAgain(t.id))}>
+                  Again
+                </button>
               </li>
             ) : (
               <TaskRow

@@ -3,6 +3,7 @@
  * time totals from estimates, and moving overdue work in one go. Pure.
  */
 import type { Task } from './types'
+import { isActive } from './task-dates'
 import { addDays, dayDiff, localDayKey } from './dates'
 
 export interface PlanBucket {
@@ -36,12 +37,12 @@ function add(b: PlanBucket, t: Pick<Task, 'estimatedTime'>): void {
   if (m === 0) b.unestimated++
 }
 
-export function planOf(tasks: readonly Pick<Task, 'dueDate' | 'estimatedTime' | 'isCompleted'>[], nowMs = Date.now()): Plan {
+export function planOf(tasks: readonly Pick<Task, 'dueDate' | 'estimatedTime' | 'isCompleted' | 'paused'>[], nowMs = Date.now()): Plan {
   const today = localDayKey(new Date(nowMs))
   const weekEnd = addDays(today, 6)
   const plan: Plan = { today: empty(), week: empty(), overdue: 0 }
   for (const t of tasks) {
-    if (t.isCompleted) continue
+    if (!isActive(t)) continue
     const key = dueKey(t)
     if (key === null) continue
     if (key < today) plan.overdue++
@@ -73,7 +74,7 @@ export function rescheduleOverdue(
   const out: { id: string; dueDate: string; reminder: string | null }[] = []
   for (const t of tasks) {
     const key = dueKey(t)
-    if (t.isCompleted || key === null || key >= today) continue
+    if (!isActive(t) || key === null || key >= today) continue
     const shift = dayDiff(key, targetDay)
     const [y, mo, d] = targetDay.split('-').map(Number)
     let reminder = t.reminder
