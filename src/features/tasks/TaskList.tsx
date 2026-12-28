@@ -5,7 +5,7 @@ import { isWaiting } from '../../domain/recurrence'
 import { DATE_GROUPS, dateGroup, isActive, sortByDue, sortByManual } from '../../domain/task-dates'
 import type { DateGroup } from '../../domain/task-dates'
 import { spectrumFor } from '../../domain/difficulty-spectrum'
-import { clearCompletedTasks, startAgain, toggleTaskCompletion } from '../../state/actions'
+import { clearCompletedTasks, deleteWithGrowth, startAgain, toggleTaskCompletion } from '../../state/actions'
 import { TaskForm } from './TaskForm'
 import { QuickAdd } from './QuickAdd'
 import { PlanStrip } from './PlanStrip'
@@ -424,6 +424,9 @@ export function TaskList() {
                   <span className="line-through">{task.name}</span>
                   <button type="button" className={`${buttonSmall} ml-auto shrink-0`} aria-label={`Do ${task.name} again`} title="Back on your list, with fresh steps; its fruit stays" onClick={() => withTransition(() => startAgain(task.id))}>
                     Do it again
+                  </button>
+                  <button type="button" className={`${buttonSmall} shrink-0`} aria-label={`Delete ${task.name} with its fruit`} title="Deletes the task, its fruit and the growth it gave" onClick={() => withTransition(() => deleteWithGrowth(task.id))}>
+                    Delete
                   </button>
                 </li>
               ))}

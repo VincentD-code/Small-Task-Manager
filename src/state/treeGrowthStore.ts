@@ -16,8 +16,8 @@ const FULL_POINTS = pointsForStage(MAX_TREE_STAGE)
 
 /**
  * The live tree (v13). Species and seed fix its whole shape; `grownPoints` is
- * how far it has grown (0–100) and only ever rises, so un-completing a task
- * takes its fruit but never the branches.
+ * how far it has grown (0–100). It rises only, so un-completing a task takes its
+ * fruit but never the branches; the one exception is `shrinkBy`.
  */
 export interface TreeState {
   species: string
@@ -174,6 +174,8 @@ interface TreeGrowthStore {
    * there is none). Never shrinks; no-op when already there.
    */
   grow: (points: number) => void
+  /** The user deleted finished work together with its growth: the only way a tree gets smaller. */
+  shrinkBy: (points: number) => void
   /** Record milestone unlocks; returns the ids that are newly unlocked. */
   unlockSpecies: (ids: readonly string[]) => string[]
   /** Record background unlocks; returns the ids that are newly unlocked. */
@@ -242,6 +244,11 @@ export const useTreeGrowthStore = create<TreeGrowthStore>()(
         const grownPoints = Math.max(base.grownPoints, clampPoints(points))
         if (tree && grownPoints === tree.grownPoints) return
         set({ tree: { ...base, grownPoints } })
+      },
+
+      shrinkBy: (points) => {
+        const tree = get().tree
+        if (tree && points > 0) set({ tree: { ...tree, grownPoints: clampPoints(tree.grownPoints - points) } })
       },
 
       unlockSpecies: (ids) => {

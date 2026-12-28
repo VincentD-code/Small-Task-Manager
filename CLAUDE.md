@@ -21,7 +21,7 @@ npm run build      # tsc -b && vite build -> dist/
 
 CI (`.github/workflows/ci.yml`) runs lint → typecheck → build, tests in four
 time zones, then deploys `main` to GitHub Pages. **All checks must stay
-green before a commit.** As of 2026-12-28: 572/572 tests pass, and lint, typecheck
+green before a commit.** As of 2026-12-28: 576/576 tests pass, and lint, typecheck
 and build are clean.
 
 ## Architecture
@@ -199,6 +199,9 @@ Full map: `docs/engineering/architecture.md`. Docs index: `docs/README.md`.
   end of Sunday). Unfinished rounds are never reset.
 - 2026-12-28 — **Times:** format every time with `domain/clock.ts` and `useClock`;
   24-hour is the default.
+- 2026-12-28 — **Shrinking (v0.24.1):** the user wants deleting a finished task to
+  take its fruit and growth back. `shrinkBy`, only through `deleteWithGrowth`;
+  everywhere else the tree still never shrinks.
 
 ## Working notes
 

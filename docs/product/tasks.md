@@ -75,6 +75,13 @@ begins the next round early. Clear completed never removes it.
   dates and tracked time gone, its fruit stays (`newRound`).
 - `isActive` in `src/domain/task-dates.ts` is the one test for "to do now".
 
+### Deleting a finished task
+
+**Delete** on a finished one-off task (Completed list, Harvest) also takes back its
+fruits of this season and their growth (`deleteWithGrowth`), so the tree gets
+smaller. Clear completed and deleting an open or repeating task keep the
+fruits. Unlocked species, backgrounds and achievements stay.
+
 ### Subtasks
 
 Example:

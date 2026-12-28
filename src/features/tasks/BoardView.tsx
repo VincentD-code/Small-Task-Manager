@@ -5,7 +5,7 @@ import { spectrumFor } from '../../domain/difficulty-spectrum'
 import { isWaiting, returnLabel } from '../../domain/recurrence'
 import type { Task } from '../../domain/types'
 import { safeStorage } from '../../platform/storage'
-import { addToColumn, clearCompletedTasks, moveCategoryToBoard, moveOnBoard, placeBefore, startAgain, toggleTaskCompletion } from '../../state/actions'
+import { addToColumn, clearCompletedTasks, deleteWithGrowth, moveCategoryToBoard, moveOnBoard, placeBefore, startAgain, toggleTaskCompletion } from '../../state/actions'
 import { useTaskStore } from '../../state/taskStore'
 import { Icon } from '../../ui/icons'
 import { PixelIcon, type PixelName } from '../../ui/PixelIcon'
@@ -245,6 +245,11 @@ export function BoardView({ tasks, allTasks, glide, boardId, onOpenBoard }: Prop
                 <button type="button" className={`${buttonSmall} quiet shrink-0`} aria-label={`Do ${t.name} again`} title="Back on your list now, with fresh steps; its fruit stays" onClick={() => withTransition(() => startAgain(t.id))}>
                   Again
                 </button>
+                {!isWaiting(t) && (
+                  <button type="button" className={`${buttonSmall} quiet shrink-0`} aria-label={`Delete ${t.name} with its fruit`} title="Deletes the task, its fruit and the growth it gave" onClick={() => withTransition(() => deleteWithGrowth(t.id))}>
+                    Delete
+                  </button>
+                )}
               </li>
             ) : (
               <TaskRow

@@ -135,6 +135,34 @@ export function deleteTask(id: string): void {
   emit('tasks-undoable', { text: `Deleted "${task.name}"`, undo: () => useTaskStore.getState().restoreTasks([task]) })
 }
 
+/**
+ * Delete a finished task with everything it gave this season: all its fruits
+ * and their growth. Past seasons keep theirs. The toast offers Undo.
+ */
+export function deleteWithGrowth(id: string): void {
+  const task = useTaskStore.getState().tasks.find((t) => t.id === id)
+  if (!task?.isCompleted) return
+  const { tree, generation } = useTreeGrowthStore.getState()
+  const fruits = useFruitStore.getState().fruits.filter((f) => f.taskId === id)
+  const before = seasonPoints()
+  useTaskStore.getState().removeTask(id)
+  for (const f of fruits) useFruitStore.getState().removeFruit(f.id)
+  const after = seasonPoints()
+  // Points past World Tree were never part of the tree's size.
+  useTreeGrowthStore.getState().shrinkBy(Math.min(100, before) - Math.min(100, after))
+  const what = fruits.length === 0 ? '' : ` with ${fruits.length === 1 ? 'its fruit' : `its ${fruits.length} fruits`} (−${before - after} growth)`
+  emit('tasks-undoable', {
+    text: `Deleted "${task.name}"${what}`,
+    undo: () => {
+      useTaskStore.getState().restoreTasks([task])
+      // The fruits belong to that season's tree; a new one has begun.
+      if (useTreeGrowthStore.getState().generation !== generation) return
+      for (const f of fruits) useFruitStore.getState().addFruit(f)
+      if (tree) useTreeGrowthStore.getState().grow(tree.grownPoints)
+    },
+  })
+}
+
 /** Set a task aside (inactive), or make it active again; the toast offers Undo. */
 export function setTaskPaused(id: string, paused: boolean): void {
   const task = useTaskStore.getState().tasks.find((t) => t.id === id)
