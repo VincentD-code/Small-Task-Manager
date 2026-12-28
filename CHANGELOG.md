@@ -4,6 +4,11 @@ The app shows its version under the title. Bump `version` in
 `package.json` and add an entry here for every user-visible change
 (one entry per release, newest first).
 
+## 0.14.1 — 2026-12-28
+
+- **New icon**: a pixel tree growing through an hourglass, to go with the
+  new name.
+
 ## 0.14.0 — 2026-12-28
 
 - **Task Tree is now Hourwood.** Same app, same address, and your tasks,

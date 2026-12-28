@@ -15,6 +15,7 @@ npm run lint       # oxlint (correctness + suspicious + jsx-a11y)
 npm run typecheck  # tsc -b
 npm test           # vitest run (jsdom)
 npm run test:tz    # the suite in UTC, Berlin, Los Angeles, Auckland
+node scripts/make-icon.mjs  # redraw the app icon (all sizes) in public/
 npm run build      # tsc -b && vite build -> dist/
 ```
 
