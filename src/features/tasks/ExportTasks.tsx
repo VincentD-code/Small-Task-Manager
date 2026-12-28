@@ -13,7 +13,8 @@ export function ExportTasks({ onStatus }: { onStatus: (message: string) => void 
   const sources = open ? exportSources(tasks) : []
 
   const download = (sourceId: string) => {
-    const file = buildTaskExport(useTaskStore.getState().tasks, sourceId)
+    const { tasks: all, boards } = useTaskStore.getState()
+    const file = buildTaskExport(all, sourceId, new Date(), boards)
     downloadJson(`${sourceId}-tasks-${localDayKey(new Date())}.json`, file)
     setOpen(false)
     onStatus(`Exported ${file.tasks.length} task${file.tasks.length === 1 ? '' : 's'}.`)

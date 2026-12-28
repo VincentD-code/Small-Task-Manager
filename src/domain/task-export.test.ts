@@ -37,6 +37,18 @@ describe('task export', () => {
     expect(plan.toUpdate).toHaveLength(0)
   })
 
+  it('names the board, so a fresh install puts the tasks back on it', () => {
+    const onBoard = tasks.map((t, i) => ({ ...t, boardId: i === 0 ? 'x' : 'deleted' }))
+    const file = JSON.stringify(buildTaskExport(onBoard, 'plan', new Date(), [{ id: 'x', name: 'Uni' }]))
+    const parsed = parseTaskImport(file)
+    if (!parsed.ok) throw new Error(parsed.error)
+    expect(parsed.items.some((i) => i.board === 'Uni')).toBe(true)
+    expect(file).not.toContain('deleted')
+    const there = { boards: [{ id: 'new-id', name: 'uni' }], categories: [] }
+    expect(planTaskImport([], parsed, there).toAdd.some((t) => t.boardId === 'new-id')).toBe(true)
+    expect(planTaskImport(onBoard, parsed, there).toUpdate).toEqual([])
+  })
+
   it('gives local tasks ids under their own source, so the file is valid', () => {
     const parsed = parseTaskImport(JSON.stringify(buildTaskExport(tasks, LOCAL_SOURCE_ID)))
     expect(parsed.ok && parsed.items.map((i) => i.externalId)).toEqual([`${LOCAL_SOURCE_ID}:t2`])

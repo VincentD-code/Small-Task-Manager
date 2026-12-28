@@ -8,6 +8,7 @@
  * export as source `local` (for other tools; importing that file
  * back here would add copies, so Backup is the way to move a whole list).
  */
+import type { Board } from './board'
 import type { Task } from './types'
 import { localDayKey } from './dates'
 import { cleanStepDetails } from './steps'
@@ -52,7 +53,8 @@ const dayOf = (iso: string | null) => {
 }
 
 /** The file for one source, tasks in manual order. */
-export function buildTaskExport(tasks: readonly Task[], sourceId: string, now: Date = new Date()) {
+export function buildTaskExport(tasks: readonly Task[], sourceId: string, now: Date = new Date(), boards: readonly Board[] = []) {
+  const boardNames = new Map(boards.map((b) => [b.id, b.name]))
   const chosen = tasks.filter((t) => sourceOf(t) === sourceId).sort((a, b) => a.order - b.order)
   let timeZone: string | undefined
   try {
@@ -72,6 +74,7 @@ export function buildTaskExport(tasks: readonly Task[], sourceId: string, now: D
       name: t.name,
       description: t.description,
       category: t.category,
+      ...(boardNames.has(t.boardId) ? { board: boardNames.get(t.boardId) } : {}),
       difficulty: t.difficulty,
       estimatedTime: t.estimatedTime,
       dueDate: dayOf(t.dueDate),
